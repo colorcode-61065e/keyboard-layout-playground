@@ -14,9 +14,9 @@ export interface HistoryState {
   readonly future: readonly GeometryHistoryEntry[]
 }
 
-export interface HistoryResult {
+export interface HistoryResult<T extends KeyGeometrySnapshot = KeyGeometrySnapshot> {
   readonly history: HistoryState
-  readonly geometry: readonly KeyGeometrySnapshot[]
+  readonly geometry: readonly T[]
 }
 
 /** Own and freeze all nested geometry, so caller/model changes cannot rewrite a session or history. */
@@ -46,7 +46,7 @@ export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapsh
 }
 
 /** Geometry-only patch: validate every ID before applying any replacement. */
-export function applyGeometryPatch(keys: readonly KeyGeometrySnapshot[], patch: readonly KeyGeometrySnapshot[]): KeyGeometrySnapshot[] {
+export function applyGeometryPatch<T extends KeyGeometrySnapshot>(keys: readonly T[], patch: readonly KeyGeometrySnapshot[]): T[] {
   const currentIds = new Set(keys.map(key => key.id))
   const replacements = new Map(patch.map(key => [key.id, key]))
   if (currentIds.size !== keys.length || replacements.size !== patch.length
@@ -74,14 +74,14 @@ export function pushHistory(history: HistoryState, result: GestureCommitResult):
   }
 }
 
-export function undo(history: HistoryState, keys: readonly KeyGeometrySnapshot[]): HistoryResult {
+export function undo<T extends KeyGeometrySnapshot>(history: HistoryState, keys: readonly T[]): HistoryResult<T> {
   const entry = history.past.at(-1)
   if (entry === undefined) return { history, geometry: keys }
   const geometry = applyGeometryPatch(keys, entry.before)
   return { geometry, history: { past: history.past.slice(0, -1), future: [...history.future, entry] } }
 }
 
-export function redo(history: HistoryState, keys: readonly KeyGeometrySnapshot[]): HistoryResult {
+export function redo<T extends KeyGeometrySnapshot>(history: HistoryState, keys: readonly T[]): HistoryResult<T> {
   const entry = history.future.at(-1)
   if (entry === undefined) return { history, geometry: keys }
   const geometry = applyGeometryPatch(keys, entry.after)

@@ -1,0 +1,119 @@
+import { LEGEND_POSITIONS } from '../model/layout'
+import type { KeyboardLayout } from '../model/layout'
+
+export type ValidationSeverity = 'error' | 'warning' | 'info'
+export type ValidationCode =
+  | 'id.duplicate_key' | 'id.duplicate_group' | 'id.duplicate_tag'
+  | 'number.non_finite' | 'geometry.non_positive_size' | 'editor.invalid_grid_size' | 'editor.invalid_group_opacity'
+  | 'reference.missing_group' | 'reference.missing_tag' | 'reference.duplicate_tag'
+  | 'switch.missing' | 'switch.incompatible_width' | 'shape.stepped_without_secondary' | 'color.non_canonical'
+
+export interface ValidationIssue {
+  severity: ValidationSeverity
+  code: ValidationCode
+  path: string
+  entityId?: string
+  message: string
+}
+
+/** Canonical color is exactly six uppercase hex digits; validation never normalizes it. */
+export function isCanonicalColor(color: string): boolean {
+  return color.length === 7 && /^#[0-9A-F]{6}$/.test(color)
+}
+
+export function hasValidationErrors(issues: readonly ValidationIssue[]): boolean {
+  return issues.some(issue => issue.severity === 'error')
+}
+
+/**
+ * Semantic checks on a typed model, not a raw schema parser.
+ * Issue order: layout fields, keys in model order, groups, tags; fields in the order below.
+ * Profile row support tables, compatibility reuse and Run Hint fitting belong to later phases.
+ */
+export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  function add(severity: ValidationSeverity, code: ValidationCode, path: string, message: string, entityId?: string) {
+    issues.push({ severity, code, path, message, ...(entityId === undefined ? {} : { entityId }) })
+  }
+  function finite(value: number, path: string, id?: string): boolean {
+    if (Number.isFinite(value)) return true
+    add('error', 'number.non_finite', path, 'Expected a finite number', id)
+    return false
+  }
+  function size(value: number, path: string, id: string) {
+    if (finite(value, path, id) && value <= 0) add('error', 'geometry.non_positive_size', path, 'Size must be positive', id)
+  }
+  function color(value: string, path: string, id?: string) {
+    if (!isCanonicalColor(value)) add('warning', 'color.non_canonical', path, 'Expected canonical #RRGGBB color', id)
+  }
+  function duplicate(seen: Set<string>, id: string, code: ValidationCode, path: string) {
+    if (seen.has(id)) add('error', code, path, 'Duplicate ID within this entity kind', id)
+    seen.add(id)
+  }
+
+  color(layout.appearance.backgroundColor, 'appearance.backgroundColor')
+  if (finite(layout.editor.gridSize, 'editor.gridSize') && layout.editor.gridSize < 0.05) {
+    add('error', 'editor.invalid_grid_size', 'editor.gridSize', 'Grid size must be at least 0.05u')
+  }
+  if (finite(layout.editor.groupOpacity, 'editor.groupOpacity') && (layout.editor.groupOpacity < 0 || layout.editor.groupOpacity > 1)) {
+    add('error', 'editor.invalid_group_opacity', 'editor.groupOpacity', 'Group opacity must be between 0 and 1')
+  }
+  const groupIds = new Set(layout.groups.map(group => group.id))
+  const tagIds = new Set(layout.tags.map(tag => tag.id))
+  const seenKeys = new Set<string>()
+  layout.keys.forEach((key, index) => {
+    const p = `keys[${index}]`
+    const id = key.id
+    duplicate(seenKeys, id, 'id.duplicate_key', `${p}.id`)
+    finite(key.position.x, `${p}.position.x`, id)
+    finite(key.position.y, `${p}.position.y`, id)
+    finite(key.rotation, `${p}.rotation`, id)
+    size(key.shape.primary.width, `${p}.shape.primary.width`, id)
+    size(key.shape.primary.height, `${p}.shape.primary.height`, id)
+    const secondary = key.shape.secondary
+    if (secondary !== undefined) {
+      finite(secondary.offsetX, `${p}.shape.secondary.offsetX`, id)
+      finite(secondary.offsetY, `${p}.shape.secondary.offsetY`, id)
+      size(secondary.width, `${p}.shape.secondary.width`, id)
+      size(secondary.height, `${p}.shape.secondary.height`, id)
+    }
+    if (key.groupId !== undefined && !groupIds.has(key.groupId)) add('warning', 'reference.missing_group', `${p}.groupId`, 'Referenced Group does not exist', id)
+    const seenTags = new Set<string>()
+    key.tagIds.forEach((tagId, tagIndex) => {
+      const path = `${p}.tagIds[${tagIndex}]`
+      if (!tagIds.has(tagId)) add('warning', 'reference.missing_tag', path, 'Referenced Tag does not exist', id)
+      if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id)
+      seenTags.add(tagId)
+    })
+    if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'Switch Mount is unspecified', id)
+    if (key.shape.primary.width > 0 && key.shape.primary.width < 1 && key.switchMount !== 'choc-v1' && key.switchMount !== 'choc-v2') {
+      add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id)
+    }
+    if (key.shape.stepped && secondary === undefined) add('warning', 'shape.stepped_without_secondary', `${p}.shape.stepped`, 'Stepped shape has no Secondary Rectangle', id)
+    const style = key.keycapStyle
+    if (style.profileRow !== undefined) finite(style.profileRow, `${p}.keycapStyle.profileRow`, id)
+    if (style.profile === 'JEWEL') {
+      color(style.baseColor, `${p}.keycapStyle.baseColor`, id)
+      color(style.stoneColor, `${p}.keycapStyle.stoneColor`, id)
+    } else color(style.color, `${p}.keycapStyle.color`, id)
+    if (key.legend.defaultColor !== undefined) color(key.legend.defaultColor, `${p}.legend.defaultColor`, id)
+    if (key.legend.defaultSize !== undefined) finite(key.legend.defaultSize, `${p}.legend.defaultSize`, id)
+    for (const position of LEGEND_POSITIONS) {
+      const legendColor = key.legend.colors[position]
+      const legendSize = key.legend.sizes[position]
+      if (legendColor !== undefined) color(legendColor, `${p}.legend.colors.${position}`, id)
+      if (legendSize !== undefined) finite(legendSize, `${p}.legend.sizes.${position}`, id)
+    }
+  })
+  const seenGroups = new Set<string>()
+  layout.groups.forEach((group, index) => {
+    duplicate(seenGroups, group.id, 'id.duplicate_group', `groups[${index}].id`)
+    color(group.color, `groups[${index}].color`, group.id)
+  })
+  const seenTags = new Set<string>()
+  layout.tags.forEach((tag, index) => {
+    duplicate(seenTags, tag.id, 'id.duplicate_tag', `tags[${index}].id`)
+    color(tag.color, `tags[${index}].color`, tag.id)
+  })
+  return issues
+}
