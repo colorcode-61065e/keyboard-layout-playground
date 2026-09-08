@@ -40,3 +40,25 @@ export function containsPoint(bounds: Bounds, point: Point): boolean {
     && point.y >= bounds.minY - GEOMETRY_EPSILON
     && point.y <= bounds.maxY + GEOMETRY_EPSILON
 }
+
+/** Clockwise corners, starting at top-left. */
+export function boundsVertices(bounds: Bounds): Point[] {
+  return [
+    { x: bounds.minX, y: bounds.minY },
+    { x: bounds.maxX, y: bounds.minY },
+    { x: bounds.maxX, y: bounds.maxY },
+    { x: bounds.minX, y: bounds.maxY },
+  ]
+}
+
+export function pointsBounds(points: readonly Point[]): Bounds | undefined {
+  if (points.length === 0) return undefined
+  const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+  for (const point of points) {
+    bounds.minX = Math.min(bounds.minX, point.x)
+    bounds.minY = Math.min(bounds.minY, point.y)
+    bounds.maxX = Math.max(bounds.maxX, point.x)
+    bounds.maxY = Math.max(bounds.maxY, point.y)
+  }
+  return bounds
+}

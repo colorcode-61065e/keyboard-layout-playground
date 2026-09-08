@@ -23,3 +23,9 @@ export function anglesAlmostEqual(a: number, b: number, epsilon = GEOMETRY_EPSIL
   const difference = Math.abs(normalizeDegrees(a) - normalizeDegrees(b))
   return almostEqual(Math.min(difference, 360 - difference), 0, epsilon)
 }
+
+/** Canonical signed angle in (-180, 180], with an exact half-turn represented as +180. */
+export function shortestAngleDegrees(angle: number): number {
+  const normalized = normalizeDegrees(angle)
+  return normalized > 180 ? normalized - 360 : normalized
+}
