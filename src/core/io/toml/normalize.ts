@@ -1,0 +1,129 @@
+import { normalizeDegrees } from '../../geometry/angle'
+import { LEGEND_POSITIONS } from '../../model/layout'
+import type { Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
+import { canonicalDirection, expandRun } from './run'
+import type { Positions, RawCommon, RawDocument, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
+
+const STANDARD_COLOR = '#F5F3ED'
+function error(issues: TomlImportIssue[], code: string, path: string, message: string) {
+  issues.push({ severity: 'error', code: `toml.${code}`, path, message })
+}
+function mapPositions<T>(raw: RawPositions<T> | undefined): Positions<T> {
+  const result: Positions<T> = {}
+  for (const position of LEGEND_POSITIONS) {
+    const value = raw?.[position.replaceAll('-', '_') as RawLegendPosition]
+    if (value !== undefined) result[position] = value
+  }
+  return result
+}
+function inherit(scopes: readonly RawCommon[], path: string, issues: TomlImportIssue[]): RawCommon {
+  let effective: RawCommon = { size: [1, 1], stepped: false, profile: 'DSA', color: STANDARD_COLOR, tags: [] }
+  for (const scope of scopes) {
+    if (scope.profile !== undefined && (scope.profile === 'JEWEL') !== (effective.profile === 'JEWEL')) {
+      // A branch change drops inherited colors belonging to the old branch.
+      const rest = { ...effective }
+      delete rest.color
+      delete rest.base_color
+      delete rest.stone_color
+      effective = scope.profile === 'JEWEL' ? rest : { ...rest, color: STANDARD_COLOR }
+    }
+    const profile = scope.profile ?? effective.profile
+    if ((profile === 'JEWEL' && scope.color !== undefined) || (profile !== 'JEWEL' && (scope.base_color !== undefined || scope.stone_color !== undefined))) {
+      error(issues, 'style_conflict', path, 'Color attributes do not match the effective profile in this scope.')
+    }
+    effective = { ...effective, ...scope }
+  }
+  return effective
+}
+function makeKey(id: string, scopes: readonly RawCommon[], raw: RawKey, rotation: number, path: string, issues: TomlImportIssue[]): Key {
+  const value = inherit(scopes, path, issues)
+  let keycapStyle: KeycapStyle
+  if (value.profile === 'JEWEL') {
+    if (value.base_color === undefined || value.stone_color === undefined) error(issues, 'jewel_colors_required', path, 'JEWEL requires both base_color and stone_color.')
+    keycapStyle = { profile: 'JEWEL', baseColor: value.base_color ?? '', stoneColor: value.stone_color ?? '' }
+  } else keycapStyle = { profile: value.profile ?? 'DSA', color: value.color ?? STANDARD_COLOR }
+  if (value.profile_row !== undefined) keycapStyle.profileRow = value.profile_row
+  const text = mapPositions(typeof value.legend === 'string' ? { center: value.legend } : value.legend)
+  for (const position of LEGEND_POSITIONS) if (text[position] === '') delete text[position]
+  const size = value.size ?? [1, 1]
+  const secondary = value.secondary
+  const key: Key = {
+    id, position: { x: raw.position?.[0] ?? 0, y: raw.position?.[1] ?? 0 }, rotation: normalizeDegrees(rotation),
+    shape: { primary: { width: size[0], height: size[1] }, stepped: value.stepped ?? false,
+      ...(secondary === undefined ? {} : { secondary: { offsetX: secondary.offset[0], offsetY: secondary.offset[1], width: secondary.size[0], height: secondary.size[1] } }) },
+    keycapStyle, legend: { text, colors: mapPositions(value.legend_colors), sizes: mapPositions(value.legend_sizes) }, tagIds: [...(value.tags ?? [])],
+  }
+  if (value.legend_color !== undefined) key.legend.defaultColor = value.legend_color
+  if (value.legend_size !== undefined) key.legend.defaultSize = value.legend_size
+  if (value.switch_mount !== undefined) key.switchMount = value.switch_mount
+  if (value.group !== undefined) key.groupId = value.group
+  if (raw.kle !== undefined) {
+    const { nub, ghost, decal, switch_brand, switch_type, legend_html } = raw.kle
+    key.kleSemantic = {
+      ...(nub === undefined ? {} : { nub }), ...(ghost === undefined ? {} : { ghost }), ...(decal === undefined ? {} : { decal }),
+      ...(switch_brand === undefined ? {} : { switchBrand: switch_brand }), ...(switch_type === undefined ? {} : { switchType: switch_type }),
+    }
+    if (legend_html !== undefined) key.legend.kleHtml = mapPositions(legend_html)
+  }
+  return key
+}
+function assignIds(items: readonly { id?: string; path: string }[], kind: 'key' | 'group' | 'tag', issues: TomlImportIssue[]): string[] {
+  const reserved = new Set<string>()
+  for (const item of items) {
+    if (item.id === undefined) continue
+    if (reserved.has(item.id)) error(issues, 'duplicate_id', `${item.path}.id`, `Duplicate ${kind} ID: ${item.id}`)
+    reserved.add(item.id)
+  }
+  let next = 1
+  return items.map(item => {
+    if (item.id !== undefined) return item.id
+    while (reserved.has(`${kind}-${next}`)) next++
+    const id = `${kind}-${next++}`
+    reserved.add(id)
+    return id
+  })
+}
+function entities(items: readonly RawEntity[], kind: 'group' | 'tag', color: string, issues: TomlImportIssue[]) {
+  const ids = assignIds(items.map((item, i) => ({ id: item.id, path: `${kind}[${i}]` })), kind, issues)
+  return items.map((item, i) => ({ id: ids[i], name: item.name ?? ids[i], color: item.color ?? color }))
+}
+
+/** No shared mutable defaults or inherited arrays/objects are retained in the model. */
+export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issues: TomlImportIssue[] } {
+  const issues: TomlImportIssue[] = []
+  const defaults = raw.defaults?.key ?? {}
+  const runs = (raw.run ?? []).map(run => ({ run, items: run.keys.map(item => typeof item === 'string' ? { legend: item } : item) }))
+  // TOML v1 §2.4: canonical key order is independent of source interleaving.
+  // Preserve each array's order, with expanded runs preceding independent keys.
+  const all = [
+    ...runs.flatMap(({ items }, r) => items.map((item, i) => ({ id: item.id, path: `run[${r}].keys[${i}]` }))),
+    ...(raw.key ?? []).map((item, i) => ({ id: item.id, path: `key[${i}]` })),
+  ]
+  const ids = assignIds(all, 'key', issues)
+  const layout: KeyboardLayout = {
+    version: 1, metadata: { name: '', ...raw.metadata }, appearance: { backgroundColor: raw.appearance?.background_color ?? '#E8E8E8' },
+    editor: { gridSize: raw.editor?.grid_size ?? 0.25, snapMode: raw.editor?.snap_mode ?? 'grid', showGrid: raw.editor?.show_grid ?? true, showGroups: raw.editor?.show_groups ?? true, groupOpacity: raw.editor?.group_opacity ?? 0.25 },
+    keys: [], groups: entities(raw.group ?? [], 'group', raw.defaults?.group?.color ?? '#C9B5DD', issues),
+    tags: entities(raw.tag ?? [], 'tag', raw.defaults?.tag?.color ?? '#FFFFFF', issues),
+  }
+  let cursor = 0
+  runs.forEach(({ run, items }, sourceOrder) => {
+    const keys = items.map(item => {
+      const index = cursor++
+      return makeKey(ids[index], [defaults, run, item], item, defaults.rotation ?? 0, all[index].path, issues)
+    })
+    if (keys.length === 0 && run.rotation_origin === 'start-right') {
+      error(issues, 'origin_requires_key', `run[${sourceOrder}].rotation_origin`, 'start-right requires a first key.')
+      return
+    }
+    layout.keys.push(...expandRun(run, keys, items))
+    layout.tomlRunHints ??= []
+    layout.tomlRunHints.push({ keyIds: keys.map(key => key.id), direction: canonicalDirection(run.direction), sourceOrder })
+  })
+  for (const rawKey of raw.key ?? []) {
+    const index = cursor++
+    layout.keys.push(makeKey(ids[index], [defaults, rawKey], rawKey, rawKey.rotation ?? defaults.rotation ?? 0, all[index].path, issues))
+  }
+  if (raw.kle !== undefined) layout.kleSemantic = { ...raw.kle }
+  return { layout, issues }
+}
