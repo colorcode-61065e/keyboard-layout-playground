@@ -86,7 +86,7 @@ it('preserves distances under run rotation (finite, bounded fast-check inputs)',
   fc.assert(fc.property(fc.array(item, { minLength: 2, maxLength: 12 }), finite(-1000, 1000), finite(-1000, 1000), finite(-1440, 1440), fc.constantFrom('row', '-row', 'column', '-column'), (values, x, y, rotation, direction) => {
     const items: RawKey[] = values.map(v => ({ offset: [v.x, v.y] }))
     const keys: Key[] = values.map((v, i) => ({ id: `k-${i}`, position: { x: 0, y: 0 }, rotation: 0, shape: { primary: { width: v.width, height: v.height }, stepped: false }, keycapStyle: { profile: 'DSA', color: '#F5F3ED' }, legend: { text: {}, colors: {}, sizes: {} }, tagIds: [] }))
-    const run: RawRun = { start: [x, y], direction, rotation_origin: 'start-right', keys: items }
+    const run: Omit<RawRun, 'pitch'> = { start: [x, y], direction, rotation_origin: 'start-right', keys: items }
     const before = expandRun(run, keys, items)
     const after = expandRun({ ...run, rotation }, keys, items)
     for (let i = 1; i < keys.length; i++) {

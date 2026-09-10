@@ -329,11 +329,11 @@ describe('KLE Import errors and safety', () => {
     a.keys[0].position.x = 8
     a.keys[0].shape.primary.width = 8
     a.keys[0].legend.text['top-left'] = 'changed'
-    a.editor.gridSize = .125
+    a.editor.gridSpacing.x = .125
     expect(intermediate).toEqual(before)
     expect(a.keys[1].legend.text['top-left']).toBe('B')
     expect(b).toEqual(normalizeKle(intermediate).layout)
-    expect(createDefaultLayout({ name: '' }).editor.gridSize).toBe(.25)
+    expect(createDefaultLayout({ name: '' }).editor.gridSpacing.x).toBe(.25)
   })
   it.each(['__proto__', 'constructor', 'prototype'])('preserves unknown %s only in originalRows without prototype pollution', name => {
     const field = JSON.stringify(name)
@@ -389,7 +389,7 @@ describe('KLE integration with existing Core', () => {
     const snapshots = snapshotGeometry(keys)
     expect(keyWorldBounds(snapshots[1])).toEqual(keyWorldBounds(keys[1]))
     expect(snapshots[1]).not.toHaveProperty('kleRoundTrip')
-    const moved = previewMove(keys, { x: 0, y: 0 }, { x: .123456789, y: -.25 }, { snapMode: 'free', gridSize: .25, anchorKeyId: 'key-1' })
+    const moved = previewMove(keys, { x: 0, y: 0 }, { x: .123456789, y: -.25 }, { snapMode: 'free', gridSpacing: { x: .25, y: .25 }, anchorKeyId: 'key-1' })
     expect(moved[1].position.x).toBe(keys[1].position.x + .123456789)
     const rotated = previewRotation(keys, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 0 })
     expect(rotated[1].rotation).toBe(105)

@@ -35,7 +35,7 @@ export function createDefaultKey(options: DefaultKeyOptions): Key {
 export function createDefaultLayout(metadata: LayoutMetadata): KeyboardLayout {
   return {
     version: 1, metadata: { ...metadata }, appearance: { backgroundColor: '#E8E8E8' },
-    editor: { gridSize: 0.25, snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
+    editor: { gridSpacing: { x: 0.25, y: 0.25 }, measurementUnit: 'u', snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
     keys: [], groups: [], tags: [],
   }
 }

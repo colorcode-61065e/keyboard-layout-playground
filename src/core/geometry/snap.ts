@@ -1,3 +1,4 @@
+import type { GridSpacing } from '../units/measurement'
 import type { Point } from '../model/geometry'
 import { addPoints, subtractPoints } from './point'
 
@@ -7,9 +8,9 @@ function requireFinite(value: number): void {
   if (!Number.isFinite(value)) throw new RangeError('Expected a finite number')
 }
 
-export function assertGridSize(gridSize: number): void {
-  if (!Number.isFinite(gridSize) || gridSize < 0.05) {
-    throw new RangeError('gridSize must be finite and >= 0.05')
+export function assertGridStep(step: number): void {
+  if (!Number.isFinite(step) || step < 0.05) {
+    throw new RangeError('step must be finite and >= 0.05')
   }
 }
 
@@ -21,10 +22,10 @@ export function roundHalfAwayFromZero(value: number): number {
   return rounded === 0 ? 0 : Math.sign(value) * rounded
 }
 
-export function snapScalar(value: number, gridSize: number): number {
-  assertGridSize(gridSize)
+export function snapScalar(value: number, step: number): number {
+  assertGridStep(step)
   requireFinite(value)
-  const quotient = value / gridSize
+  const quotient = value / step
   requireFinite(quotient)
   const magnitude = Math.abs(quotient)
   const midpoint = Math.floor(magnitude) + 0.5
@@ -36,22 +37,28 @@ export function snapScalar(value: number, gridSize: number): number {
   const atMidpoint = tolerance < 0.25
     && Math.abs(magnitude - midpoint) <= tolerance
   const rounded = roundHalfAwayFromZero(atMidpoint ? Math.sign(quotient) * midpoint : quotient)
-  const result = rounded * gridSize
+  const result = rounded * step
   requireFinite(result)
   return result === 0 ? 0 : result
 }
 
-export function snapPoint(point: Point, gridSize: number): Point {
-  return { x: snapScalar(point.x, gridSize), y: snapScalar(point.y, gridSize) }
+export function snapPoint(point: Point, spacing: GridSpacing): Point {
+  return { x: snapScalar(point.x, spacing.x), y: snapScalar(point.y, spacing.y) }
 }
 
 /** Returns translation from the starting position; does not mutate either input. */
-export function snapTranslation(startPosition: Point, rawDelta: Point, mode: SnapMode, gridSize: number): Point {
-  assertGridSize(gridSize)
+export function snapTranslation(startPosition: Point, rawDelta: Point, mode: SnapMode, spacing: GridSpacing): Point {
+  assertGridSpacing(spacing)
   for (const value of [startPosition.x, startPosition.y, rawDelta.x, rawDelta.y]) requireFinite(value)
   switch (mode) {
     case 'free': return { ...rawDelta }
-    case 'relative-grid': return snapPoint(rawDelta, gridSize)
-    case 'grid': return subtractPoints(snapPoint(addPoints(startPosition, rawDelta), gridSize), startPosition)
+    case 'relative-grid': return snapPoint(rawDelta, spacing)
+    case 'grid': return subtractPoints(snapPoint(addPoints(startPosition, rawDelta), spacing), startPosition)
   }
+}
+
+/** Validate both axes at the API boundary, even when free movement does not snap. */
+export function assertGridSpacing(spacing: GridSpacing): void {
+  assertGridStep(spacing.x)
+  assertGridStep(spacing.y)
 }

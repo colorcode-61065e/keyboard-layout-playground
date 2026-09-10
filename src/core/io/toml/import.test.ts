@@ -79,7 +79,7 @@ it('uses TOML builtins without UI switch-mount or small-key defaults', () => {
   const { layout, issues } = success(keyDoc())
   expect(layout.metadata).toEqual({ name: '' })
   expect(layout.appearance.backgroundColor).toBe('#E8E8E8')
-  expect(layout.editor).toEqual({ gridSize: 0.25, snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 })
+  expect(layout.editor).toEqual({ gridSpacing: { x: 0.25, y: 0.25 }, measurementUnit: 'u', snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 })
   expect(layout.keys[0]).toEqual({ id: 'key-1', position: { x: 0, y: 0 }, rotation: 0, shape: { primary: { width: 1, height: 1 }, stepped: false }, keycapStyle: { profile: 'DSA', color: '#F5F3ED' }, tagIds: [], legend: { text: {}, colors: {}, sizes: {} } })
   expect(issues.map(i => i.code)).toEqual(['switch.missing'])
   const small = success(keyDoc('size = [0.85,1]')).layout.keys[0]
@@ -164,7 +164,7 @@ description = "D"
 [appearance]
 background_color = "#ABCDEF"
 [editor]
-grid_size = 0.125
+grid_spacing = 0.125
 snap_mode = "relative-grid"
 show_grid = false
 show_groups = false
@@ -182,7 +182,7 @@ tags = ["tag-1"]
 switch_mount = "mx"`)
   expect(issues).toEqual([])
   expect(layout.metadata).toEqual({ name: 'N', author: 'A', description: 'D' })
-  expect(layout.editor).toEqual({ gridSize: 0.125, snapMode: 'relative-grid', showGrid: false, showGroups: false, groupOpacity: 0.5 })
+  expect(layout.editor).toEqual({ gridSpacing: { x: 0.125, y: 0.125 }, measurementUnit: 'u', snapMode: 'relative-grid', showGrid: false, showGroups: false, groupOpacity: 0.5 })
   expect(layout.groups[0]).toEqual({ id: 'group-1', name: 'group-1', color: '#111111' })
   expect(layout.tags[0]).toEqual({ id: 'tag-1', name: 'tag-1', color: '#222222' })
 })
@@ -263,7 +263,7 @@ it('returns all semantic warnings with values and stable codes intact', () => {
 it.each([
   [keyDoc('size = [0,1]'), 'geometry.non_positive_size'],
   [keyDoc('secondary = { offset = [-1,0], size = [-1,1] }'), 'geometry.non_positive_size'],
-  ['version = 1\n[editor]\ngrid_size = 0.04', 'editor.invalid_grid_size'],
+  ['version = 1\n[editor]\ngrid_spacing = 0.04', 'editor.invalid_grid_spacing'],
   ['version = 1\n[editor]\ngroup_opacity = 2', 'editor.invalid_group_opacity'],
 ])('rejects Semantic Errors with Phase 5 codes: %s', (text, code) => {
   const result = importToml(text)
@@ -292,7 +292,7 @@ it('imports the unchanged specification complete example deterministically', () 
   expect(layout.keys[7].keycapStyle.profile).toBe('JEWEL')
   expect(layout.keys[7].kleSemantic?.nub).toBe(true)
   expect(layout.keys[1].legend.text).toEqual({ 'top-left': '!', center: '1' })
-  expect(layout.editor.gridSize).toBe(0.25)
+  expect(layout.editor.gridSpacing.x).toBe(0.25)
 })
 it('does not mutate input or share inherited objects across keys/imports', () => {
   const text = `version = 1\n[defaults.key]\nlegend = { center = "A" }\ntags = ["x"]\nsecondary = { offset = [-1,0], size = [2,1] }\n[[run]]\nstart = [0,0]\nkeys = [{ kle = { nub = true } }, {}]`
@@ -335,7 +335,7 @@ it.each(['1979-05-27', '07:32:00', '1979-05-27T07:32:00', '1979-05-27T07:32:00Z'
   expect(importToml(`version = 1\nmetadata = ${date}`).ok).toBe(false)
 })
 it.each(['nan', 'inf', '-inf'])('rejects non-finite numeric values %s without throwing', number => {
-  for (const text of [keyDoc(`rotation = ${number}`), keyDoc(`size = [${number},1]`), `version = 1\n[editor]\ngrid_size = ${number}`, `version = 1\n[editor]\ngroup_opacity = ${number}`]) {
+  for (const text of [keyDoc(`rotation = ${number}`), keyDoc(`size = [${number},1]`), `version = 1\n[editor]\ngrid_spacing = ${number}`, `version = 1\n[editor]\ngroup_opacity = ${number}`]) {
     expect(importToml(text)).toMatchObject({ ok: false, issues: [expect.objectContaining({ severity: 'error', code: 'toml.non_finite' })] })
   }
 })

@@ -1,3 +1,5 @@
+import type { MeasurementUnit } from '../../units/measurement'
+import type { SpacingLiteral } from './measurement'
 import type { KeyboardLayout, KeycapStyle, LegendPosition, SnapMode, SwitchMount, TomlRunDirection } from '../../model/layout'
 
 export interface TomlImportIssue {
@@ -55,7 +57,7 @@ export interface RawKey extends RawCommon {
 export interface RawRun extends RawCommon {
   start: Pair
   direction?: TomlRunDirection | 'x' | '-x' | 'y' | '-y'
-  pitch?: number
+  pitch?: number | string
   rotation?: number
   rotation_origin?: 'start' | 'start-right' | Pair
   keys: (string | RawKey)[]
@@ -65,7 +67,7 @@ export interface RawDocument {
   version: 1
   metadata?: { name?: string; author?: string; description?: string }
   appearance?: { background_color?: string }
-  editor?: { grid_size?: number; snap_mode?: SnapMode; show_grid?: boolean; show_groups?: boolean; group_opacity?: number }
+  editor?: { grid_spacing?: SpacingLiteral; measurement_unit?: MeasurementUnit; snap_mode?: SnapMode; show_grid?: boolean; show_groups?: boolean; group_opacity?: number }
   defaults?: { key?: RawCommon & { rotation?: number }; group?: { color?: string }; tag?: { color?: string } }
   group?: RawEntity[]
   tag?: RawEntity[]

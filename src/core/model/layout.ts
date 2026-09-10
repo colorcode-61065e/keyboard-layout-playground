@@ -1,3 +1,5 @@
+import type { GridSpacing, MeasurementUnit } from '../units/measurement'
+export type { GridSpacing, MeasurementUnit } from '../units/measurement'
 import type { Point } from './geometry'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
 import type { SnapMode } from '../geometry/snap'
@@ -74,7 +76,8 @@ export interface KeyTag {
 }
 
 export interface EditorSettings {
-  gridSize: number
+  gridSpacing: GridSpacing
+  measurementUnit: MeasurementUnit
   snapMode: SnapMode
   showGrid: boolean
   showGroups: boolean
@@ -108,4 +111,5 @@ export interface TomlRunHint {
   keyIds: string[]
   direction: TomlRunDirection
   sourceOrder: number
+  pitchUnit?: MeasurementUnit
 }

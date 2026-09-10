@@ -6,7 +6,7 @@ import type { ResizeHandle, ResizePreviewResult } from '../geometry/resize'
 import { rotateKeysIndividually } from '../geometry/rotation'
 import { computeSelectionBounds } from '../geometry/selection'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
-import { assertGridSize } from '../geometry/snap'
+import { assertGridSpacing } from '../geometry/snap'
 import { geometryAlmostEqual, snapshotGeometry } from './history'
 import type { GeometryHistoryEntry } from './history'
 import { previewMove, previewRotation } from './preview'
@@ -68,8 +68,8 @@ export function beginGesture(
   switch (options.kind) {
     case 'move':
       if (!requested.has(options.anchorKeyId)) throw new RangeError('Move Anchor Key must belong to targets')
-      assertGridSize(options.gridSize)
-      session = { ...base, ...options }
+      assertGridSpacing(options.gridSpacing)
+      session = { ...base, ...options, gridSpacing: Object.freeze({ ...options.gridSpacing }) }
       break
     case 'rotate-individual':
       if (!requested.has(options.referenceKeyId)) throw new RangeError('Rotation Reference Key must belong to targets')

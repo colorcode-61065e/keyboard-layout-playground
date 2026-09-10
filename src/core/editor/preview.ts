@@ -1,3 +1,4 @@
+import type { GridSpacing } from '../units/measurement'
 import type { Point } from '../model/geometry'
 import { addPoints, subtractPoints } from '../geometry/point'
 import { pointerRotationDelta, rotateKeysAroundPivot } from '../geometry/rotation'
@@ -7,7 +8,7 @@ import type { SnapMode } from '../geometry/snap'
 
 export interface MovePreviewOptions {
   readonly snapMode: SnapMode
-  readonly gridSize: number
+  readonly gridSpacing: Readonly<GridSpacing>
   readonly anchorKeyId: string
 }
 
@@ -18,7 +19,7 @@ export function previewMove(
 ): KeyGeometrySnapshot[] {
   const anchor = startKeys.find(key => key.id === options.anchorKeyId)
   if (anchor === undefined) throw new RangeError('Anchor Key must belong to the target keys')
-  const delta = snapTranslation(anchor.position, subtractPoints(pointerCurrent, pointerStart), options.snapMode, options.gridSize)
+  const delta = snapTranslation(anchor.position, subtractPoints(pointerCurrent, pointerStart), options.snapMode, options.gridSpacing)
   return startKeys.map(key => ({ ...key, position: addPoints(key.position, delta) }))
 }
 

@@ -20,7 +20,7 @@ export function exportKle(layout: KeyboardLayout): KleExportResult {
   if (layout.groups.length || layout.keys.some(key => key.groupId !== undefined)) issues.push(issue('warning', 'groups_loss', 'groups', 'KLE does not retain Groups or membership.'))
   if (layout.tags.length || layout.keys.some(key => key.tagIds.length)) issues.push(issue('warning', 'tags_loss', 'tags', 'KLE does not retain Tags or membership.'))
   const defaults = createDefaultLayout({ name: '' }).editor
-  if ((['gridSize', 'snapMode', 'showGrid', 'showGroups', 'groupOpacity'] as const).some(field => layout.editor[field] !== defaults[field])) {
+  if ((['snapMode', 'showGrid', 'showGroups', 'groupOpacity'] as const).some(field => layout.editor[field] !== defaults[field]) || layout.editor.gridSpacing.x !== defaults.gridSpacing.x || layout.editor.gridSpacing.y !== defaults.gridSpacing.y) {
     issues.push(issue('warning', 'editor_settings_loss', 'editor', 'KLE Import restores the default Editor Settings.'))
   }
   layout.keys.forEach((key, index) => {

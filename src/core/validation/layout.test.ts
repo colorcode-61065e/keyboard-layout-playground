@@ -53,8 +53,8 @@ describe('Semantic Errors', () => {
   })
   it.each([0.049, -1, NaN, Infinity, -Infinity])('rejects invalid grid size %s', value => {
     const layout = model()
-    layout.editor.gridSize = value
-    expect(validateKeyboardLayout(layout)).toContainEqual(expect.objectContaining({ severity: 'error', path: 'editor.gridSize' }))
+    layout.editor.gridSpacing.x = value
+    expect(validateKeyboardLayout(layout)).toContainEqual(expect.objectContaining({ severity: 'error', path: 'editor.gridSpacing.x' }))
   })
   it.each([-0.1, 1.1, NaN, Infinity, -Infinity])('rejects invalid group opacity %s', value => {
     const layout = model()
@@ -64,7 +64,7 @@ describe('Semantic Errors', () => {
   it.each([-20, 360, 1440])('accepts finite rotation %s, negative geometry and grid 0.125 without normalization', rotation => {
     const layout = model()
     layout.keys[0] = { ...layout.keys[0], rotation }
-    layout.editor.gridSize = 0.125
+    layout.editor.gridSpacing.x = 0.125
     for (const opacity of [0, 1]) {
       layout.editor.groupOpacity = opacity
       expect(validateKeyboardLayout(layout)).toEqual([])
@@ -72,7 +72,7 @@ describe('Semantic Errors', () => {
     expect(layout.keys[0].rotation).toBe(rotation)
     expect(layout.keys[0].position.x).toBe(-2)
     expect(layout.keys[0].shape.secondary!.offsetX).toBe(-0.25)
-    layout.editor.gridSize = 0.05
+    layout.editor.gridSpacing.x = 0.05
     expect(validateKeyboardLayout(layout)).toEqual([])
   })
   it('checks optional non-finite numeric style/legend values without inventing row ranges', () => {
@@ -164,7 +164,7 @@ it('collects simultaneous issues in stable field/entity order, independent of Le
   key.legend.colors = { 'top-left': 'bad', 'front-right': 'bad' }
   expect(validateKeyboardLayout(layout)).toEqual(issues)
   expect(hasValidationErrors(issues)).toBe(false)
-  layout.editor.gridSize = NaN
+  layout.editor.gridSpacing.x = NaN
   expect(hasValidationErrors(validateKeyboardLayout(layout))).toBe(true)
 })
 

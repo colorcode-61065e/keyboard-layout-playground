@@ -16,7 +16,7 @@ function model(): KeyGeometrySnapshot[] {
   ]
 }
 const options: GestureOptions[] = [
-  { kind: 'move', anchorKeyId: 'b', snapMode: 'free', gridSize: 0.125 },
+  { kind: 'move', anchorKeyId: 'b', snapMode: 'free', gridSpacing: { x: 0.125, y: 0.125 } },
   { kind: 'rotate-individual', anchor: 'top-left', referenceKeyId: 'b' },
   { kind: 'rotate-selection', anchor: 'top-center' },
   { kind: 'resize', handle: 'bottom-right' },
@@ -59,7 +59,7 @@ describe.each(options)('$kind session and transaction', option => {
     keys[0].position.x = 800
     keys[0].shape.primary.width = 600
     keys[1].shape.secondary!.offsetX = 42
-    Object.assign(settings, { anchor: 'bottom-right', anchorKeyId: 'c', referenceKeyId: 'c', handle: 'left', gridSize: 2 })
+    Object.assign(settings, { anchor: 'bottom-right', anchorKeyId: 'c', referenceKeyId: 'c', handle: 'left', gridSpacing: { x: 2, y: 2 } })
     selectKeys(keys, ['c'])
     expect(evaluateGesture(session, end)).toEqual(expected)
     expect(Object.isFrozen(session)).toBe(true)
@@ -125,7 +125,7 @@ describe('session validation', () => {
     expect(() => beginGesture(model(), ['a'], 1, start, options[0])).toThrow(RangeError)
     expect(() => beginGesture(model(), ['a'], 1, start, options[1])).toThrow(RangeError)
     expect(() => beginGesture(model(), ['a', 'b'], 1, start, options[3])).toThrow(RangeError)
-    expect(() => beginGesture(model(), ['a'], 1, start, { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSize: 0 })).toThrow(RangeError)
+    expect(() => beginGesture(model(), ['a'], 1, start, { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSpacing: { x: 0, y: 0 } })).toThrow(RangeError)
     expect(() => beginGesture([model()[0], model()[0]], ['a'], 1, start, options[3])).toThrow(RangeError)
   })
   it('rejects non-finite current pointers for Move/Rotation rather than making a last-preview fallback', () => {
@@ -173,7 +173,7 @@ describe('no-op geometry comparison', () => {
     expect(geometryAlmostEqual(key, equivalent)).toBe(true)
     expect(equivalent.rotation).toBe(360)
     expect(equivalent.position.x).toBe(GEOMETRY_EPSILON / 2)
-    const runtime = beginGesture([key], ['a'], 1, { x: 0, y: 0 }, { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSize: 0.125 })
+    const runtime = beginGesture([key], ['a'], 1, { x: 0, y: 0 }, { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSpacing: { x: 0.125, y: 0.125 } })
     const candidate = evaluateGesture(runtime.session, { x: GEOMETRY_EPSILON / 2, y: 0 })
     if (!candidate.valid) throw new Error('Expected valid')
     expect(candidate.geometry[0].position.x).toBe(GEOMETRY_EPSILON / 2)

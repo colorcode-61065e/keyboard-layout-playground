@@ -33,13 +33,13 @@ function roundTrip(model: KeyboardLayout) {
 it('exports an empty document with fixed section order, LF and one final newline', () => {
   const model = layout()
   const { text, after } = roundTrip(model)
-  expect(text).toBe('version = 1\n\n[metadata]\nname = ""\n\n[appearance]\nbackground_color = "#E8E8E8"\n\n[editor]\ngrid_size = 0.25\nsnap_mode = "grid"\nshow_grid = true\nshow_groups = true\ngroup_opacity = 0.25\n')
+  expect(text).toBe('version = 1\n\n[metadata]\nname = ""\n\n[appearance]\nbackground_color = "#E8E8E8"\n\n[editor]\ngrid_spacing = 0.25\nmeasurement_unit = "u"\nsnap_mode = "grid"\nshow_grid = true\nshow_groups = true\ngroup_opacity = 0.25\n')
   expect(after).toEqual(model)
 })
 it('keeps metadata, editor values, group/tag order and explicit IDs without inferred defaults', () => {
   const model = layout([key('arbitrary')])
   model.metadata = { name: 'N', author: '', description: 'D' }
-  model.editor = { gridSize: 0.125, snapMode: 'relative-grid', showGrid: false, showGroups: false, groupOpacity: 0.75 }
+  model.editor = { gridSpacing: { x: 0.125, y: 0.125 }, measurementUnit: 'u', snapMode: 'relative-grid', showGrid: false, showGroups: false, groupOpacity: 0.75 }
   model.groups = [{ id: 'z', name: '', color: '#123456' }, { id: 'a', name: 'A', color: '#FFFFFF' }]
   model.tags = [{ id: 'y', name: 'Y', color: '#ABCDEF' }, { id: 'b', name: 'B', color: '#FFFFFF' }]
   model.keys[0].groupId = 'z'

@@ -1,3 +1,5 @@
+import { measurementNumber, projectMeasurement } from './measurement'
+import type { RunBoundary } from './reconstruct'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout } from '../../model/layout'
 import { validateKeyboardLayout } from '../../validation/layout'
@@ -61,7 +63,7 @@ function layoutProjection(layout: KeyboardLayout): string {
   const { metadata, editor } = layout
   return JSON.stringify([
     layout.version, [metadata.name, metadata.author, metadata.description], canonicalColor(layout.appearance.backgroundColor),
-    [serializeNumber(editor.gridSize), editor.snapMode, editor.showGrid, editor.showGroups, serializeNumber(editor.groupOpacity)],
+    [[measurementNumber(editor.gridSpacing.x, editor.measurementUnit), measurementNumber(editor.gridSpacing.y, editor.measurementUnit), editor.measurementUnit], editor.snapMode, editor.showGrid, editor.showGroups, serializeNumber(editor.groupOpacity)],
     layout.keys.map(keyProjection),
     layout.groups.map(group => [group.id, group.name, canonicalColor(group.color)]),
     layout.tags.map(tag => [tag.id, tag.name, canonicalColor(tag.color)]),
@@ -72,12 +74,30 @@ function layoutProjection(layout: KeyboardLayout): string {
 function sameKeys(actual: readonly Key[], expected: readonly Key[]): boolean {
   return JSON.stringify(actual.map(keyProjection)) === JSON.stringify(expected.map(keyProjection))
 }
-function generate(layout: KeyboardLayout): string {
-  const result = reconstructRuns(layout, (run, keys) => {
+/** Independently project original displacements through the chosen pitch representation.
+ * Do not derive expected keys from encoded TOML or the Import expansion result.
+ */
+function projectRun(keys: readonly Key[], boundary: RunBoundary): readonly Key[] {
+  if (boundary.pitchUnit !== 'mm' || boundary.pitch === undefined) return keys
+  const first = keys[0].position
+  const ratio = projectMeasurement(boundary.pitch, 'mm') / boundary.pitch
+  return keys.map(key => ({ ...key, position: {
+    x: first.x + (key.position.x - first.x) * ratio,
+    y: first.y + (key.position.y - first.y) * ratio,
+  } }))
+}
+function generate(layout: KeyboardLayout): { text: string; expected: string } {
+  const projected = new Map<string, Key>()
+  const result = reconstructRuns(layout, (run, keys, boundary) => {
+    const expected = projectRun(keys, boundary)
     const expanded = importToml(`version = 1\n\n${run}\n`)
-    return expanded.ok && sameKeys(expanded.layout.keys, keys)
+    const accepted = expanded.ok && sameKeys(expanded.layout.keys, expected)
+    if (accepted) expected.forEach(key => projected.set(key.id, key))
+    return accepted
   })
-  return serializeLayout(layout, result.runs, result.prefixLength)
+  // Only selected prefix runs affect the representation; unused candidates cannot affect fallback keys.
+  const expectedKeys = layout.keys.map((key, i) => i < result.prefixLength ? projected.get(key.id) ?? key : key)
+  return { text: serializeLayout(layout, result.runs, result.prefixLength), expected: layoutProjection({ ...layout, keys: expectedKeys }) }
 }
 
 /** Pure canonical export. Every candidate and the final document cross the real Import API. */
@@ -85,8 +105,9 @@ export function exportToml(layout: KeyboardLayout): TomlExportResult {
   const issues: TomlExportIssue[] = [...validateKeyboardLayout(layout), ...formatIssues(layout)]
   if (issues.some(issue => issue.severity === 'error')) return { ok: false, issues }
   try {
-    const expected = layoutProjection(layout)
-    let text = generate(layout)
+    const generated = generate(layout)
+    const expected = generated.expected
+    let text = generated.text
     let imported = importToml(text)
     if (!imported.ok) return { ok: false, issues: [...issues, error('reimport', '', 'Generated TOML failed final Import validation.'), ...imported.issues] }
     if (layoutProjection(imported.layout) !== expected) {
@@ -94,12 +115,12 @@ export function exportToml(layout: KeyboardLayout): TomlExportResult {
     }
     // Canonicalization can make formerly distinct values identical (e.g. sizes rounded to 1).
     // Resolve that representational change once, then require an actual fixed point.
-    const canonical = generate(imported.layout)
+    const canonical = generate(imported.layout).text
     if (canonical !== text) {
       text = canonical
       imported = importToml(text)
       if (!imported.ok) return { ok: false, issues: [...issues, error('reimport', '', 'Generated TOML failed final Import validation.'), ...imported.issues] }
-      if (layoutProjection(imported.layout) !== expected || generate(imported.layout) !== text) {
+      if (layoutProjection(imported.layout) !== expected || generate(imported.layout).text !== text) {
         return { ok: false, issues: [...issues, error('unstable', '', 'A stable canonical representation could not be verified.')] }
       }
     }

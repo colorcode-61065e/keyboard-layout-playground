@@ -1,3 +1,4 @@
+import { parseMillimetres, spacingInU, spacingUnit } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
@@ -102,7 +103,7 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
   const ids = assignIds(all, 'key', issues)
   const layout: KeyboardLayout = {
     version: 1, metadata: { name: '', ...raw.metadata }, appearance: { backgroundColor: raw.appearance?.background_color ?? '#E8E8E8' },
-    editor: { gridSize: raw.editor?.grid_size ?? 0.25, snapMode: raw.editor?.snap_mode ?? 'grid', showGrid: raw.editor?.show_grid ?? true, showGroups: raw.editor?.show_groups ?? true, groupOpacity: raw.editor?.group_opacity ?? 0.25 },
+    editor: { gridSpacing: spacingInU(raw.editor?.grid_spacing), measurementUnit: raw.editor?.measurement_unit ?? spacingUnit(raw.editor?.grid_spacing), snapMode: raw.editor?.snap_mode ?? 'grid', showGrid: raw.editor?.show_grid ?? true, showGroups: raw.editor?.show_groups ?? true, groupOpacity: raw.editor?.group_opacity ?? 0.25 },
     keys: [], groups: entities(raw.group ?? [], 'group', raw.defaults?.group?.color ?? '#C9B5DD', issues),
     tags: entities(raw.tag ?? [], 'tag', raw.defaults?.tag?.color ?? '#FFFFFF', issues),
   }
@@ -116,9 +117,9 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
       error(issues, 'origin_requires_key', `run[${sourceOrder}].rotation_origin`, 'start-right requires a first key.')
       return
     }
-    layout.keys.push(...expandRun(run, keys, items))
+    layout.keys.push(...expandRun({ ...run, pitch: typeof run.pitch === 'string' ? parseMillimetres(run.pitch)! : run.pitch }, keys, items))
     layout.tomlRunHints ??= []
-    layout.tomlRunHints.push({ keyIds: keys.map(key => key.id), direction: canonicalDirection(run.direction), sourceOrder })
+    layout.tomlRunHints.push({ keyIds: keys.map(key => key.id), direction: canonicalDirection(run.direction), sourceOrder, ...(run.pitch === undefined ? {} : { pitchUnit: typeof run.pitch === 'string' ? 'mm' : 'u' }) })
   })
   for (const rawKey of raw.key ?? []) {
     const index = cursor++

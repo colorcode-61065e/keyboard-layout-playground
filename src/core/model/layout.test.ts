@@ -17,7 +17,7 @@ it('accepts Full Key directly in Geometry and runtime APIs, preserving current n
   expect(keyWorldBounds(key)).toEqual({ minX: -2, minY: -3, maxX: 0, maxY: -2 })
   const snapshots = snapshotGeometry(layout.keys)
   expect(Object.keys(snapshots[0]).sort()).toEqual(['id', 'position', 'rotation', 'shape'])
-  const runtime = beginGesture(layout.keys, ['a'], 1, { x: 0, y: 0 }, { kind: 'move', anchorKeyId: 'a', gridSize: 0.125, snapMode: 'free' })
+  const runtime = beginGesture(layout.keys, ['a'], 1, { x: 0, y: 0 }, { kind: 'move', anchorKeyId: 'a', gridSpacing: { x: 0.125, y: 0.125 }, snapMode: 'free' })
   expect(runtime.session.startSnapshots[0]).toEqual(snapshots[0])
   const result = commitGesture(runtime, { x: 1, y: 2 })
   if (result.status !== 'committed') throw new Error('Expected commit')

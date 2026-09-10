@@ -9,7 +9,7 @@ describe('UI defaults (not Format Import defaults)', () => {
   it('creates an empty layout with all specified editor and appearance defaults', () => {
     expect(createDefaultLayout({ name: 'Test', author: '作者' })).toEqual({
       version: 1, metadata: { name: 'Test', author: '作者' }, appearance: { backgroundColor: '#E8E8E8' },
-      editor: { gridSize: 0.25, snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
+      editor: { gridSpacing: { x: 0.25, y: 0.25 }, measurementUnit: 'u', snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
       keys: [], groups: [], tags: [],
     })
   })
@@ -57,9 +57,9 @@ describe('UI defaults (not Format Import defaults)', () => {
     const first = createDefaultLayout(metadata)
     first.metadata.name = 'Changed'
     first.keys.push(key)
-    first.editor.gridSize = 0.125
+    first.editor.gridSpacing.x = 0.125
     expect(createDefaultLayout(metadata).keys).toEqual([])
-    expect(createDefaultLayout(metadata).editor.gridSize).toBe(0.25)
+    expect(createDefaultLayout(metadata).editor.gridSpacing.x).toBe(0.25)
     expect(metadata.name).toBe('Test')
   })
   it('uses exactly the twelve specified Legend positions in order', () => {

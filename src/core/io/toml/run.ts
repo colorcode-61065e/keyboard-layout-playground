@@ -15,7 +15,7 @@ export function canonicalDirection(direction: RawRun['direction']): TomlRunDirec
 }
 
 /** Effective sizes are already resolved. Offsets never feed the next base position. */
-export function expandRun(run: RawRun, keys: readonly Key[], items: readonly RawKey[]): Key[] {
+export function expandRun(run: Omit<RawRun, 'pitch'> & { pitch?: number }, keys: readonly Key[], items: readonly RawKey[]): Key[] {
   const direction = canonicalDirection(run.direction)
   const horizontal = direction === 'row' || direction === '-row'
   const negative = direction.startsWith('-')

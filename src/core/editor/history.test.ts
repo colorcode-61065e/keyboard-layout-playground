@@ -12,7 +12,7 @@ function model(): KeyGeometrySnapshot[] {
     { id: 'a', position: { x: 0, y: 0 }, rotation: 0, shape: { primary: { width: 2, height: 1 }, stepped: false } },
   ]
 }
-const move: GestureOptions = { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSize: 0.125 }
+const move: GestureOptions = { kind: 'move', anchorKeyId: 'a', snapMode: 'free', gridSpacing: { x: 0.125, y: 0.125 } }
 function committed(result: GestureCommitResult) {
   if (result.status !== 'committed') throw new Error('Expected commit')
   return result

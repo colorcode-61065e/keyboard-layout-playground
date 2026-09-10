@@ -1,19 +1,24 @@
+import type { MeasurementUnit } from '../../units/measurement'
+import { serializeMeasurement } from './measurement'
 import { almostEqual, anglesAlmostEqual, normalizeDegrees } from '../../geometry/angle'
 import { rotatePoint, subtractPoints } from '../../geometry/point'
 import type { Key, KeyboardLayout, TomlRunDirection } from '../../model/layout'
-import { inline, keyFields, pair, serializedRotation, serializeNumber, serializeString, table } from './serialize'
+import { inline, keyFields, pair, serializedRotation, serializeString, table } from './serialize'
 import type { Fields } from './serialize'
 
-interface Candidate {
-  keys: readonly Key[]
-  direction: TomlRunDirection
+export interface RunBoundary {
   rotation: number
   pitch?: number
+  pitchUnit: MeasurementUnit
+}
+interface Candidate extends RunBoundary {
+  keys: readonly Key[]
+  direction: TomlRunDirection
 }
 const DIRECTIONS: readonly TomlRunDirection[] = ['row', '-row', 'column', '-column']
 
 /** Fit only an actual straight column/row. No arbitrary residual offsets or origin search. */
-function fit(keys: readonly Key[], direction: TomlRunDirection, hinted: boolean): Candidate | undefined {
+function fit(keys: readonly Key[], direction: TomlRunDirection, hinted: boolean, pitchUnit: MeasurementUnit): Candidate | undefined {
   if (keys.length < 3) return undefined
   const rotation = normalizeDegrees(keys[0].rotation)
   if (!hinted && keys.some(key => !anglesAlmostEqual(key.rotation, rotation))) return undefined
@@ -28,11 +33,11 @@ function fit(keys: readonly Key[], direction: TomlRunDirection, hinted: boolean)
     return almostEqual(step, horizontal ? size.width : size.height)
   })
   if (!adjacent && !steps.every(step => almostEqual(step, steps[0]))) return undefined
-  return { keys, direction, rotation, ...(adjacent ? {} : { pitch: steps[0] }) }
+  return { keys, direction, rotation, pitchUnit, ...(adjacent ? {} : { pitch: steps[0] }) }
 }
 
 function encode(candidate: Candidate): string {
-  const { keys, direction, rotation, pitch } = candidate
+  const { keys, direction, rotation, pitch, pitchUnit } = candidate
   const items = keys.map(keyFields)
   const common: [string, string][] = []
   const liftable = new Set(['size', 'stepped', 'profile', 'profile_row', 'color', 'base_color', 'stone_color', 'switch_mount', 'group', 'tags', 'secondary'])
@@ -53,11 +58,19 @@ function encode(candidate: Candidate): string {
   })
   const fields: Fields = [
     ['start', pair(keys[0].position.x, keys[0].position.y)], ['direction', serializeString(direction)],
-    ...(pitch === undefined ? [] : [['pitch', serializeNumber(pitch)] as const]),
+    ...(pitch === undefined ? [] : [['pitch', serializeMeasurement(pitch, pitchUnit)] as const]),
     ...(serializedRotation(rotation) === '0' ? [] : [['rotation', serializedRotation(rotation)], ['rotation_origin', '"start"']] as const),
     ['keys', `[\n${encodedItems.join(',\n')}\n]`], ...common,
   ]
   return table('[[run]]', fields)
+}
+
+/** A candidate unrepresentable at the numeric boundary may still use independent keys. */
+function tryEncode(candidate: Candidate): string | undefined {
+  try { return encode(candidate) } catch (cause) {
+    if (!(cause instanceof RangeError)) throw cause
+    return undefined
+  }
 }
 
 function sameAttribute(keys: readonly Key[], attribute: string): boolean {
@@ -83,7 +96,7 @@ function sameAttribute(keys: readonly Key[], attribute: string): boolean {
 }
 
 /** Re-import verification is injected so reconstruction cannot bypass the canonical boundary. */
-export function reconstructRuns(layout: KeyboardLayout, accepts: (text: string, keys: readonly Key[]) => boolean): { runs: string[]; prefixLength: number } {
+export function reconstructRuns(layout: KeyboardLayout, accepts: (text: string, keys: readonly Key[], boundary: RunBoundary) => boolean): { runs: string[]; prefixLength: number } {
   const keys = layout.keys
   const hints: { start: number; length: number; text: string }[] = []
   for (const hint of [...(layout.tomlRunHints ?? [])].sort((a, b) => a.sourceOrder - b.sourceOrder)) {
@@ -92,10 +105,10 @@ export function reconstructRuns(layout: KeyboardLayout, accepts: (text: string, 
     if (start < 0 || hint.keyIds.some((id, i) => keys[start + i]?.id !== id)) continue
     if (hints.some(other => start < other.start + other.length && start + hint.keyIds.length > other.start)) continue
     const target = keys.slice(start, start + hint.keyIds.length)
-    const candidate = fit(target, hint.direction, true)
+    const candidate = fit(target, hint.direction, true, hint.pitchUnit ?? layout.editor.measurementUnit)
     if (!candidate) continue
-    const text = encode(candidate)
-    if (accepts(text, target)) hints.push({ start, length: target.length, text })
+    const text = tryEncode(candidate)
+    if (text !== undefined && accepts(text, target, candidate)) hints.push({ start, length: target.length, text })
   }
   const runs: string[] = []
   let cursor = 0
@@ -117,10 +130,10 @@ export function reconstructRuns(layout: KeyboardLayout, accepts: (text: string, 
       for (let length = limit - cursor; length >= 3 && !accepted; length--) {
         const target = keys.slice(cursor, cursor + length)
         for (const direction of DIRECTIONS) {
-          const candidate = fit(target, direction, false)
+          const candidate = fit(target, direction, false, layout.editor.measurementUnit)
           if (!candidate) continue
-          const text = encode(candidate)
-          if (accepts(text, target)) { accepted = { text, length }; break }
+          const text = tryEncode(candidate)
+          if (text !== undefined && accepts(text, target, candidate)) { accepted = { text, length }; break }
         }
       }
       if (accepted) break

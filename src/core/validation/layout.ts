@@ -4,7 +4,7 @@ import type { KeyboardLayout } from '../model/layout'
 export type ValidationSeverity = 'error' | 'warning' | 'info'
 export type ValidationCode =
   | 'id.duplicate_key' | 'id.duplicate_group' | 'id.duplicate_tag'
-  | 'number.non_finite' | 'geometry.non_positive_size' | 'editor.invalid_grid_size' | 'editor.invalid_group_opacity'
+  | 'number.non_finite' | 'geometry.non_positive_size' | 'editor.invalid_grid_spacing' | 'editor.invalid_group_opacity'
   | 'reference.missing_group' | 'reference.missing_tag' | 'reference.duplicate_tag'
   | 'switch.missing' | 'switch.incompatible_width' | 'shape.stepped_without_secondary' | 'color.non_canonical'
 
@@ -52,8 +52,11 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
   }
 
   color(layout.appearance.backgroundColor, 'appearance.backgroundColor')
-  if (finite(layout.editor.gridSize, 'editor.gridSize') && layout.editor.gridSize < 0.05) {
-    add('error', 'editor.invalid_grid_size', 'editor.gridSize', 'Grid size must be at least 0.05u')
+  for (const axis of ['x', 'y'] as const) {
+    const path = 'editor.gridSpacing.' + axis
+    if (finite(layout.editor.gridSpacing[axis], path) && layout.editor.gridSpacing[axis] < 0.05) {
+      add('error', 'editor.invalid_grid_spacing', path, 'Grid spacing must be at least 0.05u on each axis')
+    }
   }
   if (finite(layout.editor.groupOpacity, 'editor.groupOpacity') && (layout.editor.groupOpacity < 0 || layout.editor.groupOpacity > 1)) {
     add('error', 'editor.invalid_group_opacity', 'editor.groupOpacity', 'Group opacity must be between 0 and 1')

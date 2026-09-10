@@ -1,3 +1,6 @@
+import { serializeNumber } from './number'
+export { serializeNumber } from './number'
+import { serializeSpacing } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, LegendPosition } from '../../model/layout'
@@ -24,16 +27,6 @@ export function serializeString(value: string): string {
     }
   }
   return result + '"'
-}
-
-/** Round only at the output boundary. Large numbers use TOML floats, not unsafe integers. */
-export function serializeNumber(value: number): string {
-  if (!Number.isFinite(value)) throw new RangeError('TOML export requires a finite number')
-  const rounded = Number(value.toFixed(6))
-  if (rounded === 0) return '0'
-  if (Math.abs(rounded) >= 1e21) return rounded.toString()
-  const fixed = rounded.toFixed(6).replace(/\.?0+$/, '')
-  return Number.isInteger(rounded) && !Number.isSafeInteger(rounded) ? `${fixed}.0` : fixed
 }
 
 export function serializedRotation(value: number): string {
@@ -113,7 +106,7 @@ export function serializeLayout(layout: KeyboardLayout, runs: readonly string[],
     ...(meta.description === undefined ? [] : [['description', serializeString(meta.description)] as const]),
   ]), table('[appearance]', [['background_color', color(layout.appearance.backgroundColor)]]),
   table('[editor]', [
-    ['grid_size', serializeNumber(editor.gridSize)], ['snap_mode', serializeString(editor.snapMode)],
+    ['grid_spacing', serializeSpacing(editor.gridSpacing, editor.measurementUnit)], ['measurement_unit', serializeString(editor.measurementUnit)], ['snap_mode', serializeString(editor.snapMode)],
     ['show_grid', String(editor.showGrid)], ['show_groups', String(editor.showGroups)], ['group_opacity', serializeNumber(editor.groupOpacity)],
   ])]
   for (const [kind, entities] of [['group', layout.groups], ['tag', layout.tags]] as const) {

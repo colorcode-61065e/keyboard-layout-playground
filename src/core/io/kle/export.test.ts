@@ -79,7 +79,7 @@ describe('KLE Export final document', () => {
     const input = layout()
     input.groups = [{ id: 'g', name: 'G', color: '#FFFFFF' }]
     input.tags = [{ id: 't', name: 'T', color: '#FFFFFF' }]
-    input.keys[0].groupId = 'g'; input.keys[0].tagIds = ['t']; input.editor.gridSize = 0.125
+    input.keys[0].groupId = 'g'; input.keys[0].tagIds = ['t']; input.editor.gridSpacing.x = 0.125
     expect(codes(input)).toEqual(expect.arrayContaining(['kle.export.groups_loss', 'kle.export.tags_loss', 'kle.export.editor_settings_loss']))
     const { after } = roundTrip(input)
     expect(after.groups).toEqual([]); expect(after.tags).toEqual([])

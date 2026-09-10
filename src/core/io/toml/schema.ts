@@ -1,3 +1,4 @@
+import { parseMillimetres } from './measurement'
 import type { RawDocument, TomlImportIssue } from './types'
 
 /** Small, format-specific field checks; TOML grammar is handled by the parser adapter. */
@@ -70,8 +71,19 @@ const styleScope = (check: Check): Check => (v, p, out) => {
 const runItem = styleScope(table({ ...common, id: string, offset: pair, rotation_offset: number, kle }))
 const shorthand: Check = (v, p, out) => { if (typeof v !== 'string') runItem(v, p, out) }
 const pitch: Check = (v, p, out) => {
+  if (typeof v === 'string') {
+    if (parseMillimetres(v) === undefined) issue(out, p, 'mm_literal', 'Expected positive finite decimal millimetres.')
+    return
+  }
   number(v, p, out)
   if ((typeof v === 'number' || typeof v === 'bigint') && Number(v) <= 0) issue(out, p, 'pitch', 'Pitch must be positive.')
+}
+const gridSpacing: Check = (v, p, out) => {
+  const axis: Check = (value, path, issues) => typeof value === 'string' ? pitch(value, path, issues) : number(value, path, issues)
+  if (!Array.isArray(v)) { axis(v, p, out); return }
+  if (v.length !== 2) { issue(out, p, 'pair', 'Grid spacing requires exactly two axes.'); return }
+  if ((typeof v[0] === 'string') !== (typeof v[1] === 'string')) issue(out, p, 'mixed_units', 'Grid spacing axes must use the same unit.')
+  v.forEach((value, i) => axis(value, p + '[' + i + ']', out))
 }
 const origin: Check = (v, p, out) => {
   if (typeof v === 'string') enumeration(['start', 'start-right'])(v, p, out)
@@ -85,7 +97,7 @@ const document = table({
   version,
   metadata: table({ name: string, author: string, description: string }),
   appearance: table({ background_color: string }),
-  editor: table({ grid_size: number, snap_mode: enumeration(['grid', 'relative-grid', 'free']), show_grid: boolean, show_groups: boolean, group_opacity: number }),
+  editor: table({ grid_spacing: gridSpacing, measurement_unit: enumeration(['u', 'mm']), snap_mode: enumeration(['grid', 'relative-grid', 'free']), show_grid: boolean, show_groups: boolean, group_opacity: number }),
   defaults: table({ key: styleScope(table({ ...common, rotation: number })), group: table({ color: string }), tag: table({ color: string }) }),
   group: array(table({ id: string, name: string, color: string })),
   tag: array(table({ id: string, name: string, color: string })),

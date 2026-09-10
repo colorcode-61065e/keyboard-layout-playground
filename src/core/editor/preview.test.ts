@@ -13,7 +13,7 @@ const keys: KeyGeometrySnapshot[] = [
 ]
 const pointerStart = { x: -1, y: 2 }
 const pointerEnd = { x: -0.87, y: 1.87 }
-const options: MovePreviewOptions = { snapMode: 'grid', gridSize: 0.125, anchorKeyId: 'b' }
+const options: MovePreviewOptions = { snapMode: 'grid', gridSpacing: { x: 0.125, y: 0.125 }, anchorKeyId: 'b' }
 
 describe('Move preview (§8, §12.2)', () => {
   it.each([
@@ -44,8 +44,8 @@ describe('Move preview (§8, §12.2)', () => {
       expect(() => previewMove(targets, pointerStart, pointerEnd, { ...options, snapMode, anchorKeyId: 'missing' })).toThrow(RangeError)
     }
   })
-  it.each([0, 0.049, NaN, Infinity])('preserves the Snap API rejection of invalid grid %s', gridSize => {
-    expect(() => previewMove(keys, pointerStart, pointerEnd, { ...options, gridSize })).toThrow(RangeError)
+  it.each([0, 0.049, NaN, Infinity])('preserves the Snap API rejection of invalid grid %s', step => {
+    expect(() => previewMove(keys, pointerStart, pointerEnd, { ...options, gridSpacing: { x: step, y: step } })).toThrow(RangeError)
   })
   it.each(['free', 'grid', 'relative-grid'] as const)('%s is independent of intermediate pointers', snapMode => {
     const fixedOptions = { ...options, snapMode }
