@@ -11,3 +11,16 @@ export interface KleImportIssue {
 export type KleImportResult =
   | { ok: true; layout: KeyboardLayout; issues: readonly KleImportIssue[] }
   | { ok: false; issues: readonly KleImportIssue[] }
+
+export type KleExportIssue = KleImportIssue
+export type KleExportResult =
+  | { ok: true; text: string; issues: readonly KleExportIssue[] }
+  | { ok: false; issues: readonly KleExportIssue[] }
+
+/** Declared generated-path losses; independent comparison applies these to the model. */
+export type KleChannel = 'profile' | 'color' | 'mount' | 'brand' | 'type'
+export interface KleLegendLoss { colors: readonly number[]; sizes: readonly number[] }
+export interface KleExportPolicy {
+  dropped: readonly KleChannel[]
+  legends: readonly KleLegendLoss[]
+}

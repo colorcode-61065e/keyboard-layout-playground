@@ -1,3 +1,5 @@
+import { alignKleSlots } from './alignment'
+
 /** Private conformance candidate; returns pre-rotation KLE coordinates, not Internal Model. */
 export interface KleDeserializedKey {
   x: number; y: number; width: number; height: number;
@@ -55,37 +57,6 @@ function boolean(value: unknown): boolean {
   return value;
 }
 
-// Serialized slots, established by the oracle's twelve distinct label fixture.
-// Centering retains the leading row/column, moving it to the center of that face.
-const slotCoordinates = [
-  [0, 0], [2, 0], [0, 2], [2, 2], [3, 0], [3, 2],
-  [1, 0], [1, 2], [0, 1], [1, 1], [2, 1], [3, 1],
-] as const;
-function align<T>(values: readonly (T | null)[], alignment: number): (T | null)[] {
-  const result: (T | null)[] = Array(12).fill(null);
-  slotCoordinates.forEach(([row, column], index) => {
-    let r: number = row;
-    let c: number = column;
-    if (row === 3) {
-      if (alignment & 4) {
-        if (column !== 0) return;
-        c = 1;
-      }
-    } else {
-      if (alignment & 1) {
-        if (column !== 0) return;
-        c = 1;
-      }
-      if (alignment & 2) {
-        if (row !== 0) return;
-        r = 1;
-      }
-    }
-    result[r * 3 + c] = values[index] ?? null;
-  });
-  return result;
-}
-
 function denseArray(value: unknown): asserts value is unknown[] {
   if (!Array.isArray(value)) throw new TypeError('Expected a KLE array');
   for (let i = 0; i < value.length; i++) {
@@ -132,8 +103,8 @@ export function deserializeKleSerializedData(data: unknown): KleDeserializedKeyb
     denseArray(row);
     row.forEach((item: unknown, itemIndex) => {
       if (typeof item === 'string') {
-        const labels = align(item.split('\n'), alignment);
-        const sizes = align(fontSlots, alignment);
+        const labels = alignKleSlots(item.split('\n'), alignment);
+        const sizes = alignKleSlots(fontSlots, alignment);
         const colors = [...colorSlots];
         for (let i = 0; i < 12; i++) {
           if (!labels[i] || sizes[i] === persistent.defaultSize) sizes[i] = null;
@@ -198,7 +169,7 @@ export function deserializeKleSerializedData(data: unknown): KleDeserializedKeyb
       if (t) {
         const values = string(t).split('\n');
         persistent.defaultColor = values[0];
-        colorSlots = align(values, alignment);
+        colorSlots = alignKleSlots(values, alignment);
       }
       const f = own(properties, 'f');
       if (f) { persistent.defaultSize = number(f); fontSlots = []; }
