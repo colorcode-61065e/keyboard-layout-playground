@@ -1,0 +1,223 @@
+import type { Bounds } from '../geometry/rect'
+import type { Point } from '../model/geometry'
+import type { LegendPosition, StandardKeycapProfile } from '../model/layout'
+
+export interface ProfileVisualSpec {
+  capInset: number
+  topInsetX: number
+  topInsetY: number
+  topShiftY: number
+  outerRadius: number
+  topRadius: number
+  surface: 'plain' | 'flat' | 'cylindrical' | 'spherical'
+  surfaceRelief: 'none' | 'raised' | 'concave-spherical'
+  rowMode: 'uniform' | 'sculpted'
+}
+export interface JewelReflectionSpec {
+  strength: number
+  /** Major radius relative to stone radiusX. */
+  majorSize: number
+  /** Minor/major ratio; stone-aligned mode also applies stone vertical scale. */
+  aspectRatio: number
+  radialOffset: number
+  orientation: 'stone-aligned' | 'tangent'
+  /** Opacity at a normalized radius; edge always fades to zero. Omit for solid fill. */
+  fade?: { midOffset: number; midOpacity: number }
+}
+export interface JewelReflectionVisual {
+  center: Point
+  radiusX: number
+  radiusY: number
+  /** Local clockwise degrees, derived in Pure. Absent for stone-aligned reflections. */
+  orientation?: number
+  color: string
+  opacity: number
+  surface?: SurfaceVisual
+}
+export interface JewelVisualSpec {
+  capInset: number
+  baseOuterRadius: number
+  baseInnerInset: number
+  baseInnerRadius: number
+  goldRimWidth: number
+  goldRim: { baseColor: string; highlightStrength: number; shadowStrength: number }
+  stoneDiameterRatio: number
+  stoneVerticalScale: number
+  stoneOffsetX: number
+  stoneOffsetY: number
+  stoneHighlightStrength: number
+  stoneShadowStrength: number
+  contentShiftY: number
+  specular: JewelReflectionSpec
+  gloss: JewelReflectionSpec
+}
+export interface OutlineSpec { width: number; color: string; opacity: number }
+export interface LightDirection { x: number; y: number }
+export interface BaseReliefSpec {
+  // Kept as a tokenized strategy so fixed visual presets can share the same Pure path.
+  lowProfileMode: 'lower-wall' | 'offset'
+  depthX: number
+  depthY: number
+  // Retained lighting relief for DCS / OEM / DSA / SA.
+  depth: number
+  shadowStrength: number
+  highlightStrength: number
+}
+export interface TopHighlightSpec { strength: number; width: number }
+export interface TopHighlightVisual extends TopHighlightSpec {
+  shape: StandardTopVisual
+  color: string
+  direction: LightDirection
+  offset: Point
+}
+export interface RaisedReliefSpec {
+  mode: 'body-face'
+  faceInset: number
+  faceOffsetY: number
+  wallShadowStrength: number
+  highlightStrength: number
+  highlightWidth: number
+}
+export interface LckConcavitySpec {
+  shadowStrength: number
+  highlightStrength: number
+  innerStrengthRatio: number
+  spread: number
+}
+export interface RenderTokens {
+  baseOutline: OutlineSpec
+  lighting: { direction: LightDirection }
+  baseRelief: BaseReliefSpec
+  profiles: Record<StandardKeycapProfile, ProfileVisualSpec>
+  rows: Partial<Record<StandardKeycapProfile, Record<number, { topShiftY: number }>>>
+  /** Renderer-only fallback. An empty map preserves the pre-fallback Baseline behavior. */
+  profileRowFallbacks: Partial<Record<StandardKeycapProfile, number>>
+  jewel: JewelVisualSpec
+  topHighlights: { standard: TopHighlightSpec; lowProfile: TopHighlightSpec }
+  raisedRelief: RaisedReliefSpec
+  lckConcavity: LckConcavitySpec
+  colors: { standard: string; jewelBase: string; jewelStone: string; legend: string; background: string; group: string; tag: string }
+  legend: { padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
+  // Provisional visual tuning only; never persisted.
+  surface: { baseShadowAmount: number; jewelTopLighten: number; stoneFocusX: number; stoneFocusY: number; stoneMidStop: number;
+    stoneGradientRadius: number }
+}
+export interface ResolvedColor { value: string; usedFallback: boolean }
+/** Rounded silhouette of one key, not a general drawing tree. Multiple contours allow disjoint Secondary. */
+export interface KeySilhouette {
+  contours: Point[][]
+  radius: number
+  roundedContours: { entry: Point; corner: Point; exit: Point }[][]
+}
+export interface SurfaceVisual {
+  kind: ProfileVisualSpec['surface']
+  color: string
+  center: Point
+  radius: number
+  stops: { offset: number; color: string; opacity?: number }[]
+}
+export interface LegendLayout {
+  position: LegendPosition
+  x: number
+  blockTop: number
+  blockHeight: number
+  fontSize: number
+  textAnchor: 'start' | 'middle' | 'end'
+  color: ResolvedColor
+  lines: { text: string; centerY: number }[]
+  fontFamily: string
+  fontWeight: number
+  fontStyle: 'normal'
+}
+export type StandardTopVisual =
+  | { kind: 'silhouette'; silhouette: KeySilhouette }
+  | { kind: 'circle'; center: Point; radius: number }
+  | { kind: 'capsule'; bounds: Bounds; radius: number; orientation: 'horizontal' | 'vertical' }
+export interface RaisedReliefVisual {
+  kind: 'raised'
+  bodyShape: StandardTopVisual
+  faceShape: StandardTopVisual
+  bodyBounds: Bounds
+  faceBounds: Bounds
+  faceInset: number
+  faceOffset: Point
+  // Visible lower wall width, derived from inset - offsetY (not a physical Z dimension).
+  depth: number
+  wallColor: string
+  faceColor: string
+  highlight?: TopHighlightVisual
+}
+export interface ConcaveSphericalVisual {
+  kind: 'concave-spherical'
+  gradient: { start: Point; end: Point }
+  stops: { offset: number; color: string }[]
+}
+export type StandardSurfaceReliefVisual = RaisedReliefVisual | ConcaveSphericalVisual
+export interface OffsetBaseReliefVisual {
+  kind: 'offset'
+  shadowOffset: Point
+  highlightOffset: Point
+  shadowColor: string
+  highlightColor: string
+}
+export type BaseReliefVisual = OffsetBaseReliefVisual | {
+  kind: 'lower-wall'
+  thicknessShape: KeySilhouette
+  faceShape: KeySilhouette
+  offset: Point
+  shadowColor: string
+}
+export interface StandardKeyVisualModel {
+  kind: 'standard'
+  baseOutline: OutlineSpec
+  profile: ProfileVisualSpec
+  outer: KeySilhouette
+  top: StandardTopVisual
+  primaryOuter: Bounds
+  primaryTop: Bounds
+  // Original Top candidate keeps the front band stable when a raised face is inset.
+  frontTop: Bounds
+  topColor: ResolvedColor
+  baseColor: string
+  baseRelief: BaseReliefVisual
+  topHighlight?: TopHighlightVisual
+  relief?: StandardSurfaceReliefVisual
+}
+export interface RimLightingVisual {
+  direction: LightDirection
+  highlightColor: string
+  shadowColor: string
+  highlightStrength: number
+  shadowStrength: number
+  gradient: { start: Point; end: Point }
+  stops: { offset: number; color: string }[]
+}
+export interface JewelKeyVisualModel {
+  kind: 'jewel'
+  outer: KeySilhouette
+  top: KeySilhouette
+  primaryOuter: Bounds
+  primaryTop: Bounds
+  baseColor: ResolvedColor
+  topColor: string
+  stoneColor: ResolvedColor
+  rim: { color: string; width: number; silhouette: KeySilhouette; lighting?: RimLightingVisual }
+  stone: {
+    center: Point
+    radiusX: number
+    radiusY: number
+    surface: SurfaceVisual
+    lightDirection: LightDirection
+    gloss?: JewelReflectionVisual
+    specular?: JewelReflectionVisual
+  }
+}
+export interface KeyVisualModel {
+  id: string
+  position: Point
+  rotation: number
+  body: StandardKeyVisualModel | JewelKeyVisualModel
+  legends: LegendLayout[]
+}
+export interface LayoutRenderOptions { tokens?: RenderTokens; showBackground?: boolean }
+export interface LayoutVisualModel { keys: KeyVisualModel[]; background: ResolvedColor; showBackground: boolean }
