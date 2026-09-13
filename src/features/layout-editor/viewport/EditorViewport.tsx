@@ -1,0 +1,44 @@
+import { useId, useMemo } from 'react'
+import type { KeyboardLayout } from '../../../core/model/layout'
+import { computeSelectionBounds } from '../../../core/geometry/selection'
+import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { VIEWPORT_TOKENS as T } from '../../../core/viewport/tokens'
+import type { ViewportState } from '../../../core/viewport/types'
+import { deriveViewBox, fitViewportToBounds, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
+import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { GridLayer } from './GridLayer'
+import { useViewport } from './useViewport'
+import './viewport.css'
+
+export function EditorViewport({ layout, initialState, label = 'Layout viewport' }: {
+  layout: KeyboardLayout; initialState?: ViewportState; label?: string
+}) {
+  const id = useId()
+  const namespace = 'viewport-' + id
+  const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState)
+  const visual = useMemo(() => computeLayoutVisual(layout), [layout])
+  const bounds = useMemo(() => computeSelectionBounds(layout.keys), [layout.keys])
+  const box = deriveViewBox(state, size)
+  const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
+  return <div className="editor-viewport" role="group" aria-label={label}>
+    <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={label + ' canvas'}
+      tabIndex={0} aria-describedby={id + '-help'}
+      viewBox={[box.x, box.y, box.width, box.height].join(' ')}
+      data-pan-active={panAppearance.active} data-pan-armed={panAppearance.armed}
+      style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
+      {layout.editor.showGrid && <GridLayer spacing={layout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
+        viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
+      <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
+    </svg>
+    <div className="viewport-controls" role="group" aria-label="Viewport controls">
+      <button type="button" aria-label="Zoom In" disabled={!measured || panAppearance.active || state.pixelsPerU >= T.maxPixelsPerU}
+        onClick={() => zoom(T.zoomFactor)}>Zoom In</button>
+      <button type="button" aria-label="Zoom Out" disabled={!measured || panAppearance.active || state.pixelsPerU <= T.minPixelsPerU}
+        onClick={() => zoom(1 / T.zoomFactor)}>Zoom Out</button>
+      <button type="button" aria-label="Fit layout" disabled={!measured || panAppearance.active}
+        onClick={() => update(fitViewportToBounds(bounds, size))}>Fit</button>
+      <output aria-label="Zoom scale">{state.pixelsPerU.toFixed(1)} px/u</output>
+    </div>
+    <p className="viewport-help" id={id + '-help'}>Wheel: zoom at pointer · Space + left drag / middle drag: pan</p>
+  </div>
+}

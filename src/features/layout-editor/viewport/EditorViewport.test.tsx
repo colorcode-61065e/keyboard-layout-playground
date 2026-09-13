@@ -1,0 +1,85 @@
+import { expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createDefaultLayout } from '../../../core/model/defaults'
+import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { computeSelectionBounds } from '../../../core/geometry/selection'
+import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { createShowcaseCases, PHASE_8A_FINAL_BASELINE_RENDER_TOKENS } from '../rendering/showcaseFixtures'
+import { EditorViewport } from './EditorViewport'
+import { GridLayer } from './GridLayer'
+import { createViewportCases } from './showcaseFixtures'
+import { fitViewportToBounds } from '../../../core/viewport/viewport'
+import { validateKeyboardLayout } from '../../../core/validation/layout'
+
+it('owns one SVG root, derived viewBox, separate grid / artwork and screen controls', () => {
+  const layout = createDefaultLayout({ name: 'Empty' })
+  const svg = renderToStaticMarkup(<EditorViewport layout={layout} />)
+  expect(svg.match(/<svg /g)).toHaveLength(1)
+  expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
+  expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
+  expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
+  expect(svg.indexOf('</svg>')).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
+  for (const name of ['Zoom In', 'Zoom Out', 'Fit layout']) {
+    expect(svg).toContain('type="button" aria-label="' + name + '"')
+  }
+})
+it('showGrid=false removes the layer, preserving Artwork and controls', () => {
+  const layout = createDefaultLayout({ name: 'Empty' })
+  layout.editor.showGrid = false
+  const markup = renderToStaticMarkup(<EditorViewport layout={layout} />)
+  expect(markup).not.toContain('data-layer="grid"')
+  expect(markup).toContain('data-layer="world-artwork"')
+  expect(markup).toContain('aria-label="Fit layout"')
+})
+it('keeps standalone Phase 8A Final Baseline Artwork output byte-identical inside the wrapper', () => {
+  for (const item of createShowcaseCases()) {
+    const markup = renderToStaticMarkup(<EditorViewport layout={item.layout} />)
+    const gridId = markup.match(/<pattern id="([^"]+)-grid"/)![1]
+    const artwork = renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(item.layout,
+      { tokens: PHASE_8A_FINAL_BASELINE_RENDER_TOKENS })} resourceNamespace={gridId} />)
+    expect(markup).toContain('<g data-layer="world-artwork">' + artwork + '</g></svg>')
+  }
+})
+it('multiple viewport instances have disjoint gradient and pattern IDs', () => {
+  const item = createViewportCases()[0]
+  const markup = renderToStaticMarkup(<><EditorViewport layout={item.layout} /><EditorViewport layout={item.layout} /></>)
+  const ids = [...markup.matchAll(/ id="([^"]+)"/g)].map(match => match[1])
+  expect(new Set(ids).size).toBe(ids.length)
+})
+it('measurementUnit never changes Grid geometry and renders without model mutation', () => {
+  const layout = createViewportCases()[0].layout
+  const before = structuredClone(layout)
+  const u = renderToStaticMarkup(<EditorViewport layout={layout} />)
+  expect(layout).toEqual(before)
+  const mm = renderToStaticMarkup(<EditorViewport layout={{ ...layout, editor: { ...layout.editor, measurementUnit: 'mm' } }} />)
+  expect(mm).toBe(u)
+  expect(Object.keys(layout.editor)).not.toContain('centerWorld')
+  expect(Object.keys(layout.editor)).not.toContain('pixelsPerU')
+})
+it('grid pattern remains origin-anchored through negative regions with constant CSS stroke width', () => {
+  const markup = renderToStaticMarkup(<GridLayer spacing={{ x: .125, y: .25 }} pixelsPerU={16}
+    viewBox={{ x: -20, y: -30, width: 10, height: 8 }} background="#E8E8E8" patternId="grid-test" />)
+  expect(markup).toContain('<pattern id="grid-test" x="0" y="0" width="1" height="2" patternUnits="userSpaceOnUse" overflow="visible">')
+  expect(markup).toContain('stroke-width="0.0625"')
+  expect(markup).toContain('<rect x="-20" y="-30" width="10" height="8"')
+  expect(markup.match(/<path/g)).toHaveLength(1)
+  expect(markup).not.toContain('<line')
+})
+it('fit includes rotated primary / secondary geometry and excludes visual decorations', () => {
+  const layout = createViewportCases()[0].layout
+  const key = { ...layout.keys[0], rotation: 90, position: { x: -3, y: -2 },
+    shape: { ...layout.keys[0].shape, secondary: { offsetX: -1, offsetY: 0, width: 2, height: 3 } } }
+  layout.keys = [key]
+  const before = structuredClone(layout)
+  const bounds = computeSelectionBounds(layout.keys)!
+  const fit = fitViewportToBounds(bounds, { width: 800, height: 480 })
+  expect(fit.centerWorld.x).toBeCloseTo(-4.5)
+  expect(fit.centerWorld.y).toBeCloseTo(-2)
+  expect(fit.pixelsPerU).toBe(96)
+  expect(layout).toEqual(before)
+})
+it('Showcase cases are valid Internal Models', () => {
+  for (const item of createViewportCases()) {
+    expect(validateKeyboardLayout(item.layout).filter(issue => issue.severity === 'error')).toEqual([])
+  }
+})
