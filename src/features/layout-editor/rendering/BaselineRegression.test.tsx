@@ -3,20 +3,29 @@ import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { DEFAULT_RENDER_TOKENS } from '../../../core/rendering/tokens'
 import { LayoutArtwork } from './LayoutArtwork'
-import { createLightingComparisonCases, createShowcaseCases, SHOWCASE_BASELINE_RENDER_TOKENS } from './showcaseFixtures'
+import { createGroupShowcaseCases, createLightingComparisonCases, createProfileRowComparisonCases,
+  createShowcaseCases, PHASE_8A_FINAL_BASELINE_RENDER_TOKENS } from './showcaseFixtures'
 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex')
-// Captured when the user promoted the 1,717-test Revised to Baseline, before Legend padding / specular changes.
-it('preserves the complete 1,717-test Baseline markup for existing non-row showcase fixtures', () => {
-  const markup = [...createLightingComparisonCases(), ...createShowcaseCases().filter(item => !item.title.endsWith(' / Profile Row'))]
-    .map(item => renderToStaticMarkup(<svg><LayoutArtwork visual={computeLayoutVisual(item.layout,
-      { tokens: SHOWCASE_BASELINE_RENDER_TOKENS })} resourceNamespace="frozen-baseline" /></svg>).slice(5, -6)).join('')
-  expect(hash(markup)).toMatchInlineSnapshot(`"8ba6f6dbf5e0e04d8ee39a0bb696c9ac08fb53e8c68c73a0ef0a490dfd0dd76b"`)
+const render = (items: ReturnType<typeof createShowcaseCases>, namespace: string) => items.map(item =>
+  renderToStaticMarkup(<svg><LayoutArtwork visual={computeLayoutVisual(item.layout,
+    { tokens: PHASE_8A_FINAL_BASELINE_RENDER_TOKENS })} resourceNamespace={namespace} /></svg>).slice(5, -6)).join('')
+
+it('preserves the Phase 8A Final Baseline representative Artwork SVG structure', () => {
+  const items = [...createLightingComparisonCases(), ...createProfileRowComparisonCases(), ...createShowcaseCases()]
+  expect(hash(render(items, 'phase-8a-final-artwork')))
+    .toMatchInlineSnapshot(`"cbdf5cec891e59c5b055efe7364aac83ae8e235fb0a584fe7d47699d83d843cd"`)
 })
-it('preserves the previous Revised DCS / OEM / DSA / SA as the new Baseline', () => {
-  const markup = createLightingComparisonCases().filter(item => ['DCS', 'OEM', 'DSA', 'SA'].includes(item.profile))
-    .map(item => renderToStaticMarkup(<svg><LayoutArtwork visual={computeLayoutVisual(item.layout,
-      { tokens: SHOWCASE_BASELINE_RENDER_TOKENS })} resourceNamespace="unchanged-revised" /></svg>).slice(5, -6)).join('')
-  expect(hash(markup)).toMatchInlineSnapshot(`"93a30be12fcf1d9bdb47877b48bf8c27c714716ec3641c66c0084f2da26e1886"`)
+it('preserves the Phase 8A Final Baseline Group-themed SVG structure', () => {
+  expect(hash(render(Object.values(createGroupShowcaseCases()), 'phase-8a-final-groups')))
+    .toMatchInlineSnapshot(`"baba8a328ee0c7fb5d0d2bd1118eaa2315cbb7d6929138e3ac5aa2cb8f8a0503"`)
+})
+it('keeps the Final Baseline token graph independent from production defaults', () => {
+  expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS).toEqual(DEFAULT_RENDER_TOKENS)
+  expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS).not.toBe(DEFAULT_RENDER_TOKENS)
+  expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS.profiles.DCS).not.toBe(DEFAULT_RENDER_TOKENS.profiles.DCS)
+  expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS.group).not.toBe(DEFAULT_RENDER_TOKENS.group)
+  expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS.jewel).not.toBe(DEFAULT_RENDER_TOKENS.jewel)
 })

@@ -8,17 +8,25 @@ import { RenderingShowcase } from './RenderingShowcase'
 import { createCornerLegendComparisonCases, createJewelStoneComparisonCase,
   SHOWCASE_BASELINE_RENDER_TOKENS } from './showcaseFixtures'
 
-it('fixes the promoted Baseline before applying Revised Legend and JEWEL changes', () => {
-  expect(SHOWCASE_BASELINE_RENDER_TOKENS.legend.padding).toBe(.04)
+it('fixes the Phase 8A Final Baseline independently from current production tokens', () => {
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.legend.padding).toBe(.05)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.legend.frontHorizontalPadding).toBe(.04)
-  expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.specular).toEqual({ strength: .48, majorSize: .09,
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.specular).toEqual({ strength: .48, majorSize: .135,
     aspectRatio: .42, radialOffset: .72, orientation: 'tangent', fade: { midOffset: .50, midOpacity: .35 } })
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.outerOutline).toBe(true)
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.stepped).toEqual(DEFAULT_RENDER_TOKENS.stepped)
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.group).toEqual({
+    paddingX: .10, paddingTop: .26, paddingBottom: .10, cornerRadius: .08,
+    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .06, labelInsetY: .05,
+    labelFontSize: .18,
+  })
+  expect(SHOWCASE_BASELINE_RENDER_TOKENS.group).not.toBe(DEFAULT_RENDER_TOKENS.group)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.gloss).toEqual(DEFAULT_RENDER_TOKENS.jewel.gloss)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.goldRim).toEqual(DEFAULT_RENDER_TOKENS.jewel.goldRim)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.topHighlights).toEqual(DEFAULT_RENDER_TOKENS.topHighlights)
 })
 
-it.each(createCornerLegendComparisonCases())('$title has four normal-size 1u corner examples for Baseline/Revised review', item => {
+it.each(createCornerLegendComparisonCases())('$title has four normal-size 1u corner examples for Final Baseline/current review', item => {
   expect(item.layout.keys).toHaveLength(4)
   expect(item.layout.keys.map(key => key.shape.primary)).toEqual(Array.from({ length: 4 }, () => ({ width: 1, height: 1 })))
   expect(item.layout.keys.map(key => Object.keys(key.legend.text))).toEqual([
@@ -29,7 +37,8 @@ it.each(createCornerLegendComparisonCases())('$title has four normal-size 1u cor
     const revised = computeKeyVisual(value).legends[0]
     const baselineSvg = renderToStaticMarkup(<LegendVisual visual={baseline} />)
     const revisedSvg = renderToStaticMarkup(<LegendVisual visual={revised} />)
-    expect(revisedSvg).not.toBe(baselineSvg)
+    expect(revisedSvg).toBe(baselineSvg)
+    expect(revised).toEqual(baseline)
     expect(revisedSvg).toContain('x="' + revised.x + '"')
     expect(revisedSvg).toContain('y="' + revised.lines[0].centerY + '"')
   }

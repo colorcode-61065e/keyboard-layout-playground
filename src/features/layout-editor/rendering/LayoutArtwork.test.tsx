@@ -72,14 +72,16 @@ describe('React static artwork', () => {
     expect(svg).toContain('stop-color="#789ABC"')
     expect(markup('FLAT')).not.toMatch(/Gradient|url\(#/)
   })
-  it('JEWEL emits base, top, gold rim, stone, gloss and specular in order', () => {
+  it('JEWEL emits outer base, outline, top, gold rim, stone, gloss and specular in order', () => {
     const svg = markup('JEWEL')
-    expect(svg.match(/<path /g)).toHaveLength(3)
+    expect(svg.match(/<path /g)).toHaveLength(4)
+    expect(svg.match(/data-jewel-outer-outline/g)).toHaveLength(1)
     expect(svg).toContain('gold-rim)" stroke-width="0.022"')
     expect(svg.match(/<ellipse/g)).toHaveLength(3)
     expect(svg.match(/<radialGradient/g)).toHaveLength(3)
     expect(svg).toContain('data-jewel-gloss')
     expect(svg).toContain('data-jewel-specular')
+    expect(svg.indexOf('data-jewel-outer-outline')).toBeLessThan(svg.indexOf('fill="none" stroke="url(#'))
     expect(svg.indexOf('fill="none" stroke="url(#')).toBeLessThan(svg.indexOf('<ellipse'))
     expect(svg.indexOf('data-jewel-gloss')).toBeLessThan(svg.indexOf('data-jewel-specular'))
     expect(svg.match(/<linearGradient/g)).toHaveLength(1)
@@ -241,7 +243,7 @@ describe('React static artwork', () => {
       expect(baseline.keys[0].body).toEqual(baseline.keys[1].body)
     }
   })
-  it('showcase has same-input DSA and light/mid/dark JEWEL Baseline/Revised comparisons', () => {
+  it('showcase has same-input DSA and light/mid/dark JEWEL Final Baseline comparisons', () => {
     const dsa = createDsaPositionComparisonCase()
     expect(dsa.layout.keys).toHaveLength(1)
     expect(dsa.layout.keys[0].keycapStyle.profile).toBe('DSA')
@@ -256,7 +258,7 @@ describe('React static artwork', () => {
       '#D8C3E8', '#8A63A8', '#3B2948',
     ])
   })
-  it('keeps a fixed 1,717-test Baseline and provides light, mid and dark comparison fixtures for all nine profiles', () => {
+  it('keeps an independent Phase 8A Final Baseline and provides light, mid and dark fixtures for all nine profiles', () => {
     const comparison = createLightingComparisonCases()
     expect(comparison.map(item => item.profile)).toEqual(['DCS', 'OEM', 'DSA', 'SA', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK'])
     for (const item of comparison) {

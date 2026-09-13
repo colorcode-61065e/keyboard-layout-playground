@@ -1,5 +1,6 @@
 import type { JewelKeyVisualModel } from '../../../core/rendering/types'
 import { silhouettePath } from './silhouettePath'
+import { SteppedVisual } from './SteppedVisual'
 
 export function JewelKeyVisual({ visual, stoneId, glossId, specularId, rimId }: {
   visual: JewelKeyVisualModel
@@ -10,6 +11,10 @@ export function JewelKeyVisual({ visual, stoneId, glossId, specularId, rimId }: 
 }) {
   return <g data-key-style="jewel">
     <path d={silhouettePath(visual.outer)} fill={visual.baseColor.value} />
+    {visual.outerOutline && <path data-jewel-outer-outline="" d={silhouettePath(visual.outerOutline.shape)}
+      fill="none" stroke={visual.outerOutline.color} strokeWidth={visual.outerOutline.width}
+      strokeOpacity={visual.outerOutline.opacity} strokeLinejoin="round" />}
+    {visual.stepped && <SteppedVisual visual={visual.stepped} />}
     <path d={silhouettePath(visual.top)} fill={visual.topColor} />
     <path d={silhouettePath(visual.rim.silhouette)} fill="none" stroke={visual.rim.lighting ? 'url(#' + rimId + ')' : visual.rim.color} strokeWidth={visual.rim.width} />
     <ellipse cx={visual.stone.center.x} cy={visual.stone.center.y} rx={visual.stone.radiusX} ry={visual.stone.radiusY}

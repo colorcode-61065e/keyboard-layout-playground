@@ -100,11 +100,14 @@ it.each([1, 2])('LAK %su renders raised rounded silhouette layers without capsul
   expect(svg).not.toMatch(/<rect|<circle|Gradient|url\(#|data-top-outline|filter|blur/)
   expect(svg.match(/fill="#F5F3ED"/g)).toHaveLength(2)
 })
-it('JEWEL markup is unaffected by Standard base tokens', () => {
+it('JEWEL shares only the common base-outline token with Standard visuals', () => {
   const l = fixture('JEWEL')
   const render = (tokens = DEFAULT_RENDER_TOKENS) => renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(l, { tokens })} resourceNamespace="j" />)
   expect(render()).not.toContain('data-base-outline')
+  expect(render()).toContain('data-jewel-outer-outline')
   expect(render()).not.toMatch(/data-base-highlight|data-base-shadow|data-raised-separation/)
   expect(render()).toContain('<radialGradient')
-  expect(render({ ...DEFAULT_RENDER_TOKENS, baseOutline: { width: 1, color: '#FFFFFF', opacity: 1 } })).toBe(render())
+  const custom = render({ ...DEFAULT_RENDER_TOKENS, baseOutline: { width: 1, color: '#FFFFFF', opacity: 1 } })
+  expect(custom).toContain('data-jewel-outer-outline=""')
+  expect(custom).toContain('stroke="#FFFFFF" stroke-width="1" stroke-opacity="1"')
 })

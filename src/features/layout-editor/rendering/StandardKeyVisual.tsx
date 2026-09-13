@@ -1,5 +1,6 @@
 import type { StandardKeyVisualModel, StandardTopVisual } from '../../../core/rendering/types'
 import { silhouettePath } from './silhouettePath'
+import { SteppedVisual } from './SteppedVisual'
 
 function TopShape({ top, fill, transform, marker }: {
   top: StandardTopVisual
@@ -36,6 +37,7 @@ export function StandardKeyVisual({ visual, surfaceId }: { visual: StandardKeyVi
     <path d={base.kind === 'lower-wall' ? silhouettePath(base.faceShape) : outerPath} fill={visual.baseColor} />
     {outerPath && <path data-base-outline="" d={outerPath} fill="none" stroke={visual.baseOutline.color}
       strokeWidth={visual.baseOutline.width} strokeOpacity={visual.baseOutline.opacity} strokeLinejoin="round" />}
+    {visual.stepped && <SteppedVisual visual={visual.stepped} />}
     {bodyFace && <TopShape top={bodyFace.bodyShape} fill={bodyFace.wallColor} marker="raised-wall" />}
     {highlight && <TopShape top={highlight.shape} fill={highlight.color}
       transform={translate(highlight.offset)} marker={bodyFace ? 'raised-highlight' : 'top-highlight'} />}

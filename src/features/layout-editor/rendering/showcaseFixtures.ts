@@ -13,8 +13,8 @@ function baselineProfile(capInset: number, topInset: number, outerRadius: number
   return { capInset, topInsetX: topInset, topInsetY: topInset, outerRadius, topRadius, surface,
     surfaceRelief, rowMode, topShiftY: 0 }
 }
-/** Fixed 1,717-test Revised snapshot, captured before Legend padding / specular expansion. */
-export const SHOWCASE_BASELINE_RENDER_TOKENS = {
+/** Phase 8A Final Baseline: an explicit snapshot of the accepted production tokens. */
+export const PHASE_8A_FINAL_BASELINE_RENDER_TOKENS = {
   baseOutline: { width: .015, color: '#000000', opacity: .28 },
   lighting: { direction: { x: -1, y: -1 } },
   baseRelief: { lowProfileMode: 'lower-wall', depthX: .010, depthY: .025, depth: .018, shadowStrength: .10, highlightStrength: .07 },
@@ -35,11 +35,11 @@ export const SHOWCASE_BASELINE_RENDER_TOKENS = {
     SA: { 1: { topShiftY: -.060 }, 2: { topShiftY: -.030 }, 3: { topShiftY: 0 }, 4: { topShiftY: .050 } },
   },
   profileRowFallbacks: { DCS: 1, OEM: 1, SA: 1 },
-  jewel: { capInset: .0275, baseOuterRadius: .070, baseInnerInset: .055, baseInnerRadius: .080,
+  jewel: { outerOutline: true, capInset: .0275, baseOuterRadius: .070, baseInnerInset: .055, baseInnerRadius: .080,
     goldRimWidth: .022, goldRim: { baseColor: '#A88B3D', highlightStrength: .12, shadowStrength: .18 }, stoneDiameterRatio: .667, stoneVerticalScale: .92,
     stoneOffsetX: 0, stoneOffsetY: 0, stoneHighlightStrength: .18, stoneShadowStrength: .20,
     contentShiftY: -.030,
-    specular: { strength: .48, majorSize: .09, aspectRatio: .42, radialOffset: .72, orientation: 'tangent',
+    specular: { strength: .48, majorSize: .135, aspectRatio: .42, radialOffset: .72, orientation: 'tangent',
       fade: { midOffset: .50, midOpacity: .35 } },
     gloss: { strength: .13, majorSize: .48, aspectRatio: .28, radialOffset: .76, orientation: 'tangent',
       fade: { midOffset: .45, midOpacity: .20 } } },
@@ -47,12 +47,18 @@ export const SHOWCASE_BASELINE_RENDER_TOKENS = {
   raisedRelief: { mode: 'body-face', faceInset: .025, faceOffsetY: -.015, wallShadowStrength: .20,
     highlightStrength: .12, highlightWidth: .010 },
   lckConcavity: { shadowStrength: .14, highlightStrength: .12, innerStrengthRatio: .45, spread: .50 },
+  stepped: { depthX: .010, depthY: .020, wallShadowStrength: .14 },
+  group: { paddingX: .10, paddingTop: .26, paddingBottom: .10, cornerRadius: .08,
+    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .06, labelInsetY: .05,
+    labelFontSize: .18 },
   colors: { standard: '#F5F3ED', jewelBase: '#303034', jewelStone: '#8A63A8', legend: '#000000',
     background: '#E8E8E8', group: '#C9B5DD', tag: '#FFFFFF' },
-  legend: { padding: .04, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1, fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' },
+  legend: { padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1, fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' },
   surface: { baseShadowAmount: .08, jewelTopLighten: .025, stoneFocusX: .30, stoneFocusY: .25, stoneMidStop: .55,
     stoneGradientRadius: 1 },
 } satisfies RenderTokens
+/** Compatibility name for existing Phase 8A regression tests. */
+export const SHOWCASE_BASELINE_RENDER_TOKENS = PHASE_8A_FINAL_BASELINE_RENDER_TOKENS
 function key(id: string, profile: KeycapStyle['profile'] = 'DCS', width = 1, height = 1): Key {
   return createDefaultKey({ id, profile, position: { x: 0, y: 0 }, primary: { width, height } })
 }
@@ -237,6 +243,94 @@ export function createCornerLegendComparisonCases(): ShowcaseCase[] {
     return k
   }), 4.45))
 }
+function withSecondary(value: Key, stepped: boolean, secondary = {
+  offsetX: -.25, offsetY: 0, width: 1.75, height: 1,
+}): Key {
+  value.shape.secondary = { ...secondary }
+  value.shape.stepped = stepped
+  return value
+}
+
+export function createSteppedComparisonCases(): ShowcaseCase[] {
+  const profiles = ['DSA', 'DCS', 'FLAT', 'DOYS', 'LCK', 'LAK'] as const
+  const colors = ['#F5F3ED', '#8C929A', '#30343B']
+  return profiles.map((profile, index) => {
+    const continuous = {
+      ...withSecondary(key('continuous-' + profile, profile, 1.25), false),
+      position: { x: .25, y: 0 },
+    }
+    continuous.keycapStyle = { profile, color: colors[index % colors.length] }
+    continuous.legend.text.center = profile
+    continuous.legend.text['front-center'] = 'continuous'
+    continuous.legend.defaultSize = 1
+    const stepped = {
+      ...withSecondary(key('stepped-' + profile, profile, 1.25), true),
+      position: { x: 2.5, y: 0 },
+    }
+    stepped.keycapStyle = structuredClone(continuous.keycapStyle)
+    stepped.legend.text.center = profile
+    stepped.legend.text['front-center'] = 'stepped'
+    stepped.legend.defaultSize = 1
+    return example(profile + ' / same geometry: continuous vs stepped', [continuous, stepped], 4.25, 1)
+  })
+}
+
+export function createSteppedShadowBlendDetailCase(): ShowcaseCase {
+  const colors = [
+    { label: 'light', value: '#F5F3ED' },
+    { label: 'mid', value: '#8C929A' },
+    { label: 'dark', value: '#30343B' },
+  ]
+  return example('Stepped shadow blend detail: light / mid / dark', colors.map((color, index) => {
+    const value = {
+      ...withSecondary(key('stepped-shadow-blend-' + color.label, 'DCS', 1.25), true),
+      position: { x: .25 + index * 2.15, y: 0 },
+    }
+    value.keycapStyle = { profile: 'DCS', color: color.value }
+    value.legend.text.center = color.label
+    value.legend.defaultSize = 1
+    return value
+  }), 6.25, 1)
+}
+
+export function createSteppedVariationCases(): ShowcaseCase[] {
+  const variations = [
+    { label: 'contains', secondary: { offsetX: -.25, offsetY: -.2, width: 1.5, height: 1.4 } },
+    { label: 'left', secondary: { offsetX: -.5, offsetY: 0, width: 1, height: 1 } },
+    { label: 'right', secondary: { offsetX: .5, offsetY: 0, width: 1, height: 1 } },
+    { label: 'down', secondary: { offsetX: 0, offsetY: .5, width: 1, height: 1 } },
+    { label: 'hidden', secondary: { offsetX: .25, offsetY: .25, width: .5, height: .5 } },
+  ] as const
+  const geometryKeys = variations.map((variation, index) => {
+    const value = {
+      ...withSecondary(key('stepped-' + variation.label), true, variation.secondary),
+      position: { x: [0.5, 2.25, 4, .5, 2.25][index], y: index < 3 ? .2 : 2 },
+    }
+    value.keycapStyle = { profile: 'DCS', color: '#8C929A' }
+    value.legend.text.center = variation.label
+    value.legend.defaultSize = 1
+    return value
+  })
+  const rotated = {
+    ...withSecondary(key('stepped-rotated', 'DCS', 1.25), true),
+    position: { x: .6, y: .3 },
+    rotation: 15,
+  }
+  rotated.keycapStyle = { profile: 'DCS', color: '#F5F3ED' }
+  rotated.legend.text.center = '15°'; rotated.legend.defaultSize = 1
+  const missing = { ...key('stepped-missing', 'DSA'), position: { x: 2.5, y: .2 } }
+  missing.shape.stepped = true
+  missing.keycapStyle = { profile: 'DSA', color: '#8C929A' }
+  missing.legend.text.center = 'no Secondary'; missing.legend.defaultSize = 1
+  const jewel = {
+    ...withSecondary(key('stepped-jewel', 'JEWEL', 1.25), true),
+    position: { x: 4.25, y: .2 },
+  }
+  jewel.keycapStyle = { profile: 'JEWEL', baseColor: '#303034', stoneColor: '#8A63A8' }
+  jewel.legend.text['front-center'] = 'JEWEL'; jewel.legend.defaultSize = 1
+  return [example('Stepped geometry variations: contains / left / right / down / hidden', geometryKeys, 5.75, 3.5),
+    example('Rotated 15° / no Secondary fallback / JEWEL stepped', [rotated, missing, jewel], 6, 1.7)]
+}
 export function createJewelBrassComparisonCase(): ShowcaseCase {
   return example('JEWEL / brass on light, mid, dark bases', ['#E5E0D5', '#88848A', '#303034'].map((baseColor, i) => {
     const k = key('jewel-brass-' + i, 'JEWEL')
@@ -244,4 +338,103 @@ export function createJewelBrassComparisonCase(): ShowcaseCase {
     k.keycapStyle = { profile: 'JEWEL', baseColor, stoneColor: '#8A63A8' }
     return k
   }), 3.45)
+}
+
+export function createGroupShowcaseCases(): {
+  horizontal: ShowcaseCase
+  grid: ShowcaseCase
+  rotated: ShowcaseCase
+  diagonal: ShowcaseCase
+  single: ShowcaseCase
+  colors: ShowcaseCase
+  adjacent: ShowcaseCase
+  independence: ShowcaseCase
+  profiles: ShowcaseCase
+  stepped: ShowcaseCase
+  themeColors: ShowcaseCase
+  jewels: ShowcaseCase
+} {
+  const groupedKey = (id: string, groupId: string, label: string, x: number, y: number,
+    color = '#F5F3ED', rotation = 0) => {
+    const value: Key = { ...key(id, 'DCS'), groupId, position: { x, y }, rotation }
+    value.keycapStyle = { profile: 'DCS', color }
+    value.legend.text.center = label
+    value.legend.defaultSize = 1
+    return value
+  }
+  const groupCase = (title: string, keys: Key[], groups: KeyboardLayout['groups'], width: number, height: number) => {
+    const result = example(title, keys, width, height)
+    result.layout.groups = groups.map(group => ({ ...group }))
+    return result
+  }
+  const horizontal = groupCase('Horizontal four-key Group', ['Q', 'W', 'E', 'R'].map((label, index) =>
+    groupedKey('group-row-' + label, 'row', label, index * 1.1, 0)),
+  [{ id: 'row', name: 'Home row', color: '#C9B5DD' }], 4.3, 1)
+  const grid = groupCase('2 × 3 Group', ['Q', 'W', 'E', 'A', 'S', 'D'].map((label, index) =>
+    groupedKey('group-grid-' + label, 'grid', label, (index % 3) * 1.1, Math.floor(index / 3) * 1.1)),
+  [{ id: 'grid', name: 'Main cluster', color: '#AFC7DF' }], 3.2, 2.1)
+  const rotated = groupCase('Rotated keys / horizontal World AABB', ['15° A', '15° B', '15° C'].map((label, index) =>
+    groupedKey('group-rotated-' + index, 'rotated', label, .4 + index * 1.3, .2, '#C4CCD8', 15)),
+  [{ id: 'rotated', name: 'Rotated 15°', color: '#C9B5DD' }], 4.1, 1.65)
+  const diagonal = groupCase('Diagonal key placement / horizontal World AABB', ['Q', 'W', 'E', 'R'].map((label, index) =>
+    groupedKey('group-diagonal-' + label, 'diagonal', label, index * 1.1, .15 + index * .35, '#D8D2C4')),
+  [{ id: 'diagonal', name: 'Diagonal placement', color: '#B7D8C2' }], 4.3, 2.2)
+  const single = groupCase('One-key Group', [groupedKey('group-single', 'single', '1 key', 0, 0, '#C4CCD8')],
+    [{ id: 'single', name: 'Single', color: '#C9B5DD' }], 1, 1)
+  const groupColors = [
+    { id: 'light', name: 'light', color: '#E8DFF0' },
+    { id: 'mid', name: 'mid', color: '#9373AD' },
+    { id: 'dark', name: 'dark', color: '#3F2B50' },
+  ]
+  const colors = groupCase('Group color: light / mid / dark', groupColors.map((group, index) =>
+    groupedKey('group-color-' + group.id, group.id, group.name, index * 1.5, 0, '#D4D8DE')),
+  groupColors, 4, 1)
+  const adjacentGroups = [
+    { id: 'first', name: 'First', color: '#B9D6ED' },
+    { id: 'second', name: 'Second', color: '#D8BDD8' },
+  ]
+  const adjacent = groupCase('Adjacent Groups / array-order overlap', [
+    groupedKey('group-first-a', 'first', 'A', 0, 0, '#D9E5EF'),
+    groupedKey('group-first-b', 'first', 'B', 1.05, 0, '#D9E5EF'),
+    groupedKey('group-second-a', 'second', 'C', 2, 0, '#E8DCE8'),
+    groupedKey('group-second-b', 'second', 'D', 3.05, 0, '#E8DCE8'),
+  ], adjacentGroups, 4.05, 1)
+  const independence = groupCase('Key color independence: white / blue / red / dark',
+    ['#F5F3ED', '#3366CC', '#C94747', '#282B32'].map((color, index) =>
+      groupedKey('group-independence-' + index, 'independence', ['white', 'blue', 'red', 'dark'][index], index * 1.1, 0, color)),
+    [{ id: 'independence', name: 'Blue theme', color: '#3566A8' }], 4.3, 1)
+  const profileNames = ['DCS', 'DSA', 'FLAT', 'DOYS', 'LAK', 'LCK'] as const
+  const profiles = groupCase('Group theme across Profile structure', profileNames.map((profile, index) => {
+    const value: Key = { ...key('group-profile-' + profile, profile), groupId: 'profiles', position: { x: index * 1.1, y: 0 } }
+    value.keycapStyle = { profile, color: ['#F5F3ED', '#3366CC', '#C94747', '#282B32', '#D9B44A', '#5A8F63'][index] }
+    value.legend.text.center = profile
+    value.legend.defaultSize = 1
+    return value
+  }), [{ id: 'profiles', name: 'Profile structure', color: '#4D6FAE' }], 6.5, 1)
+  const steppedKey: Key = { ...groupedKey('group-stepped-dcs', 'stepped-theme', 'stepped DCS', .3, .1, '#C94747'),
+    shape: { primary: { width: 1.25, height: 1 },
+      secondary: { offsetX: -.25, offsetY: 0, width: 1.75, height: 1 }, stepped: true } }
+  const stepped = groupCase('DCS stepped / themed lower plane', [steppedKey],
+    [{ id: 'stepped-theme', name: 'Stepped', color: '#3566A8' }], 1.8, 1.1)
+  const themeGroups = [
+    { id: 'red', name: 'red', color: '#A84444' },
+    { id: 'blue', name: 'blue', color: '#3566A8' },
+    { id: 'green', name: 'green', color: '#39784B' },
+    { id: 'purple', name: 'purple', color: '#744E9C' },
+  ]
+  const themeColors = groupCase('Group themes: red / blue / green / purple', themeGroups.map((group, index) =>
+    groupedKey('group-theme-' + group.id, group.id, group.name, index * 1.5, 0, '#8C929A')),
+  themeGroups, 5.5, 1)
+  const jewelGroups = themeGroups.filter(group => group.id !== 'green')
+  const jewels = groupCase('JEWEL Group theme: red / blue / purple', jewelGroups.map((group, index) => {
+    const value: Key = { ...key('group-jewel-' + group.id, 'JEWEL'), groupId: group.id,
+      position: { x: index * 1.5, y: 0 } }
+    value.keycapStyle = { profile: 'JEWEL', baseColor: ['#303034', '#E5E0D5', '#646068'][index],
+      stoneColor: ['#8A63A8', '#C94747', '#3566A8'][index] }
+    value.legend.text['front-center'] = group.name
+    value.legend.defaultSize = 1
+    return value
+  }), jewelGroups, 4, 1)
+  return { horizontal, grid, rotated, diagonal, single, colors, adjacent,
+    independence, profiles, stepped, themeColors, jewels }
 }

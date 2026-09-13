@@ -36,8 +36,11 @@ it('SVG shifts only rim and stone and paints all legends last', () => {
   const svg = renderToStaticMarkup(<LayoutArtwork visual={{ ...computeLayoutVisual(item.layout), keys: [v] }} resourceNamespace="order" />)
   const paths = svg.match(/<path [^>]+/g)!
   expect(paths[0]).toContain('d="' + silhouettePath(a.body.outer) + '"')
-  expect(paths[1]).toContain('d="' + silhouettePath(a.body.top) + '"')
-  expect(paths[2]).toContain('d="' + silhouettePath(v.body.rim.silhouette) + '"')
+  expect(paths[1]).toContain('data-jewel-outer-outline')
+  expect(paths[1]).toContain('d="' + silhouettePath(v.body.outer) + '"')
+  expect(paths[2]).toContain('d="' + silhouettePath(a.body.top) + '"')
+  expect(paths[3]).toContain('d="' + silhouettePath(v.body.rim.silhouette) + '"')
+  expect(paths[1]).toContain('stroke="#000000" stroke-width="0.015" stroke-opacity="0.28"')
   expect(svg).toContain('cx="0.5" cy="0.47"')
   expect(svg.lastIndexOf('<ellipse')).toBeLessThan(svg.indexOf('data-layer="legends"'))
   expect(v.legends).toEqual(a.legends)
@@ -54,7 +57,7 @@ it('reflection gradients have unique namespaced IDs and soft transparent edges',
   for (const id of ids(a)) expect(a).toContain('url(#' + id + ')')
   expect(render(DEFAULT_RENDER_TOKENS, 'a')).toBe(a)
 })
-it('frozen Baseline is independent of every new JEWEL token', () => {
+it('Phase 8A Final Baseline preserves current JEWEL tokens independently', () => {
   const snapshot = structuredClone(SHOWCASE_BASELINE_RENDER_TOKENS)
   const old = render(SHOWCASE_BASELINE_RENDER_TOKENS)
   const tokens = structuredClone(DEFAULT_RENDER_TOKENS)
@@ -65,10 +68,12 @@ it('frozen Baseline is independent of every new JEWEL token', () => {
     expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel[role]).not.toBe(DEFAULT_RENDER_TOKENS.jewel[role])
   }
   expect(render(tokens)).not.toBe(old)
+  expect(old).toContain('data-jewel-outer-outline')
+  expect(render()).toContain('data-jewel-outer-outline')
   expect(render(SHOWCASE_BASELINE_RENDER_TOKENS)).toBe(old)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS).toEqual(snapshot)
 })
-it.each([0, 1, 2])('stone %s retains geometry, shading, gloss and rim while specular grows', index => {
+it.each([0, 1, 2])('stone %s matches the Phase 8A Final Baseline', index => {
   const k = item.layout.keys[index], a = computeKeyVisual(k, SHOWCASE_BASELINE_RENDER_TOKENS).body, b = computeKeyVisual(k).body
   if (a.kind !== 'jewel' || b.kind !== 'jewel') throw new Error()
   expect(b.stone.surface).toEqual(a.stone.surface)
@@ -81,10 +86,9 @@ it.each([0, 1, 2])('stone %s retains geometry, shading, gloss and rim while spec
   expect(b.rim.silhouette).toEqual(a.rim.silhouette)
   expect(b.rim.width).toBe(a.rim.width)
   expect(b.stone.gloss).toEqual(a.stone.gloss)
-  expect(b.stone.specular!.radiusX / a.stone.specular!.radiusX).toBeCloseTo(1.5)
-  expect(b.stone.specular!.radiusY / a.stone.specular!.radiusY).toBeCloseTo(1.5)
-  expect({ ...b.stone.specular, radiusX: a.stone.specular!.radiusX,
-    radiusY: a.stone.specular!.radiusY }).toEqual(a.stone.specular)
+  expect(b.stone.specular).toEqual(a.stone.specular)
+  expect(b.outerOutline).toEqual(a.outerOutline)
+  expect(b).toEqual(a)
 })
 it('all non-JEWEL Showcase keys retain body geometry while only non-center Top Legends may move', () => {
   for (const c of createShowcaseCases()) for (const k of c.layout.keys) {

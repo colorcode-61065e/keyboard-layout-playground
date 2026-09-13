@@ -45,12 +45,19 @@ it('gets all base-outline attributes from tokens through the Pure visual model',
   expect(svg).not.toContain('data-top-outline')
   expect(visual).toEqual(before)
 })
-it('JEWEL keeps only its gold rim and is independent of Standard base-outline tokens', () => {
+it('JEWEL renders its Pure outer outline from the shared base-outline token behind rim and stone', () => {
   const layout = fixture('JEWEL')
   const render = (tokens = DEFAULT_RENDER_TOKENS) => renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(layout, { tokens })} resourceNamespace="jewel" />)
-  expect(render()).not.toMatch(/data-top-outline|data-base-outline|data-base-highlight|data-base-shadow|data-lck-concavity|data-raised/)
-  expect(render().match(/ stroke="/g)).toHaveLength(1)
-  expect(render({ ...DEFAULT_RENDER_TOKENS, baseOutline: { width: .5, color: '#FF0000', opacity: 1 } })).toBe(render())
+  const svg = render()
+  expect(svg).not.toMatch(/data-top-outline|data-base-highlight|data-base-shadow|data-lck-concavity|data-raised/)
+  expect(svg.match(/data-jewel-outer-outline/g)).toHaveLength(1)
+  expect(svg.match(/ stroke="/g)).toHaveLength(2)
+  expect(svg).toContain('data-jewel-outer-outline=""')
+  expect(svg.indexOf('data-jewel-outer-outline')).toBeLessThan(svg.indexOf('stroke="url(#'))
+  expect(svg.indexOf('data-jewel-outer-outline')).toBeLessThan(svg.indexOf('<ellipse'))
+  const custom = render({ ...DEFAULT_RENDER_TOKENS, baseOutline: { width: .5, color: '#FF0000', opacity: 1 } })
+  expect(custom).toContain('data-jewel-outer-outline=""')
+  expect(custom).toContain('stroke="#FF0000" stroke-width="0.5" stroke-opacity="1"')
 })
 it('ISO Enter uses one solid six-corner Top silhouette and no internal or Top-outline stroke', () => {
   const layout = fixture(); layout.keys[0].shape.primary = { width: 1.25, height: 2 }

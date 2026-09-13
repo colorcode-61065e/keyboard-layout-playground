@@ -6,15 +6,19 @@ import { computeJewelKeyVisual } from './jewelVisual'
 import { computeLegendLayout } from './legendLayout'
 import { computeBaseRelief, computeLckConcavity, computeTopHighlight, resolveProfileVisual } from './profileVisual'
 import { computeSilhouette, primaryVisualBounds } from './silhouette'
+import { computeSteppedVisual, primaryVisualShape } from './steppedVisual'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
-import type { KeyVisualModel, RenderTokens, StandardKeyVisualModel, StandardTopVisual, StandardSurfaceReliefVisual } from './types'
+import type { GroupKeyTheme, KeyVisualModel, RenderTokens, ResolvedColor, StandardKeyVisualModel, StandardTopVisual, StandardSurfaceReliefVisual } from './types'
 
-export function computeStandardKeyVisual(shape: KeyShape, style: Exclude<KeycapStyle, { profile: 'JEWEL' }>, tokens: RenderTokens = DEFAULT_RENDER_TOKENS): StandardKeyVisualModel {
+export function computeStandardKeyVisual(shape: KeyShape, style: Exclude<KeycapStyle, { profile: 'JEWEL' }>,
+  tokens: RenderTokens = DEFAULT_RENDER_TOKENS, displayColor?: ResolvedColor): StandardKeyVisualModel {
   const profile = resolveProfileVisual(style.profile, style.profileRow, tokens)
   const { capInset, topInsetX, topInsetY, topShiftY } = profile
-  const topColor = resolveRenderColor(style.color, tokens.colors.standard)
+  const topColor = displayColor ?? resolveRenderColor(style.color, tokens.colors.standard)
   const sameColorBase = style.profile === 'DOYS' || style.profile === 'LAK' || style.profile === 'LCK'
   const baseColor = sameColorBase ? topColor.value : darkenBaseColor(topColor.value, tokens.surface.baseShadowAmount)
+  const stepped = computeSteppedVisual(shape, topColor.value, baseColor, capInset, profile.outerRadius, tokens)
+  const profileShape = primaryVisualShape(shape, stepped)
   const candidate = primaryVisualBounds(shape, capInset + topInsetX, capInset + topInsetY, topShiftY)
   const outer = computeSilhouette(shape, capInset, capInset, profile.outerRadius)
   const width = candidate.maxX - candidate.minX, height = candidate.maxY - candidate.minY
@@ -25,7 +29,7 @@ export function computeStandardKeyVisual(shape: KeyShape, style: Exclude<KeycapS
     ? width === height
       ? { kind: 'circle' as const, center, radius }
       : { kind: 'capsule' as const, bounds: candidate, radius, orientation: width > height ? 'horizontal' as const : 'vertical' as const }
-    : { kind: 'silhouette' as const, silhouette: computeSilhouette(shape, capInset + topInsetX, capInset + topInsetY, profile.topRadius, topShiftY) }
+    : { kind: 'silhouette' as const, silhouette: computeSilhouette(profileShape, capInset + topInsetX, capInset + topInsetY, profile.topRadius, topShiftY) }
   let visibleTop: StandardTopVisual = top
   let visibleBounds = candidate
   let relief: StandardSurfaceReliefVisual | undefined = profile.surfaceRelief === 'concave-spherical'
@@ -42,7 +46,7 @@ export function computeStandardKeyVisual(shape: KeyShape, style: Exclude<KeycapS
       ? { kind: 'circle', center: { x: center.x, y: center.y + offsetY }, radius: faceRadius }
       : top.kind === 'capsule'
         ? { kind: 'capsule', bounds: visibleBounds, radius: faceRadius, orientation: top.orientation }
-        : { kind: 'silhouette', silhouette: computeSilhouette(shape, capInset + topInsetX + inset,
+        : { kind: 'silhouette', silhouette: computeSilhouette(profileShape, capInset + topInsetX + inset,
           capInset + topInsetY + inset, Math.max(0, profile.topRadius - inset), topShiftY + offsetY) }
     visibleTop = face
     relief = { kind: 'raised', bodyShape: top, faceShape: face, bodyBounds: candidate,
@@ -62,12 +66,15 @@ export function computeStandardKeyVisual(shape: KeyShape, style: Exclude<KeycapS
     topHighlight: profile.surfaceRelief === 'none' ? computeTopHighlight(visibleTop, topColor.value,
       style.profile === 'CHICKLET' || style.profile === 'FLAT' ? tokens.topHighlights.lowProfile : tokens.topHighlights.standard,
       tokens.lighting.direction) : undefined,
-    relief }
+    relief,
+    ...(stepped === undefined ? {} : { stepped }) }
 }
-/** Requires valid Formal geometry. Stepped decoration is deferred; never synthesize a Secondary. */
-export function computeKeyVisual(key: Key, tokens: RenderTokens = DEFAULT_RENDER_TOKENS): KeyVisualModel {
+/** Requires valid Formal geometry. Never synthesizes a missing Secondary. */
+export function computeKeyVisual(key: Key, tokens: RenderTokens = DEFAULT_RENDER_TOKENS,
+  groupTheme?: GroupKeyTheme): KeyVisualModel {
   const body = key.keycapStyle.profile === 'JEWEL'
-    ? computeJewelKeyVisual(key.shape, key.keycapStyle, tokens) : computeStandardKeyVisual(key.shape, key.keycapStyle, tokens)
+    ? computeJewelKeyVisual(key.shape, key.keycapStyle, tokens, groupTheme?.jewel)
+    : computeStandardKeyVisual(key.shape, key.keycapStyle, tokens, groupTheme?.surfaceColor)
   return { id: key.id, position: { ...key.position }, rotation: normalizeDegrees(key.rotation), body,
     legends: computeLegendLayout(key.legend, body.primaryTop, body.primaryOuter, tokens, body.kind === 'standard' ? body.frontTop : body.primaryTop) }
 }

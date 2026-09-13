@@ -35,6 +35,8 @@ export interface JewelReflectionVisual {
   surface?: SurfaceVisual
 }
 export interface JewelVisualSpec {
+  /** Visual-only switch; enabled by the Phase 8A Final Baseline. */
+  outerOutline?: boolean
   capInset: number
   baseOuterRadius: number
   baseInnerInset: number
@@ -84,6 +86,22 @@ export interface LckConcavitySpec {
   innerStrengthRatio: number
   spread: number
 }
+export interface SteppedVisualSpec {
+  depthX: number
+  depthY: number
+  wallShadowStrength: number
+}
+export interface GroupVisualSpec {
+  paddingX: number
+  paddingTop: number
+  paddingBottom: number
+  cornerRadius: number
+  strokeWidth: number
+  strokeOpacity: number
+  labelInsetX: number
+  labelInsetY: number
+  labelFontSize: number
+}
 export interface RenderTokens {
   baseOutline: OutlineSpec
   lighting: { direction: LightDirection }
@@ -96,6 +114,8 @@ export interface RenderTokens {
   topHighlights: { standard: TopHighlightSpec; lowProfile: TopHighlightSpec }
   raisedRelief: RaisedReliefSpec
   lckConcavity: LckConcavitySpec
+  stepped: SteppedVisualSpec
+  group: GroupVisualSpec
   colors: { standard: string; jewelBase: string; jewelStone: string; legend: string; background: string; group: string; tag: string }
   legend: { padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
   // Provisional visual tuning only; never persisted.
@@ -108,6 +128,13 @@ export interface KeySilhouette {
   contours: Point[][]
   radius: number
   roundedContours: { entry: Point; corner: Point; exit: Point }[][]
+}
+export interface SteppedVisual {
+  lowerShape: KeySilhouette
+  lowerColor: string
+  upperShape: KeySilhouette
+  upperColor: string
+  stepWall?: { shape: KeySilhouette; color: string; offset: Point }
 }
 export interface SurfaceVisual {
   kind: ProfileVisualSpec['surface']
@@ -182,6 +209,7 @@ export interface StandardKeyVisualModel {
   baseRelief: BaseReliefVisual
   topHighlight?: TopHighlightVisual
   relief?: StandardSurfaceReliefVisual
+  stepped?: SteppedVisual
 }
 export interface RimLightingVisual {
   direction: LightDirection
@@ -195,6 +223,7 @@ export interface RimLightingVisual {
 export interface JewelKeyVisualModel {
   kind: 'jewel'
   outer: KeySilhouette
+  outerOutline?: OutlineSpec & { shape: KeySilhouette }
   top: KeySilhouette
   primaryOuter: Bounds
   primaryTop: Bounds
@@ -211,6 +240,7 @@ export interface JewelKeyVisualModel {
     gloss?: JewelReflectionVisual
     specular?: JewelReflectionVisual
   }
+  stepped?: SteppedVisual
 }
 export interface KeyVisualModel {
   id: string
@@ -219,5 +249,46 @@ export interface KeyVisualModel {
   body: StandardKeyVisualModel | JewelKeyVisualModel
   legends: LegendLayout[]
 }
-export interface LayoutRenderOptions { tokens?: RenderTokens; showBackground?: boolean }
-export interface LayoutVisualModel { keys: KeyVisualModel[]; background: ResolvedColor; showBackground: boolean }
+export interface GroupVisual {
+  groupId: string
+  bounds: { x: number; y: number; width: number; height: number; radius: number }
+  fill: string
+  stroke: string
+  strokeWidth: number
+  strokeOpacity: number
+  keyTheme: GroupKeyTheme
+  label?: {
+    text: string
+    x: number
+    y: number
+    fontSize: number
+    color: string
+    fontFamily: string
+    fontWeight: number
+    fontStyle: 'normal'
+    textAnchor: 'start'
+    dominantBaseline: 'hanging'
+  }
+}
+export interface GroupKeyTheme {
+  surfaceColor: ResolvedColor
+  jewel: {
+    baseColor: ResolvedColor
+    stoneColor: ResolvedColor
+    rimColor: string
+    glossColor: string
+    specularColor: string
+  }
+}
+export interface LayoutRenderOptions {
+  tokens?: RenderTokens
+  showBackground?: boolean
+  showGroups?: boolean
+  groupOpacity?: number
+}
+export interface LayoutVisualModel {
+  keys: KeyVisualModel[]
+  groups: GroupVisual[]
+  background: ResolvedColor
+  showBackground: boolean
+}

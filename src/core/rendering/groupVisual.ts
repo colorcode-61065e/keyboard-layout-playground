@@ -1,0 +1,49 @@
+import { computeSelectionBounds } from '../geometry/selection'
+import type { KeyboardLayout } from '../model/layout'
+import { mixColor, resolveRenderColor } from './color'
+import type { GroupVisual, LayoutRenderOptions, RenderTokens } from './types'
+
+type GroupRenderOptions = Pick<LayoutRenderOptions, 'showGroups' | 'groupOpacity'>
+
+/** Computes visual-only Group decoration from current Formal World Geometry. */
+export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens,
+  options: GroupRenderOptions = {}): GroupVisual[] {
+  const spec = tokens.group
+  if (!(options.showGroups ?? layout.editor.showGroups)) return []
+  const surfaceMix = options.groupOpacity ?? layout.editor.groupOpacity
+  return layout.groups.flatMap(group => {
+    const members = layout.keys.filter(key => key.groupId === group.id)
+    const formalBounds = computeSelectionBounds(members)
+    if (formalBounds === undefined) return []
+    const effectiveColor = resolveRenderColor(group.color, tokens.colors.group)
+    const color = effectiveColor.value
+    const usedFallback = effectiveColor.usedFallback
+    const surfaceColor = mixColor('#FFFFFF', color, surfaceMix)
+    const stoneColor = mixColor(surfaceColor, color, .30)
+    const x = formalBounds.minX - spec.paddingX
+    const y = formalBounds.minY - spec.paddingTop
+    const bounds = { x, y,
+      width: formalBounds.maxX - formalBounds.minX + spec.paddingX * 2,
+      height: formalBounds.maxY - formalBounds.minY + spec.paddingTop + spec.paddingBottom,
+      radius: spec.cornerRadius }
+    return [{ groupId: group.id, bounds,
+      fill: surfaceColor,
+      stroke: color, strokeWidth: spec.strokeWidth, strokeOpacity: spec.strokeOpacity,
+      keyTheme: {
+        surfaceColor: { value: surfaceColor, usedFallback },
+        jewel: {
+          baseColor: { value: surfaceColor, usedFallback },
+          stoneColor: { value: stoneColor, usedFallback },
+          rimColor: mixColor(surfaceColor, color, .45),
+          glossColor: mixColor(stoneColor, '#FFFFFF', tokens.jewel.gloss.strength),
+          specularColor: mixColor(stoneColor, '#FFFFFF', tokens.jewel.specular.strength),
+        },
+      },
+      ...(group.name === '' ? {} : { label: { text: group.name,
+        x: x + spec.labelInsetX, y: y + spec.labelInsetY,
+        fontSize: spec.labelFontSize, color,
+        fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight,
+        fontStyle: tokens.legend.fontStyle, textAnchor: 'start' as const,
+        dominantBaseline: 'hanging' as const } }) }]
+  })
+}

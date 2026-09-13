@@ -25,7 +25,15 @@ it('omits topOutline from the Pure Standard visual without changing input or geo
   expect(visual.legends).toEqual(original.legends)
   expect(key).toEqual(input)
 })
-it('does not change JEWEL when Standard base-outline tokens change', () => {
+it('resolves the JEWEL outer outline from the shared base-outline token without changing its content geometry', () => {
   const key = createDefaultKey({ id: 'j', profile: 'JEWEL', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })
-  expect(computeKeyVisual(key, { ...DEFAULT_RENDER_TOKENS, baseOutline: { width: .1, color: '#FF0000', opacity: 1 } })).toEqual(computeKeyVisual(key))
+  const original = computeKeyVisual(key).body
+  const body = computeKeyVisual(key, { ...DEFAULT_RENDER_TOKENS,
+    baseOutline: { width: .1, color: '#FF0000', opacity: 1 } }).body
+  if (original.kind !== 'jewel' || body.kind !== 'jewel') throw new Error()
+  expect(body.outerOutline).toEqual({ shape: body.outer, width: .1, color: '#FF0000', opacity: 1 })
+  expect(body.outerOutline!.shape).toBe(body.outer)
+  expect({ ...body, outerOutline: original.outerOutline }).toEqual(original)
+  expect(body.rim).toEqual(original.rim)
+  expect(body.stone).toEqual(original.stone)
 })
