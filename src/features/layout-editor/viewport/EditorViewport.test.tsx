@@ -11,13 +11,14 @@ import { createViewportCases } from './showcaseFixtures'
 import { fitViewportToBounds } from '../../../core/viewport/viewport'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 
-it('owns one SVG root, derived viewBox, separate grid / artwork and screen controls', () => {
+it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay and screen controls', () => {
   const layout = createDefaultLayout({ name: 'Empty' })
   const svg = renderToStaticMarkup(<EditorViewport layout={layout} />)
   expect(svg.match(/<svg /g)).toHaveLength(1)
   expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
+  expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
   expect(svg.indexOf('</svg>')).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
   for (const name of ['Zoom In', 'Zoom Out', 'Fit layout']) {
     expect(svg).toContain('type="button" aria-label="' + name + '"')
@@ -37,8 +38,20 @@ it('keeps standalone Phase 8A Final Baseline Artwork output byte-identical insid
     const gridId = markup.match(/<pattern id="([^"]+)-grid"/)![1]
     const artwork = renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(item.layout,
       { tokens: PHASE_8A_FINAL_BASELINE_RENDER_TOKENS })} resourceNamespace={gridId} />)
-    expect(markup).toContain('<g data-layer="world-artwork">' + artwork + '</g></svg>')
+    expect(markup).toContain('<g data-layer="world-artwork">' + artwork + '</g><g data-layer="editor-selection-overlay"')
   }
+})
+it('renders Active / Selected / Bounds above all Artwork, including Legends, without changing Artwork output', () => {
+  const item = createViewportCases()[0]
+  const visual = computeLayoutVisual(item.layout)
+  const artwork = renderToStaticMarkup(<LayoutArtwork visual={visual} resourceNamespace="baseline" />)
+  const markup = renderToStaticMarkup(<EditorViewport layout={item.layout}
+    initialSelection={{ selectedKeyIds: [item.layout.keys[0].id, item.layout.keys[1].id], activeKeyId: item.layout.keys[1].id }} />)
+  expect(artwork).not.toContain('editor-selection-overlay')
+  expect(markup.indexOf('data-layer="legends"')).toBeLessThan(markup.indexOf('data-layer="editor-selection-overlay"'))
+  expect(markup).toContain('data-overlay-state="selected"')
+  expect(markup).toContain('data-overlay-state="active"')
+  expect(markup).toContain('data-overlay-selection-bounds=""')
 })
 it('multiple viewport instances have disjoint gradient and pattern IDs', () => {
   const item = createViewportCases()[0]
