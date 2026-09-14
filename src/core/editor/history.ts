@@ -1,17 +1,28 @@
 import { almostEqual, anglesAlmostEqual } from '../geometry/angle'
 import { pointsAlmostEqual } from '../geometry/point'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
+import type { Key } from '../model/layout'
 import type { GestureCommitResult } from './gesture'
 
 export interface GeometryHistoryEntry {
+  readonly kind?: 'geometry'
   readonly targetKeyIds: readonly string[]
   readonly before: readonly KeyGeometrySnapshot[]
   readonly after: readonly KeyGeometrySnapshot[]
 }
 
+export interface KeyHistoryEntry {
+  readonly kind: 'key'
+  readonly targetKeyIds: readonly string[]
+  readonly before: readonly Key[]
+  readonly after: readonly Key[]
+}
+
+export type HistoryEntry = GeometryHistoryEntry | KeyHistoryEntry
+
 export interface HistoryState {
-  readonly past: readonly GeometryHistoryEntry[]
-  readonly future: readonly GeometryHistoryEntry[]
+  readonly past: readonly HistoryEntry[]
+  readonly future: readonly HistoryEntry[]
 }
 
 export interface HistoryResult<T extends KeyGeometrySnapshot = KeyGeometrySnapshot> {
@@ -30,6 +41,19 @@ export function snapshotGeometry(keys: readonly KeyGeometrySnapshot[]): readonly
       ...(key.shape.secondary ? { secondary: Object.freeze({ ...key.shape.secondary }) } : {}),
     }),
   })))
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.values(value).forEach(deepFreeze)
+    Object.freeze(value)
+  }
+  return value
+}
+
+/** Full Formal Key snapshots are used by mixed geometry/property document history. */
+export function snapshotKeys(keys: readonly Key[]): readonly Key[] {
+  return deepFreeze(structuredClone(keys))
 }
 
 export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapshot): boolean {
@@ -74,16 +98,43 @@ export function pushHistory(history: HistoryState, result: GestureCommitResult):
   }
 }
 
+export function pushKeyHistory(history: HistoryState, before: readonly Key[], after: readonly Key[]): HistoryState {
+  if (before.length === 0 || before.length !== after.length
+    || before.some((key, index) => key.id !== after[index].id)) {
+    throw new RangeError('Key history requires matching, ordered target snapshots')
+  }
+  const entry: KeyHistoryEntry = Object.freeze({ kind: 'key',
+    targetKeyIds: Object.freeze(before.map(key => key.id)), before: snapshotKeys(before), after: snapshotKeys(after) })
+  return { past: [...history.past, entry], future: [] }
+}
+
+export function applyKeyPatch(keys: readonly Key[], patch: readonly Key[]): Key[] {
+  const currentIds = new Set(keys.map(key => key.id))
+  const replacements = new Map(patch.map(key => [key.id, key]))
+  if (currentIds.size !== keys.length || replacements.size !== patch.length
+    || patch.some(key => !currentIds.has(key.id))) throw new RangeError('Key patch requires unique, existing target IDs')
+  return keys.map(key => {
+    const replacement = replacements.get(key.id)
+    return replacement === undefined ? key : snapshotKeys([replacement])[0]
+  })
+}
+
+function applyEntryPatch<T extends KeyGeometrySnapshot>(keys: readonly T[], entry: HistoryEntry,
+  patch: HistoryEntry['before']): T[] {
+  if (entry.kind === 'key') return applyKeyPatch(keys as unknown as readonly Key[], patch as readonly Key[]) as unknown as T[]
+  return applyGeometryPatch(keys, patch as readonly KeyGeometrySnapshot[])
+}
+
 export function undo<T extends KeyGeometrySnapshot>(history: HistoryState, keys: readonly T[]): HistoryResult<T> {
   const entry = history.past.at(-1)
   if (entry === undefined) return { history, geometry: keys }
-  const geometry = applyGeometryPatch(keys, entry.before)
+  const geometry = applyEntryPatch(keys, entry, entry.before)
   return { geometry, history: { past: history.past.slice(0, -1), future: [...history.future, entry] } }
 }
 
 export function redo<T extends KeyGeometrySnapshot>(history: HistoryState, keys: readonly T[]): HistoryResult<T> {
   const entry = history.future.at(-1)
   if (entry === undefined) return { history, geometry: keys }
-  const geometry = applyGeometryPatch(keys, entry.after)
+  const geometry = applyEntryPatch(keys, entry, entry.after)
   return { geometry, history: { past: [...history.past, entry], future: history.future.slice(0, -1) } }
 }

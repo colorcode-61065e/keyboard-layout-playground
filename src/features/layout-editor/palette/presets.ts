@@ -1,0 +1,32 @@
+import { createDefaultKey } from '../../../core/model/defaults'
+import type { KeyShape, Point } from '../../../core/model/geometry'
+import type { Key } from '../../../core/model/layout'
+
+/** UI-only metadata. Pitch labels are not part of the Formal Key model. */
+export interface KeyPalettePreset {
+  readonly id: string
+  readonly label: string
+  readonly shape: KeyShape
+}
+
+export const KEY_PALETTE_PRESETS: readonly KeyPalettePreset[] = [
+  { id: '16mm-square', label: '0.84u (16mm)', shape: { primary: { width: .84, height: .84 }, stepped: false } },
+  { id: '17mm-square', label: '0.89u (17mm)', shape: { primary: { width: .89, height: .89 }, stepped: false } },
+  { id: '1u', label: '1.00u', shape: { primary: { width: 1, height: 1 }, stepped: false } },
+  { id: '1.25u', label: '1.25u', shape: { primary: { width: 1.25, height: 1 }, stepped: false } },
+  { id: '1.5u', label: '1.50u', shape: { primary: { width: 1.5, height: 1 }, stepped: false } },
+  { id: '1.75u', label: '1.75u', shape: { primary: { width: 1.75, height: 1 }, stepped: false } },
+  { id: '2u', label: '2.00u', shape: { primary: { width: 2, height: 1 }, stepped: false } },
+  { id: '2.25u', label: '2.25u', shape: { primary: { width: 2.25, height: 1 }, stepped: false } },
+  { id: '2.75u', label: '2.75u', shape: { primary: { width: 2.75, height: 1 }, stepped: false } },
+  { id: '6.25u', label: '6.25u', shape: { primary: { width: 6.25, height: 1 }, stepped: false } },
+  { id: '7u', label: '7.00u', shape: { primary: { width: 7, height: 1 }, stepped: false } },
+  { id: 'iso-enter', label: 'ISO Enter', shape: { primary: { width: 1.25, height: 2 },
+    secondary: { offsetX: -.25, offsetY: 0, width: 1.5, height: 1 }, stepped: false } },
+]
+
+/** Creates a Palette Key through the shared UI factory so defaults have one owner. */
+export function createKeyFromPalettePreset(preset: KeyPalettePreset, id: string, position: Point): Key {
+  return createDefaultKey({ id, position, primary: preset.shape.primary,
+    ...(preset.shape.secondary ? { secondary: preset.shape.secondary } : {}), stepped: preset.shape.stepped })
+}

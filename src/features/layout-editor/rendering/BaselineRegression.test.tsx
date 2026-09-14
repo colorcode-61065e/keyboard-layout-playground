@@ -16,7 +16,7 @@ const render = (items: ReturnType<typeof createShowcaseCases>, namespace: string
 it('preserves the Phase 8A Final Baseline representative Artwork SVG structure', () => {
   const items = [...createLightingComparisonCases(), ...createProfileRowComparisonCases(), ...createShowcaseCases()]
   expect(hash(render(items, 'phase-8a-final-artwork')))
-    .toMatchInlineSnapshot(`"cbdf5cec891e59c5b055efe7364aac83ae8e235fb0a584fe7d47699d83d843cd"`)
+    .toMatchInlineSnapshot(`"98c52f4e93e1d593243a50250ea05edd56bc87ea3b85a88e93f7d7110fde499b"`)
 })
 it('preserves the Phase 8A Final Baseline Group-themed SVG structure', () => {
   expect(hash(render(Object.values(createGroupShowcaseCases()), 'phase-8a-final-groups')))

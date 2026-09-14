@@ -75,7 +75,7 @@ describe('Semantic Errors', () => {
     layout.editor.gridSpacing.x = 0.05
     expect(validateKeyboardLayout(layout)).toEqual([])
   })
-  it('checks optional non-finite numeric style/legend values without inventing row ranges', () => {
+  it('checks optional non-finite numeric style/legend values and profile row support', () => {
     const layout = model()
     layout.keys[0].keycapStyle.profileRow = NaN
     layout.keys[0].legend.defaultSize = Infinity
@@ -86,11 +86,26 @@ describe('Semantic Errors', () => {
     layout.keys[0].keycapStyle.profileRow = 100
     layout.keys[0].legend.defaultSize = 3
     layout.keys[0].legend.sizes['front-right'] = 4
-    expect(validateKeyboardLayout(layout)).toEqual([])
+    expect(validateKeyboardLayout(layout)).toEqual([expect.objectContaining({
+      code: 'profile_row.ignored', severity: 'warning', path: 'keys[0].keycapStyle.profileRow',
+    })])
   })
 })
 
 describe('Semantic Warnings', () => {
+  it.each([
+    ['DSA', 4, 'profile_row.ignored'], ['JEWEL', 2.5, 'profile_row.ignored'],
+    ['DCS', 7, 'profile_row.unsupported'], ['DCS', 2.5, 'profile_row.unsupported'],
+    ['OEM', 5, 'profile_row.unsupported'], ['SA', 0, 'profile_row.unsupported'],
+  ] as const)('retains %s row %s with %s', (profile, row, code) => {
+    const layout = model()
+    layout.keys[0].keycapStyle = profile === 'JEWEL'
+      ? { ...createDefaultJewelStyle(), profileRow: row }
+      : { profile, profileRow: row, color: '#F5F3ED' }
+    const before = structuredClone(layout)
+    expect(validateKeyboardLayout(layout)).toEqual([expect.objectContaining({ code, severity: 'warning' })])
+    expect(layout).toEqual(before)
+  })
   it.each([
     ['reference.missing_group', (l: KeyboardLayout) => { l.keys[0].groupId = 'missing' }],
     ['reference.missing_tag', (l: KeyboardLayout) => { l.keys[0].tagIds = ['missing'] }],

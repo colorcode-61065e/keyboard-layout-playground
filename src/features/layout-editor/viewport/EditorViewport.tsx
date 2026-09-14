@@ -12,6 +12,7 @@ import type { HoverTarget } from '../selection/interactions'
 import { useMoveGesture } from '../move/useMoveGesture'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
 import { EditorTransformToolbar } from '../controls/EditorTransformToolbar'
+import { KeyInspector } from '../inspector/KeyInspector'
 import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
 import { useViewport } from './useViewport'
@@ -19,7 +20,8 @@ import './viewport.css'
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor,
-  label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false, onLayoutChange }: {
+  label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
+  showInspector = false, onLayoutChange }: {
   layout: KeyboardLayout
   initialState?: ViewportState
   initialSelection?: SelectionState
@@ -30,6 +32,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showSelectionStatus?: boolean
   showMoveStatus?: boolean
   showTransformStatus?: boolean
+  showInspector?: boolean
   onLayoutChange?: (layout: KeyboardLayout) => void
 }) {
   const id = useId()
@@ -37,15 +40,15 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState)
   const editor = useMoveGesture(svgRef, layout, initialSelection, initialHover, onLayoutChange,
     { pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor })
-  const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history,
+  const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
   const bounds = useMemo(() => computeSelectionBounds(formalLayout.keys), [formalLayout.keys])
   const box = deriveViewBox(state, size)
   const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
   const controlHoverType = controlHover?.type ?? 'none'
   const resizeCursor = controlHover?.type === 'resize-handle' ? controlHover.handle : 'none'
-  return <div className="editor-viewport" role="group" aria-label={label}>
-    <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={label + ' canvas'}
+  return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={label}>
+    <div className="editor-viewport-main"><svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={label + ' canvas'}
       tabIndex={0} aria-describedby={id + '-help'}
       viewBox={[box.x, box.y, box.width, box.height].join(' ')}
       data-pan-active={panAppearance.active} data-pan-armed={panAppearance.armed}
@@ -87,6 +90,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       Mode: {editor.transformMode} · Pivot: {editor.anchor} · Gesture: {controlGesture.kind}{
         controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
     </output>}
-    <p className="viewport-help" id={id + '-help'}>Click: select · Drag: move · Handles: rotate/resize · Shift + click: multi-select · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p>
+    <p className="viewport-help" id={id + '-help'}>Click: select · Drag: move · Handles: rotate/resize · Shift + click: multi-select · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
+    {showInspector && <KeyInspector layout={formalLayout} selection={selection} issues={issues}
+      interactionActive={interactionActive} commit={editor.applyKeyProperty} />}
   </div>
 }

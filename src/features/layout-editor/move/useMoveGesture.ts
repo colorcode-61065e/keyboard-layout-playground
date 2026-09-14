@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GestureCommitResult } from '../../../core/editor/gesture'
+import { commitKeyProperty } from '../../../core/editor/propertyTransaction'
+import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import { createHistory } from '../../../core/editor/history'
 import type { HistoryState } from '../../../core/editor/history'
 import type { SelectionState } from '../../../core/editor/selectionState'
@@ -7,11 +9,13 @@ import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { attachEditorControlInteractions } from '../controls/interactions'
 import type { ControlGestureAppearance } from '../controls/interactions'
 import { computeEditorControlVisual, defaultTransformMode, normalizeTransformMode } from '../controls/controlVisual'
 import { createNumericRotationCommit } from '../controls/numericRotation'
 import { createNumericResizeCommit } from '../controls/numericResize'
+import { canCommitKeyProperty } from '../inspector/commitGuard'
 import type { EditorControlTarget, EditorControlVisualModel, TransformMode } from '../controls/types'
 import type { HoverTarget } from '../selection/interactions'
 import { useEditorSelection } from '../selection/useEditorSelection'
@@ -50,6 +54,7 @@ export function useMoveGesture(
   const [controlHover, setControlHover] = useState<EditorControlTarget>()
   const effectiveLayout = useMemo(() => projectGeometryPreview(formalLayout, preview), [formalLayout, preview])
   const visual = useMemo(() => computeLayoutVisual(effectiveLayout), [effectiveLayout])
+  const issues = useMemo(() => validateKeyboardLayout(formalLayout), [formalLayout])
   const { selection, hover, setSelection, setHover } = useEditorSelection(
     svgRef, effectiveLayout, visual.groups, initialSelection, initialHover, false)
   const computedControls = useMemo(() => computeEditorControlVisual(effectiveLayout, selection,
@@ -64,6 +69,7 @@ export function useMoveGesture(
   const liveAnchor = useRef(anchor)
   const liveMovePhase = useRef<MoveInteractionState['kind']>('idle')
   const liveControlGesture = useRef<ControlGestureAppearance>(IDLE_CONTROL)
+  const liveCanvasPointerDown = useRef(false)
   const source = useRef(sourceLayout)
   const layoutChange = useRef(onLayoutChange)
   const selectionSignature = selection.selectedKeyIds.join('\u0000')
@@ -207,11 +213,47 @@ export function useMoveGesture(
     return result.status !== 'cancelled'
   }, [finishGesture, transformMode])
 
+  const applyKeyProperty = useCallback((operation: KeyPropertyOperation): PropertyTransactionStatus => {
+    if (!canCommitKeyProperty({ canvasPointerDown: liveCanvasPointerDown.current,
+      moveIdle: liveMovePhase.current === 'idle', controlIdle: liveControlGesture.current.kind === 'idle',
+      selection: liveSelection.current, keyId: operation.keyId })) return 'rejected'
+    const next = commitKeyProperty(liveFormalLayout.current, liveHistory.current, operation)
+    if (next.layout !== liveFormalLayout.current) {
+      liveFormalLayout.current = next.layout
+      setFormalLayout(next.layout)
+      layoutChange.current?.(next.layout)
+    }
+    if (next.history !== liveHistory.current) {
+      liveHistory.current = next.history
+      setHistory(next.history)
+    }
+    return next.status
+  }, [])
+
+  // SVG focus occurs before the move controller updates Selection. Guard that blur window so an old field cannot commit.
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const mark = () => { liveCanvasPointerDown.current = true }
+    const clear = () => { liveCanvasPointerDown.current = false }
+    svg.addEventListener('pointerdown', mark, true)
+    svg.addEventListener('pointerup', clear, true)
+    svg.addEventListener('pointercancel', clear, true)
+    svg.addEventListener('lostpointercapture', clear, true)
+    return () => {
+      svg.removeEventListener('pointerdown', mark, true)
+      svg.removeEventListener('pointerup', clear, true)
+      svg.removeEventListener('pointercancel', clear, true)
+      svg.removeEventListener('lostpointercapture', clear, true)
+      clear()
+    }
+  }, [svgRef])
+
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, effectiveLayout, visual, selection, hover, movePhase, history,
+    formalLayout, effectiveLayout, visual, selection, hover, movePhase, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
-    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation,
+    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
     undo: undoDocument,
     redo: redoDocument,
   }

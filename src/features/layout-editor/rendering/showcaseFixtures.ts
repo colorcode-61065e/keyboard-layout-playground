@@ -117,7 +117,7 @@ export function createShowcaseCases(): ShowcaseCase[] {
     k.legend.text['front-center'] = 'front'; return k
   }), 6.9))
   cases.push(example('JEWEL / same 12-position model', [key('jewel', 'JEWEL')], 1))
-  cases.push(example('1u / 0.85u / 0.9u / 1.25u / 2u', [1, .85, .9, 1.25, 2].map((w, i, widths) => {
+  cases.push(example('1u / 0.84u (16mm) / 0.89u (17mm) / 1.25u / 2u', [1, .84, .89, 1.25, 2].map((w, i, widths) => {
     const k = key('size' + i, 'DCS', w); k.position.x = widths.slice(0, i).reduce((a, b) => a + b + .15, 0)
     k.legend.text.center = w + 'u'; k.legend.defaultSize = 1; return k
   }), 6.75))

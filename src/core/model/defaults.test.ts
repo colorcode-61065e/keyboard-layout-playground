@@ -24,11 +24,17 @@ describe('UI defaults (not Format Import defaults)', () => {
     expect(key.tagIds).toEqual([])
     expect(Object.keys(key).sort()).toEqual(['id', 'keycapStyle', 'legend', 'position', 'rotation', 'shape', 'switchMount', 'tagIds'])
   })
-  it.each([0.85, 0.9])('creates a %su LAK / choc-v2 key', width => {
+  it.each([0.84, 0.89])('creates a representative narrow %su LAK / choc-v2 key', width => {
     const key = createDefaultKey({ ...input, primary: { width, height: 1 } })
     expect(key.keycapStyle).toEqual({ profile: 'LAK', color: '#F5F3ED' })
     expect(key.switchMount).toBe('choc-v2')
     expect(key.rotation).toBe(0)
+  })
+  it.each([0.85, 0.9])('continues accepting arbitrary narrow %su through the same defaults', width => {
+    const key = createDefaultKey({ ...input, primary: { width, height: width } })
+    expect(key.shape.primary).toEqual({ width, height: width })
+    expect(key.keycapStyle).toEqual({ profile: 'LAK', color: '#F5F3ED' })
+    expect(key.switchMount).toBe('choc-v2')
   })
   it('creates JEWEL defaults and allows an explicit standard profile', () => {
     expect(createDefaultJewelStyle()).toEqual({ profile: 'JEWEL', baseColor: '#303034', stoneColor: '#8A63A8' })

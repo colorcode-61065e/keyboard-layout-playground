@@ -7,6 +7,7 @@ export type ValidationCode =
   | 'number.non_finite' | 'geometry.non_positive_size' | 'editor.invalid_grid_spacing' | 'editor.invalid_group_opacity'
   | 'reference.missing_group' | 'reference.missing_tag' | 'reference.duplicate_tag'
   | 'switch.missing' | 'switch.incompatible_width' | 'shape.stepped_without_secondary' | 'color.non_canonical'
+  | 'profile_row.ignored' | 'profile_row.unsupported'
 
 export interface ValidationIssue {
   severity: ValidationSeverity
@@ -94,7 +95,18 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     }
     if (key.shape.stepped && secondary === undefined) add('warning', 'shape.stepped_without_secondary', `${p}.shape.stepped`, 'Stepped shape has no Secondary Rectangle', id)
     const style = key.keycapStyle
-    if (style.profileRow !== undefined) finite(style.profileRow, `${p}.keycapStyle.profileRow`, id)
+    if (style.profileRow !== undefined) {
+      const rowPath = `${p}.keycapStyle.profileRow`
+      if (finite(style.profileRow, rowPath, id)) {
+        const max = style.profile === 'DCS' ? 5 : style.profile === 'OEM' || style.profile === 'SA' ? 4 : undefined
+        if (max === undefined) add('warning', 'profile_row.ignored', rowPath,
+          'This profile row is ignored by the current profile.', id)
+        else if (!Number.isInteger(style.profileRow) || style.profileRow < 1 || style.profileRow > max) {
+          add('warning', 'profile_row.unsupported', rowPath,
+            'This profile row is outside the supported range for the current profile.', id)
+        }
+      }
+    }
     if (style.profile === 'JEWEL') {
       color(style.baseColor, `${p}.keycapStyle.baseColor`, id)
       color(style.stoneColor, `${p}.keycapStyle.stoneColor`, id)
