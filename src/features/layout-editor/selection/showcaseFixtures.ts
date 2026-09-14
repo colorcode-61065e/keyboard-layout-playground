@@ -1,7 +1,8 @@
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultLayout } from '../../../core/model/defaults'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyboardLayout, Key, KeycapStyle } from '../../../core/model/layout'
 import type { ViewportState } from '../../../core/viewport/types'
+import { createShowcaseIsoEnter, createShowcaseKey } from '../showcaseKeyFixtures'
 import type { HoverTarget } from './interactions'
 
 export interface SelectionShowcaseCase {
@@ -15,9 +16,7 @@ export interface SelectionShowcaseCase {
 }
 
 function makeKey(id: string, x: number, y: number, profile: KeycapStyle['profile'] = 'DSA'): Key {
-  const key = createDefaultKey({ id, position: { x, y }, primary: { width: 1, height: 1 }, profile })
-  key.legend.text.center = id.replace(/^.*-/, '').toUpperCase()
-  return key
+  return createShowcaseKey(id, x, y, profile)
 }
 function base(name: string, keys: Key[]) {
   const layout = createDefaultLayout({ name })
@@ -47,10 +46,7 @@ export function createSelectionShowcaseCases(): SelectionShowcaseCase[] {
     makeKey('rot-c', 2.9, .35, 'LCK')])
   rotated.keys = rotated.keys.map((key, index) => ({ ...key, rotation: [15, 45, 90][index] }))
 
-  const iso = makeKey('iso-enter', .6, .15, 'DCS')
-  iso.shape.primary = { width: 1.25, height: 2 }
-  iso.shape.secondary = { offsetX: -.25, offsetY: 0, width: 1.5, height: 1 }
-  iso.shape.stepped = false
+  const iso = createShowcaseIsoEnter('iso-enter', .6, .15)
   const isoLayout = base('ISO Enter', [iso])
 
   const overlap = base('Overlapping Keys', [makeKey('back', .5, .5, 'DCS'), makeKey('middle', .7, .65, 'DSA'),

@@ -7,7 +7,9 @@
 .viewport-comparisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
 .viewport-comparisons .viewport-case { margin: 0; }
 .editor-viewport { min-width: 0; width: 100%; }
-.editor-viewport-svg { display: block; width: 100%; height: 360px; overflow: hidden; border-radius: 6px; user-select: none; touch-action: auto; }
+.editor-viewport-svg { display: block; width: 100%; height: 360px; overflow: hidden; border-radius: 6px; user-select: none; touch-action: none; }
+.editor-viewport-svg[data-editor-hover="key"], .editor-viewport-svg[data-editor-hover="group"] { cursor: grab; }
+.editor-viewport-svg[data-move-state="active"] { cursor: grabbing; }
 .editor-viewport-svg[data-pan-armed="true"] { cursor: grab; }
 .editor-viewport-svg[data-pan-active="true"] { cursor: grabbing; }
 .editor-viewport-svg:focus-visible { outline: 2px solid #645195; outline-offset: 2px; }
@@ -17,6 +19,7 @@
 .viewport-controls output { font-size: 13px; font-variant-numeric: tabular-nums; }
 .viewport-help { font-size: 12px; color: #65616c; margin: 10px 0 0; }
 .selection-status { display: block; margin-top: 10px; font-size: 12px; color: #4c4658; overflow-wrap: anywhere; }
+.move-status { display: block; margin-top: 4px; font-size: 12px; color: #4c4658; overflow-wrap: anywhere; }
 .showcase-nav { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 32px 0; max-width: 1440px; margin: auto; }
 .showcase-nav a { color: #554079; }
 .selection-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
@@ -26,6 +29,13 @@
 .selection-case { min-width: 0; padding: 16px; border: 1px solid #dedbe4; border-radius: 12px; background: white; }
 .selection-case h2 { font-size: 18px; margin: 0 0 8px; }
 .selection-case p { overflow-wrap: anywhere; }
+.move-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.move-showcase h1 { font-size: 28px; margin: 8px 0; }
+.move-showcase header p, .move-case > p { color: #56535e; }
+.move-comparisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.move-case { min-width: 0; padding: 16px; border: 1px solid #dedbe4; border-radius: 12px; background: white; }
+.move-case h2 { font-size: 18px; margin: 0 0 8px; }
+.move-case p { overflow-wrap: anywhere; }
 @media (max-width: 600px) {
   .viewport-showcase { padding: 16px; }
   .viewport-case { padding: 12px; }
@@ -33,4 +43,6 @@
   .showcase-nav { padding: 16px 16px 0; }
   .selection-showcase { padding: 16px; }
   .selection-case { padding: 12px; }
+  .move-showcase { padding: 16px; }
+  .move-case { padding: 12px; }
 }

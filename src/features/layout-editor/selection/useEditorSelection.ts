@@ -24,6 +24,7 @@ export function useEditorSelection(
   groups: readonly GroupVisual[],
   initialSelection?: SelectionState,
   initialHover?: HoverTarget,
+  attachInteractions = true,
 ) {
   const [storedSelection, setSelectionState] = useState<SelectionState>(() =>
     reconcileSelection(layout.keys, initialSelection ?? selectKeys(layout.keys, [])))
@@ -53,6 +54,7 @@ export function useEditorSelection(
     liveSelection.current = selection
   }, [groups, layout, selection])
   useEffect(() => {
+    if (!attachInteractions) return
     const svg = svgRef.current
     if (!svg) return
     return attachEditorSelectionInteractions({ svg, keyboard: window,
@@ -62,6 +64,6 @@ export function useEditorSelection(
       setSelection,
       setHover,
       isEditorFocused: () => document.activeElement === svg })
-  }, [setHover, setSelection, svgRef])
-  return { selection, hover }
+  }, [attachInteractions, setHover, setSelection, svgRef])
+  return { selection, hover, setSelection, setHover }
 }
