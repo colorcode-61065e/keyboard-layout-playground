@@ -3,7 +3,7 @@ import { beginGesture, updateGesture } from '../../../core/editor/gesture'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { computeEditorOverlayVisual } from '../selection/selectionVisual'
-import { projectMovePreview } from './previewProjection'
+import { projectGeometryPreview, projectMovePreview } from './previewProjection'
 
 function fixture() {
   const layout = createDefaultLayout({ name: 'Preview projection' })
@@ -58,5 +58,28 @@ describe('Editor-only Move preview projection', () => {
   it('returns the Formal Layout by identity when no preview exists', () => {
     const formal = fixture()
     expect(projectMovePreview(formal, undefined)).toBe(formal)
+  })
+})
+
+describe('shared transform preview projection', () => {
+  it.each([
+    ['rotation', { kind: 'rotate-selection' as const, anchor: 'center' as const }, { x: 8, y: -2 }],
+    ['resize', { kind: 'resize' as const, handle: 'bottom-right' as const }, { x: 3, y: 4 }],
+  ])('%s drives Artwork, Selection and Group from effective geometry without Formal mutation', (_name, options, pointer) => {
+    const formal = fixture()
+    const targets = options.kind === 'resize' ? ['b'] : ['a', 'b']
+    const before = structuredClone(formal)
+    const runtime = updateGesture(beginGesture(formal.keys, targets, 1, { x: 2, y: -1 }, options), pointer)
+    const effective = projectGeometryPreview(formal, runtime.displayPreview)
+    const visual = computeLayoutVisual(effective)
+    const overlay = computeEditorOverlayVisual(effective, visual.groups,
+      { selectedKeyIds: targets, activeKeyId: targets.at(-1) }, undefined, 64)
+    expect(formal).toEqual(before)
+    expect(visual.keys.map(key => [key.position, key.rotation]))
+      .toEqual(effective.keys.map(key => [key.position, key.rotation]))
+    expect(overlay.keyOutlines.map(item => item.position))
+      .toEqual(effective.keys.filter(key => targets.includes(key.id)).map(key => key.position))
+    expect(visual.groups[0].bounds).not.toEqual(computeLayoutVisual(formal).groups[0].bounds)
+    expect(visual.groups[0].label).toBeDefined()
   })
 })

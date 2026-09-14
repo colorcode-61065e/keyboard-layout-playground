@@ -30,7 +30,7 @@ function primaryAnchor(key: KeyGeometrySnapshot, anchor: Anchor): Point {
   return localToWorld(boundsAnchors({ minX: 0, minY: 0, maxX: width, maxY: height })[anchor], key.position, key.rotation)
 }
 
-describe.each([0, 15, 90])('Primary resize at %s degrees (§10.3)', rotation => {
+describe.each([0, 15, 45, 90])('Primary resize at %s degrees (§10.3)', rotation => {
   it.each(cases)('$handle changes local dimensions and keeps the opposite edge/corner fixed', test => {
     const key = { ...start, rotation }
     const radians = rotation * Math.PI / 180

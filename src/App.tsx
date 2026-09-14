@@ -2,6 +2,7 @@ import { RenderingShowcase } from './features/layout-editor/rendering/RenderingS
 import { ViewportShowcase } from './features/layout-editor/viewport/ViewportShowcase'
 import { SelectionShowcase } from './features/layout-editor/selection/SelectionShowcase'
 import { MoveShowcase } from './features/layout-editor/move/MoveShowcase'
+import { TransformShowcase } from './features/layout-editor/controls/TransformShowcase'
 import './App.css'
 
 export default function App() {
@@ -9,13 +10,15 @@ export default function App() {
   const viewport = showcase === 'viewport'
   const selection = showcase === 'selection'
   const move = showcase === 'move'
+  const transform = showcase === 'transform'
   return <>
     <nav className="showcase-nav" aria-label="Showcases">
-      <a href="/" aria-current={!viewport && !selection && !move ? 'page' : undefined}>Phase 8A Final Baseline</a>
+      <a href="/" aria-current={!viewport && !selection && !move && !transform ? 'page' : undefined}>Phase 8A Final Baseline</a>
       <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>Phase 8B Viewport</a>
       <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>Phase 9A Selection</a>
       <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>Phase 9B Move</a>
+      <a href="/?showcase=transform" aria-current={transform ? 'page' : undefined}>Phase 10 Transform</a>
     </nav>
-    {move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
+    {transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
   </>
 }

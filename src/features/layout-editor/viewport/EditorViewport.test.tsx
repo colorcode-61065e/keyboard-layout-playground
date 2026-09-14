@@ -19,10 +19,14 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
   expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
+  expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
   expect(svg.indexOf('</svg>')).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
   for (const name of ['Zoom In', 'Zoom Out', 'Fit layout']) {
     expect(svg).toContain('type="button" aria-label="' + name + '"')
   }
+  expect(svg).toContain('aria-label="Editor transform controls"')
+  expect(svg).toContain('aria-label="Undo"')
+  expect(svg).toContain('aria-label="Redo"')
 })
 it('showGrid=false removes the layer, preserving Artwork and controls', () => {
   const layout = createDefaultLayout({ name: 'Empty' })
@@ -52,6 +56,37 @@ it('renders Active / Selected / Bounds above all Artwork, including Legends, wit
   expect(markup).toContain('data-overlay-state="selected"')
   expect(markup).toContain('data-overlay-state="active"')
   expect(markup).toContain('data-overlay-selection-bounds=""')
+  expect(markup.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(markup.indexOf('data-layer="editor-control-overlay"'))
+  expect(markup).toContain('data-control-rotation-handle=""')
+  expect(markup).toContain('aria-pressed="true">Rotate Selection</button>')
+})
+
+it('shows single-key Primary resize controls and numeric W/H without putting controls into Artwork', () => {
+  const item = createViewportCases()[0]
+  const key = item.layout.keys[0]
+  const markup = renderToStaticMarkup(<EditorViewport layout={item.layout}
+    initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }} />)
+  expect(markup.match(/data-control-resize-handle=/g)).toHaveLength(8)
+  expect(markup).toContain('aria-label="Primary width in u"')
+  expect(markup).toContain('aria-label="Primary height in u"')
+  expect(markup).toContain('>Apply</button>')
+  const artworkStart = markup.indexOf('<g data-layer="world-artwork">')
+  const artworkEnd = markup.indexOf('</g><g data-layer="editor-selection-overlay"', artworkStart)
+  expect(markup.slice(artworkStart, artworkEnd)).not.toContain('data-control-')
+})
+it('shows relative Numeric Rotation beside the shared Anchor picker only in Rotation mode', () => {
+  const item = createViewportCases()[0]
+  const key = item.layout.keys[0]
+  const rotation = renderToStaticMarkup(<EditorViewport layout={item.layout}
+    initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }}
+    initialTransformMode="rotate-individual" initialAnchor="top-left" />)
+  expect(rotation).toContain('aria-label="Rotation anchor top-left" aria-pressed="true"')
+  expect(rotation).toContain('aria-label="Relative rotation in degrees"')
+  expect(rotation).toContain('aria-label="Rotate by degrees"')
+  expect(rotation).toContain('value="0"')
+  const resize = renderToStaticMarkup(<EditorViewport layout={item.layout}
+    initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }} initialTransformMode="resize" />)
+  expect(resize).not.toContain('aria-label="Rotate by degrees"')
 })
 it('multiple viewport instances have disjoint gradient and pattern IDs', () => {
   const item = createViewportCases()[0]

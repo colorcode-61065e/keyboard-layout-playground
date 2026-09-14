@@ -6,7 +6,7 @@ import { validateKeyboardLayout } from '../../../core/validation/layout'
 import type { ValidationIssue } from '../../../core/validation/layout'
 import { revalidateTomlRunHints } from '../../../core/io/toml/runHints'
 
-export interface MoveDocumentResult {
+export interface GeometryDocumentResult {
   readonly layout: KeyboardLayout
   readonly history: HistoryState
   readonly issues: readonly ValidationIssue[]
@@ -18,13 +18,13 @@ function withGeometry(layout: KeyboardLayout, keys: KeyboardLayout['keys'], affe
   return hints === undefined ? { ...moved, tomlRunHints: undefined } : { ...moved, tomlRunHints: hints }
 }
 
-export function applyMoveCommit(layout: KeyboardLayout, history: HistoryState, result: GestureCommitResult): MoveDocumentResult {
+export function applyGeometryCommit(layout: KeyboardLayout, history: HistoryState, result: GestureCommitResult): GeometryDocumentResult {
   if (result.status !== 'committed') return { layout, history, issues: validateKeyboardLayout(layout) }
   const next = withGeometry(layout, applyGeometryPatch(layout.keys, result.patch), result.affectedKeyIds)
   return { layout: next, history: pushHistory(history, result), issues: validateKeyboardLayout(next) }
 }
 
-export function undoMove(layout: KeyboardLayout, history: HistoryState): MoveDocumentResult {
+export function undoGeometry(layout: KeyboardLayout, history: HistoryState): GeometryDocumentResult {
   const entry = history.past.at(-1)
   if (entry === undefined) return { layout, history, issues: validateKeyboardLayout(layout) }
   const result = undo(history, layout.keys)
@@ -32,10 +32,15 @@ export function undoMove(layout: KeyboardLayout, history: HistoryState): MoveDoc
   return { layout: next, history: result.history, issues: validateKeyboardLayout(next) }
 }
 
-export function redoMove(layout: KeyboardLayout, history: HistoryState): MoveDocumentResult {
+export function redoGeometry(layout: KeyboardLayout, history: HistoryState): GeometryDocumentResult {
   const entry = history.future.at(-1)
   if (entry === undefined) return { layout, history, issues: validateKeyboardLayout(layout) }
   const result = redo(history, layout.keys)
   const next = withGeometry(layout, [...result.geometry], entry.targetKeyIds)
   return { layout: next, history: result.history, issues: validateKeyboardLayout(next) }
 }
+
+/** Phase 9B compatibility aliases; the transaction is geometry-generic. */
+export const applyMoveCommit = applyGeometryCommit
+export const undoMove = undoGeometry
+export const redoMove = redoGeometry
