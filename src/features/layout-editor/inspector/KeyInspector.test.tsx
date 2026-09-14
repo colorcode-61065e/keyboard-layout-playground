@@ -30,9 +30,38 @@ describe('Key Inspector selection contract', () => {
     expect(html).toContain('Rotation (absolute)')
     expect(html).toContain('aria-label="Key ID"')
     expect(html).toContain('readOnly=""')
-    expect(html).not.toContain('Legend')
+    expect(html).toContain('Legend')
     expect(html).not.toContain('Group')
     expect(html).not.toContain('Tag')
+  })
+
+  it('renders the fixed Top 9 + Front 3 picker with Center selected by default', () => {
+    const html = render(['key-17'])
+    expect((html.match(/aria-label="Legend position /g) ?? [])).toHaveLength(12)
+    expect(html).toContain('aria-label="Legend position Center" aria-pressed="true"')
+    expect(html).toContain('aria-label="Top legend positions"')
+    expect(html).toContain('aria-label="Front legend positions"')
+    expect(html).toContain('Selected: Center')
+  })
+
+  it('shows indicators/effective values/custom sizes and keeps kleHtml inert', () => {
+    const value = layout()
+    value.keys[0].legend = { text: { center: '<b>Esc</b>', 'top-left': 'Caps\nLock' },
+      defaultColor: 'invalid\ncolor', defaultSize: 0, colors: { center: '#222222' }, sizes: { center: 2.5 },
+      kleHtml: { center: '<script>window.evil=1</script>', 'front-right': '<i>FR</i>' } }
+    const html = renderToStaticMarkup(<KeyInspector layout={value}
+      selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
+      interactionActive={false} commit={() => 'noop'} />)
+    expect(html).toContain('&lt;b&gt;Esc&lt;/b&gt;')
+    expect(html).not.toContain('<script>')
+    expect(html).not.toContain('window.evil')
+    expect(html).toContain('KLE HTML preserved')
+    expect(html).toContain('Effective Color')
+    expect(html).toContain('Effective Size')
+    expect(html).toContain('Current custom value: 0')
+    expect(html).toContain('Current custom value: 2.5')
+    expect(html).toContain('Expected canonical #RRGGBB color')
+    expect((html.match(/data-has-data="true"/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })
 
   it('shows only count summary for multi-selection, never Active Key properties', () => {

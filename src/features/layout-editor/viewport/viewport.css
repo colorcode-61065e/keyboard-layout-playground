@@ -76,6 +76,13 @@
 .property-case { min-width: 0; padding: 16px; border: 1px solid #dedbe4; border-radius: 12px; background: white; }
 .property-case h2 { font-size: 18px; margin: 0 0 8px; }
 .property-case > p { margin-top: 0; }
+.legend-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.legend-showcase h1 { font-size: 28px; margin: 8px 0; }
+.legend-showcase header p, .legend-case > p { color: #56535e; }
+.legend-comparisons { display: grid; gap: 18px; }
+.legend-case { min-width: 0; padding: 16px; border: 1px solid #dedbe4; border-radius: 12px; background: white; }
+.legend-case h2 { font-size: 18px; margin: 0 0 8px; }
+.legend-case > p { margin-top: 0; }
 .key-inspector { width: 336px; max-height: 720px; overflow: auto; border: 1px solid #d9d5e0; border-radius: 10px; background: #fbfafc; color: #292630; }
 .key-inspector-header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 10px 14px; border-bottom: 1px solid #dedbe4; background: rgba(251, 250, 252, .96); font-size: 14px; font-weight: 700; }
 .inspector-locked { color: #7d5660; font-size: 11px; font-weight: 500; }
@@ -86,14 +93,16 @@
 .key-inspector-content h4 { margin: 0; font-size: 12px; color: #56535e; }
 .inspector-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .inspector-field { display: grid; min-width: 0; gap: 5px; color: #56535e; font-size: 12px; }
-.inspector-field input, .inspector-field select { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.inspector-field input, .inspector-field select, .inspector-field textarea { width: 100%; min-width: 0; min-height: 34px; padding: 6px 8px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.inspector-field textarea { resize: vertical; line-height: 1.35; white-space: pre; overflow: auto; }
+.inspector-field textarea[aria-invalid="true"] { border-color: #c43c46; outline-color: #c43c46; }
 .inspector-field input:read-only { background: #f0eef3; color: #65616c; }
 .inspector-field input[aria-invalid="true"] { border-color: #c43c46; outline-color: #c43c46; }
 .inspector-field-error { color: #b02f2f; font-size: 11px; line-height: 1.3; }
 .inspector-subsection { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e8e5ec; }
 .inspector-subsection-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .key-inspector button { min-height: 32px; padding: 5px 9px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 12px; cursor: pointer; }
-.key-inspector button:disabled, .key-inspector input:disabled, .key-inspector select:disabled { opacity: .5; cursor: default; }
+.key-inspector button:disabled, .key-inspector input:disabled, .key-inspector select:disabled, .key-inspector textarea:disabled { opacity: .5; cursor: default; }
 .inspector-checkbox { display: flex; align-items: center; gap: 7px; margin-top: 12px; font-size: 13px; }
 .inspector-checkbox input { width: 16px; height: 16px; margin: 0; }
 .inspector-unit-note, .inspector-unset { display: inline-block; margin-top: 6px; color: #77717f; font-size: 11px; }
@@ -103,6 +112,26 @@
 .inspector-color-picker { width: 36px; height: 34px; padding: 3px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; }
 .inspector-issues { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; color: #8a6115; font-size: 11px; line-height: 1.35; }
 .inspector-warning-summary { color: #8a6115; background: #fff9e8; }
+.legend-defaults, .legend-position-editor { display: grid; gap: 10px; }
+.legend-position-editor { margin-top: 15px; padding-top: 12px; border-top: 1px solid #e8e5ec; }
+.legend-position-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.legend-position-picker button { position: relative; display: grid; place-items: center; min-width: 0; min-height: 34px; padding: 4px; }
+.legend-position-picker button[aria-pressed="true"] { border-color: #4f7fff; background: #edf2ff; color: #294eae; }
+.legend-position-picker button i { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #4f7fff; }
+.legend-front-label { margin-bottom: -4px; color: #77717f; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.legend-selected-position { color: #3d3944; font-size: 12px; }
+.legend-position-fields { display: grid; gap: 10px; }
+.inspector-raw-text-field textarea { height: 34px; min-height: 34px; resize: vertical; }
+.legend-color-editor { display: grid; gap: 7px; }
+.legend-color-editor .inspector-color-field { margin-top: 0; }
+.legend-size-field { margin-top: 2px; }
+.legend-effective-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0; }
+.legend-effective-values div { min-width: 0; padding: 7px 8px; border-radius: 6px; background: #f0eef3; }
+.legend-effective-values dt { color: #77717f; font-size: 10px; }
+.legend-effective-values dd { margin: 2px 0 0; overflow-wrap: anywhere; color: #3d3944; font-size: 12px; font-weight: 600; }
+.legend-kle-html-badge { justify-self: start; padding: 4px 7px; border: 1px solid #d8c988; border-radius: 999px; background: #fff9e8; color: #73570d; font-size: 10px; font-weight: 600; }
+.legend-info { color: #73570d; font-size: 11px; line-height: 1.35; }
+.legend-clear-position { justify-self: start; }
 @media (max-width: 600px) {
   .viewport-showcase { padding: 16px; }
   .viewport-case { padding: 12px; }
@@ -116,6 +145,8 @@
   .transform-case { padding: 12px; }
   .property-showcase { padding: 16px; }
   .property-case { padding: 12px; }
+  .legend-showcase { padding: 16px; }
+  .legend-case { padding: 12px; }
   .editor-viewport-with-inspector { grid-template-columns: minmax(0, 1fr); }
   .editor-viewport-with-inspector .key-inspector { width: 100%; max-height: none; }
   .editor-transform-toolbar { align-items: flex-start; }

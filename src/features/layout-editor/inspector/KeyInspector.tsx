@@ -9,6 +9,7 @@ import { formatInspectorNumber, formatMeasurement, parseFiniteDraft, parseMeasur
 import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setKeyPosition,
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
+import { LegendEditor } from './LegendEditor'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',
@@ -118,6 +119,10 @@ function sectionIssues(issues: readonly ValidationIssue[], section: 'geometry' |
   })
 }
 
+function legendIssues(issues: readonly ValidationIssue[]) {
+  return issues.filter(issue => issue.path.includes('.legend.'))
+}
+
 function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit }: {
   keyValue: Key; layout: KeyboardLayout; issues: readonly ValidationIssue[]; interactionActive: boolean
   commit: KeyInspectorProps['commit']
@@ -177,6 +182,7 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
       </> : <ColorField label="Color" value={keyValue.keycapStyle.color} disabled={interactionActive}
         commit={value => run(setStandardColor(keyId, value))} />}
       <IssueList issues={sectionIssues(issues, 'style')} /></section>
+    <LegendEditor keyValue={keyValue} issues={legendIssues(issues)} disabled={interactionActive} commit={commit} />
     <section><h3>Switch</h3><label className="inspector-field"><span>Switch Mount</span>
       <select aria-label="Switch Mount" value={keyValue.switchMount ?? ''} disabled={interactionActive}
         onChange={event => run(setSwitchMount(keyId, (event.target.value || undefined) as SwitchMount | undefined))}>
