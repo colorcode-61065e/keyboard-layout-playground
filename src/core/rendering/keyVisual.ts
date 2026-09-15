@@ -76,5 +76,6 @@ export function computeKeyVisual(key: Key, tokens: RenderTokens = DEFAULT_RENDER
     ? computeJewelKeyVisual(key.shape, key.keycapStyle, tokens, groupTheme?.jewel)
     : computeStandardKeyVisual(key.shape, key.keycapStyle, tokens, groupTheme?.surfaceColor)
   return { id: key.id, position: { ...key.position }, rotation: normalizeDegrees(key.rotation), body,
-    legends: computeLegendLayout(key.legend, body.primaryTop, body.primaryOuter, tokens, body.kind === 'standard' ? body.frontTop : body.primaryTop) }
+    legends: computeLegendLayout(key.legend, body.primaryTop, body.primaryOuter, tokens,
+      body.kind === 'standard' ? body.frontTop : body.primaryTop, groupTheme?.textColor) }
 }

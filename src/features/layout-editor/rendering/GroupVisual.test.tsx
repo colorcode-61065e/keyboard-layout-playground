@@ -26,7 +26,8 @@ it('renders rounded rect and label entirely from Pure values', () => {
   const visual: GroupVisualModel = {
     groupId: 'custom', bounds: { x: -1.2, y: .3, width: 4.5, height: 2.6, radius: .17 },
     fill: '#123456', stroke: '#654321', strokeWidth: .023, strokeOpacity: .71,
-    keyTheme: { surfaceColor: { value: '#123456', usedFallback: false }, jewel: {
+    keyTheme: { surfaceColor: { value: '#123456', usedFallback: false },
+      textColor: { value: '#222222', usedFallback: false }, jewel: {
       baseColor: { value: '#123456', usedFallback: false }, stoneColor: { value: '#234567', usedFallback: false },
       rimColor: '#345678', glossColor: '#456789', specularColor: '#56789A' } },
     label: { text: 'Custom name', x: -.9, y: .55, fontSize: .24, color: '#222222',
@@ -44,6 +45,16 @@ it('renders rounded rect and label entirely from Pure values', () => {
   expect(svg).toContain('dominant-baseline="hanging"')
   expect(svg).toContain('Custom name')
   expect(visual).toEqual(before)
+})
+
+it('uses the Pure-resolved Group Text Color for both name and member Legends', () => {
+  const visual = computeLayoutVisual(cases.horizontal.layout)
+  const svg = renderToStaticMarkup(<LayoutArtwork visual={visual} resourceNamespace="tone" />)
+  const textColor = visual.groups[0].keyTheme.textColor.value
+  expect(visual.groups[0].label?.color).toBe(textColor)
+  expect(visual.keys.every(key => key.legends.every(legend => legend.color.value === textColor))).toBe(true)
+  expect(svg).toMatch(new RegExp(`data-group-name=""[^>]+fill="${textColor}"`))
+  expect((svg.match(new RegExp(`data-legend-position="center"[^>]+fill="${textColor}"`, 'g')) ?? [])).toHaveLength(4)
 })
 
 it('omits the complete Group layer when hidden', () => {
@@ -76,7 +87,7 @@ it('renders Group-themed Key fill with structural outline above it and Legend la
   expect(svg.indexOf('data-group-background')).toBeLessThan(svg.indexOf('data-layer="bodies"'))
   expect(svg.indexOf('data-base-outline')).toBeLessThan(svg.indexOf('data-group-stroke'))
   expect(svg.indexOf('data-group-stroke')).toBeLessThan(svg.indexOf('data-layer="legends"'))
-  expect(svg).toMatch(/data-group-name=""[^>]+fill="#C9B5DD"/)
+  expect(svg).toMatch(/data-group-name=""[^>]+fill="#4A1084"/)
 })
 
 it('renders JEWEL base, stone, rim and reflections from the Group palette without changing stacking', () => {

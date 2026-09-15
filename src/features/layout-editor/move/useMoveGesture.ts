@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { commitDocument } from '../../../core/editor/documentTransaction'
+import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { GestureCommitResult } from '../../../core/editor/gesture'
 import { commitKeyProperty } from '../../../core/editor/propertyTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import { createHistory } from '../../../core/editor/history'
 import type { HistoryState } from '../../../core/editor/history'
+import { reconcileSelection, selectKeys } from '../../../core/editor/selectionState'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
@@ -141,13 +144,16 @@ export function useMoveGesture(
 
   const applyDocument = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
     const next = operation(liveFormalLayout.current, liveHistory.current)
+    const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
     liveFormalLayout.current = next.layout
     liveHistory.current = next.history
+    liveSelection.current = nextSelection
     setFormalLayout(next.layout)
     setHistory(next.history)
+    setSelection(nextSelection)
     setPreview(undefined)
     layoutChange.current?.(next.layout)
-  }, [])
+  }, [setSelection])
   const undoDocument = useCallback(() => applyDocument(undoGeometry), [applyDocument])
   const redoDocument = useCallback(() => applyDocument(redoGeometry), [applyDocument])
 
@@ -230,6 +236,31 @@ export function useMoveGesture(
     return next.status
   }, [])
 
+  const applyDocumentOperation = useCallback((operation: DocumentOperation): DocumentTransactionStatus => {
+    if (liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
+      || liveControlGesture.current.kind !== 'idle') return 'rejected'
+    const next = commitDocument(liveFormalLayout.current, liveHistory.current, operation)
+    if (next.layout !== liveFormalLayout.current) {
+      const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
+      liveFormalLayout.current = next.layout
+      liveSelection.current = nextSelection
+      setFormalLayout(next.layout)
+      setSelection(nextSelection)
+      layoutChange.current?.(next.layout)
+    }
+    if (next.history !== liveHistory.current) {
+      liveHistory.current = next.history
+      setHistory(next.history)
+    }
+    return next.status
+  }, [setSelection])
+
+  const selectKeyIds = useCallback((keyIds: readonly string[]) => {
+    const next = selectKeys(liveFormalLayout.current.keys, keyIds)
+    liveSelection.current = next
+    setSelection(next)
+  }, [setSelection])
+
   // SVG focus occurs before the move controller updates Selection. Guard that blur window so an old field cannot commit.
   useEffect(() => {
     const svg = svgRef.current
@@ -254,6 +285,7 @@ export function useMoveGesture(
     formalLayout, effectiveLayout, visual, selection, hover, movePhase, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
+    applyDocumentOperation, selectKeyIds,
     undo: undoDocument,
     redo: redoDocument,
   }

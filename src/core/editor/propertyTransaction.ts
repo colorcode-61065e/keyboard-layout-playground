@@ -4,6 +4,7 @@ import { revalidateTomlRunHints } from '../io/toml/runHints'
 import type { Key, KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
 import type { ValidationIssue } from '../validation/layout'
+import { documentValuesEqual } from './documentTransaction'
 
 export type PropertyTransactionStatus = 'committed' | 'noop' | 'rejected'
 
@@ -17,19 +18,6 @@ export interface PropertyTransactionResult {
 export interface KeyPropertyOperation {
   readonly keyId: string
   readonly update: (key: Key) => Key
-}
-
-function valuesEqual(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true
-  if (typeof a !== 'object' || a === null || typeof b !== 'object' || b === null) return false
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length
-      && a.every((value, index) => valuesEqual(value, b[index]))
-  }
-  const ak = Object.keys(a as object).sort()
-  const bk = Object.keys(b as object).sort()
-  return ak.length === bk.length && ak.every((key, index) => key === bk[index]
-    && valuesEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
 }
 
 function withRevalidatedHints(layout: KeyboardLayout, affectedKeyIds: readonly string[]): KeyboardLayout {
@@ -48,7 +36,7 @@ export function commitKeyProperty(layout: KeyboardLayout, history: HistoryState,
   const before = layout.keys[index]
   const candidate = operation.update(before)
   if (candidate.id !== before.id) throw new RangeError('Property transaction cannot rename a Key')
-  if (valuesEqual(before, candidate)) {
+  if (documentValuesEqual(before, candidate)) {
     return { status: 'noop', layout, history, issues: validateKeyboardLayout(layout) }
   }
   const keys = layout.keys.map((key, keyIndex) => keyIndex === index ? candidate : key)

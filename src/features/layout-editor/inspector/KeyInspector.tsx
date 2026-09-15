@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Key, KeyboardLayout, StandardKeycapProfile, SwitchMount } from '../../../core/model/layout'
@@ -10,6 +11,10 @@ import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setK
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
 import { LegendEditor } from './LegendEditor'
+import { EntityManager, MembershipSection } from '../entities/EntityManager'
+import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
+  selectionContext, selectionSectionSummary } from './inspectorNavigation'
+import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',
@@ -25,6 +30,8 @@ export interface KeyInspectorProps {
   readonly issues: readonly ValidationIssue[]
   readonly interactionActive: boolean
   readonly commit: (operation: KeyPropertyOperation) => PropertyTransactionStatus
+  readonly commitDocument: (operation: DocumentOperation) => DocumentTransactionStatus
+  readonly setSelection: (selection: SelectionState) => void
 }
 
 type TextCommit = (value: string) => PropertyTransactionStatus
@@ -110,31 +117,17 @@ function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
     <span aria-hidden="true">⚠</span> {issue.message}</li>)}</ul>
 }
 
-function sectionIssues(issues: readonly ValidationIssue[], section: 'geometry' | 'rotation' | 'style' | 'switch') {
-  return issues.filter(issue => {
-    if (section === 'geometry') return issue.path.includes('.position') || issue.path.includes('.shape')
-    if (section === 'rotation') return issue.path.endsWith('.rotation')
-    if (section === 'style') return issue.path.includes('.keycapStyle')
-    return issue.path.endsWith('.switchMount')
-  })
-}
-
-function legendIssues(issues: readonly ValidationIssue[]) {
-  return issues.filter(issue => issue.path.includes('.legend.'))
-}
-
-function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit }: {
+function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, view }: {
   keyValue: Key; layout: KeyboardLayout; issues: readonly ValidationIssue[]; interactionActive: boolean
   commit: KeyInspectorProps['commit']
+  view: SelectionInspectorView
 }) {
   const unit = layout.editor.measurementUnit
   const keyId = keyValue.id
   const run = (operation: KeyPropertyOperation) => commit(operation)
   const secondary = keyValue.shape.secondary
   return <div className="key-inspector-content">
-    <section><h3>Key</h3><label className="inspector-field"><span>ID</span>
-      <input aria-label="Key ID" value={keyId} readOnly /></label></section>
-    <section><h3>Geometry</h3><div className="inspector-field-grid">
+    {view === 'geometry' && <section><h3>Geometry</h3><div className="inspector-field-grid">
       <NumericField label="Position X" valueU={keyValue.position.x} unit={unit} disabled={interactionActive}
         onCommit={value => run(setKeyPosition(keyId, 'x', value))} />
       <NumericField label="Position Y" valueU={keyValue.position.y} unit={unit} disabled={interactionActive}
@@ -160,12 +153,12 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
     </div>
     <label className="inspector-checkbox"><input type="checkbox" checked={keyValue.shape.stepped}
       disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> Stepped</label>
-    <IssueList issues={sectionIssues(issues, 'geometry')} /></section>
-    <section><h3>Rotation</h3><NumberField label="Rotation (absolute)" value={keyValue.rotation}
+    <IssueList issues={sectionIssues(issues, 'geometry')} /></section>}
+    {view === 'rotation' && <section><h3>Rotation</h3><NumberField label="Rotation (absolute)" value={keyValue.rotation}
       disabled={interactionActive} onCommit={value => run(setAbsoluteRotation(keyId, value))} />
       <span className="inspector-unit-note">deg · normalized to 0–359.999…</span>
-      <IssueList issues={sectionIssues(issues, 'rotation')} /></section>
-    <section><h3>Style</h3><label className="inspector-field"><span>Profile</span><select aria-label="Profile"
+      <IssueList issues={sectionIssues(issues, 'rotation')} /></section>}
+    {view === 'style' && <section><h3>Style</h3><label className="inspector-field"><span>Profile</span><select aria-label="Profile"
       value={keyValue.keycapStyle.profile} disabled={interactionActive}
       onChange={event => run(setProfile(keyId, event.target.value as StandardKeycapProfile | 'JEWEL'))}>
       {PROFILES.map(profile => <option key={profile}>{profile}</option>)}</select></label>
@@ -181,26 +174,91 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
           commit={value => run(setJewelColor(keyId, 'stoneColor', value))} />
       </> : <ColorField label="Color" value={keyValue.keycapStyle.color} disabled={interactionActive}
         commit={value => run(setStandardColor(keyId, value))} />}
-      <IssueList issues={sectionIssues(issues, 'style')} /></section>
-    <LegendEditor keyValue={keyValue} issues={legendIssues(issues)} disabled={interactionActive} commit={commit} />
-    <section><h3>Switch</h3><label className="inspector-field"><span>Switch Mount</span>
+      <IssueList issues={sectionIssues(issues, 'style')} /></section>}
+    {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} />}
+    {view === 'switch' && <section><h3>Switch</h3><label className="inspector-field"><span>Switch Mount</span>
       <select aria-label="Switch Mount" value={keyValue.switchMount ?? ''} disabled={interactionActive}
         onChange={event => run(setSwitchMount(keyId, (event.target.value || undefined) as SwitchMount | undefined))}>
         {MOUNTS.map(([label, value]) => <option key={label} value={value ?? ''}>{label}</option>)}</select></label>
-      <IssueList issues={sectionIssues(issues, 'switch')} /></section>
-    {issues.length > 0 && <section className="inspector-warning-summary"><h3>Warnings ({issues.length})</h3></section>}
+      <IssueList issues={sectionIssues(issues, 'switch')} /></section>}
   </div>
 }
 
-export function KeyInspector({ layout, selection, issues, interactionActive, commit }: KeyInspectorProps) {
+export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, commitDocument,
+  view, navigate }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
   const count = selection.selectedKeyIds.length
   const key = count === 1 ? layout.keys.find(item => item.id === selection.selectedKeyIds[0]) : undefined
-  const keyIssues = key ? issues.filter(issue => issue.severity === 'warning' && issue.entityId === key.id) : []
+  const selected = new Set(selection.selectedKeyIds)
+  const keyIssues = issues.filter(issue => issue.severity === 'warning' && issue.entityId !== undefined && selected.has(issue.entityId)
+    && issue.path.startsWith('keys['))
+  if (count === 0 || (count === 1 && !key)) return <p className="inspector-empty">No key selected</p>
+  return <>
+    {view === 'overview' ? <section className="selection-overview">
+      <h3>Selection</h3>{key ? <div className="selection-key-summary"><strong>Key</strong><span>{key.id}</span></div>
+        : <p className="inspector-selection-summary">{count} keys selected</p>}
+      <div className="selection-overview-rows">{(key ? INSPECTOR_SECTIONS : ['membership'] as const).map(section => {
+        const warnings = sectionIssues(keyIssues, section).length
+        const label = section[0].toUpperCase() + section.slice(1)
+        return <button type="button" className="selection-overview-row" key={section} data-inspector-navigation
+          onClick={() => navigate(section)} aria-label={`Open ${label}`}>
+          <strong>{label}</strong><span className="selection-row-summary">{selectionSectionSummary(layout, selection, section)}</span>
+          {warnings > 0 && <small className="selection-row-warning" aria-label={`${label}: ${warnings} warnings`}>⚠ {warnings}</small>}
+          <span aria-hidden="true">›</span></button>
+      })}</div>
+      {keyIssues.length > 0 && <p className="selection-warning-total">⚠ {keyIssues.length} warnings · open a section to review</p>}
+    </section> : <>
+      <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
+        aria-label="Back to Selection overview" onClick={() => navigate('overview')}>‹ {key ? 'Key' : 'Selection'}</button></div>
+      {view === 'membership' ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
+        : key && <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} view={view}
+          interactionActive={interactionActive} commit={commit} />}
+    </>}
+  </>
+}
+
+function SelectionInspectorPanel(props: KeyInspectorProps) {
+  const [view, navigate] = useState<SelectionInspectorView>('overview')
+  return <SelectionInspectorContent {...props} view={view} navigate={navigate} />
+}
+
+export function KeyInspector(props: KeyInspectorProps) {
+  const { layout, selection, issues, interactionActive, commitDocument, setSelection } = props
+  const [tab, setTab] = useState<InspectorTab>('selection')
+  const [draftContext, setDraftContext] = useState(0)
+  const navigating = useRef(false)
+  const id = useId()
+  const switchTab = (next: InspectorTab) => {
+    if (next !== tab) { setTab(next); setDraftContext(value => value + 1) }
+  }
   return <aside className="key-inspector" aria-label="Key Inspector"><div className="key-inspector-header">
     <span>Inspector</span>{interactionActive && <span className="inspector-locked">Gesture active</span>}</div>
-    {count === 0 ? <p className="inspector-empty">No key selected</p>
-      : count > 1 ? <p className="inspector-empty">{count} keys selected</p>
-        : key ? <SelectedKeyInspector key={key.id} keyValue={key} layout={layout} issues={keyIssues}
-          interactionActive={interactionActive} commit={commit} /> : <p className="inspector-empty">No key selected</p>}
+    <div onPointerDownCapture={event => {
+      if (event.target instanceof Element && event.target.closest('[data-inspector-navigation]')) navigating.current = true
+    }} onPointerUpCapture={() => { queueMicrotask(() => { navigating.current = false }) }}
+      onPointerCancelCapture={() => { navigating.current = false }}
+      onBlurCapture={event => {
+        const target = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-inspector-navigation]')
+        if (discardNavigationBlur(navigating.current, target)) event.stopPropagation()
+      }}>
+    <div className="inspector-tabs" role="tablist" aria-label="Inspector target">{(['selection', 'entities'] as const).map(item =>
+      <button type="button" role="tab" data-inspector-navigation key={item} id={`${id}-${item}-tab`}
+        aria-controls={`${id}-${item}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
+        onClick={() => switchTab(item)} onKeyDown={event => {
+          if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+            event.preventDefault()
+            const next = event.key === 'Home' ? 'selection' : event.key === 'End' ? 'entities' : item === 'selection' ? 'entities' : 'selection'
+            switchTab(next)
+            const button = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#${CSS.escape(id + '-' + next + '-tab')}`)
+            button?.focus()
+          }
+        }}>{item === 'selection' ? 'Selection' : 'Entities'}</button>)}</div>
+    <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
+      {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection)} {...props} />}
+    </div>
+    <div className="key-inspector-content" role="tabpanel" id={`${id}-entities-panel`} aria-labelledby={`${id}-entities-tab`} hidden={tab !== 'entities'}>
+      <EntityManager layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
+        draftContext={draftContext} commit={commitDocument} setSelection={setSelection} />
+    </div>
+    </div>
   </aside>
 }

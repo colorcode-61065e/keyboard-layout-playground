@@ -2,7 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
-import { KeyInspector } from './KeyInspector'
+import { KeyInspector, SelectionInspectorContent } from './KeyInspector'
+import type { SelectionInspectorView } from './inspectorNavigation'
+
+const entityProps = { commitDocument: () => 'noop' as const, setSelection: () => undefined }
 
 function layout() {
   const value = createDefaultLayout({ name: 'Inspector' })
@@ -11,11 +14,11 @@ function layout() {
     createDefaultKey({ id: 'key-19', position: { x: 2, y: 0 }, primary: { width: 1, height: 1 } })]
   return value
 }
-const render = (selectedKeyIds: string[]) => {
+const render = (selectedKeyIds: string[], view: SelectionInspectorView = 'overview') => {
   const value = layout()
-  return renderToStaticMarkup(<KeyInspector layout={value}
+  return renderToStaticMarkup(<SelectionInspectorContent layout={value} view={view} navigate={() => undefined}
     selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }} issues={validateKeyboardLayout(value)}
-    interactionActive={false} commit={() => 'noop'} />)
+    interactionActive={false} commit={() => 'noop'} {...entityProps} />)
 }
 
 describe('Key Inspector selection contract', () => {
@@ -25,18 +28,18 @@ describe('Key Inspector selection contract', () => {
     expect(html).not.toContain('Rotation (absolute)')
   })
 
-  it('shows full Inspector and read-only ID for Selection 1', () => {
+  it('shows Overview and non-editable Key summary for Selection 1', () => {
     const html = render(['key-17'])
-    expect(html).toContain('Rotation (absolute)')
-    expect(html).toContain('aria-label="Key ID"')
-    expect(html).toContain('readOnly=""')
+    expect(html).not.toContain('Rotation (absolute)')
+    expect(html).toContain('key-17')
+    expect(html).toContain('aria-label="Open Geometry"')
     expect(html).toContain('Legend')
-    expect(html).not.toContain('Group')
-    expect(html).not.toContain('Tag')
+    expect(html).toContain('Membership')
+    expect(html).not.toContain('New Group')
   })
 
   it('renders the fixed Top 9 + Front 3 picker with Center selected by default', () => {
-    const html = render(['key-17'])
+    const html = render(['key-17'], 'legend')
     expect((html.match(/aria-label="Legend position /g) ?? [])).toHaveLength(12)
     expect(html).toContain('aria-label="Legend position Center" aria-pressed="true"')
     expect(html).toContain('aria-label="Top legend positions"')
@@ -49,9 +52,9 @@ describe('Key Inspector selection contract', () => {
     value.keys[0].legend = { text: { center: '<b>Esc</b>', 'top-left': 'Caps\nLock' },
       defaultColor: 'invalid\ncolor', defaultSize: 0, colors: { center: '#222222' }, sizes: { center: 2.5 },
       kleHtml: { center: '<script>window.evil=1</script>', 'front-right': '<i>FR</i>' } }
-    const html = renderToStaticMarkup(<KeyInspector layout={value}
+    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="legend" navigate={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
-      interactionActive={false} commit={() => 'noop'} />)
+      interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('&lt;b&gt;Esc&lt;/b&gt;')
     expect(html).not.toContain('<script>')
     expect(html).not.toContain('window.evil')
@@ -75,22 +78,62 @@ describe('Key Inspector selection contract', () => {
     const value = layout()
     const html = renderToStaticMarkup(<KeyInspector layout={value}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
-      interactionActive commit={() => 'noop'} />)
+      interactionActive commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('Gesture active')
-    expect((html.match(/disabled=""/g) ?? []).length).toBeGreaterThan(8)
+    expect(html).toContain('aria-selected="true"')
+    const detail = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="geometry" navigate={() => undefined}
+      selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
+      interactionActive commit={() => 'noop'} {...entityProps} />)
+    expect((detail.match(/disabled=""/g) ?? []).length).toBeGreaterThan(4)
   })
 
   it('renders raw invalid color and warnings without a picker fallback', () => {
     const value = layout()
     value.keys[0].keycapStyle = { profile: 'DSA', profileRow: 4, color: 'red' }
     value.keys[0].switchMount = 'mx'
-    const html = renderToStaticMarkup(<KeyInspector layout={value}
+    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="style" navigate={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
-      interactionActive={false} commit={() => 'noop'} />)
+      interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('value="red"')
     expect(html).not.toContain('aria-label="Color picker"')
     expect(html).toContain('Expected canonical #RRGGBB color')
     expect(html).toContain('This profile row is ignored by the current profile.')
-    expect(html).toContain('Sub-unit width requires choc-v1 or choc-v2')
+    const overview = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="overview" navigate={() => undefined}
+      selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
+      interactionActive={false} commit={() => 'noop'} {...entityProps} />)
+    expect(overview).toContain('Style: 2 warnings')
+    expect(overview).toContain('Switch: 1 warnings')
+  })
+
+  it('initializes semantic tabs to Selection without Entity controls', () => {
+    const value = layout()
+    const html = renderToStaticMarkup(<KeyInspector layout={value} selection={{ selectedKeyIds: [] }}
+      issues={[]} interactionActive={false} commit={() => 'noop'} {...entityProps} />)
+    expect(html).toContain('role="tablist"')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Selection/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Entities/)
+    expect(html).not.toContain('New Group')
+  })
+
+  it.each(['geometry', 'rotation', 'style', 'switch', 'legend', 'membership'] as const)('renders only %s Detail with a Back button', view => {
+    const html = render(['key-17'], view)
+    expect(html).toContain('aria-label="Back to Selection overview"')
+    expect(html).not.toContain('aria-label="Open Geometry"')
+    if (view !== 'geometry') expect(html).not.toContain('aria-label="Position X (u)"')
+    if (view !== 'legend') expect(html).not.toContain('aria-label="Legend Text"')
+    if (view !== 'membership') expect(html).not.toContain('aria-label="Group membership"')
+  })
+
+  it('shows Membership as the only multi-selection Overview row', () => {
+    const html = render(['key-17', 'key-18', 'key-19'])
+    expect((html.match(/class="selection-overview-row"/g) ?? [])).toHaveLength(1)
+    expect(html).toContain('aria-label="Open Membership"')
+    expect(html).not.toContain('Open Style')
+  })
+
+  it.each([{ ids: ['key-17'] }, { ids: ['key-17', 'key-18', 'key-19'] }])('explains the Membership apply target for $ids', ({ ids }) => {
+    const html = render(ids, 'membership')
+    expect(html).toContain(ids.length === 1 ? 'Applies to the selected key.' : 'Applies to all 3 selected keys.')
+    expect(html).not.toContain('New Group')
   })
 })

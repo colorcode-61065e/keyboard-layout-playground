@@ -4,7 +4,10 @@ import { KeyVisual } from './KeyVisual'
 import { SvgDefs } from './SvgDefs'
 
 /** Caller owns SVG root/background and supplies a unique namespace per artwork instance. */
-export function LayoutArtwork({ visual, resourceNamespace }: { visual: LayoutVisualModel; resourceNamespace: string }) {
+export function LayoutArtwork({ visual, resourceNamespace }: {
+  visual: LayoutVisualModel
+  resourceNamespace: string
+}) {
   return <g>
     <SvgDefs visual={visual} resourceNamespace={resourceNamespace} />
     {visual.groups.length > 0 && <g data-layer="group-backgrounds">{visual.groups.map(group =>

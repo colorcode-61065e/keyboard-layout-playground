@@ -272,6 +272,7 @@ export interface GroupVisual {
 }
 export interface GroupKeyTheme {
   surfaceColor: ResolvedColor
+  textColor: ResolvedColor
   jewel: {
     baseColor: ResolvedColor
     stoneColor: ResolvedColor

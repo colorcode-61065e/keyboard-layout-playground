@@ -92,6 +92,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </output>}
     <p className="viewport-help" id={id + '-help'}>Click: select · Drag: move · Handles: rotate/resize · Shift + click: multi-select · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
     {showInspector && <KeyInspector layout={formalLayout} selection={selection} issues={issues}
-      interactionActive={interactionActive} commit={editor.applyKeyProperty} />}
+      interactionActive={interactionActive} commit={editor.applyKeyProperty}
+      commitDocument={editor.applyDocumentOperation} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
   </div>
 }

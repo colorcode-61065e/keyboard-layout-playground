@@ -1,6 +1,7 @@
 import { computeSelectionBounds } from '../geometry/selection'
 import type { KeyboardLayout } from '../model/layout'
 import { mixColor, resolveRenderColor } from './color'
+import { resolveGroupTextColor } from './groupTextColor'
 import type { GroupVisual, LayoutRenderOptions, RenderTokens } from './types'
 
 type GroupRenderOptions = Pick<LayoutRenderOptions, 'showGroups' | 'groupOpacity'>
@@ -18,6 +19,7 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
     const effectiveColor = resolveRenderColor(group.color, tokens.colors.group)
     const color = effectiveColor.value
     const usedFallback = effectiveColor.usedFallback
+    const textColor = resolveGroupTextColor(group.color, tokens.colors.group)
     const surfaceColor = mixColor('#FFFFFF', color, surfaceMix)
     const stoneColor = mixColor(surfaceColor, color, .30)
     const x = formalBounds.minX - spec.paddingX
@@ -31,6 +33,7 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
       stroke: color, strokeWidth: spec.strokeWidth, strokeOpacity: spec.strokeOpacity,
       keyTheme: {
         surfaceColor: { value: surfaceColor, usedFallback },
+        textColor,
         jewel: {
           baseColor: { value: surfaceColor, usedFallback },
           stoneColor: { value: stoneColor, usedFallback },
@@ -41,7 +44,7 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
       },
       ...(group.name === '' ? {} : { label: { text: group.name,
         x: x + spec.labelInsetX, y: y + spec.labelInsetY,
-        fontSize: spec.labelFontSize, color,
+        fontSize: spec.labelFontSize, color: textColor.value,
         fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight,
         fontStyle: tokens.legend.fontStyle, textAnchor: 'start' as const,
         dominantBaseline: 'hanging' as const } }) }]

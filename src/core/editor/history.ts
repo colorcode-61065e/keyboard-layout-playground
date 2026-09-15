@@ -1,7 +1,7 @@
 import { almostEqual, anglesAlmostEqual } from '../geometry/angle'
 import { pointsAlmostEqual } from '../geometry/point'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
-import type { Key } from '../model/layout'
+import type { Key, KeyboardLayout } from '../model/layout'
 import type { GestureCommitResult } from './gesture'
 
 export interface GeometryHistoryEntry {
@@ -18,7 +18,17 @@ export interface KeyHistoryEntry {
   readonly after: readonly Key[]
 }
 
-export type HistoryEntry = GeometryHistoryEntry | KeyHistoryEntry
+export interface DocumentHistoryEntry {
+  readonly kind: 'document'
+  readonly targetKeyIds: readonly string[]
+  /** Empty compatibility fields keep partial-Key History readers type-safe. */
+  readonly before: readonly never[]
+  readonly after: readonly never[]
+  readonly beforeLayout: KeyboardLayout
+  readonly afterLayout: KeyboardLayout
+}
+
+export type HistoryEntry = GeometryHistoryEntry | KeyHistoryEntry | DocumentHistoryEntry
 
 export interface HistoryState {
   readonly past: readonly HistoryEntry[]
@@ -28,6 +38,11 @@ export interface HistoryState {
 export interface HistoryResult<T extends KeyGeometrySnapshot = KeyGeometrySnapshot> {
   readonly history: HistoryState
   readonly geometry: readonly T[]
+}
+
+export interface DocumentHistoryResult {
+  readonly history: HistoryState
+  readonly layout: KeyboardLayout
 }
 
 /** Own and freeze all nested geometry, so caller/model changes cannot rewrite a session or history. */
@@ -54,6 +69,11 @@ function deepFreeze<T>(value: T): T {
 /** Full Formal Key snapshots are used by mixed geometry/property document history. */
 export function snapshotKeys(keys: readonly Key[]): readonly Key[] {
   return deepFreeze(structuredClone(keys))
+}
+
+/** Document operations own a complete immutable snapshot, including compatibility metadata. */
+export function snapshotLayout(layout: KeyboardLayout): KeyboardLayout {
+  return deepFreeze(structuredClone(layout))
 }
 
 export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapshot): boolean {
@@ -108,6 +128,15 @@ export function pushKeyHistory(history: HistoryState, before: readonly Key[], af
   return { past: [...history.past, entry], future: [] }
 }
 
+export function pushDocumentHistory(history: HistoryState, before: KeyboardLayout, after: KeyboardLayout,
+  targetKeyIds: readonly string[]): HistoryState {
+  const entry: DocumentHistoryEntry = Object.freeze({ kind: 'document',
+    targetKeyIds: Object.freeze([...targetKeyIds]),
+    before: Object.freeze([]), after: Object.freeze([]),
+    beforeLayout: snapshotLayout(before), afterLayout: snapshotLayout(after) })
+  return { past: [...history.past, entry], future: [] }
+}
+
 export function applyKeyPatch(keys: readonly Key[], patch: readonly Key[]): Key[] {
   const currentIds = new Set(keys.map(key => key.id))
   const replacements = new Map(patch.map(key => [key.id, key]))
@@ -120,9 +149,35 @@ export function applyKeyPatch(keys: readonly Key[], patch: readonly Key[]): Key[
 }
 
 function applyEntryPatch<T extends KeyGeometrySnapshot>(keys: readonly T[], entry: HistoryEntry,
-  patch: HistoryEntry['before']): T[] {
+  patch: GeometryHistoryEntry['before'] | KeyHistoryEntry['before']): T[] {
+  if (entry.kind === 'document') throw new RangeError('Document history requires the document undo/redo path')
   if (entry.kind === 'key') return applyKeyPatch(keys as unknown as readonly Key[], patch as readonly Key[]) as unknown as T[]
   return applyGeometryPatch(keys, patch as readonly KeyGeometrySnapshot[])
+}
+
+
+function applyDocumentEntry(layout: KeyboardLayout, entry: HistoryEntry,
+  direction: 'before' | 'after'): KeyboardLayout {
+  if (entry.kind === 'document') return snapshotLayout(direction === 'before' ? entry.beforeLayout : entry.afterLayout)
+  const patch = entry[direction]
+  const keys = entry.kind === 'key'
+    ? applyKeyPatch(layout.keys, patch as readonly Key[])
+    : applyGeometryPatch(layout.keys, patch as readonly KeyGeometrySnapshot[])
+  return { ...layout, keys }
+}
+
+export function undoDocument(history: HistoryState, layout: KeyboardLayout): DocumentHistoryResult {
+  const entry = history.past.at(-1)
+  if (entry === undefined) return { history, layout }
+  return { layout: applyDocumentEntry(layout, entry, 'before'),
+    history: { past: history.past.slice(0, -1), future: [...history.future, entry] } }
+}
+
+export function redoDocument(history: HistoryState, layout: KeyboardLayout): DocumentHistoryResult {
+  const entry = history.future.at(-1)
+  if (entry === undefined) return { history, layout }
+  return { layout: applyDocumentEntry(layout, entry, 'after'),
+    history: { past: [...history.past, entry], future: history.future.slice(0, -1) } }
 }
 
 export function undo<T extends KeyGeometrySnapshot>(history: HistoryState, keys: readonly T[]): HistoryResult<T> {

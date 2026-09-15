@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest'
 import { computeSelectionBounds } from '../geometry/selection'
 import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../model/defaults'
+import { LEGEND_POSITIONS } from '../model/layout'
 import type { KeyboardLayout } from '../model/layout'
 import { computeGroupVisuals } from './groupVisual'
 import { computeLayoutVisual } from './layoutVisual'
 import { mixColor } from './color'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
+import { validateKeyboardLayout } from '../validation/layout'
 
 function fixture(): KeyboardLayout {
   const layout = createDefaultLayout({ name: 'groups' })
@@ -32,11 +34,12 @@ it('builds a one-Key padded World AABB and complete label visual', () => {
     fill: '#F2EDF7', stroke: '#C9B5DD', strokeWidth: .015, strokeOpacity: .65,
     keyTheme: {
       surfaceColor: { value: '#F2EDF7', usedFallback: false },
+      textColor: { value: '#4A1084', usedFallback: false },
       jewel: { baseColor: { value: '#F2EDF7', usedFallback: false },
         stoneColor: { value: '#E6DCEF', usedFallback: false }, rimColor: '#E0D4EB',
         glossColor: '#E9E1F1', specularColor: '#F2EDF7' },
     },
-    label: { text: 'Main', x: 1.96, y: 2.79, fontSize: .18, color: '#C9B5DD',
+    label: { text: 'Main', x: 1.96, y: 2.79, fontSize: .18, color: '#4A1084',
       fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
       textAnchor: 'start', dominantBaseline: 'hanging' },
   })
@@ -75,13 +78,14 @@ it.each([
 it('derives opaque surface, stroke and label from valid or fallback Group color without mutation', () => {
   const valid = fixture(); valid.groups[0].color = '#123456'
   expect(computeGroupVisuals(valid, DEFAULT_RENDER_TOKENS)[0]).toMatchObject({
-    fill: '#C4CCD5', stroke: '#123456', label: { color: '#123456' },
+    fill: '#C4CCD5', stroke: '#123456', label: { color: '#104A84' },
   })
   const invalid = fixture(); invalid.groups[0].color = 'invalid'
   const before = structuredClone(invalid)
   expect(computeGroupVisuals(invalid, DEFAULT_RENDER_TOKENS)[0]).toMatchObject({
-    fill: '#F2EDF7', stroke: '#C9B5DD', label: { color: '#C9B5DD' },
-    keyTheme: { surfaceColor: { value: '#F2EDF7', usedFallback: true } },
+    fill: '#F2EDF7', stroke: '#C9B5DD', label: { color: '#4A1084' },
+    keyTheme: { surfaceColor: { value: '#F2EDF7', usedFallback: true },
+      textColor: { value: '#4A1084', usedFallback: true } },
   })
   expect(invalid).toEqual(before)
 })
@@ -167,6 +171,55 @@ it.each(['DCS', 'DSA', 'FLAT', 'DOYS', 'LAK', 'LCK'] as const)(
     }
   })
 
+it.each(['DCS', 'OEM', 'DSA', 'SA', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK'] as const)(
+  'uses the shared Deep Group Text Color for %s member Legends', profile => {
+    const layout = fixture()
+    layout.groups[0].color = '#EAB308'
+    layout.keys[0].keycapStyle = { profile, color: '#C94747' }
+    expect(computeLayoutVisual(layout).keys[0].legends[0].color)
+      .toEqual({ value: '#8F6D05', usedFallback: false })
+  })
+
+it('overrides all 12 grouped Legend positions visually without mutating Formal colors, then restores them', () => {
+  const layout = fixture()
+  layout.groups[0].color = '#EAB308'
+  layout.keys[0].legend.defaultColor = '#C02F40'
+  layout.keys[0].legend.colors['top-left'] = '#2F5EC0'
+  for (const position of LEGEND_POSITIONS) layout.keys[0].legend.text[position] = position
+  const before = structuredClone(layout)
+  const grouped = computeLayoutVisual(layout)
+  expect(grouped.groups[0].label?.color).toBe('#8F6D05')
+  expect(grouped.groups[0].keyTheme.textColor.value).toBe('#8F6D05')
+  expect(grouped.keys[0].legends).toHaveLength(12)
+  expect(grouped.keys[0].legends.every(legend => legend.color.value === '#8F6D05')).toBe(true)
+  const ungrouped = computeLayoutVisual(layout, { showGroups: false })
+  expect(ungrouped.keys[0].legends.find(legend => legend.position === 'top-left')?.color.value).toBe('#2F5EC0')
+  expect(ungrouped.keys[0].legends.find(legend => legend.position === 'center')?.color.value).toBe('#C02F40')
+  expect(layout).toEqual(before)
+})
+
+it('updates Legend visuals on Group change while keeping Formal Legend data unchanged', () => {
+  const layout = fixture()
+  layout.groups = [{ id: 'a', name: 'Yellow', color: '#EAB308' }, { id: 'b', name: 'Blue', color: '#3B82F6' }]
+  layout.keys[0].groupId = 'a'
+  layout.keys[0].legend.defaultColor = '#C02F40'
+  const beforeLegend = structuredClone(layout.keys[0].legend)
+  expect(computeLayoutVisual(layout).keys[0].legends[0].color.value).toBe('#8F6D05')
+  layout.keys[0].groupId = 'b'
+  expect(computeLayoutVisual(layout).keys[0].legends[0].color.value).toBe('#063A8D')
+  expect(layout.keys[0].legend).toEqual(beforeLegend)
+})
+
+it('keeps invalid Formal Legend warnings while a Group Text Color visually overrides them', () => {
+  const layout = fixture()
+  layout.groups[0].color = '#EAB308'
+  layout.keys[0].legend.defaultColor = 'invalid-legend-color'
+  const before = structuredClone(layout)
+  expect(computeLayoutVisual(layout).keys[0].legends[0].color.value).toBe('#8F6D05')
+  expect(validateKeyboardLayout(layout).some(issue => issue.path.includes('.legend.defaultColor'))).toBe(true)
+  expect(layout).toEqual(before)
+})
+
 it('derives stepped lower and wall colors from the themed Group surface', () => {
   const layout = fixture()
   layout.groups[0].color = '#3566A8'
@@ -207,5 +260,7 @@ it('themes the complete JEWEL palette while preserving geometry and restores For
   expect(hidden.baseColor.value).toBe('#303034')
   expect(hidden.stoneColor.value).toBe('#3566A8')
   expect(hidden.rim.color).toBe('#A88B3D')
+  expect(computeLayoutVisual(layout).keys[0].legends[0].color)
+    .toEqual({ value: '#841010', usedFallback: false })
   expect(layout).toEqual(before)
 })

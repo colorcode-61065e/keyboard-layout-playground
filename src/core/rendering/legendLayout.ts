@@ -3,14 +3,16 @@ import { LEGEND_POSITIONS } from '../model/layout'
 import type { KeyLegend, LegendPosition } from '../model/layout'
 import { resolveLegendColor } from './color'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
-import type { LegendLayout, RenderTokens } from './types'
+import type { LegendLayout, RenderTokens, ResolvedColor } from './types'
 
 export function legendSizeToU(size: number): number { return (3 + size) / 27 }
 const validSize = (size: number | undefined): size is number => Number.isInteger(size) && size! >= 1 && size! <= 9
 export function resolveLegendSize(legend: KeyLegend, position: LegendPosition): number {
   return validSize(legend.sizes[position]) ? legend.sizes[position]! : validSize(legend.defaultSize) ? legend.defaultSize : 3
 }
-export function computeLegendLayout(legend: KeyLegend, primaryTop: Bounds, primaryOuter: Bounds, tokens: RenderTokens = DEFAULT_RENDER_TOKENS, frontTop: Bounds = primaryTop): LegendLayout[] {
+export function computeLegendLayout(legend: KeyLegend, primaryTop: Bounds, primaryOuter: Bounds,
+  tokens: RenderTokens = DEFAULT_RENDER_TOKENS, frontTop: Bounds = primaryTop,
+  visualColor?: ResolvedColor): LegendLayout[] {
   const pad = tokens.legend.padding
   const frontHorizontalPad = tokens.legend.frontHorizontalPadding
   const left = primaryTop.minX + pad, right = primaryTop.maxX - pad
@@ -35,7 +37,7 @@ export function computeLegendLayout(legend: KeyLegend, primaryTop: Bounds, prima
     const blockTop = index < 3 ? top : index < 6 ? (top + bottom - blockHeight) / 2
       : index < 9 ? bottom - blockHeight : (frontTop.maxY + primaryOuter.maxY - blockHeight) / 2
     return [{ position, x, blockTop, blockHeight, fontSize, textAnchor: (['start', 'middle', 'end'] as const)[column],
-      color: resolveLegendColor(legend, position, tokens.colors.legend),
+      color: visualColor ?? resolveLegendColor(legend, position, tokens.colors.legend),
       lines: lines.map((text, i) => ({ text, centerY: blockTop + (i + .5) * lineHeight })),
       fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight, fontStyle: tokens.legend.fontStyle }]
   })

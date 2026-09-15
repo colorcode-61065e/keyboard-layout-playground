@@ -1,4 +1,4 @@
-import { applyGeometryPatch, pushHistory, redo, undo } from '../../../core/editor/history'
+import { applyGeometryPatch, pushHistory, redoDocument, undoDocument } from '../../../core/editor/history'
 import type { HistoryState } from '../../../core/editor/history'
 import type { GestureCommitResult } from '../../../core/editor/gesture'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -27,16 +27,16 @@ export function applyGeometryCommit(layout: KeyboardLayout, history: HistoryStat
 export function undoGeometry(layout: KeyboardLayout, history: HistoryState): GeometryDocumentResult {
   const entry = history.past.at(-1)
   if (entry === undefined) return { layout, history, issues: validateKeyboardLayout(layout) }
-  const result = undo(history, layout.keys)
-  const next = withGeometry(layout, [...result.geometry], entry.targetKeyIds)
+  const result = undoDocument(history, layout)
+  const next = entry.kind === 'document' ? result.layout : withGeometry(result.layout, result.layout.keys, entry.targetKeyIds)
   return { layout: next, history: result.history, issues: validateKeyboardLayout(next) }
 }
 
 export function redoGeometry(layout: KeyboardLayout, history: HistoryState): GeometryDocumentResult {
   const entry = history.future.at(-1)
   if (entry === undefined) return { layout, history, issues: validateKeyboardLayout(layout) }
-  const result = redo(history, layout.keys)
-  const next = withGeometry(layout, [...result.geometry], entry.targetKeyIds)
+  const result = redoDocument(history, layout)
+  const next = entry.kind === 'document' ? result.layout : withGeometry(result.layout, result.layout.keys, entry.targetKeyIds)
   return { layout: next, history: result.history, issues: validateKeyboardLayout(next) }
 }
 
