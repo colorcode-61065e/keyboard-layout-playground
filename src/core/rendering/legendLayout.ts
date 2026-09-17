@@ -34,8 +34,10 @@ export function computeLegendLayout(legend: KeyLegend, primaryTop: Bounds, prima
           ((frontTop.minX + frontHorizontalPad) + (frontTop.maxX - frontHorizontalPad)) / 2,
           frontTop.maxX - frontHorizontalPad][column]
       : [left, (left + right) / 2, right][column]
-    const blockTop = index < 3 ? top : index < 6 ? (top + bottom - blockHeight) / 2
+    const anchorTop = index < 3 ? top : index < 6 ? (top + bottom - blockHeight) / 2
       : index < 9 ? bottom - blockHeight : (frontTop.maxY + primaryOuter.maxY - blockHeight) / 2
+    // Shift the entire block before Key rotation; retain line spacing and slot semantics.
+    const blockTop = anchorTop + fontSize * (tokens.legend.verticalOffsetEm ?? 0)
     return [{ position, x, blockTop, blockHeight, fontSize, textAnchor: (['start', 'middle', 'end'] as const)[column],
       color: visualColor ?? resolveLegendColor(legend, position, tokens.colors.legend),
       lines: lines.map((text, i) => ({ text, centerY: blockTop + (i + .5) * lineHeight })),

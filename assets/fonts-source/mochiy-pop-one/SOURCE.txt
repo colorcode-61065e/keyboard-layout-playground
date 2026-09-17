@@ -1,0 +1,5 @@
+Font: Mochiy Pop One
+Source: https://fonts.google.com/specimen/Mochiy+Pop+One
+License: SIL Open Font License 1.1
+License URL: https://openfontlicense.org/open-font-license-official-text/
+Downloaded: 2026-09-16

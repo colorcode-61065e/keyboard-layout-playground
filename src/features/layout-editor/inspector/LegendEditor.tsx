@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import type { Key, LegendPosition } from '../../../core/model/layout'
-import { isCanonicalColor } from '../../../core/validation/layout'
+import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
 import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } from './draft'
 import { FRONT_LEGEND_POSITIONS, effectiveLegendValues, hasLegendPositionData,
@@ -57,13 +57,10 @@ function ColorEditor({ scope, value, fallback, disabled, discardOnPositionChange
       <option value="built-in">{scope === 'Default' ? 'Built-in (#000000)' : 'Use default'}</option>
       <option value="custom">{scope === 'Default' ? 'Custom' : 'Override'}</option>
     </select></label>
-    {value !== undefined && <div className="inspector-color-field">
-      <DraftTextarea key={`${scope}:${value}`} label={`${scope} Legend Color`} formalDisplay={value}
+    {value !== undefined && <ColorField label={scope + ' Legend Color'} value={value} disabled={disabled} commit={setValue}>
+      <DraftTextarea key={scope + ':' + value} label={scope + ' Legend Color'} formalDisplay={value}
         disabled={disabled} oneLine discardOnPositionChange={discardOnPositionChange} commit={setValue} />
-      {isCanonicalColor(value) && <input className="inspector-color-picker" type="color"
-        aria-label={`${scope} Legend Color picker`} value={value.toLowerCase()} disabled={disabled}
-        onChange={event => setValue(event.target.value.toUpperCase())} />}
-    </div>}
+    </ColorField>}
   </div>
 }
 

@@ -1,0 +1,38 @@
+Font: 黒薔薇シンデレラ
+Font version: 1.00
+Author / Distributor: MODI工場 / 倒神神倒
+
+Source:
+https://modi.jpn.org/font_kurobara-cinderella.php
+
+License / Usage Terms:
+https://modi.jpn.org/licence.php
+
+License type:
+MODI工場の利用規約に基づくM+ FONTS派生フォント
+
+Upstream:
+M+ FONTS
+mplus-TESTFLIGHT-063 1p
+
+Permitted uses relevant to this project:
+
+* Commercial and non-commercial use
+* Web font use
+* Embedding in software / applications
+* Redistribution
+* Format conversion
+* Subsetting and other font modifications
+* Redistribution of modified fonts
+
+Attribution / notification:
+MODI工場のM+ FONTS派生フォントについて、利用時の連絡・報告・表記は不要とされています。
+本リポジトリでは出典と利用条件を追跡できるよう、このSOURCE.txtを保持します。
+
+Warranty:
+The font is provided without warranty.
+
+Copyright / Credit:
+(c) MODI - MODI工場／倒神神倒
+
+Downloaded: 2026-09-16

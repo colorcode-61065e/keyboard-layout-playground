@@ -1,3 +1,4 @@
+import { bulkColorKind, bulkGeometryValue, bulkLabel, bulkValue } from './bulkProperties'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LEGEND_POSITIONS } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'
@@ -5,7 +6,7 @@ import type { ValidationIssue } from '../../../core/validation/layout'
 import { formatInspectorNumber, formatMeasurement } from './measurement'
 import { membershipGroupSummary } from '../entities/membershipPresentation'
 
-export type InspectorTab = 'selection' | 'entities'
+export type InspectorTab = 'selection' | 'entities' | 'settings'
 export type SelectionInspectorView = 'overview' | 'geometry' | 'rotation' | 'style' | 'switch' | 'legend' | 'membership'
 export type InspectorSection = Exclude<SelectionInspectorView, 'overview'>
 export const INSPECTOR_SECTIONS: readonly InspectorSection[] = ['geometry', 'rotation', 'style', 'switch', 'legend', 'membership']
@@ -35,7 +36,22 @@ export function selectionSectionSummary(layout: KeyboardLayout, selection: Selec
     const tags = new Set(keys.flatMap(item => item.tagIds)).size
     return `${group} / ${tags} ${tags === 1 ? 'tag' : 'tags'}`
   }
-  if (!key) return ''
+  if (!key) {
+    if (section === 'geometry') return 'Width ' + bulkLabel(bulkGeometryValue(keys, 'width'), value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
+      + ' · Height ' + bulkLabel(bulkGeometryValue(keys, 'height'), value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
+    if (section === 'style') {
+      const kind = bulkColorKind(keys)
+      const color = kind === 'mixed' ? 'Color Not applicable' : kind === 'standard'
+        ? 'Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.color)))
+        : 'Base Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.baseColor)))
+          + ' · Stone Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.stoneColor)))
+      return 'Profile ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.profile))) + ' · ' + color
+    }
+    if (section === 'switch') return 'Switch Mount ' + bulkLabel(bulkValue(keys.map(item => item.switchMount)))
+    if (section === 'legend') return 'Default Size ' + bulkLabel(bulkValue(keys.map(item => item.legend.defaultSize)))
+      + ' · Default Color ' + bulkLabel(bulkValue(keys.map(item => item.legend.defaultColor)))
+    return ''
+  }
   if (section === 'geometry') return `${formatMeasurement(key.shape.primary.width, layout.editor.measurementUnit)} × ${formatMeasurement(key.shape.primary.height, layout.editor.measurementUnit)}${layout.editor.measurementUnit}`
   if (section === 'rotation') return `${formatInspectorNumber(key.rotation)}°`
   if (section === 'style') return `${key.keycapStyle.profile}${key.keycapStyle.profileRow === undefined ? '' : ` / R${key.keycapStyle.profileRow}`}`

@@ -112,7 +112,7 @@
 .key-inspector button { min-height: 32px; padding: 5px 9px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 12px; cursor: pointer; }
 .key-inspector button:disabled, .key-inspector input:disabled, .key-inspector select:disabled, .key-inspector textarea:disabled { opacity: .5; cursor: default; }
 .key-inspector button:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
-.inspector-tabs { position: sticky; top: 44px; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 10px; border-bottom: 1px solid #dedbe4; background: #fbfafc; }
+.inspector-tabs { position: sticky; top: 44px; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 10px; border-bottom: 1px solid #dedbe4; background: #fbfafc; }
 .key-inspector .inspector-tabs button { min-height: 44px; padding: 8px 10px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #77717f; font-size: 13px; font-weight: 600; }
 .key-inspector .inspector-tabs button[aria-selected="true"] { border-bottom-color: #4f7fff; background: transparent; color: #294eae; font-weight: 700; }
 .key-inspector .inspector-tabs button:focus-visible { position: relative; z-index: 1; outline: 2px solid #4f7fff; outline-offset: -3px; border-radius: 4px; }
@@ -254,3 +254,11 @@
   .numeric-resize-controls, .numeric-rotation-controls { flex-wrap: wrap; }
   .numeric-resize-controls input, .numeric-rotation-controls input { width: 64px; }
 }
+
+.color-picker-control { position: relative; display: inline-flex; grid-column: 2; grid-row: 1; align-self: start; margin-top: 22px; }
+.color-picker-control .inspector-color-picker { cursor: pointer; }
+.color-picker-control:has(input:disabled) { opacity: .5; }
+.color-picker-control:has(input:focus-visible) { outline: 2px solid #315db9; outline-offset: 2px; border-radius: 6px; }
+.color-mixed-swatch { position: absolute; inset: 6px; pointer-events: none; border: 1px solid #8c8794; background: repeating-linear-gradient(135deg, #ddd9e3 0 5px, #fff 5px 10px); }
+.color-text-control { display: grid; gap: 6px; min-width: 0; }
+.color-state-label { grid-column: 1 / -1; color: #65616c; font-size: 11px; line-height: 1.5; }

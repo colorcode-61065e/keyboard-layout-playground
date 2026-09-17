@@ -1,0 +1,5 @@
+Font: DotGothic16
+Source: https://fonts.google.com/specimen/DotGothic16
+License: SIL Open Font License 1.1
+License URL: https://openfontlicense.org/open-font-license-official-text/
+Downloaded: 2026-09-16

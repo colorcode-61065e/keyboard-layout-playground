@@ -1,4 +1,7 @@
 import { useId, useMemo } from 'react'
+import type { LegendFontRenderSpec } from '../../../core/rendering/types'
+import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
+import type { InspectorTab } from '../inspector/inspectorNavigation'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
@@ -7,6 +10,7 @@ import { VIEWPORT_TOKENS as T } from '../../../core/viewport/tokens'
 import type { ViewportState } from '../../../core/viewport/types'
 import { deriveViewBox, fitViewportToBounds, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
 import type { HoverTarget } from '../selection/interactions'
 import { useMoveGesture } from '../move/useMoveGesture'
@@ -19,9 +23,12 @@ import { useViewport } from './useViewport'
 import './viewport.css'
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
-  initialTransformMode, initialAnchor,
+  initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
   label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, onLayoutChange }: {
+  legendFont?: LegendFontRenderSpec
+  fontPreference?: LegendFontPreferenceControl
+  initialInspectorTab?: InspectorTab
   layout: KeyboardLayout
   initialState?: ViewportState
   initialSelection?: SelectionState
@@ -39,7 +46,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const namespace = 'viewport-' + id
   const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState)
   const editor = useMoveGesture(svgRef, layout, initialSelection, initialHover, onLayoutChange,
-    { pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor })
+    { pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
   const bounds = useMemo(() => computeSelectionBounds(formalLayout.keys), [formalLayout.keys])
@@ -61,8 +68,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
       <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
         pixelsPerU={state.pixelsPerU} />
-      <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
-        invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />
+      <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
+      {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
+        invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
     </svg>
     <div className="viewport-controls" role="group" aria-label="Viewport controls">
       <button type="button" aria-label="Zoom In" disabled={!measured || panAppearance.active || interactionActive || state.pixelsPerU >= T.maxPixelsPerU}
@@ -90,9 +98,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       Mode: {editor.transformMode} · Pivot: {editor.anchor} · Gesture: {controlGesture.kind}{
         controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
     </output>}
-    <p className="viewport-help" id={id + '-help'}>Click: select · Drag: move · Handles: rotate/resize · Shift + click: multi-select · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
+    <p className="viewport-help" id={id + '-help'}>Click: select · Background drag: select area · Shift + drag: add to selection · Key drag: move · Handles: rotate/resize · Shift + click: multi-select · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
     {showInspector && <KeyInspector layout={formalLayout} selection={selection} issues={issues}
       interactionActive={interactionActive} commit={editor.applyKeyProperty}
-      commitDocument={editor.applyDocumentOperation} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
+      fontPreference={fontPreference} initialTab={initialInspectorTab}
+      commitBulk={editor.applyBulkKeyProperties} commitDocument={editor.applyDocumentOperation} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
   </div>
 }

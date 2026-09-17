@@ -1,0 +1,59 @@
+Font:
+851ゴチカクット / 851Gkktt
+
+Version:
+Version 0.05 (local nameID 5); distribution page Ver 0.05 dated 2019-09-01.
+
+Author / Distributor:
+8:51:22 pm (official page and terms).
+
+Official / Distribution source:
+https://pm85122.onamae.jp/851Gkktt.html
+
+License:
+Publisher-specific 851 font series terms. Not OFL, not M+; no invented standard license identifier.
+
+License source:
+https://pm85122.onamae.jp/851fontTerm.html (page states updated 2022-06-04). No local README/license file was supplied; this SOURCE records the checked official URLs.
+
+Copyright notice:
+Official terms identify 8:51:22 pm as copyright holder; embedded nameID 0 is exactly "8:51:22 pm". No copyright year inferred.
+
+Upstream / derived fonts:
+Not confirmed from available upstream materials.
+
+Web font use:
+Yes: conversion to Webfont for use on the user's own site is explicitly listed.
+
+Font file redistribution:
+Yes. Express redistribution permission, subject to sale restrictions.
+
+Format conversion:
+Yes: Webfont conversion explicitly permitted.
+
+Subsetting:
+Not individually named. Modification of the font file itself is expressly permitted; audit regards subsetting as within that general grant, not as a separately quoted permission.
+
+Modified font redistribution:
+Yes under the general modification/redistribution grant; selling modified font files requires prior contact.
+
+Commercial use:
+Yes for normal output/use; this does not remove font-file sale restrictions.
+
+Attribution / credit:
+No credit required for ordinary use.
+
+Other restrictions:
+No false authorship. Unchanged standalone font sale requires permission; a sold collection with at least ten other free fonts is a stated exception. Contact author for smaller collections or sale of modified font files. RFN declaration not found in inspected terms/name records.
+
+Notes:
+Candidate: 851Gkktt_005.ttf, static 400, fsType=0x0008. All 75 QA characters are mapped, but U+2661 WHITE HEART SUIT maps to an empty-outline glyph: it does not visibly draw the heart. Do not assume missing-character fallback will handle this. 15036 mapped code points include 9890 with no recorded outline; 5146 have drawing commands. Official 5146-character description agrees with this latter count, not total cmap count. Webfont format build GO with unchanged bytes/metadata semantics; visual adoption needs an explicit blank-glyph policy. No glyph supplementation in this audit.
+
+Local source files:
+851Gkktt_005.ttf
+
+Downloaded:
+Not confirmed. Download timestamp was not inferred from filesystem dates. Files were already present before this audit.
+
+Verified:
+2026-09-18 (Asia/Tokyo). Local files plus the listed upstream pages; SOURCE is a provenance record, not a replacement license.

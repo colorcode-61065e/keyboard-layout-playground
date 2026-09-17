@@ -29,19 +29,30 @@ function withRevalidatedHints(layout: KeyboardLayout, affectedKeyIds: readonly s
  * Shared Formal-property path: completed candidate -> Semantic Validation -> Run Hint -> one History entry.
  * The operation must build a complete Key union; rejected candidates never escape into the document.
  */
+
 export function commitKeyProperty(layout: KeyboardLayout, history: HistoryState,
   operation: KeyPropertyOperation): PropertyTransactionResult {
-  const index = layout.keys.findIndex(key => key.id === operation.keyId)
-  if (index < 0) throw new RangeError('Property transaction requires an existing Key')
-  const before = layout.keys[index]
-  const candidate = operation.update(before)
-  if (candidate.id !== before.id) throw new RangeError('Property transaction cannot rename a Key')
-  if (documentValuesEqual(before, candidate)) {
-    return { status: 'noop', layout, history, issues: validateKeyboardLayout(layout) }
-  }
-  const keys = layout.keys.map((key, keyIndex) => keyIndex === index ? candidate : key)
-  const next = withRevalidatedHints({ ...layout, keys }, [before.id])
+  return commitKeyProperties(layout, history, [operation])
+}
+
+/** Atomic Property edit across selected Keys, with the same validation/compatibility path as a single Key. */
+export function commitKeyProperties(layout: KeyboardLayout, history: HistoryState,
+  operations: readonly KeyPropertyOperation[]): PropertyTransactionResult {
+  const ids = operations.map(operation => operation.keyId)
+  if (new Set(ids).size !== ids.length) throw new RangeError('Property transaction requires unique Keys')
+  const changes = operations.flatMap(operation => {
+    const before = layout.keys.find(key => key.id === operation.keyId)
+    if (!before) throw new RangeError('Property transaction requires an existing Key')
+    const candidate = operation.update(before)
+    if (candidate.id !== before.id) throw new RangeError('Property transaction cannot rename a Key')
+    return documentValuesEqual(before, candidate) ? [] : [{ before, candidate }]
+  })
+  if (changes.length === 0) return { status: 'noop', layout, history, issues: validateKeyboardLayout(layout) }
+  const replacements = new Map(changes.map(change => [change.before.id, change.candidate]))
+  const keys = layout.keys.map(key => replacements.get(key.id) ?? key)
+  const next = withRevalidatedHints({ ...layout, keys }, changes.map(change => change.before.id))
   const issues = validateKeyboardLayout(next)
   if (hasValidationErrors(issues)) return { status: 'rejected', layout, history, issues }
-  return { status: 'committed', layout: next, history: pushKeyHistory(history, [before], [candidate]), issues }
+  return { status: 'committed', layout: next, history: pushKeyHistory(history,
+    changes.map(change => change.before), changes.map(change => change.candidate)), issues }
 }

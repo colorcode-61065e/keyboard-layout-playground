@@ -117,7 +117,7 @@ export interface RenderTokens {
   stepped: SteppedVisualSpec
   group: GroupVisualSpec
   colors: { standard: string; jewelBase: string; jewelStone: string; legend: string; background: string; group: string; tag: string }
-  legend: { padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
+  legend: { verticalOffsetEm?: number; padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
   // Provisional visual tuning only; never persisted.
   surface: { baseShadowAmount: number; jewelTopLighten: number; stoneFocusX: number; stoneFocusY: number; stoneMidStop: number;
     stoneGradientRadius: number }
@@ -281,7 +281,15 @@ export interface GroupKeyTheme {
     specularColor: string
   }
 }
+export interface LegendFontRenderSpec {
+  /** Visual-only Key Local Y correction, proportional to the rendered font size. */
+  verticalOffsetEm?: number
+  fontFamily: string
+  fontWeight: number
+  fontStyle: 'normal'
+}
 export interface LayoutRenderOptions {
+  legendFont?: LegendFontRenderSpec
   tokens?: RenderTokens
   showBackground?: boolean
   showGroups?: boolean

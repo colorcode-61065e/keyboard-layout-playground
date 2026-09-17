@@ -124,11 +124,13 @@ describe('Key Inspector selection contract', () => {
     if (view !== 'membership') expect(html).not.toContain('aria-label="Group membership"')
   })
 
-  it('shows Membership as the only multi-selection Overview row', () => {
+  it('shows Multi Property sections and existing Membership in the multi-selection Overview', () => {
     const html = render(['key-17', 'key-18', 'key-19'])
-    expect((html.match(/class="selection-overview-row"/g) ?? [])).toHaveLength(1)
+    expect((html.match(/class="selection-overview-row"/g) ?? [])).toHaveLength(5)
+    expect(html).toContain('aria-label="Open Legend"')
     expect(html).toContain('aria-label="Open Membership"')
-    expect(html).not.toContain('Open Style')
+    expect(html).toContain('Open Style')
+    expect(html).not.toContain('Open Appearance')
   })
 
   it.each([{ ids: ['key-17'] }, { ids: ['key-17', 'key-18', 'key-19'] }])('explains the Membership apply target for $ids', ({ ids }) => {

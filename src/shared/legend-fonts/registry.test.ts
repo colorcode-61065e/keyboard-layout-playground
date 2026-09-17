@@ -1,0 +1,41 @@
+/// <reference types="node" />
+import { existsSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from './registry'
+
+describe('Legend font registry', () => {
+  const assets = ['noto-sans-jp-400', 'm-plus-1p-400', 'nikumaru-font-800',
+    'kurobara-cinderella-400', 'hakkou-mincho-600', 'bestten-crt-700', 'kaisotai-next-up-b-600', '851-gochikakutto-400']
+  it('defines exactly the eight ordered, unique adopted v1 presets and audited assets/weights/licenses', () => {
+    expect(LEGEND_FONT_PRESETS.map(font => font.id)).toEqual(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'neo-retro', 'electric'])
+    expect(new Set(LEGEND_FONT_PRESETS.map(font => font.id)).size).toBe(8)
+    const weights = [400, 400, 800, 400, 600, 700, 600, 400]
+    const licenses = ['OFL-1.1', 'OFL-1.1', 'MPLUS', 'MODI-MPLUS', 'OFL-1.1', 'MPLUS', 'MOJI-WAKU-TERMS', '851-TERMS']
+    LEGEND_FONT_PRESETS.forEach((font, i) => {
+      expect(font.assetUrl).toBe('/fonts/legend/' + assets[i] + '.woff2')
+      expect(font.fontWeight).toBe(weights[i])
+      expect(font.fontStyle).toBe('normal')
+      expect(font.license).toBe(licenses[i])
+      expect(font.licenseAssetUrl).toBe('/fonts/legend/licenses/' + assets[i].replace(/-(400|600|700|800)$/, '') + (licenses[i] === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'))
+      if (font.id !== 'neo-retro') expect(existsSync('public' + font.assetUrl)).toBe(true)
+      expect(existsSync('public' + font.licenseAssetUrl)).toBe(true)
+      expect(font.canSubset).toBe(true)
+      expect(font.canBundle).toBe(font.id !== 'neo-retro')
+      expect(font.canEmbedInSvg).toBe(font.id !== 'neo-retro')
+      expect(font.assetProvision).toBe(font.id === 'neo-retro' ? 'official-local' : 'bundled')
+    })
+    expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Rounded|DotGothic|Mochiy|Hachi|Hangyaku|Magical/)
+  })
+  it.each([null, undefined, '', 'rounded', 'retro-kawaii', 'magical', 'unknown', 'toString', 123, {}, 'NEUTRAL'])('falls back safely for invalid ID %s', value => {
+    expect(DEFAULT_LEGEND_FONT_PRESET).toBe('neutral')
+    expect(resolveLegendFontPreset(value).id).toBe('neutral')
+  })
+  it('uses bundled Noto fallback, normal weights and swap without eager font loading', () => {
+    expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(8)
+    expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(8)
+    expect(LEGEND_FONT_FACE_CSS).not.toMatch(/https?:|base64|local\(/)
+    expect(LEGEND_FONT_PRESETS.map(font => legendFontRenderSpec(font).fontFamily)).toEqual(
+      LEGEND_FONT_PRESETS.map((font, i) => '"' + font.cssFamily + '", ' + (i ? '"Legend Noto Sans JP", ' : '') + 'sans-serif'))
+    expect(readFileSync('index.html', 'utf8')).not.toMatch(/rel=["']preload/)
+  })
+})

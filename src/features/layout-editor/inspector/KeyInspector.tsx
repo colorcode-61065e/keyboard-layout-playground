@@ -3,13 +3,16 @@ import type { DocumentOperation, DocumentTransactionStatus } from '../../../core
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Key, KeyboardLayout, StandardKeycapProfile, SwitchMount } from '../../../core/model/layout'
-import { isCanonicalColor } from '../../../core/validation/layout'
+import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
-import { acceptDraft, cancelDraft, createFieldDraft, draftIntent, failDraft, typeInDraft } from './draft'
-import { formatInspectorNumber, formatMeasurement, parseFiniteDraft, parseMeasurement } from './measurement'
+import { DraftTextField, NumericField, NumberField } from './DraftFields'
+import { EditorSettingsPanel } from '../settings/EditorSettingsPanel'
+import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
+import { formatInspectorNumber, parseFiniteDraft } from './measurement'
 import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setKeyPosition,
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
+import { MultiKeyPropertyEditor } from './MultiKeyPropertyEditor'
 import { LegendEditor } from './LegendEditor'
 import { EntityManager, MembershipSection } from '../entities/EntityManager'
 import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
@@ -25,67 +28,16 @@ const MOUNTS: readonly [string, SwitchMount | undefined][] = [
 ]
 
 export interface KeyInspectorProps {
+  readonly fontPreference?: LegendFontPreferenceControl
+  readonly initialTab?: InspectorTab
   readonly layout: KeyboardLayout
   readonly selection: SelectionState
   readonly issues: readonly ValidationIssue[]
   readonly interactionActive: boolean
   readonly commit: (operation: KeyPropertyOperation) => PropertyTransactionStatus
+  readonly commitBulk?: (operations: readonly KeyPropertyOperation[]) => PropertyTransactionStatus
   readonly commitDocument: (operation: DocumentOperation) => DocumentTransactionStatus
   readonly setSelection: (selection: SelectionState) => void
-}
-
-type TextCommit = (value: string) => PropertyTransactionStatus
-
-function DraftTextField({ label, formalDisplay, disabled, inputMode, parse, commit }: {
-  label: string
-  formalDisplay: string
-  disabled: boolean
-  inputMode?: 'decimal' | 'text'
-  parse?: (value: string) => { ok: true; value: string } | { ok: false; message: string }
-  commit: TextCommit
-}) {
-  const [state, setState] = useState(() => createFieldDraft(formalDisplay))
-  const attempt = () => {
-    if (draftIntent(state, 'blur') !== 'commit' || disabled) return
-    const parsed = parse?.(state.value) ?? { ok: true as const, value: state.value }
-    if (!parsed.ok) { setState(failDraft(state, parsed.message)); return }
-    const status = commit(parsed.value)
-    if (status === 'rejected') setState(failDraft(state, 'This value cannot be committed.'))
-    else setState(status === 'noop' ? createFieldDraft(formalDisplay) : acceptDraft(state))
-  }
-  const keyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter' && draftIntent(state, 'enter') === 'commit') { event.preventDefault(); attempt() }
-    else if (event.key === 'Escape' && draftIntent(state, 'escape') === 'discard') { event.preventDefault(); setState(cancelDraft(state)) }
-  }
-  return <label className="inspector-field"><span>{label}</span><input aria-label={label}
-    inputMode={inputMode} value={state.value} disabled={disabled} aria-invalid={!!state.error || undefined}
-    onChange={event => setState(typeInDraft(state, event.target.value))} onBlur={attempt} onKeyDown={keyDown} />
-    {state.error && <small className="inspector-field-error">{state.error}</small>}</label>
-}
-
-function NumericField({ label, valueU, unit, positive = false, disabled, onCommit }: {
-  label: string; valueU: number; unit: 'u' | 'mm'; positive?: boolean; disabled: boolean
-  onCommit: (valueU: number) => PropertyTransactionStatus
-}) {
-  const display = formatMeasurement(valueU, unit)
-  return <DraftTextField key={`${label}:${display}:${disabled}`} label={`${label} (${unit})`} formalDisplay={display}
-    inputMode="decimal" disabled={disabled} parse={draft => {
-      const result = parseMeasurement(draft, unit)
-      if (!result.ok) return result
-      if (positive && result.valueU <= 0) return { ok: false, message: 'Use a value greater than 0.' }
-      return { ok: true, value: String(result.valueU) }
-    }} commit={value => onCommit(Number(value))} />
-}
-
-function NumberField({ label, value, disabled, onCommit }: {
-  label: string; value: number; disabled: boolean; onCommit: (value: number) => PropertyTransactionStatus
-}) {
-  const display = formatInspectorNumber(value)
-  return <DraftTextField key={`${label}:${display}:${disabled}`} label={label} formalDisplay={display}
-    inputMode="decimal" disabled={disabled} parse={draft => {
-      const parsed = parseFiniteDraft(draft)
-      return parsed === undefined ? { ok: false, message: 'Enter a finite number.' } : { ok: true, value: String(parsed) }
-    }} commit={draft => onCommit(Number(draft))} />
 }
 
 function OptionalNumberField({ label, value, disabled, onCommit }: {
@@ -99,16 +51,6 @@ function OptionalNumberField({ label, value, disabled, onCommit }: {
       return parsed === undefined ? { ok: false, message: 'Enter a finite number or use Unset.' }
         : { ok: true, value: String(parsed) }
     }} commit={draft => onCommit(Number(draft))} />
-}
-
-function ColorField({ label, value, disabled, commit }: {
-  label: string; value: string; disabled: boolean; commit: TextCommit
-}) {
-  return <div className="inspector-color-field">
-    <DraftTextField key={`${label}:${value}:${disabled}`} label={label} formalDisplay={value} disabled={disabled} commit={commit} />
-    {isCanonicalColor(value) && <input className="inspector-color-picker" type="color" aria-label={`${label} picker`}
-      value={value.toLowerCase()} disabled={disabled} onChange={event => commit(event.target.value.toUpperCase())} />}
-  </div>
 }
 
 function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
@@ -184,7 +126,7 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
   </div>
 }
 
-export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, commitDocument,
+export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, commitDocument, commitBulk,
   view, navigate }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
   const count = selection.selectedKeyIds.length
   const key = count === 1 ? layout.keys.find(item => item.id === selection.selectedKeyIds[0]) : undefined
@@ -196,7 +138,7 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
     {view === 'overview' ? <section className="selection-overview">
       <h3>Selection</h3>{key ? <div className="selection-key-summary"><strong>Key</strong><span>{key.id}</span></div>
         : <p className="inspector-selection-summary">{count} keys selected</p>}
-      <div className="selection-overview-rows">{(key ? INSPECTOR_SECTIONS : ['membership'] as const).map(section => {
+      <div className="selection-overview-rows">{(key ? INSPECTOR_SECTIONS : ['geometry', 'style', 'switch', 'legend', 'membership'] as const).map(section => {
         const warnings = sectionIssues(keyIssues, section).length
         const label = section[0].toUpperCase() + section.slice(1)
         return <button type="button" className="selection-overview-row" key={section} data-inspector-navigation
@@ -210,6 +152,9 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
       <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
         aria-label="Back to Selection overview" onClick={() => navigate('overview')}>‹ {key ? 'Key' : 'Selection'}</button></div>
       {view === 'membership' ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
+        : !key && view !== 'rotation' ? <><MultiKeyPropertyEditor keys={layout.keys.filter(item => selected.has(item.id))}
+          view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} />
+          <IssueList issues={sectionIssues(keyIssues, view)} /></>
         : key && <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} view={view}
           interactionActive={interactionActive} commit={commit} />}
     </>}
@@ -223,7 +168,7 @@ function SelectionInspectorPanel(props: KeyInspectorProps) {
 
 export function KeyInspector(props: KeyInspectorProps) {
   const { layout, selection, issues, interactionActive, commitDocument, setSelection } = props
-  const [tab, setTab] = useState<InspectorTab>('selection')
+  const [tab, setTab] = useState<InspectorTab>(props.initialTab ?? 'selection')
   const [draftContext, setDraftContext] = useState(0)
   const navigating = useRef(false)
   const id = useId()
@@ -240,24 +185,29 @@ export function KeyInspector(props: KeyInspectorProps) {
         const target = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-inspector-navigation]')
         if (discardNavigationBlur(navigating.current, target)) event.stopPropagation()
       }}>
-    <div className="inspector-tabs" role="tablist" aria-label="Inspector target">{(['selection', 'entities'] as const).map(item =>
+    <div className="inspector-tabs" role="tablist" aria-label="Inspector target">{(['selection', 'entities', 'settings'] as const).map(item =>
       <button type="button" role="tab" data-inspector-navigation key={item} id={`${id}-${item}-tab`}
         aria-controls={`${id}-${item}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
         onClick={() => switchTab(item)} onKeyDown={event => {
           if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
             event.preventDefault()
-            const next = event.key === 'Home' ? 'selection' : event.key === 'End' ? 'entities' : item === 'selection' ? 'entities' : 'selection'
+            const tabs = ['selection', 'entities', 'settings'] as const
+            const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[2]
+              : tabs[(tabs.indexOf(item) + (event.key === 'ArrowRight' ? 1 : 2)) % tabs.length]
             switchTab(next)
             const button = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#${CSS.escape(id + '-' + next + '-tab')}`)
             button?.focus()
           }
-        }}>{item === 'selection' ? 'Selection' : 'Entities'}</button>)}</div>
+        }}>{item === 'selection' ? 'Selection' : item === 'entities' ? 'Entities' : 'Settings'}</button>)}</div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
       {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection)} {...props} />}
     </div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-entities-panel`} aria-labelledby={`${id}-entities-tab`} hidden={tab !== 'entities'}>
       <EntityManager layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
         draftContext={draftContext} commit={commitDocument} setSelection={setSelection} />
+    </div>
+    <div className="key-inspector-content" role="tabpanel" id={id + '-settings-panel'} aria-labelledby={id + '-settings-tab'} hidden={tab !== 'settings'}>
+      {tab === 'settings' && <EditorSettingsPanel layout={layout} disabled={interactionActive} commit={commitDocument} fontPreference={props.fontPreference} />}
     </div>
     </div>
   </aside>

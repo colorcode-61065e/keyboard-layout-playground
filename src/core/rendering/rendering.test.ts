@@ -267,7 +267,7 @@ describe('Legend', () => {
     l.defaultSize = 0; expect(resolveLegendSize(l, 'center')).toBe(3)
   })
   it.each(LEGEND_POSITIONS)('%s anchor and multiline block', position => {
-    const k = key(); k.keycapStyle.profileRow = 3; k.legend.text[position] = 'A  B\n\n日本語'
+    const k = key(); k.legend = createEmptyLegend(); k.keycapStyle.profileRow = 3; k.legend.text[position] = 'A  B\n\n日本語'
     const visual = computeKeyVisual(k); const l = visual.legends[0]
     const index = LEGEND_POSITIONS.indexOf(position), col = index % 3
     expect(l.textAnchor).toBe(['start', 'middle', 'end'][col])

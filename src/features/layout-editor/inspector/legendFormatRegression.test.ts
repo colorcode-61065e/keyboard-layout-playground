@@ -18,6 +18,7 @@ function fixture() {
   const layout = createDefaultLayout({ name: 'Legend format regression' })
   layout.keys = [createDefaultKey({ id: 'legend-format', position: { x: 0, y: 0 },
     primary: { width: 2, height: 1.5 } })]
+  delete layout.keys[0].legend.defaultSize // Existing unset document.
   return layout
 }
 
@@ -38,6 +39,7 @@ function commitSequence() {
     layout = result.layout
     history = result.history
   }
+  delete layout.keys[0].legend.defaultSize // Existing unset document.
   return layout
 }
 

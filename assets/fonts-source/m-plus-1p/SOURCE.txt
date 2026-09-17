@@ -1,0 +1,5 @@
+Font: M Plus 1p
+Source: https://fonts.google.com/specimen/M+PLUS+1p
+License: SIL Open Font License 1.1
+License URL: https://openfontlicense.org/open-font-license-official-text/
+Downloaded: 2026-09-16

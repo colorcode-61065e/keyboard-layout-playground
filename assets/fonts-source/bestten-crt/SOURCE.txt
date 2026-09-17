@@ -1,0 +1,65 @@
+Font:
+ベストテンCRT / BestTen-CRT; bundled ベストテンDOT / BestTenDOT
+
+Version:
+Version 1.00 (both local OTF nameID 5).
+
+Author / Distributor:
+FLOP DESIGN / フロップデザイン (local ReadMe and BOOTH distributor).
+
+Official / Distribution source:
+https://booth.pm/ja/items/2747965 ; https://www.flopdesign.com/ (local ReadMe).
+
+License:
+M+ license explicitly adopted by ReadMe.txt; not OFL.
+
+License source:
+ReadMe.txt ; mplus_bitmap_fonts/LICENSE_J ; mplus_bitmap_fonts/LICENSE_E ; mplus_bitmap_fonts/README_J ; mplus_bitmap_fonts/README_E ; BOOTH page.
+
+Copyright notice:
+ReadMe.txt: Copyright (C) 2002-2021 M+ FONTS PROJECT
+Copyright (C) 2021 FLOP DESIGN
+LICENSE_J/E: Copyright (C) 2002-2013 M+ FONTS PROJECT
+README_J/E: Copyright 2002-2005  COZ <coz@users.sourceforge.jp>
+Embedded nameID 0: Copyright (C) 2013 M+ Font Project. FLOP DESIGN
+BOOTH uses Copyright(c) 2021 M+ FONTS PROJECT. These date/credit variants are recorded separately, not rewritten.
+
+Upstream / derived fonts:
+M+ BITMAP FONTS and its derivative PixelMplus10 (ReadMe.txt). Original kana/Latin plus derived glyphs/symbols; CRT includes optical adjustments, DOT is the unadjusted dot variant.
+
+Web font use:
+Yes under the explicit M+ unlimited use/copy/distribution/with-or-without-modification grant. BOOTH separately permits program embedding; this is not a commercial-use-only inference.
+
+Font file redistribution:
+Yes. Explicit local M+ license grant.
+
+Format conversion:
+Yes under the express unrestricted modification grant; not individually named.
+
+Subsetting:
+Yes under the express unrestricted modification grant; not individually named.
+
+Modified font redistribution:
+Yes. Explicit with-or-without-modification distribution grant.
+
+Commercial use:
+Yes. Local license and distribution page.
+
+Attribution / credit:
+No mandatory credit clause found in local M+ license. BOOTH video credit is optional. Preserve existing copyright/license records for provenance.
+
+Other restrictions:
+Warranty disclaimed. RFN declaration not found in inspected local materials/name records.
+
+Notes:
+Actual directory is bestten-crt (not bestten-crrt); no rename. Candidate: BestTen-CRT.otf, static 700/Bold. BestTen-DOT.otf is retained source only (static 400/Regular). Both QA 75/75. Both fsType=0x0008; broad M+ permissions are not replaced by metadata. CRT CFF Weight says Regular while OS/2 and subfamily say 700/Bold; do not normalize. Webfont build GO with CRT at 700.
+
+Local source files:
+BestTen-CRT.otf
+BestTen-DOT.otf
+
+Downloaded:
+Not confirmed. Download timestamp was not inferred from filesystem dates. Files were already present before this audit.
+
+Verified:
+2026-09-18 (Asia/Tokyo). Local files plus the listed upstream pages; SOURCE is a provenance record, not a replacement license.

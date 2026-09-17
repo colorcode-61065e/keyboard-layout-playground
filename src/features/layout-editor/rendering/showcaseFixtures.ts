@@ -60,7 +60,10 @@ export const PHASE_8A_FINAL_BASELINE_RENDER_TOKENS = {
 /** Compatibility name for existing Phase 8A regression tests. */
 export const SHOWCASE_BASELINE_RENDER_TOKENS = PHASE_8A_FINAL_BASELINE_RENDER_TOKENS
 function key(id: string, profile: KeycapStyle['profile'] = 'DCS', width = 1, height = 1): Key {
-  return createDefaultKey({ id, profile, position: { x: 0, y: 0 }, primary: { width, height } })
+  const value = createDefaultKey({ id, profile, position: { x: 0, y: 0 }, primary: { width, height } })
+  // Phase 8A snapshot used an unset default size; GUI creation defaults may evolve.
+  delete value.legend.defaultSize
+  return value
 }
 function example(title: string, keys: Key[], width: number, height = 1): ShowcaseCase {
   const layout = createDefaultLayout({ name: title })

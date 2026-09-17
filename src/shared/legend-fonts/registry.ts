@@ -1,0 +1,66 @@
+import type { LegendFontRenderSpec } from '../../core/rendering/types'
+
+export type LegendFontPresetId = 'neutral' | 'modern' | 'kawaii' | 'gothic' | 'starlight' | 'pixel' | 'neo-retro' | 'electric'
+export const DEFAULT_LEGEND_FONT_PRESET: LegendFontPresetId = 'neutral'
+
+export interface LegendFontPreset {
+  readonly id: LegendFontPresetId
+  readonly label: string
+  readonly fontName: string
+  readonly cssFamily: string
+  readonly fontWeight: 400 | 600 | 700 | 800
+  readonly fontStyle: 'normal'
+  readonly verticalOffsetEm: number
+  readonly fallbackFamilies: readonly string[]
+  readonly assetUrl: string
+  readonly license: 'OFL-1.1' | 'MODI-MPLUS' | 'MPLUS' | 'MOJI-WAKU-TERMS' | '851-TERMS'
+  readonly licenseAssetUrl: string
+  readonly assetProvision: 'bundled' | 'official-local'
+  readonly canBundle: boolean
+  readonly canSubset: boolean
+  readonly canEmbedInSvg: boolean
+}
+const base = import.meta.env.BASE_URL + 'fonts/legend/'
+const noto = 'Legend Noto Sans JP'
+function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
+  asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1', verticalOffsetEm = 0): LegendFontPreset {
+  return Object.freeze({ id, label, fontName, cssFamily, fontWeight, fontStyle: 'normal', verticalOffsetEm,
+    fallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : [noto, 'sans-serif']),
+    assetUrl: base + asset + '-' + fontWeight + '.woff2', license,
+    licenseAssetUrl: base + 'licenses/' + asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'),
+    assetProvision: id === 'neo-retro' ? 'official-local' : 'bundled',
+    canBundle: id !== 'neo-retro', canSubset: true, canEmbedInSvg: id !== 'neo-retro' })
+}
+
+// v1 adopted Legend Font preset set. Neo Retro is an unchanged, Git-ignored official file.
+// canBundle means public repository/package redistribution, not own-site web use.
+// canEmbedInSvg is conservatively false for Neo Retro; no export permission is inferred.
+// Permission flags describe the audited upstream terms; transformations/exports are not implemented here.
+// Retain notices and follow each SOURCE/license when distributing future modified fonts.
+export const LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze([
+  preset('neutral', 'Neutral', 'Noto Sans JP', noto, 'noto-sans-jp'),
+  preset('modern', 'Modern', 'M PLUS 1p', 'Legend M PLUS 1p', 'm-plus-1p'),
+  preset('kawaii', 'Kawaii', 'にくまるフォント', 'Legend Nikumaru', 'nikumaru-font', 800, 'MPLUS'),
+  preset('gothic', 'Gothic', '黒薔薇シンデレラ', 'Legend Kurobara Cinderella', 'kurobara-cinderella', 400, 'MODI-MPLUS'),
+  preset('starlight', 'Starlight', '白光明朝', 'Legend Hakkou Mincho', 'hakkou-mincho', 600),
+  preset('pixel', 'Pixel', 'BestTen CRT', 'Legend BestTen CRT', 'bestten-crt', 700, 'MPLUS', -.10),
+  preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', 600, 'MOJI-WAKU-TERMS'),
+  preset('electric', 'Electric', '851ゴチカクット', 'Legend 851 Gochikakutto', '851-gochikakutto', 400, '851-TERMS'),
+])
+export function resolveLegendFontPreset(value: unknown): LegendFontPreset {
+  return LEGEND_FONT_PRESETS.find(item => item.id === value) ?? LEGEND_FONT_PRESETS[0]
+}
+export function legendFontRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
+  return { fontFamily: [preset.cssFamily, ...preset.fallbackFamilies]
+    .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
+    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
+}
+// Definitions do not fetch fonts. The browser requests only faces used by rendered text.
+export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.map(font =>
+  '@font-face{font-family:"' + font.cssFamily + '";src:url("' + font.assetUrl +
+  '") format("woff2");font-weight:' + font.fontWeight + ';font-style:normal;font-display:swap;}').join('\n')
+
+export interface LegendFontPreferenceControl {
+  readonly presetId: LegendFontPresetId
+  readonly onChange: (id: LegendFontPresetId) => void
+}

@@ -1,0 +1,87 @@
+Font: 白光明朝 / Hakkou Mincho
+Version: 1.004
+Author / Distributor: lavsic
+
+Official source:
+https://booth.pm/ja/items/8292561
+
+License:
+SIL Open Font License 1.1
+
+License text:
+https://openfontlicense.org/open-font-license-official-text/
+
+Project-local license file:
+OFL.txt
+
+License provenance:
+The official distribution page states that 白光明朝 is distributed
+under the SIL Open Font License 1.1.
+
+The OFL.txt stored in this directory is a copy of the standard
+SIL Open Font License 1.1 text obtained from SIL. It is not an
+upstream font-specific license file and does not contain a
+font-specific copyright notice or Reserved Font Name declaration.
+
+Copyright notice:
+No font-specific copyright notice supplied by the 白光明朝 author
+could be confirmed from the upstream distribution materials available
+to this project.
+
+The embedded font metadata contains the following copyright notice:
+
+(c) 2017-2024 Adobe (http://www.adobe.com/).
+
+This appears to originate from an upstream font used in the creation
+of 白光明朝 and is not treated by this project as a confirmed
+copyright notice for 白光明朝 itself.
+
+Reserved Font Names:
+No Reserved Font Name declaration supplied by the 白光明朝 author
+could be confirmed from the upstream distribution materials available
+to this project.
+
+No Reserved Font Name declaration was found in the font's embedded
+name-table metadata.
+
+Upstream / source fonts:
+The official distribution information identifies 白光明朝 as a font
+created using / modifying existing open-source Japanese font resources.
+The embedded metadata also retains information originating from an
+upstream Noto / Adobe font.
+
+This project does not infer additional copyright ownership,
+Reserved Font Names, or attribution requirements beyond information
+explicitly supplied by the upstream distributor or embedded in the
+font file.
+
+Font metadata notes:
+
+* Internal OS/2 weight class: 600
+* Typographic Subfamily: SemiBold
+* Embedded license: SIL Open Font License 1.1
+* Embedded license URL: https://openfontlicense.org
+* Embedded copyright metadata appears to be inherited from upstream
+
+Project usage:
+The original HakkouMincho.ttf is retained unchanged under
+assets/fonts-source/hakkou-mincho/.
+
+For indiviJewel Studio, this face is intended to be used as the
+"starlight" Legend font preset.
+
+Although the font reports weight class 600 / SemiBold internally,
+this is the only distributed face and its visual weight is appropriate
+for the intended Legend rendering. The project may map this face to
+the preset's normal display slot without modifying or reweighting the
+source font binary.
+
+Provenance status:
+License: confirmed as SIL Open Font License 1.1 from the official
+distribution page.
+
+Font-specific copyright notice: not confirmed from upstream materials.
+
+Reserved Font Name declaration: not confirmed from upstream materials.
+
+Downloaded: 2026-09-16

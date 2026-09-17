@@ -20,7 +20,7 @@ describe('UI defaults (not Format Import defaults)', () => {
     expect(key.switchMount).toBe('mx')
     expect(key.position).toEqual(input.position)
     expect(key.shape).toEqual({ primary: { width, height: 1 }, stepped: false })
-    expect(key.legend).toEqual({ text: {}, colors: {}, sizes: {} })
+    expect(key.legend).toEqual({ text: {}, colors: {}, sizes: {}, defaultSize: 5 })
     expect(key.tagIds).toEqual([])
     expect(Object.keys(key).sort()).toEqual(['id', 'keycapStyle', 'legend', 'position', 'rotation', 'shape', 'switchMount', 'tagIds'])
   })
@@ -28,6 +28,7 @@ describe('UI defaults (not Format Import defaults)', () => {
     const key = createDefaultKey({ ...input, primary: { width, height: 1 } })
     expect(key.keycapStyle).toEqual({ profile: 'LAK', color: '#F5F3ED' })
     expect(key.switchMount).toBe('choc-v2')
+    expect(key.legend.defaultSize).toBe(5)
     expect(key.rotation).toBe(0)
   })
   it.each([0.85, 0.9])('continues accepting arbitrary narrow %su through the same defaults', width => {
@@ -35,6 +36,7 @@ describe('UI defaults (not Format Import defaults)', () => {
     expect(key.shape.primary).toEqual({ width, height: width })
     expect(key.keycapStyle).toEqual({ profile: 'LAK', color: '#F5F3ED' })
     expect(key.switchMount).toBe('choc-v2')
+    expect(key.legend.defaultSize).toBe(5)
   })
   it('creates JEWEL defaults and allows an explicit standard profile', () => {
     expect(createDefaultJewelStyle()).toEqual({ profile: 'JEWEL', baseColor: '#303034', stoneColor: '#8A63A8' })

@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+.venv/
+
+# Neo Retro: official Webfont, local/deploy placement only (no repository distribution).
+/public/fonts/legend/kaisotai-next-up-b-600.woff2

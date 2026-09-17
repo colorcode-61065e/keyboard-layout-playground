@@ -1,0 +1,5 @@
+Font: Noto Sans JP
+Source: https://fonts.google.com/noto/specimen/Noto+Sans+JP
+License: SIL Open Font License 1.1
+License URL: https://openfontlicense.org/open-font-license-official-text/
+Downloaded: 2026-09-16

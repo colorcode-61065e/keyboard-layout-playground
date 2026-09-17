@@ -2,15 +2,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { commitDocument } from '../../../core/editor/documentTransaction'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { GestureCommitResult } from '../../../core/editor/gesture'
-import { commitKeyProperty } from '../../../core/editor/propertyTransaction'
+import { commitKeyProperty, commitKeyProperties } from '../../../core/editor/propertyTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import { createHistory } from '../../../core/editor/history'
 import type { HistoryState } from '../../../core/editor/history'
 import { reconcileSelection, selectKeys } from '../../../core/editor/selectionState'
 import type { SelectionState } from '../../../core/editor/selectionState'
+import type { Bounds } from '../../../core/geometry/rect'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { attachEditorControlInteractions } from '../controls/interactions'
@@ -28,6 +30,7 @@ import type { MoveInteractionState } from './interactions'
 import { projectGeometryPreview } from './previewProjection'
 
 interface EditorGestureOptions {
+  readonly legendFont?: LegendFontRenderSpec
   readonly pixelsPerU?: number
   readonly initialTransformMode?: TransformMode
   readonly initialAnchor?: Anchor
@@ -46,6 +49,7 @@ export function useMoveGesture(
   const pixelsPerU = gestureOptions.pixelsPerU ?? 64
   const initialCount = initialSelection?.selectedKeyIds.length ?? 0
   const [formalLayout, setFormalLayout] = useState(sourceLayout)
+  const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
   const [history, setHistory] = useState<HistoryState>(() => createHistory())
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
@@ -56,7 +60,8 @@ export function useMoveGesture(
   const [frozenControls, setFrozenControls] = useState<EditorControlVisualModel>()
   const [controlHover, setControlHover] = useState<EditorControlTarget>()
   const effectiveLayout = useMemo(() => projectGeometryPreview(formalLayout, preview), [formalLayout, preview])
-  const visual = useMemo(() => computeLayoutVisual(effectiveLayout), [effectiveLayout])
+  const legendFont = gestureOptions.legendFont
+  const visual = useMemo(() => computeLayoutVisual(effectiveLayout, { legendFont }), [effectiveLayout, legendFont])
   const issues = useMemo(() => validateKeyboardLayout(formalLayout), [formalLayout])
   const { selection, hover, setSelection, setHover } = useEditorSelection(
     svgRef, effectiveLayout, visual.groups, initialSelection, initialHover, false)
@@ -195,6 +200,7 @@ export function useMoveGesture(
       setPreview,
       finishGesture,
       setMovePhase,
+      setMarqueeBounds,
       isEditorFocused: () => document.activeElement === svg })
     return controller.detach
   }, [finishGesture, setHover, setMovePhase, setSelection, svgRef])
@@ -224,6 +230,25 @@ export function useMoveGesture(
       moveIdle: liveMovePhase.current === 'idle', controlIdle: liveControlGesture.current.kind === 'idle',
       selection: liveSelection.current, keyId: operation.keyId })) return 'rejected'
     const next = commitKeyProperty(liveFormalLayout.current, liveHistory.current, operation)
+    if (next.layout !== liveFormalLayout.current) {
+      liveFormalLayout.current = next.layout
+      setFormalLayout(next.layout)
+      layoutChange.current?.(next.layout)
+    }
+    if (next.history !== liveHistory.current) {
+      liveHistory.current = next.history
+      setHistory(next.history)
+    }
+    return next.status
+  }, [])
+
+  const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
+    const ids = liveSelection.current.selectedKeyIds
+    if (liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle'
+      || ids.length < 2 || operations.length !== ids.length
+      || new Set(operations.map(operation => operation.keyId)).size !== ids.length
+      || operations.some(operation => !ids.includes(operation.keyId))) return 'rejected'
+    const next = commitKeyProperties(liveFormalLayout.current, liveHistory.current, operations)
     if (next.layout !== liveFormalLayout.current) {
       liveFormalLayout.current = next.layout
       setFormalLayout(next.layout)
@@ -267,11 +292,13 @@ export function useMoveGesture(
     if (!svg) return
     const mark = () => { liveCanvasPointerDown.current = true }
     const clear = () => { liveCanvasPointerDown.current = false }
+    window.addEventListener('blur', clear)
     svg.addEventListener('pointerdown', mark, true)
     svg.addEventListener('pointerup', clear, true)
     svg.addEventListener('pointercancel', clear, true)
     svg.addEventListener('lostpointercapture', clear, true)
     return () => {
+      window.removeEventListener('blur', clear)
       svg.removeEventListener('pointerdown', mark, true)
       svg.removeEventListener('pointerup', clear, true)
       svg.removeEventListener('pointercancel', clear, true)
@@ -282,10 +309,10 @@ export function useMoveGesture(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, effectiveLayout, visual, selection, hover, movePhase, history, issues,
+    formalLayout, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
-    applyDocumentOperation, selectKeyIds,
+    applyDocumentOperation, applyBulkKeyProperties, selectKeyIds,
     undo: undoDocument,
     redo: redoDocument,
   }

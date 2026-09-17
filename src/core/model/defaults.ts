@@ -10,6 +10,8 @@ export interface DefaultKeyOptions {
   readonly profile?: StandardKeycapProfile | 'JEWEL'
 }
 
+export const NEW_KEY_LEGEND_DEFAULT_SIZE = 5
+
 export function createEmptyLegend(): KeyLegend {
   return { text: {}, colors: {}, sizes: {} }
 }
@@ -27,7 +29,7 @@ export function createDefaultKey(options: DefaultKeyOptions): Key {
     shape: { primary: { ...options.primary }, stepped: options.stepped ?? false,
       ...(options.secondary ? { secondary: { ...options.secondary } } : {}) },
     keycapStyle: profile === 'JEWEL' ? createDefaultJewelStyle() : { profile, color: '#F5F3ED' },
-    switchMount: small ? 'choc-v2' : 'mx', legend: createEmptyLegend(), tagIds: [],
+    switchMount: small ? 'choc-v2' : 'mx', legend: { ...createEmptyLegend(), defaultSize: NEW_KEY_LEGEND_DEFAULT_SIZE }, tagIds: [],
   }
 }
 

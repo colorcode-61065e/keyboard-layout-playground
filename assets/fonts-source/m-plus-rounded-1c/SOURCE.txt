@@ -1,0 +1,5 @@
+Font: M Plus Rounded 1c
+Source: https://fonts.google.com/specimen/M+PLUS+Rounded+1c
+License: SIL Open Font License 1.1
+License URL: https://openfontlicense.org/open-font-license-official-text/
+Downloaded: 2026-09-16

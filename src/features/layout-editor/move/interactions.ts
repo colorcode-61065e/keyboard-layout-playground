@@ -1,3 +1,6 @@
+import { marqueeBounds } from '../../../core/geometry/marquee'
+import type { Bounds } from '../../../core/geometry/rect'
+import { selectMarquee } from '../../../core/editor/marqueeSelection'
 import { beginGesture, cancelGesture, commitGesture, updateGesture } from '../../../core/editor/gesture'
 import type { GestureCommitResult, GestureRuntime } from '../../../core/editor/gesture'
 import { hitTestEditor } from '../../../core/editor/hitTest'
@@ -31,7 +34,17 @@ export interface ActiveMove {
   readonly runtime: GestureRuntime
 }
 
-export type MoveInteractionState = { readonly kind: 'idle' } | PendingMove | ActiveMove
+export interface MarqueeInteraction {
+  readonly kind: 'pending-marquee' | 'active-marquee'
+  readonly pointerId: number
+  readonly pointerType: string
+  readonly pointerDownClient: Point
+  readonly pointerDownWorld: Point
+  readonly selectionAtPointerDown: SelectionState
+  readonly shiftKey: boolean
+}
+
+export type MoveInteractionState = { readonly kind: 'idle' } | PendingMove | ActiveMove | MarqueeInteraction
 
 interface Options {
   svg: SVGSVGElement
@@ -43,9 +56,13 @@ interface Options {
   setHover: (hover: HoverTarget) => void
   setPreview: (preview: readonly KeyGeometrySnapshot[] | undefined) => void
   finishGesture: (result: GestureCommitResult) => void
+  setMarqueeBounds?: (bounds: Bounds | undefined) => void
   setMovePhase?: (phase: MoveInteractionState['kind']) => void
   isEditorFocused?: () => boolean
 }
+
+const isMarquee = (state: MoveInteractionState): state is MarqueeInteraction =>
+  state.kind === 'pending-marquee' || state.kind === 'active-marquee'
 
 const IDLE: MoveInteractionState = Object.freeze({ kind: 'idle' })
 
@@ -87,6 +104,11 @@ export function attachEditorMoveInteractions(options: Options) {
     transition(IDLE)
     options.setPreview(undefined)
     options.setHover(undefined)
+    if (isMarquee(current)) {
+      options.setSelection(current.selectionAtPointerDown)
+      options.setMarqueeBounds?.(undefined)
+      release(current.pointerId)
+    }
     if (current.kind === 'active') {
       if (notify) options.finishGesture(cancelGesture(current.runtime))
       release(current.pending.pointerId)
@@ -114,8 +136,16 @@ export function attachEditorMoveInteractions(options: Options) {
     options.finishGesture(result)
     if (event) hoverAt(event)
   }
+  const updateMarquee = (current: MarqueeInteraction, world: Point) => {
+    const bounds = marqueeBounds(current.pointerDownWorld, world)
+    transition({ ...current, kind: 'active-marquee' })
+    options.setMarqueeBounds?.(bounds)
+    options.setSelection(selectMarquee(options.getLayout().keys, current.selectionAtPointerDown, bounds, current.shiftKey))
+    options.setHover(undefined)
+  }
   const down = (event: PointerEvent) => {
     if (event.defaultPrevented) {
+      if (isMarquee(state)) discard(true)
       viewportPanPointers.add(event.pointerId)
       options.setHover(undefined)
       return
@@ -127,7 +157,16 @@ export function attachEditorMoveInteractions(options: Options) {
     const target = hitTestEditor(layout.keys, options.getGroupAreas(), world)
     svg.focus({ preventScroll: true })
     const before = options.getSelection()
-    if (event.shiftKey || target.type === 'background') {
+    if (target.type === 'background') {
+      transition({ kind: 'pending-marquee', pointerId: event.pointerId, pointerType: event.pointerType,
+        pointerDownClient: { x: event.clientX, y: event.clientY }, pointerDownWorld: { ...world },
+        selectionAtPointerDown: copySelection(before), shiftKey: event.shiftKey })
+      // Capture pending background input as well, so release outside the SVG cannot strand the gesture.
+      svg.setPointerCapture(event.pointerId)
+      options.setHover(undefined)
+      return
+    }
+    if (event.shiftKey) {
       options.setSelection(applySelectionTarget(layout, before, target, event.shiftKey))
       return
     }
@@ -166,6 +205,15 @@ export function attachEditorMoveInteractions(options: Options) {
       else if (event.pointerType === 'touch') options.setHover(undefined)
       return
     }
+    if (isMarquee(state)) {
+      if (event.pointerId !== state.pointerId) return
+      const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+      if (!world || (state.kind === 'pending-marquee' && !hasReachedMoveThreshold(
+        state.pointerDownClient, { x: event.clientX, y: event.clientY }, state.pointerType))) return
+      updateMarquee(state, world)
+      event.preventDefault()
+      return
+    }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.pending.pointerId
     if (event.pointerId !== pointerId) return
     const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
@@ -183,6 +231,24 @@ export function attachEditorMoveInteractions(options: Options) {
   const up = (event: PointerEvent) => {
     if (viewportPanPointers.delete(event.pointerId)) return
     if (state.kind === 'idle') return
+    if (isMarquee(state)) {
+      if (event.pointerId !== state.pointerId) return
+      const current = state
+      const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+      if (!world) { discard(true); return }
+      if (current.kind === 'active-marquee' || hasReachedMoveThreshold(
+        current.pointerDownClient, { x: event.clientX, y: event.clientY }, current.pointerType)) {
+        updateMarquee(current, world)
+      } else {
+        options.setSelection(applySelectionTarget(options.getLayout(), current.selectionAtPointerDown,
+          { type: 'background' }, current.shiftKey))
+      }
+      transition(IDLE)
+      options.setMarqueeBounds?.(undefined)
+      release(current.pointerId)
+      hoverAt(event)
+      return
+    }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.pending.pointerId
     if (event.pointerId !== pointerId) return
     const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
@@ -204,6 +270,7 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const cancelPointer = (event: PointerEvent) => {
     viewportPanPointers.delete(event.pointerId)
+    if (isMarquee(state)) { if (event.pointerId === state.pointerId) discard(true); return }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.kind === 'active' ? state.pending.pointerId : undefined
     if (event.pointerId === pointerId) discard(true)
   }
@@ -242,6 +309,7 @@ export function attachEditorMoveInteractions(options: Options) {
       svg.removeEventListener('blur', blur)
       keyboard.removeEventListener('keydown', keydown)
       keyboard.removeEventListener('blur', blur)
+      if (isMarquee(state)) discard(true)
       if (state.kind === 'active') release(state.pending.pointerId)
       state = IDLE
       viewportPanPointers.clear()
