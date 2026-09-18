@@ -1,3 +1,4 @@
+import type { LifecycleGroupActions } from '../lifecycle/useKeyLifecycle'
 import { useId, useRef, useState } from 'react'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
@@ -28,6 +29,8 @@ const MOUNTS: readonly [string, SwitchMount | undefined][] = [
 ]
 
 export interface KeyInspectorProps {
+  readonly draftRevision?: number
+  readonly lifecycleGroups?: LifecycleGroupActions
   readonly fontPreference?: LegendFontPreferenceControl
   readonly initialTab?: InspectorTab
   readonly layout: KeyboardLayout
@@ -163,7 +166,7 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
 
 function SelectionInspectorPanel(props: KeyInspectorProps) {
   const [view, navigate] = useState<SelectionInspectorView>('overview')
-  return <SelectionInspectorContent {...props} view={view} navigate={navigate} />
+  return <SelectionInspectorContent key={props.draftRevision} {...props} view={view} navigate={navigate} />
 }
 
 export function KeyInspector(props: KeyInspectorProps) {
@@ -204,10 +207,10 @@ export function KeyInspector(props: KeyInspectorProps) {
     </div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-entities-panel`} aria-labelledby={`${id}-entities-tab`} hidden={tab !== 'entities'}>
       <EntityManager layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
-        draftContext={draftContext} commit={commitDocument} setSelection={setSelection} />
+        draftContext={draftContext + (props.draftRevision ?? 0)} lifecycleGroups={props.lifecycleGroups} commit={commitDocument} setSelection={setSelection} />
     </div>
     <div className="key-inspector-content" role="tabpanel" id={id + '-settings-panel'} aria-labelledby={id + '-settings-tab'} hidden={tab !== 'settings'}>
-      {tab === 'settings' && <EditorSettingsPanel layout={layout} disabled={interactionActive} commit={commitDocument} fontPreference={props.fontPreference} />}
+      {tab === 'settings' && <EditorSettingsPanel key={props.draftRevision} layout={layout} disabled={interactionActive} commit={commitDocument} fontPreference={props.fontPreference} />}
     </div>
     </div>
   </aside>

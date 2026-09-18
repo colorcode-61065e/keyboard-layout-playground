@@ -30,6 +30,7 @@ import type { MoveInteractionState } from './interactions'
 import { projectGeometryPreview } from './previewProjection'
 
 interface EditorGestureOptions {
+  readonly isExternallyBlocked?: () => boolean
   readonly legendFont?: LegendFontRenderSpec
   readonly pixelsPerU?: number
   readonly initialTransformMode?: TransformMode
@@ -46,6 +47,8 @@ export function useMoveGesture(
   onLayoutChange?: (layout: KeyboardLayout) => void,
   gestureOptions: EditorGestureOptions = {},
 ) {
+  const externalBlocked = useRef(gestureOptions.isExternallyBlocked)
+  useEffect(() => { externalBlocked.current = gestureOptions.isExternallyBlocked }, [gestureOptions.isExternallyBlocked])
   const pixelsPerU = gestureOptions.pixelsPerU ?? 64
   const initialCount = initialSelection?.selectedKeyIds.length ?? 0
   const [formalLayout, setFormalLayout] = useState(sourceLayout)
@@ -147,7 +150,11 @@ export function useMoveGesture(
     }
   }, [])
 
+  const isInteractionActive = useCallback(() => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
+    || liveControlGesture.current.kind !== 'idle' || !!externalBlocked.current?.(), [])
+
   const applyDocument = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
+    if (isInteractionActive()) return
     const next = operation(liveFormalLayout.current, liveHistory.current)
     const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
     liveFormalLayout.current = next.layout
@@ -155,10 +162,12 @@ export function useMoveGesture(
     liveSelection.current = nextSelection
     setFormalLayout(next.layout)
     setHistory(next.history)
-    setSelection(nextSelection)
+    setSelection(nextSelection, next.layout.keys)
     setPreview(undefined)
     layoutChange.current?.(next.layout)
-  }, [setSelection])
+    setHover(undefined)
+    setControlHover(undefined)
+  }, [isInteractionActive, setHover, setSelection])
   const undoDocument = useCallback(() => applyDocument(undoGeometry), [applyDocument])
   const redoDocument = useCallback(() => applyDocument(redoGeometry), [applyDocument])
 
@@ -172,7 +181,7 @@ export function useMoveGesture(
       getAnchor: () => liveAnchor.current,
       getControls: () => liveControls.current,
       getHistory: () => liveHistory.current,
-      isMoveBlocked: () => liveMovePhase.current !== 'idle',
+      isMoveBlocked: () => liveMovePhase.current !== 'idle' || !!externalBlocked.current?.(),
       setHover,
       setPreview,
       setFrozenControls,
@@ -206,26 +215,27 @@ export function useMoveGesture(
   }, [finishGesture, setHover, setMovePhase, setSelection, svgRef])
 
   const applyNumericResize = useCallback((values: { readonly width?: number; readonly height?: number }) => {
-    if (liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle') return false
+    if (isInteractionActive()) return false
     const keyId = liveSelection.current.selectedKeyIds.length === 1
       ? liveSelection.current.selectedKeyIds[0] : undefined
     if (!keyId) return false
     const result = createNumericResizeCommit(liveFormalLayout.current, keyId, values)
     finishGesture(result)
     return result.status === 'committed'
-  }, [finishGesture])
+  }, [finishGesture, isInteractionActive])
 
   const applyNumericRotation = useCallback((deltaDegrees: number) => {
-    if (liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle') return false
+    if (isInteractionActive()) return false
     const targetKeyIds = liveSelection.current.selectedKeyIds
     if (targetKeyIds.length === 0 || transformMode === 'resize') return false
     const result = createNumericRotationCommit(liveFormalLayout.current, targetKeyIds,
       transformMode, liveAnchor.current, deltaDegrees)
     finishGesture(result)
     return result.status !== 'cancelled'
-  }, [finishGesture, transformMode])
+  }, [finishGesture, isInteractionActive, transformMode])
 
   const applyKeyProperty = useCallback((operation: KeyPropertyOperation): PropertyTransactionStatus => {
+    if (externalBlocked.current?.()) return 'rejected'
     if (!canCommitKeyProperty({ canvasPointerDown: liveCanvasPointerDown.current,
       moveIdle: liveMovePhase.current === 'idle', controlIdle: liveControlGesture.current.kind === 'idle',
       selection: liveSelection.current, keyId: operation.keyId })) return 'rejected'
@@ -244,7 +254,7 @@ export function useMoveGesture(
 
   const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
     const ids = liveSelection.current.selectedKeyIds
-    if (liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle'
+    if (isInteractionActive()
       || ids.length < 2 || operations.length !== ids.length
       || new Set(operations.map(operation => operation.keyId)).size !== ids.length
       || operations.some(operation => !ids.includes(operation.keyId))) return 'rejected'
@@ -259,31 +269,32 @@ export function useMoveGesture(
       setHistory(next.history)
     }
     return next.status
-  }, [])
+  }, [isInteractionActive])
 
   const applyDocumentOperation = useCallback((operation: DocumentOperation): DocumentTransactionStatus => {
-    if (liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
-      || liveControlGesture.current.kind !== 'idle') return 'rejected'
+    if (isInteractionActive()) return 'rejected'
     const next = commitDocument(liveFormalLayout.current, liveHistory.current, operation)
     if (next.layout !== liveFormalLayout.current) {
       const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
       liveFormalLayout.current = next.layout
       liveSelection.current = nextSelection
       setFormalLayout(next.layout)
-      setSelection(nextSelection)
+      setSelection(nextSelection, next.layout.keys)
       layoutChange.current?.(next.layout)
     }
     if (next.history !== liveHistory.current) {
       liveHistory.current = next.history
       setHistory(next.history)
     }
+    setHover(undefined)
+    setControlHover(undefined)
     return next.status
-  }, [setSelection])
+  }, [isInteractionActive, setHover, setSelection])
 
   const selectKeyIds = useCallback((keyIds: readonly string[]) => {
     const next = selectKeys(liveFormalLayout.current.keys, keyIds)
     liveSelection.current = next
-    setSelection(next)
+    setSelection(next, liveFormalLayout.current.keys)
   }, [setSelection])
 
   // SVG focus occurs before the move controller updates Selection. Guard that blur window so an old field cannot commit.
@@ -312,7 +323,9 @@ export function useMoveGesture(
     formalLayout, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
-    applyDocumentOperation, applyBulkKeyProperties, selectKeyIds,
+    applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
+    isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',
+    getLayout: () => liveFormalLayout.current, getSelection: () => liveSelection.current,
     undo: undoDocument,
     redo: redoDocument,
   }

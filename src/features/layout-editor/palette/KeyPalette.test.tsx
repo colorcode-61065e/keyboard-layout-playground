@@ -1,0 +1,34 @@
+import { expect, it } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { KeyPalette } from './KeyPalette'
+import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
+import { PlacementPreview } from '../placement/PlacementPreview'
+
+it('uses twelve semantic, focusable preset buttons with no new Inspector tab', () => {
+  const html = renderToStaticMarkup(<KeyPalette selectedPresetId="1u" beginPalettePointer={() => {}} handlePresetClick={() => {}} />)
+  expect(html.match(/type="button"/g)).toHaveLength(12)
+  expect(html.match(/<svg /g)).toHaveLength(12)
+  expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
+  expect(html).toContain('aria-label="Place 0.84u (16mm)"')
+  expect(html).toContain('aria-label="Place ISO Enter"')
+  expect(html).not.toContain('role="tab"')
+  expect(html).not.toContain('draggable=')
+})
+
+it('shares the artwork renderer with isolated SVG resources across palettes and preview', () => {
+  const key = createKeyFromPalettePreset(KEY_PALETTE_PRESETS[2], 'placement-preview', { x: -2, y: 3 })
+  key.keycapStyle = { profile: 'JEWEL', baseColor: '#303034', stoneColor: '#8A63A8' }
+  const html = renderToStaticMarkup(<><KeyPalette beginPalettePointer={() => {}} handlePresetClick={() => {}} />
+    <KeyPalette beginPalettePointer={() => {}} handlePresetClick={() => {}} />
+    <svg><PlacementPreview previewKey={key} resourceNamespace="test-placement" /></svg></>)
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1])
+  expect(ids.length).toBeGreaterThan(0)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(html).toContain('data-layer="placement-preview" pointer-events="none"')
+  expect(html.match(/data-layer="bodies"/g)).toHaveLength(25)
+  expect(html.match(/data-layer="legends"/g)).toHaveLength(25)
+})
+
+it('renders no preview artifact while idle', () => {
+  expect(renderToStaticMarkup(<svg><PlacementPreview resourceNamespace="idle" /></svg>)).toBe('<svg></svg>')
+})

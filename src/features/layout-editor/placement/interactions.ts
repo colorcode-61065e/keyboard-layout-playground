@@ -1,0 +1,287 @@
+import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
+import type { Point } from '../../../core/model/geometry'
+import type { EditorSettings, Key } from '../../../core/model/layout'
+import { createKeyFromPalettePreset } from '../palette/presets'
+import type { KeyPalettePreset } from '../palette/presets'
+import { isKeyboardControl } from '../viewport/interactions'
+import { clientPointToWorld } from '../viewport/svgCoordinates'
+import { createPlacementSnapshot, placementPosition } from './placement'
+import type { PlacementSnapshot } from './placement'
+import { liftedTouchClientPoint, touchPaletteIntent } from './touchPlacement'
+import type { TouchPaletteIntent } from './touchPlacement'
+
+export interface PlacementAppearance {
+  readonly phase: 'idle' | 'armed' | 'pending-drag' | 'drag' | 'placing'
+  readonly preset?: KeyPalettePreset
+  readonly previewKey?: Key
+}
+interface PointerPlacement {
+  readonly pointerId: number
+  readonly pointerType: string
+  readonly startClient: Point
+  readonly capture: Element
+  readonly origin: 'palette' | 'canvas'
+  readonly candidate: PlacementSnapshot
+  readonly canvasDirection: -1 | 1
+  dragged: boolean
+  thresholdExceeded: boolean
+  touchIntent: TouchPaletteIntent
+}
+interface SuppressedClick { readonly pointerId: number; readonly presetId: string }
+export interface PlacementInteractionOptions {
+  readonly svg: SVGSVGElement
+  readonly keyboard: Window
+  readonly getSettings: () => EditorSettings
+  readonly isBlocked: () => boolean
+  readonly commit: (preset: KeyPalettePreset, position: Point) => boolean
+  readonly setAppearance: (appearance: PlacementAppearance) => void
+  readonly isCanvasPoint?: (point: Point) => boolean
+  readonly isEditorFocused?: () => boolean
+  readonly onCancel?: () => void
+}
+
+/** Rect is used only for the viewport's input surface, never for Formal geometry. */
+export function isCanvasClientPoint(svg: SVGSVGElement, point: Point): boolean {
+  if (![point.x, point.y].every(Number.isFinite)) return false
+  const rect = svg.getBoundingClientRect()
+  if (point.x < rect.left || point.x > rect.right || point.y < rect.top || point.y > rect.bottom) return false
+  const surface = svg.ownerDocument.elementFromPoint(point.x, point.y)
+  return surface === svg || (surface !== null && svg.contains(surface))
+}
+
+/** Capture listeners arbitrate placement before normal Move/Marquee/Control listeners. */
+export function attachPlacementInteractions(options: PlacementInteractionOptions) {
+  const { svg, keyboard } = options
+  let snapshot: PlacementSnapshot | undefined
+  let pointer: PointerPlacement | undefined
+  let space = false
+  let generation = 0
+  let detached = false
+  let suppressedClick: SuppressedClick | undefined
+  let appearance: PlacementAppearance = { phase: 'idle' }
+  const panPointers = new Set<number>()
+  const show = (next: PlacementAppearance) => { appearance = next; options.setAppearance(next) }
+  const client = (event: PointerEvent) => ({ x: event.clientX, y: event.clientY })
+  const onCanvas = options.isCanvasPoint ?? (point => isCanvasClientPoint(svg, point))
+  const ownsTarget = (event: Event) => event.target === svg || svg.contains(event.target as Node)
+  const consume = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation() }
+  const release = (current: PointerPlacement | undefined) => {
+    if (current?.capture.hasPointerCapture(current.pointerId)) current.capture.releasePointerCapture(current.pointerId)
+  }
+  const showArmed = () => show(snapshot ? { phase: 'armed', preset: snapshot.preset } : { phase: 'idle' })
+  const suppressGestureClick = (current: PointerPlacement) => {
+    if (current.origin === 'palette') suppressedClick = { pointerId: current.pointerId, presetId: current.candidate.preset.id }
+  }
+  const clear = () => {
+    const current = pointer
+    pointer = undefined
+    snapshot = undefined
+    show({ phase: 'idle' })
+    release(current)
+  }
+  const cancel = () => {
+    generation++
+    if (pointer) suppressGestureClick(pointer)
+    clear()
+    options.onCancel?.()
+  }
+  const arm = (preset: KeyPalettePreset) => {
+    if (pointer || options.isBlocked()) return false
+    generation++
+    snapshot = createPlacementSnapshot(preset, options.getSettings())
+    showArmed()
+    return true
+  }
+  const positionAt = (event: PointerEvent): Point | undefined => {
+    const actual = client(event)
+    if (!snapshot || !onCanvas(actual)) return undefined
+    try {
+      let effective = actual
+      if (pointer?.origin === 'palette' && pointer.pointerType === 'touch' && pointer.dragged) {
+        const matrix = svg.getScreenCTM()
+        if (!matrix) return undefined
+        const lifted = liftedTouchClientPoint(actual, snapshot.preset.shape.primary.height, { x: matrix.c, y: matrix.d })
+        if (!lifted) return undefined
+        effective = lifted
+      }
+      const world = clientPointToWorld(svg, effective)
+      return world ? placementPosition(snapshot, world) : undefined
+    } catch { return undefined }
+  }
+  const preview = (event: PointerEvent) => {
+    if (!snapshot) return
+    const position = positionAt(event)
+    const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
+    show({ phase, preset: snapshot.preset,
+      ...(position ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', position) } : {}) })
+  }
+  const discardTouchIntent = () => {
+    const current = pointer
+    if (!current) return
+    pointer = undefined
+    suppressGestureClick(current)
+    release(current)
+    // Pending native scroll never replaced an already armed preset.
+    showArmed()
+    options.onCancel?.()
+  }
+  const beginPalettePointer = (preset: KeyPalettePreset, event: PointerEvent, button: HTMLButtonElement) => {
+    if (event.button !== 0 || event.isPrimary === false || pointer || options.isBlocked()) return
+    suppressedClick = undefined
+    const candidate = createPlacementSnapshot(preset, options.getSettings())
+    const rect = svg.getBoundingClientRect()
+    const canvasDirection = rect.top + rect.height / 2 >= event.clientY ? 1 : -1
+    pointer = { pointerId: event.pointerId, pointerType: event.pointerType,
+      startClient: client(event), capture: button, origin: 'palette', candidate, canvasDirection,
+      dragged: false, thresholdExceeded: false, touchIntent: 'pending' }
+    if (event.pointerType === 'touch') {
+      // Let native pan-x arbitrate scroll. No explicit capture, arm or
+      // preventDefault while the user's direction is still undecided.
+      button.focus({ preventScroll: true })
+      showArmed()
+      return
+    }
+    generation++
+    snapshot = candidate
+    try { button.setPointerCapture(event.pointerId) } catch { cancel(); return }
+    event.preventDefault()
+    button.focus({ preventScroll: true })
+    show({ phase: 'pending-drag', preset: snapshot.preset })
+  }
+  const presetClick = (preset: KeyPalettePreset, detail: number, pointerId?: number) => {
+    const fromGesture = detail !== 0 && suppressedClick?.presetId === preset.id
+      && (pointerId === undefined || pointerId === suppressedClick.pointerId)
+    if (fromGesture) { suppressedClick = undefined; return }
+    suppressedClick = undefined
+    arm(preset)
+  }
+  const down = (event: PointerEvent) => {
+    // A new independent pointer action must never inherit the previous gesture's
+    // click suppression, including when a cancelled scroll emitted no click.
+    if (!pointer && event.isPrimary !== false) suppressedClick = undefined
+    if (!snapshot && !pointer) return
+    if (!ownsTarget(event)) return
+    if (pointer) { consume(event); return }
+    const panIntent = event.pointerType === 'mouse' && (event.button === 1 || (event.button === 0 && space))
+    if (panIntent) {
+      panPointers.add(event.pointerId)
+      showArmed()
+      return
+    }
+    consume(event)
+    if (!snapshot || event.button !== 0 || event.isPrimary === false || options.isBlocked() || panPointers.size > 0) return
+    pointer = { pointerId: event.pointerId, pointerType: event.pointerType, startClient: client(event),
+      capture: svg, origin: 'canvas', candidate: snapshot, canvasDirection: 1,
+      dragged: false, thresholdExceeded: false, touchIntent: 'pending' }
+    try { svg.setPointerCapture(event.pointerId) } catch { cancel(); return }
+    svg.focus({ preventScroll: true })
+    preview(event)
+  }
+  const updatePaletteIntent = (event: PointerEvent) => {
+    const current = pointer
+    if (!current || current.origin !== 'palette' || current.dragged) return
+    current.thresholdExceeded ||= hasReachedMoveThreshold(current.startClient, client(event), current.pointerType)
+    if (current.pointerType !== 'touch') { current.dragged = current.thresholdExceeded; return }
+    if (current.touchIntent === 'scroll') return
+    current.touchIntent = touchPaletteIntent(current.startClient, client(event), current.canvasDirection)
+    if (current.touchIntent !== 'drag') return
+    current.dragged = true
+    generation++
+    snapshot = current.candidate
+    try { current.capture.setPointerCapture(current.pointerId) } catch { cancel(); return }
+    ;(current.capture as HTMLButtonElement).focus({ preventScroll: true })
+  }
+  const move = (event: PointerEvent) => {
+    if ((!snapshot && !pointer) || panPointers.has(event.pointerId)) return
+    if (!pointer) {
+      if (ownsTarget(event)) { preview(event); consume(event) }
+      return
+    }
+    if (event.pointerId !== pointer.pointerId) return
+    updatePaletteIntent(event)
+    if (!pointer) return
+    if (pointer.origin === 'palette' && pointer.pointerType === 'touch' && !pointer.dragged) return
+    if (pointer.origin === 'canvas' || pointer.dragged) preview(event)
+    consume(event)
+  }
+  const up = (event: PointerEvent) => {
+    if (panPointers.delete(event.pointerId)) return
+    if (!pointer || event.pointerId !== pointer.pointerId) return
+    updatePaletteIntent(event)
+    if (!pointer) return
+    const current = pointer
+    if (current.origin === 'palette' && current.pointerType === 'touch' && !current.dragged) {
+      if (current.thresholdExceeded) { discardTouchIntent(); return }
+      generation++
+      snapshot = current.candidate
+    }
+    if (!snapshot) { discardTouchIntent(); return }
+    suppressGestureClick(current)
+    if (current.origin === 'palette' && !current.dragged) {
+      pointer = undefined
+      release(current)
+      showArmed()
+      svg.focus({ preventScroll: true })
+      // Keep pointerup visible to the Editor's draft-intent cleanup; the later
+      // synthetic click is rejected by its gesture identity, not propagation.
+      event.preventDefault()
+      return
+    }
+    const finalSnapshot = snapshot
+    const position = positionAt(event)
+    const completedGeneration = ++generation
+    clear()
+    // SVG pointerup capture guards clear before the single Document transaction.
+    event.preventDefault()
+    if (position) queueMicrotask(() => {
+      if (!detached && generation === completedGeneration) options.commit(finalSnapshot.preset, position)
+    })
+    else options.onCancel?.()
+  }
+  const cancelPointer = (event: PointerEvent) => {
+    panPointers.delete(event.pointerId)
+    if (event.pointerId !== pointer?.pointerId) return
+    if (pointer.origin === 'palette' && pointer.pointerType === 'touch' && !pointer.dragged) {
+      discardTouchIntent()
+      return
+    }
+    cancel()
+    // Root/window listeners still need the terminal pointer event to clear
+    // draft-navigation intent; placement never started their geometry gestures.
+    event.preventDefault()
+  }
+  const leave = () => { if (snapshot && !pointer) showArmed() }
+  const keydown = (event: KeyboardEvent) => {
+    if (event.code === 'Space' && !event.ctrlKey && !event.metaKey && !event.altKey && !isKeyboardControl(event.target)) space = true
+    if (event.code === 'Escape' && (snapshot || pointer) && (options.isEditorFocused?.() ?? true)) { cancel(); consume(event) }
+  }
+  const keyup = (event: KeyboardEvent) => { if (event.code === 'Space') space = false }
+  const blur = () => { space = false; panPointers.clear(); cancel() }
+  keyboard.addEventListener('pointerdown', down, true)
+  keyboard.addEventListener('pointermove', move, true)
+  keyboard.addEventListener('pointerup', up, true)
+  keyboard.addEventListener('pointercancel', cancelPointer, true)
+  keyboard.addEventListener('lostpointercapture', cancelPointer, true)
+  keyboard.addEventListener('keydown', keydown, true)
+  keyboard.addEventListener('keyup', keyup, true)
+  keyboard.addEventListener('blur', blur)
+  svg.addEventListener('pointerleave', leave)
+  return {
+    arm, beginPalettePointer, presetClick, cancel,
+    getAppearance: () => appearance,
+    isActive: () => snapshot !== undefined || pointer !== undefined,
+    detach: () => {
+      detached = true
+      cancel()
+      keyboard.removeEventListener('pointerdown', down, true)
+      keyboard.removeEventListener('pointermove', move, true)
+      keyboard.removeEventListener('pointerup', up, true)
+      keyboard.removeEventListener('pointercancel', cancelPointer, true)
+      keyboard.removeEventListener('lostpointercapture', cancelPointer, true)
+      keyboard.removeEventListener('keydown', keydown, true)
+      keyboard.removeEventListener('keyup', keyup, true)
+      keyboard.removeEventListener('blur', blur)
+      svg.removeEventListener('pointerleave', leave)
+    },
+  }
+}

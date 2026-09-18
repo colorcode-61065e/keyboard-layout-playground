@@ -23,8 +23,8 @@ export function defaultEntityName(id: string, kind: EntityKind): string {
   return `${kind === 'group' ? 'Group' : 'Tag'} ${suffix}`
 }
 
-export function nextGroupDraft(layout: KeyboardLayout): { readonly id: string; readonly values: CreateEntityValues } {
-  const id = nextEntityId(layout.groups.map(group => group.id), 'group')
+export function nextGroupDraft(layout: KeyboardLayout, reservedId?: string): { readonly id: string; readonly values: CreateEntityValues } {
+  const id = reservedId ?? nextEntityId(layout.groups.map(group => group.id), 'group')
   const group = createDefaultGroup(id, defaultEntityName(id, 'group'))
   return { id, values: { name: group.name, color: group.color } }
 }
@@ -35,9 +35,9 @@ export function nextTagDraft(layout: KeyboardLayout): { readonly id: string; rea
   return { id, values: { name: tag.name, color: tag.color } }
 }
 
-export function createGroup(values: CreateEntityValues, selectedKeyIds: readonly string[] = []): DocumentOperation {
+export function createGroup(values: CreateEntityValues, selectedKeyIds: readonly string[] = [], reservedId?: string): DocumentOperation {
   return operation(selectedKeyIds, layout => {
-    const id = nextEntityId(layout.groups.map(group => group.id), 'group')
+    const id = reservedId ?? nextEntityId(layout.groups.map(group => group.id), 'group')
     const group = { ...createDefaultGroup(id, values.name), color: values.color }
     const selected = new Set(selectedKeyIds)
     return { ...layout, groups: [...layout.groups, group], keys: layout.keys.map(key => selected.has(key.id)

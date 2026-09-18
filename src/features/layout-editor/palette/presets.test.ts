@@ -37,3 +37,36 @@ describe('Key Palette presets', () => {
       secondary: { offsetX: -.25, offsetY: 0, width: 1.5, height: 1 }, stepped: false })
   })
 })
+
+// Phase 11E creation contract: every preset delegates defaults to the shared GUI factory.
+describe('Palette creation boundaries', () => {
+  it('keeps all twelve labels in the required order', () => {
+    expect(KEY_PALETTE_PRESETS.map(value => value.label)).toEqual([
+      '0.84u (16mm)', '0.89u (17mm)', '1.00u', '1.25u', '1.50u', '1.75u',
+      '2.00u', '2.25u', '2.75u', '6.25u', '7.00u', 'ISO Enter',
+    ])
+  })
+  it.each(KEY_PALETTE_PRESETS)('$label keeps creation defaults, empty Legend and no inherited memberships/source', value => {
+    const key = createKeyFromPalettePreset(value, 'key-1', { x: -2.137, y: .007 })
+    expect(key.legend).toEqual({ text: {}, colors: {}, sizes: {}, defaultSize: 5 })
+    expect(key.keycapStyle.profile).toBe(value.shape.primary.width < 1 ? 'LAK' : 'DSA')
+    expect(key.switchMount).toBe(value.shape.primary.width < 1 ? 'choc-v2' : 'mx')
+    expect(key.position).toEqual({ x: -2.137, y: .007 })
+    expect(key.rotation).toBe(0)
+    expect(key.tagIds).toEqual([])
+    expect(key.groupId).toBeUndefined()
+    expect(key.kleRoundTrip).toBeUndefined()
+    expect(key.kleSemantic).toBeUndefined()
+    expect(key).not.toHaveProperty('presetId')
+    expect(key.shape).toEqual(value.shape)
+  })
+  it('does not share mutable geometry with the preset or another new Key', () => {
+    const first = createKeyFromPalettePreset(preset('iso-enter'), 'key-1', { x: 0, y: 0 })
+    const second = createKeyFromPalettePreset(preset('iso-enter'), 'key-2', { x: 0, y: 0 })
+    first.shape.primary.width = 9
+    first.shape.secondary!.offsetX = 4
+    first.legend.text.center = 'Edited'
+    expect(second.shape).toEqual(preset('iso-enter').shape)
+    expect(second.legend.text).toEqual({})
+  })
+})

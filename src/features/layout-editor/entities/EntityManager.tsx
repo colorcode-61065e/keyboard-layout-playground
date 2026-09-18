@@ -1,3 +1,4 @@
+import type { LifecycleGroupActions } from '../lifecycle/useKeyLifecycle'
 import { useRef, useState } from 'react'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
@@ -125,7 +126,7 @@ export function MembershipSection({ layout, selection, disabled, commit }: {
     </>}</section>
 }
 
-function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, commit, created }: {
+function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, commit, created, groupId }: {
   layout: KeyboardLayout
   kind: EntityKind
   selectedKeyIds: readonly string[]
@@ -133,12 +134,13 @@ function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, comm
   close: () => void
   commit: Commit
   created: (focus: Exclude<EntityFocus, undefined>) => void
+  groupId?: string
 }) {
-  const draft = kind === 'group' ? nextGroupDraft(layout) : nextTagDraft(layout)
+  const draft = kind === 'group' ? nextGroupDraft(layout, groupId) : nextTagDraft(layout)
   const [name, setName] = useState(draft.values.name)
   const [color, setColor] = useState(draft.values.color)
   const create = () => {
-    const status = commit(kind === 'group' ? createGroup({ name, color }, selectedKeyIds) : createTag({ name, color }))
+    const status = commit(kind === 'group' ? createGroup({ name, color }, selectedKeyIds, draft.id) : createTag({ name, color }))
     if (status === 'committed') created({ kind, id: draft.id })
   }
   return <div className="entity-create-panel"><strong>{kind === 'group' ? 'New Group' : 'New Tag'}</strong>
@@ -154,7 +156,7 @@ function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, comm
       <button type="button" onClick={close}>Cancel</button></div></div>
 }
 
-function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, selectMembers, deleted }: {
+function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, selectMembers, deleted, lifecycleGroups }: {
   layout: KeyboardLayout
   focus: Exclude<EntityFocus, undefined>
   issues: readonly ValidationIssue[]
@@ -163,6 +165,7 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
   commit: Commit
   selectMembers: () => void
   deleted: () => void
+  lifecycleGroups?: LifecycleGroupActions
 }) {
   const entity = focus.kind === 'group' ? layout.groups.find(group => group.id === focus.id)
     : layout.tags.find(tag => tag.id === focus.id)
@@ -183,6 +186,12 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
       discardBlur={discardBlur} commit={commit} />
     <div className="entity-members"><span>Members</span><strong>{members.length} {members.length === 1 ? 'key' : 'keys'}</strong></div>
     <button type="button" disabled={disabled} onClick={selectMembers}>Select members</button>
+    {focus.kind === 'group' && lifecycleGroups && <div className="lifecycle-group-actions">
+      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={disabled}
+        onClick={() => lifecycleGroups.duplicateGroup(entity.id)}>Duplicate Group</button>
+      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={disabled}
+        onClick={() => lifecycleGroups.copyGroup(entity.id)}>Copy Group</button>
+    </div>}
     <button className="entity-delete-button" type="button" disabled={disabled} onClick={() => setConfirming(true)}>
       Delete {focus.kind}</button>
     {confirming && <div className="entity-delete-confirm" role="alertdialog" aria-label={`Delete ${focus.kind} confirmation`}>
@@ -212,6 +221,7 @@ interface EntityManagerContentProps {
   tagQuery: string
   setTagQuery: (query: string) => void
   draftContext: number
+  lifecycleGroups?: LifecycleGroupActions
 }
 
 function EntityBack({ label, destination, navigate }: {
@@ -224,7 +234,7 @@ function EntityBack({ label, destination, navigate }: {
 }
 
 export function EntityManagerContent({ layout, selection, issues, disabled, commit, setSelection, view, navigate,
-  groupQuery, setGroupQuery, tagQuery, setTagQuery, draftContext }: EntityManagerContentProps) {
+  groupQuery, setGroupQuery, tagQuery, setTagQuery, draftContext, lifecycleGroups }: EntityManagerContentProps) {
   const focusChanging = useRef(false)
   const choose = (next: Exclude<EntityFocus, undefined>) => {
     navigate(entityDetailView(next))
@@ -285,8 +295,8 @@ export function EntityManagerContent({ layout, selection, issues, disabled, comm
     const listDestination = entityListView(kind)
     return <section className="entities-section"><EntityBack label={kind === 'group' ? 'Groups' : 'Tags'}
       destination={listDestination} navigate={navigate} /><h3>New {kind === 'group' ? 'Group' : 'Tag'}</h3>
-      <CreateEntityPanel key={`${draftContext}:${view.type}:${selected}:${kind === 'group' ? nextGroupDraft(layout).id : nextTagDraft(layout).id}`}
-        layout={layout} kind={kind} selectedKeyIds={selected ? selection.selectedKeyIds : []} disabled={disabled}
+      <CreateEntityPanel key={`${draftContext}:${view.type}:${selected}:${kind === 'group' ? nextGroupDraft(layout, lifecycleGroups?.nextGroupId).id : nextTagDraft(layout).id}`}
+        layout={layout} kind={kind} groupId={lifecycleGroups?.nextGroupId} selectedKeyIds={selected ? selection.selectedKeyIds : []} disabled={disabled}
         close={() => navigate(listDestination)} commit={commit} created={next => navigate(entityDetailView(next))} /></section>
   }
   const focus = entityFocusFromView(view)
@@ -298,7 +308,7 @@ export function EntityManagerContent({ layout, selection, issues, disabled, comm
     destination={entityListView(focus.kind)} navigate={navigate} />
     <h3 className="entity-detail-title">{entityLabel(entity)}</h3>
     <EntityDetails key={`${draftContext}:${focus.kind}:${focus.id}`} layout={layout} focus={focus} issues={issues} disabled={disabled}
-      discardBlur={focusChanging} commit={commit} selectMembers={() => setSelection(selectEntityMembers(layout, focus))}
+      discardBlur={focusChanging} commit={commit} lifecycleGroups={lifecycleGroups} selectMembers={() => setSelection(selectEntityMembers(layout, focus))}
       deleted={() => navigate(entityListView(focus.kind))} />
   </section>
 }
@@ -308,6 +318,12 @@ export function EntityManager({ active = true, ...props }: Omit<EntityManagerCon
   const [storedView, navigate] = useState<EntitiesInspectorView>({ type: 'overview' })
   const [groupQuery, setGroupQuery] = useState('')
   const [tagQuery, setTagQuery] = useState('')
+  const externalFocus = props.lifecycleGroups?.focus
+  const [previousFocus, setPreviousFocus] = useState(externalFocus)
+  if (externalFocus !== previousFocus) {
+    setPreviousFocus(externalFocus)
+    if (externalFocus) navigate(entityDetailView({ kind: 'group', id: externalFocus.id }))
+  }
   const view = reconcileEntitiesView(storedView, props.layout.groups, props.layout.tags)
   if (!active) return null
   return <EntityManagerContent {...props} view={view} navigate={navigate} groupQuery={groupQuery}

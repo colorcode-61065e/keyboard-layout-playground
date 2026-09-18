@@ -14,13 +14,16 @@ import { validateKeyboardLayout } from '../../../core/validation/layout'
 it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay and screen controls', () => {
   const layout = createDefaultLayout({ name: 'Empty' })
   const svg = renderToStaticMarkup(<EditorViewport layout={layout} />)
-  expect(svg.match(/<svg /g)).toHaveLength(1)
+  // Empty Documents now start with the 12-thumbnail Palette expanded.
+  expect(svg.match(/<svg[^>]*class="editor-viewport-svg"/g)).toHaveLength(1)
+  expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(12)
+  expect(svg.match(/<svg /g)).toHaveLength(13)
   expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
   expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
   expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
-  expect(svg.indexOf('</svg>')).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
+  expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
   for (const name of ['Zoom In', 'Zoom Out', 'Fit layout']) {
     expect(svg).toContain('type="button" aria-label="' + name + '"')
   }

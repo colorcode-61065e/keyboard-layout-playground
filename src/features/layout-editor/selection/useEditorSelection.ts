@@ -39,8 +39,8 @@ export function useEditorSelection(
   const liveGroups = useRef(groups)
   const liveSelection = useRef(selection)
 
-  const setSelection = useCallback((next: SelectionState) => {
-    const reconciled = reconcileSelection(liveLayout.current.keys, next)
+  const setSelection = useCallback((next: SelectionState, keys = liveLayout.current.keys) => {
+    const reconciled = reconcileSelection(keys, next)
     liveSelection.current = reconciled
     setSelectionState(old => sameSelection(old, reconciled) ? old : reconciled)
   }, [])
