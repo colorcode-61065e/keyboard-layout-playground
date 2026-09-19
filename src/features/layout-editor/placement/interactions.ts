@@ -35,6 +35,7 @@ export interface PlacementInteractionOptions {
   readonly isBlocked: () => boolean
   readonly commit: (preset: KeyPalettePreset, position: Point) => boolean
   readonly setAppearance: (appearance: PlacementAppearance) => void
+  readonly setPointerActive?: (active: boolean) => void
   readonly isCanvasPoint?: (point: Point) => boolean
   readonly isEditorFocused?: () => boolean
   readonly onCancel?: () => void
@@ -60,7 +61,11 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   let suppressedClick: SuppressedClick | undefined
   let appearance: PlacementAppearance = { phase: 'idle' }
   const panPointers = new Set<number>()
-  const show = (next: PlacementAppearance) => { appearance = next; options.setAppearance(next) }
+  const show = (next: PlacementAppearance) => {
+    appearance = next
+    options.setPointerActive?.(!!pointer)
+    options.setAppearance(appearance)
+  }
   const client = (event: PointerEvent) => ({ x: event.clientX, y: event.clientY })
   const onCanvas = options.isCanvasPoint ?? (point => isCanvasClientPoint(svg, point))
   const ownsTarget = (event: Event) => event.target === svg || svg.contains(event.target as Node)
@@ -252,6 +257,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   }
   const leave = () => { if (snapshot && !pointer) showArmed() }
   const keydown = (event: KeyboardEvent) => {
+    if (options.isBlocked()) return
     if (event.code === 'Space' && !event.ctrlKey && !event.metaKey && !event.altKey && !isKeyboardControl(event.target)) space = true
     if (event.code === 'Escape' && (snapshot || pointer) && (options.isEditorFocused?.() ?? true)) { cancel(); consume(event) }
   }
@@ -270,6 +276,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     arm, beginPalettePointer, presetClick, cancel,
     getAppearance: () => appearance,
     isActive: () => snapshot !== undefined || pointer !== undefined,
+    isPointerActive: () => pointer !== undefined,
     detach: () => {
       detached = true
       cancel()

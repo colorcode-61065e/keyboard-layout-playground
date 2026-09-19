@@ -1,6 +1,6 @@
 import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../core/model/defaults'
 
-// Until document opening arrives, the Editor starts with an editable example layout.
+// The Editor starts with an editable example; New opens an empty document.
 export function createInitialLayout() {
   const layout = createDefaultLayout({ name: 'Untitled layout' })
   const rows = [['Esc', '1', '2', '3', '4', '5', '☆'], ['Tab', 'Q', 'W', 'E', 'R', 'T', '♡'],

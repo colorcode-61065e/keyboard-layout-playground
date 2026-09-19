@@ -1,0 +1,11 @@
+[
+  { "name": "KLE <b>literal</b>", "unknownMetadata": { "preserved": true } },
+  [
+    { "x": 0.125, "y": -0.05, "customSource": "keep me" },
+    "<img src=\"https://invalid.example/no-fetch\" onerror=\"alert(1)\">"
+  ],
+  [
+    { "r": 15, "rx": 2.125, "ry": 1.05, "w": 1.25, "h": 2, "x2": -0.25, "w2": 1.5, "h2": 1 },
+    "ISO Enter", "Rotated"
+  ]
+]

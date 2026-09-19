@@ -1,0 +1,23 @@
+version = 1
+[metadata]
+name = "Run and entities <b>literal</b>"
+author = "indiviJewel"
+[editor]
+grid_spacing = ["18mm", "17mm"]
+measurement_unit = "mm"
+[[group]]
+id = "group-7"
+name = "Run"
+[[tag]]
+name = "Example"
+[[run]]
+start = [0.125, -0.05]
+direction = "row"
+pitch = "18mm"
+group = "group-7"
+tags = ["tag-1"]
+keys = [{id = "key-8", legend = " A "}, "B", "C"]
+[[key]]
+position = [0.05, 3.125]
+size = [1.25, 2.0]
+legend = "Independent"

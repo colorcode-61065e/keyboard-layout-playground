@@ -1,6 +1,7 @@
 import { LayoutEditorPage } from './app/LayoutEditorPage'
 import { SettingsShowcase } from './app/SettingsShowcase'
 import { LifecycleShowcase } from './app/LifecycleShowcase'
+import { IoShowcase } from './app/IoShowcase'
 import { LEGEND_FONT_FACE_CSS } from './shared/legend-fonts/registry'
 import { RenderingShowcase } from './features/layout-editor/rendering/RenderingShowcase'
 import { ViewportShowcase } from './features/layout-editor/viewport/ViewportShowcase'
@@ -16,6 +17,7 @@ export default function App() {
   const showcase = new URLSearchParams(window.location.search).get('showcase')
   const editor = new URLSearchParams(window.location.search).has('editor')
   const lifecycle = showcase === 'lifecycle'
+  const io = showcase === 'io'
   const settings = showcase === 'settings'
   const viewport = showcase === 'viewport'
   const selection = showcase === 'selection'
@@ -28,9 +30,10 @@ export default function App() {
     <style>{LEGEND_FONT_FACE_CSS}</style>
     <nav className="showcase-nav" aria-label="Showcases">
       <a href="/?editor" aria-current={editor ? 'page' : undefined}>Layout Editor</a>
+      <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>Phase 12A I/O</a>
       <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>Phase 11E Lifecycle</a>
       <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>Phase 11D Settings</a>
-      <a href="/" aria-current={!editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities ? 'page' : undefined}>Phase 8A Final Baseline</a>
+      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities ? 'page' : undefined}>Phase 8A Final Baseline</a>
       <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>Phase 8B Viewport</a>
       <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>Phase 9A Selection</a>
       <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>Phase 9B Move</a>
@@ -39,6 +42,6 @@ export default function App() {
       <a href="/?showcase=legend" aria-current={legend ? 'page' : undefined}>Phase 11B Legend</a>
       <a href="/?showcase=entities" aria-current={entities ? 'page' : undefined}>Phase 11C Entities</a>
     </nav>
-    {editor ? <LayoutEditorPage /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
+    {editor ? <LayoutEditorPage /> : io ? <IoShowcase /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
   </>
 }

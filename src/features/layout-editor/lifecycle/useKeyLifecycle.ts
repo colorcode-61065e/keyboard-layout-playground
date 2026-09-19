@@ -25,21 +25,28 @@ interface Editor {
 }
 
 /** One runtime per Editor / Document session; all writes still use the shared transaction. */
-export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, discardDrafts: () => void) {
+export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, discardDrafts: () => void,
+  documentSession: object = sourceLayout) {
   const [session] = useState(() => createLifecycleSession(sourceLayout))
-  const source = useRef(sourceLayout)
+  const source = useRef(documentSession)
   const [revision, refresh] = useState(0)
   const [groupFocus, setGroupFocus] = useState<LifecycleGroupActions['focus']>()
   const [message, setMessage] = useState('')
   useEffect(() => {
-    if (source.current === sourceLayout) return
-    source.current = sourceLayout
+    if (source.current === documentSession) return
+    source.current = documentSession
     resetLifecycleSession(session, sourceLayout)
     setGroupFocus(undefined)
     setMessage('')
     refresh(value => value + 1)
-  }, [session, sourceLayout])
-  useEffect(() => { observeLifecycleIds(session.ids, editor.formalLayout) }, [editor.formalLayout, session])
+  }, [documentSession, session, sourceLayout])
+  useEffect(() => { observeLifecycleIds(session.ids, editor.getLayout()) }, [editor, session])
+  const replaceSession = (next: KeyboardLayout) => {
+    resetLifecycleSession(session, next)
+    setGroupFocus(undefined)
+    setMessage('')
+    refresh(value => value + 1)
+  }
   const commitDocument = (operation: DocumentOperation) => {
     const status = editor.applyDocumentOperation(operation)
     if (status === 'committed') observeLifecycleIds(session.ids, editor.getLayout())
@@ -106,7 +113,7 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     focus: groupFocus, copyGroup: id => copy(id), duplicateGroup: id => duplicate(id),
   }
   const clipboard = session.clipboard
-  return { add, commitDocument, copy: () => copy(), duplicate: () => duplicate(), paste, remove, groupActions, message,
+  return { add, replaceSession, commitDocument, copy: () => copy(), duplicate: () => duplicate(), paste, remove, groupActions, message,
     clipboardLabel: clipboard ? `${clipboard.kind === 'group' ? 'Group' : 'Keys'} · ${clipboard.keys.length} keys · ${session.pasteCount} pastes` : 'Empty',
     canPaste: clipboard !== undefined, pasteCount: session.pasteCount,
     issuedKeyCount: session.ids.issuedKeyIds.size, issuedGroupCount: session.ids.issuedGroupIds.size }

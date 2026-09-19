@@ -1,0 +1,35 @@
+.document-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.document-toolbar button, .document-dialog button { min-height: 44px; padding: 8px 14px; }
+.document-toolbar button { border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; cursor: pointer; }
+.document-toolbar button:disabled { opacity: .5; cursor: default; }
+.document-dialog input, .document-dialog select { min-height: 44px; }
+.document-toolbar button:focus-visible, .document-dialog :focus-visible { outline: 3px solid #67449a; outline-offset: 2px; }
+.document-dialog { width: min(760px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); box-sizing: border-box; padding: 0; border: 1px solid #b6acc3; border-radius: 14px; color: #30283c; background: #faf8fd; }
+.document-dialog::backdrop { background: rgb(26 18 38 / 55%); }
+.document-dialog[open] { display: flex; flex-direction: column; }
+.document-dialog header, .document-dialog footer { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 18px; flex-shrink: 0; }
+.document-dialog h2 { margin: 0; font-size: 1.3rem; }
+.document-dialog footer { display: block; }
+.document-dialog-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.document-dialog footer .io-replacement-notice { margin: 0 0 12px; }
+.document-dialog-body { padding: 0 18px 18px; overflow: auto; min-height: 0; overflow-wrap: anywhere; }
+.document-dialog textarea { width: 100%; min-height: 150px; resize: vertical; box-sizing: border-box; white-space: pre; overflow: auto; }
+.io-file { display: grid; gap: 8px; margin-top: 14px; }
+.io-file input { width: 100%; min-width: 0; min-height: 44px; }
+.io-summary dl div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; }
+.io-summary dd { margin: 0; white-space: pre-wrap; }
+.io-issues ol { padding-left: 24px; }
+.io-issues li { padding: 10px 0; border-bottom: 1px solid #ded6e7; }
+.io-issues li p { white-space: pre-wrap; margin: 5px 0; }
+.io-issues code { overflow-wrap: anywhere; }
+.io-issues [data-severity=error], .io-issues [data-severity=parse-error] { color: #9c2546; }
+.io-replacement-notice { padding: 12px; border: 1px solid #cda989; background: #fff5e9; border-radius: 8px; }
+.io-confirm { background: #533279; color: white; }
+.io-confirm:disabled { opacity: .45; }
+.io-notification { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .document-dialog-actions { flex-direction: column; align-items: stretch; }
+  .document-dialog header, .document-dialog footer { padding: 12px; }
+  .document-dialog-body { padding: 0 12px 12px; }
+  .io-summary dl div { grid-template-columns: 1fr; gap: 2px; margin-bottom: 8px; }
+}

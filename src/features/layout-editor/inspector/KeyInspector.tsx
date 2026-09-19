@@ -29,6 +29,8 @@ const MOUNTS: readonly [string, SwitchMount | undefined][] = [
 ]
 
 export interface KeyInspectorProps {
+  readonly modalBlocked?: boolean
+  readonly sessionNumber?: number
   readonly draftRevision?: number
   readonly lifecycleGroups?: LifecycleGroupActions
   readonly fontPreference?: LegendFontPreferenceControl
@@ -178,7 +180,7 @@ export function KeyInspector(props: KeyInspectorProps) {
   const switchTab = (next: InspectorTab) => {
     if (next !== tab) { setTab(next); setDraftContext(value => value + 1) }
   }
-  return <aside className="key-inspector" aria-label="Key Inspector"><div className="key-inspector-header">
+  return <aside inert={props.modalBlocked} className="key-inspector" aria-label="Key Inspector"><div className="key-inspector-header">
     <span>Inspector</span>{interactionActive && <span className="inspector-locked">Gesture active</span>}</div>
     <div onPointerDownCapture={event => {
       if (event.target instanceof Element && event.target.closest('[data-inspector-navigation]')) navigating.current = true
@@ -203,10 +205,10 @@ export function KeyInspector(props: KeyInspectorProps) {
           }
         }}>{item === 'selection' ? 'Selection' : item === 'entities' ? 'Entities' : 'Settings'}</button>)}</div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
-      {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection)} {...props} />}
+      {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection) + ':' + (props.sessionNumber ?? 0)} {...props} />}
     </div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-entities-panel`} aria-labelledby={`${id}-entities-tab`} hidden={tab !== 'entities'}>
-      <EntityManager layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
+      <EntityManager key={props.sessionNumber} layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
         draftContext={draftContext + (props.draftRevision ?? 0)} lifecycleGroups={props.lifecycleGroups} commit={commitDocument} setSelection={setSelection} />
     </div>
     <div className="key-inspector-content" role="tabpanel" id={id + '-settings-panel'} aria-labelledby={id + '-settings-tab'} hidden={tab !== 'settings'}>

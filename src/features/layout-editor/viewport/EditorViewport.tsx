@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { KeyPalette } from '../palette/KeyPalette'
 import { PaletteDisclosure } from '../palette/PaletteDisclosure'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
@@ -28,11 +28,15 @@ import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
 import { useViewport } from './useViewport'
 import './viewport.css'
+import { DocumentDialog } from '../io/DocumentDialog'
+import type { ImportSample } from '../io/importSession'
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
   label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
-  showInspector = false, showLifecycleStatus = false, onLayoutChange }: {
+  showInspector = false, showLifecycleStatus = false, onLayoutChange, importSamples = [], documentSession }: {
+  documentSession?: object
+  importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
   fontPreference?: LegendFontPreferenceControl
   initialInspectorTab?: InspectorTab
@@ -52,18 +56,33 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
 }) {
   const id = useId()
   const namespace = 'viewport-' + id
+  const [document, setDocument] = useState(() => ({ external: documentSession, layout: structuredClone(layout), token: {}, number: 1 }))
+  // External fixture replacement uses the same explicit session boundary; normal edits do not.
+  if (document.external !== documentSession) setDocument({ external: documentSession, layout: structuredClone(layout), token: {}, number: document.number + 1 })
+  const session = document.token
+  const sessionLayout = document.layout
+  const liveSession = useRef(session)
+  useLayoutEffect(() => { liveSession.current = session }, [session])
+  const [modal, setModal] = useState<{ kind: 'new' | 'import'; session: object; token: object }>()
+  const modalLive = useRef(modal)
+  if (modal && modal.session !== session) setModal(undefined)
+  useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
+  const opener = useRef<HTMLElement | null>(null)
+  const newButton = useRef<HTMLButtonElement>(null)
+  const [notification, setNotification] = useState('')
+  const fittedSession = useRef(session)
   const [draftRevision, setDraftRevision] = useState(0)
   const lifecycleIntent = useRef(false)
   const placementActive = useRef<() => boolean>(() => false)
-  const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState)
-  const editor = useMoveGesture(svgRef, layout, initialSelection, initialHover, onLayoutChange,
-    { pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
-      isExternallyBlocked: () => placementActive.current() || svgRef.current?.dataset.panActive === 'true' })
+  const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState, session, () => !!modalLive.current)
+  const editor = useMoveGesture(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
+    { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
+      isExternallyBlocked: () => !!modalLive.current || placementActive.current() || svgRef.current?.dataset.panActive === 'true' })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
-  const lifecycle = useKeyLifecycle(layout, editor, () => setDraftRevision(value => value + 1))
-  const placement = useKeyPlacement({ svgRef, documentSession: layout, getSettings: () => editor.getLayout().editor,
-    isBlocked: () => editor.isOwnInteractionActive() || panAppearance.active, commit: lifecycle.add,
+  const lifecycle = useKeyLifecycle(sessionLayout, editor, () => setDraftRevision(value => value + 1), session)
+  const placement = useKeyPlacement({ svgRef, documentSession: session, getSettings: () => editor.getLayout().editor,
+    isBlocked: () => !!modalLive.current || editor.isOwnInteractionActive() || panAppearance.active, commit: lifecycle.add,
     onCancel: () => { lifecycleIntent.current = false } })
   useEffect(() => { placementActive.current = placement.isActive }, [placement.isActive])
   useEffect(() => {
@@ -73,6 +92,27 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       copy: lifecycle.copy, paste: lifecycle.paste, remove: lifecycle.remove })
   }, [editor.isInteractionActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef])
   const busy = interactionActive || placement.active || panAppearance.active
+  const ioBusy = interactionActive || placement.pointerActive || panAppearance.active
+  const openDocumentDialog = (kind: 'new' | 'import', target: HTMLButtonElement) => {
+    if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
+      || svgRef.current?.dataset.panActive === 'true') return
+    opener.current = target
+    placement.cancel()
+    setDraftRevision(value => value + 1)
+    const next = { kind, session, token: {} }
+    modalLive.current = next
+    setModal(next)
+  }
+  const closeDocumentDialog = () => {
+    modalLive.current = undefined
+    setModal(undefined)
+    requestAnimationFrame(() => {
+      if (modalLive.current || !newButton.current?.isConnected) return
+      const target = opener.current?.isConnected ? opener.current : newButton.current
+      target?.focus({ preventScroll: true })
+    })
+  }
+  useEffect(() => () => { modalLive.current = undefined }, [])
   useEffect(() => {
     const clear = () => { lifecycleIntent.current = false }
     window.addEventListener('pointerup', clear)
@@ -87,6 +127,12 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     }
   }, [])
   const bounds = useMemo(() => computeSelectionBounds(formalLayout.keys), [formalLayout.keys])
+  useEffect(() => {
+    if (fittedSession.current === session || !measured || size.width <= 0 || size.height <= 0
+      || editor.formalSession !== session) return
+    fittedSession.current = session
+    update(fitViewportToBounds(bounds, size))
+  }, [bounds, editor.formalSession, measured, session, size, update])
   const box = deriveViewBox(state, size)
   const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
   const controlHoverType = controlHover?.type ?? 'none'
@@ -97,8 +143,29 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onPointerCancelCapture={() => { lifecycleIntent.current = false }}
     onBlurCapture={event => { if (lifecycleIntent.current) event.stopPropagation() }}>
 
-    <div className="editor-viewport-main">
+    {modal && modal.session === session && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
+      isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
+      close={closeDocumentDialog} replace={next => {
+        if (liveSession.current !== session || modalLive.current?.token !== modal.token) return false
+        // Consume the operation before state updates: duplicate callbacks cannot replace twice.
+        modalLive.current = undefined
+        const owned = structuredClone(next)
+        editor.replaceDocument(owned)
+        lifecycle.replaceSession(owned)
+        setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
+        setNotification(`${modal.kind === 'new' ? 'New layout opened' : 'Layout imported'} · ${owned.keys.length} keys · ${owned.groups.length} groups · ${owned.tags.length} tags`)
+        onLayoutChange?.(owned)
+        return true
+      }} />}
+    <div className="editor-viewport-main" inert={!!modal}>
     <div className="lifecycle-panel">
+    <div className="document-toolbar" role="group" aria-label="Document controls">
+      <button ref={newButton} type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
+        onClick={event => openDocumentDialog('new', event.currentTarget)}>New</button>
+      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
+        onClick={event => openDocumentDialog('import', event.currentTarget)}>Import</button>
+    </div>
+    <p role="status" className="io-notification">{notification}</p>
     <div className="lifecycle-toolbar" role="group" aria-label="Key lifecycle controls">
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
         onClick={lifecycle.duplicate}>Duplicate Keys</button>
@@ -111,7 +178,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </div>
     <div className="lifecycle-feedback"><span aria-label="Internal clipboard">Internal clipboard: {lifecycle.clipboardLabel}</span>
       <span role="status">{lifecycle.message}</span></div>
-    <PaletteDisclosure documentSession={layout} initiallyOpen={layout.keys.length === 0}
+    <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || panAppearance.active}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>
       <KeyPalette selectedPresetId={placement.appearance.preset?.id}
@@ -166,14 +233,15 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
     </output>}
     {showLifecycleStatus && <div className="lifecycle-diagnostics" aria-label="Lifecycle diagnostics">
+      <output>Document session: {document.number} · Tags: {formalLayout.tags.length}</output>
       <output>Keys: {formalLayout.keys.length} · Groups: {formalLayout.groups.length} · Issued IDs: {lifecycle.issuedKeyCount} keys / {lifecycle.issuedGroupCount} groups</output>
       <output>Selection: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'}</output>
       <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
       <details><summary>Formal key IDs and positions</summary><ul>{formalLayout.keys.map(key => <li key={key.id}>{key.id}: ({key.position.x}, {key.position.y}) · {key.rotation}° · {key.shape.primary.width} × {key.shape.primary.height}u</li>)}</ul></details>
     </div>}
     <p className="viewport-help" id={id + '-help'}>Click: select · Background drag: select area · Shift + drag: add to selection · Key drag: move · Handles: rotate/resize · Shift + click: multi-select · Copy / Paste: Ctrl/Cmd+C / V on canvas · Delete: selected keys · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
-    {showInspector && <KeyInspector layout={formalLayout} selection={selection} issues={issues}
-      interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision} lifecycleGroups={lifecycle.groupActions}
+    {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
+      interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
       fontPreference={fontPreference} initialTab={initialInspectorTab}
       commitBulk={editor.applyBulkKeyProperties} commitDocument={lifecycle.commitDocument} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
   </div>

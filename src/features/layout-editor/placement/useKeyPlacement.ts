@@ -17,6 +17,7 @@ interface Options {
 
 export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocked, commit, onCancel }: Options) {
   const [appearance, setAppearance] = useState<PlacementAppearance>({ phase: 'idle' })
+  const [pointerActive, setPointerActive] = useState(false)
   const controller = useRef<ReturnType<typeof attachPlacementInteractions>>(undefined)
   const live = useRef({ getSettings, isBlocked, commit, onCancel })
   useEffect(() => { live.current = { getSettings, isBlocked, commit, onCancel } }, [getSettings, isBlocked, commit, onCancel])
@@ -25,7 +26,7 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
     if (!svg) return
     const current = attachPlacementInteractions({ svg, keyboard: window,
       getSettings: () => live.current.getSettings(), isBlocked: () => live.current.isBlocked(),
-      commit: (preset, position) => live.current.commit(preset, position), setAppearance,
+      commit: (preset, position) => live.current.commit(preset, position), setAppearance, setPointerActive,
       onCancel: () => live.current.onCancel?.(),
       isEditorFocused: () => {
         const container = svg.closest('.editor-viewport')
@@ -44,5 +45,6 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
   }, [])
   const cancel = useCallback(() => controller.current?.cancel(), [])
   const isActive = useCallback(() => controller.current?.isActive() ?? false, [])
-  return { appearance, active: appearance.phase !== 'idle', isActive, arm, beginPalettePointer, handlePresetClick, cancel }
+  const isPointerActive = useCallback(() => controller.current?.isPointerActive() ?? false, [])
+  return { appearance, pointerActive, active: appearance.phase !== 'idle', isActive, isPointerActive, arm, beginPalettePointer, handlePresetClick, cancel }
 }

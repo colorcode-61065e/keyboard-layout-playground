@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { commitDocument } from '../../../core/editor/documentTransaction'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { GestureCommitResult } from '../../../core/editor/gesture'
@@ -30,6 +30,7 @@ import type { MoveInteractionState } from './interactions'
 import { projectGeometryPreview } from './previewProjection'
 
 interface EditorGestureOptions {
+  readonly documentSession?: object
   readonly isExternallyBlocked?: () => boolean
   readonly legendFont?: LegendFontRenderSpec
   readonly pixelsPerU?: number
@@ -47,11 +48,15 @@ export function useMoveGesture(
   onLayoutChange?: (layout: KeyboardLayout) => void,
   gestureOptions: EditorGestureOptions = {},
 ) {
+  const documentSession = gestureOptions.documentSession ?? sourceLayout
+  const liveSession = useRef(documentSession)
+  useLayoutEffect(() => { liveSession.current = documentSession }, [documentSession])
   const externalBlocked = useRef(gestureOptions.isExternallyBlocked)
   useEffect(() => { externalBlocked.current = gestureOptions.isExternallyBlocked }, [gestureOptions.isExternallyBlocked])
   const pixelsPerU = gestureOptions.pixelsPerU ?? 64
   const initialCount = initialSelection?.selectedKeyIds.length ?? 0
   const [formalLayout, setFormalLayout] = useState(sourceLayout)
+  const [formalSession, setFormalSession] = useState(documentSession)
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
   const [history, setHistory] = useState<HistoryState>(() => createHistory())
@@ -81,7 +86,7 @@ export function useMoveGesture(
   const liveMovePhase = useRef<MoveInteractionState['kind']>('idle')
   const liveControlGesture = useRef<ControlGestureAppearance>(IDLE_CONTROL)
   const liveCanvasPointerDown = useRef(false)
-  const source = useRef(sourceLayout)
+  const source = useRef(documentSession)
   const layoutChange = useRef(onLayoutChange)
   const selectionSignature = selection.selectedKeyIds.join('\u0000')
   const previousSelectionSignature = useRef(selectionSignature)
@@ -122,22 +127,35 @@ export function useMoveGesture(
     setStoredAnchor('center')
     setControlHover(undefined)
   }, [selection.selectedKeyIds.length, selectionSignature])
-  useEffect(() => {
-    if (source.current === sourceLayout) return
-    source.current = sourceLayout
-    liveFormalLayout.current = sourceLayout
+  const replaceDocument = useCallback((nextLayout: KeyboardLayout) => {
+    setFormalSession(liveSession.current)
+    liveFormalLayout.current = nextLayout
     const emptyHistory = createHistory()
     liveHistory.current = emptyHistory
-    setFormalLayout(sourceLayout)
+    setFormalLayout(nextLayout)
     setHistory(emptyHistory)
     setPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
     setFrozenControls(undefined)
     setControlHover(undefined)
-  }, [setControlGesture, setMovePhase, sourceLayout])
+    const emptySelection = selectKeys(nextLayout.keys, [])
+    liveSelection.current = emptySelection
+    setSelection(emptySelection, nextLayout.keys)
+    setHover(undefined)
+    liveCanvasPointerDown.current = false
+    setStoredTransformMode(defaultTransformMode(0))
+    liveAnchor.current = 'center'
+    setStoredAnchor('center')
+  }, [setControlGesture, setMovePhase, setSelection, setHover])
+  useEffect(() => {
+    if (source.current === documentSession) return
+    source.current = documentSession
+    replaceDocument(sourceLayout)
+  }, [documentSession, replaceDocument, sourceLayout])
 
   const finishGesture = useCallback((result: GestureCommitResult) => {
+    if (liveSession.current !== documentSession) return
     const next = applyGeometryCommit(liveFormalLayout.current, liveHistory.current, result)
     if (next.layout !== liveFormalLayout.current) {
       liveFormalLayout.current = next.layout
@@ -148,7 +166,7 @@ export function useMoveGesture(
       liveHistory.current = next.history
       setHistory(next.history)
     }
-  }, [])
+  }, [documentSession])
 
   const isInteractionActive = useCallback(() => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
     || liveControlGesture.current.kind !== 'idle' || !!externalBlocked.current?.(), [])
@@ -191,11 +209,12 @@ export function useMoveGesture(
       undo: undoDocument,
       redo: redoDocument,
       isEditorFocused: () => {
+        if (externalBlocked.current?.()) return false
         const container = svg.closest('.editor-viewport')
         return document.activeElement === svg || !!container?.contains(document.activeElement)
       } })
     return controller.detach
-  }, [finishGesture, redoDocument, setControlGesture, setHover, svgRef, undoDocument])
+  }, [documentSession, finishGesture, redoDocument, setControlGesture, setHover, svgRef, undoDocument])
 
   useEffect(() => {
     const svg = svgRef.current
@@ -210,7 +229,7 @@ export function useMoveGesture(
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
-      isEditorFocused: () => document.activeElement === svg })
+      isEditorFocused: () => !externalBlocked.current?.() && document.activeElement === svg })
     return controller.detach
   }, [finishGesture, setHover, setMovePhase, setSelection, svgRef])
 
@@ -320,10 +339,11 @@ export function useMoveGesture(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
+    formalLayout, formalSession, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
+    replaceDocument,
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',
     getLayout: () => liveFormalLayout.current, getSelection: () => liveSelection.current,
     undo: undoDocument,

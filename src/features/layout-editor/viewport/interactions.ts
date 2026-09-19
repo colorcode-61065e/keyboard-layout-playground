@@ -11,13 +11,14 @@ interface Options {
   getSize: () => ViewportSizePx
   setState: (state: ViewportState) => void
   setPanAppearance: (active: boolean, armed: boolean) => void
+  isBlocked?: () => boolean
 }
 /** Text entry and native controls keep their Space semantics, including editable ancestors. */
 export function isKeyboardControl(target: EventTarget | null): boolean {
   return !!(target as Element | null)?.closest?.('input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
 }
 /** Event ownership stays on one SVG; no model/history writes and no key hit testing. */
-export function attachViewportInteractions({ svg, keyboard, getState, getSize, setState, setPanAppearance }: Options) {
+export function attachViewportInteractions({ svg, keyboard, getState, getSize, setState, setPanAppearance, isBlocked }: Options) {
   let pan: PanSnapshot | undefined
   let space = false
   let inside = false
@@ -31,6 +32,7 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     appearance()
   }
   const down = (event: PointerEvent) => {
+    if (isBlocked?.()) return
     if (pan || event.pointerType !== 'mouse' || (event.button !== 1 && !(event.button === 0 && space))) return
     svg.setPointerCapture(event.pointerId)
     pan = { pointerId: event.pointerId, client: { x: event.clientX, y: event.clientY },
@@ -50,6 +52,7 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
   }
   const cancel = (event: PointerEvent) => { if (event.pointerId === pan?.pointerId) finish(true) }
   const wheel = (event: WheelEvent) => {
+    if (isBlocked?.()) return
     if (pan || !event.cancelable || !Number.isFinite(event.deltaY) || event.deltaY === 0) return
     const point = clientPointToViewport(svg, { x: event.clientX, y: event.clientY }, getSize())
     if (!point) return
@@ -60,6 +63,7 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     setState(zoomViewportAtWorldPoint(state, pixelsPerU, viewportPointToWorld(state, getSize(), point)))
   }
   const keydown = (event: KeyboardEvent) => {
+    if (isBlocked?.()) return
     if (event.code !== 'Space' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey
       || isKeyboardControl(event.target)) return
     space = true
@@ -104,5 +108,6 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     keyboard.removeEventListener('keyup', keyup)
     keyboard.removeEventListener('blur', blur)
     if (pan && svg.hasPointerCapture(pan.pointerId)) svg.releasePointerCapture(pan.pointerId)
+    setPanAppearance(false, false)
   }
 }
