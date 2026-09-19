@@ -19,6 +19,8 @@ import { EntityManager, MembershipSection } from '../entities/EntityManager'
 import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
   selectionContext, selectionSectionSummary } from './inspectorNavigation'
 import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
+import { IssueMessage } from '../io/IssueList'
+import { useTranslation } from 'react-i18next'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',
@@ -61,7 +63,7 @@ function OptionalNumberField({ label, value, disabled, onCommit }: {
 function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
   if (issues.length === 0) return null
   return <ul className="inspector-issues">{issues.map((issue, index) => <li key={`${issue.code}:${issue.path}:${index}`}>
-    <span aria-hidden="true">⚠</span> {issue.message}</li>)}</ul>
+    <span aria-hidden="true">⚠</span> <IssueMessage issue={issue} compact /></li>)}</ul>
 }
 
 function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, view }: {
@@ -133,12 +135,13 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
 
 export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, commitDocument, commitBulk,
   view, navigate }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
+  const { t } = useTranslation()
   const count = selection.selectedKeyIds.length
   const key = count === 1 ? layout.keys.find(item => item.id === selection.selectedKeyIds[0]) : undefined
   const selected = new Set(selection.selectedKeyIds)
   const keyIssues = issues.filter(issue => issue.severity === 'warning' && issue.entityId !== undefined && selected.has(issue.entityId)
     && issue.path.startsWith('keys['))
-  if (count === 0 || (count === 1 && !key)) return <p className="inspector-empty">No key selected</p>
+  if (count === 0 || (count === 1 && !key)) return <p className="inspector-empty">{t('inspector.selection.empty')}</p>
   return <>
     {view === 'overview' ? <section className="selection-overview">
       <h3>Selection</h3>{key ? <div className="selection-key-summary"><strong>Key</strong><span>{key.id}</span></div>
@@ -172,6 +175,7 @@ function SelectionInspectorPanel(props: KeyInspectorProps) {
 }
 
 export function KeyInspector(props: KeyInspectorProps) {
+  const { t } = useTranslation()
   const { layout, selection, issues, interactionActive, commitDocument, setSelection } = props
   const [tab, setTab] = useState<InspectorTab>(props.initialTab ?? 'selection')
   const [draftContext, setDraftContext] = useState(0)
@@ -180,17 +184,19 @@ export function KeyInspector(props: KeyInspectorProps) {
   const switchTab = (next: InspectorTab) => {
     if (next !== tab) { setTab(next); setDraftContext(value => value + 1) }
   }
-  return <aside inert={props.modalBlocked} className="key-inspector" aria-label="Key Inspector"><div className="key-inspector-header">
-    <span>Inspector</span>{interactionActive && <span className="inspector-locked">Gesture active</span>}</div>
+  return <aside inert={props.modalBlocked} className="key-inspector" aria-label={t('inspector.title')}><div className="key-inspector-header">
+    <span>{t('inspector.title')}</span>{interactionActive && <span className="inspector-locked">{t('inspector.gestureActive')}</span>}</div>
     <div onPointerDownCapture={event => {
       if (event.target instanceof Element && event.target.closest('[data-inspector-navigation]')) navigating.current = true
     }} onPointerUpCapture={() => { queueMicrotask(() => { navigating.current = false }) }}
       onPointerCancelCapture={() => { navigating.current = false }}
       onBlurCapture={event => {
+        const displayPreferenceTarget = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-display-preference-intent]')
+        if (displayPreferenceTarget) { event.stopPropagation(); return }
         const target = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-inspector-navigation]')
         if (discardNavigationBlur(navigating.current, target)) event.stopPropagation()
       }}>
-    <div className="inspector-tabs" role="tablist" aria-label="Inspector target">{(['selection', 'entities', 'settings'] as const).map(item =>
+    <div className="inspector-tabs" role="tablist" aria-label={t('inspector.target')}>{(['selection', 'entities', 'settings'] as const).map(item =>
       <button type="button" role="tab" data-inspector-navigation key={item} id={`${id}-${item}-tab`}
         aria-controls={`${id}-${item}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
         onClick={() => switchTab(item)} onKeyDown={event => {
@@ -203,7 +209,7 @@ export function KeyInspector(props: KeyInspectorProps) {
             const button = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#${CSS.escape(id + '-' + next + '-tab')}`)
             button?.focus()
           }
-        }}>{item === 'selection' ? 'Selection' : item === 'entities' ? 'Entities' : 'Settings'}</button>)}</div>
+        }}>{t(`inspector.tabs.${item}`)}</button>)}</div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
       {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection) + ':' + (props.sessionNumber ?? 0)} {...props} />}
     </div>

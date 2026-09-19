@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+import { createAppI18n } from './i18n'
+import { en, ja } from './resources'
+import { inspectResourceContract } from './resourceContract'
+
+describe('bundled translation resources', () => {
+  it('has every migrated semantic message and matching interpolation variables in Japanese', () => {
+    expect(inspectResourceContract(en, { ja })).toEqual([])
+  })
+  it('uses English plural branches and Japanese count messages', () => {
+    const i18n = createAppI18n('en')
+    expect(i18n.t('issue.errorCount', { count: 1 })).toBe('1 error')
+    expect(i18n.t('issue.errorCount', { count: 2 })).toBe('2 errors')
+    expect(i18n.t('issue.warningCount', { lng: 'ja', count: 2 })).toBe('警告 2件')
+  })
+  it('falls back to the English baseline for an unsupported locale and interpolates whole messages', () => {
+    const i18n = createAppI18n('en')
+    expect(i18n.t('document.newOpened', { lng: 'fr', keys: 2, groups: 1, tags: 0 }))
+      .toBe('New layout opened · 2 keys · 1 groups · 0 tags')
+  })
+})

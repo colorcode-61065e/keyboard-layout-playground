@@ -52,7 +52,7 @@
 }
 .editor-viewport-svg[data-move-state="pending-marquee"], .editor-viewport-svg[data-move-state="active-marquee"] { cursor: crosshair; }
 .settings-root .selection-overview-row { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; padding: 12px; }
-.settings-root .selection-row-summary { grid-column: 1; text-align: left; white-space: normal; line-height: 1.45; }
+.settings-root .selection-row-summary { grid-column: 1; text-align: left; white-space: normal; line-height: 1.45; overflow-wrap: anywhere; }
 .settings-root .settings-row-arrow { grid-column: 2; grid-row: 1 / 3; }
 
 .multi-key-property-editor { display: grid; gap: 12px; min-width: 0; }

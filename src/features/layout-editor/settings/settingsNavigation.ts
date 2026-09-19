@@ -2,22 +2,37 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
 import { formatInspectorNumber, formatMeasurement } from '../inspector/measurement'
+import type { TFunction } from 'i18next'
+import { appI18n } from '../../../app/i18n/i18n'
 
 export const SETTINGS_SECTIONS = [
-  { id: 'grid-units', label: 'Grid & Units' }, { id: 'snap', label: 'Snap' },
-  { id: 'display', label: 'Display' }, { id: 'legend-font', label: 'Legend Font' },
+  { id: 'grid-units', labelKey: 'settings.sections.gridUnits' },
+  { id: 'snap', labelKey: 'settings.sections.snap' },
+  { id: 'display', labelKey: 'settings.sections.display' },
+  { id: 'legend-font', labelKey: 'settings.sections.legendFont' },
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id']
 export type SettingsView = 'root' | SettingsSection
 
-export function settingsSummary(layout: KeyboardLayout, section: SettingsSection, preference?: LegendFontPreferenceControl): string {
+export function settingsSummary(layout: KeyboardLayout, section: SettingsSection, preference?: LegendFontPreferenceControl,
+  t: TFunction = appI18n.t): string {
   const editor = layout.editor
   if (section === 'grid-units') return formatMeasurement(editor.gridSpacing.x, editor.measurementUnit) + ' × '
     + formatMeasurement(editor.gridSpacing.y, editor.measurementUnit) + ' ' + editor.measurementUnit
-  if (section === 'snap') return { grid: 'Grid', 'relative-grid': 'Relative grid', free: 'Free' }[editor.snapMode]
-  if (section === 'display') return 'Grid ' + (editor.showGrid ? 'on' : 'off') + ' · Groups '
-    + (editor.showGroups ? 'on' : 'off') + ' · ' + formatInspectorNumber(editor.groupOpacity * 100) + '%'
-  if (!preference) return 'Legacy font · this Showcase'
+  if (section === 'snap') return t({ grid: 'settings.snap.value.grid', 'relative-grid': 'settings.snap.value.relativeGrid', free: 'settings.snap.value.free' }[editor.snapMode])
+  if (section === 'display') {
+    const visibility = {
+      grid: t(editor.showGrid ? 'settings.display.shown' : 'settings.display.hidden'),
+      groups: t(editor.showGroups ? 'settings.display.shown' : 'settings.display.hidden'),
+    }
+    return editor.showGroups
+      ? t('settings.display.summaryWithStrength', {
+        ...visibility,
+        strength: formatInspectorNumber(editor.groupOpacity * 100),
+      })
+      : t('settings.display.summaryWithoutStrength', visibility)
+  }
+  if (!preference) return t('settings.legendFont.legacySummary')
   const font = resolveLegendFontPreset(preference.presetId)
-  return font.label + ' · ' + font.fontName
+  return t('settings.legendFont.summary', { preset: font.label, font: font.fontName })
 }

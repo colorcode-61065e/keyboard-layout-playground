@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { KeyPalette } from '../palette/KeyPalette'
 import { PaletteDisclosure } from '../palette/PaletteDisclosure'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
@@ -33,6 +33,8 @@ import type { ImportSample } from '../io/importSession'
 import { ExportDialog } from '../io/ExportDialog'
 import { createClipboardWriter } from '../io/browserIo'
 import type { ExportSnapshot } from '../io/exportSession'
+import { useTranslation } from 'react-i18next'
+import { useLanguageGuard } from '../../../app/i18n/languageContext'
 
 type DocumentModal =
   | { kind: 'new' | 'import'; session: object; token: object }
@@ -61,6 +63,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showLifecycleStatus?: boolean
   onLayoutChange?: (layout: KeyboardLayout) => void
 }) {
+  const { t } = useTranslation()
   const id = useId()
   const namespace = 'viewport-' + id
   const [document, setDocument] = useState(() => ({ external: documentSession, layout: structuredClone(layout), token: {}, number: 1 }))
@@ -77,7 +80,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
   const opener = useRef<HTMLElement | null>(null)
   const newButton = useRef<HTMLButtonElement>(null)
-  const [notification, setNotification] = useState('')
+  const [notification, setNotification] = useState<{ kind: 'new' | 'import'; keys: number; groups: number; tags: number }>()
+  const [imeComposing, setImeComposing] = useState(false)
+  const imeComposingLive = useRef(false)
   const fittedSession = useRef(session)
   const [draftRevision, setDraftRevision] = useState(0)
   const lifecycleIntent = useRef(false)
@@ -101,6 +106,12 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   }, [editor.isInteractionActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef])
   const busy = interactionActive || placement.active || panAppearance.active
   const ioBusy = interactionActive || placement.pointerActive || panAppearance.active
+  const isOwnInteractionActive = editor.isOwnInteractionActive
+  const isPlacementPointerActive = placement.isPointerActive
+  const languageGuard = useCallback(() => !!modalLive.current || imeComposingLive.current
+    || isOwnInteractionActive() || isPlacementPointerActive() || svgRef.current?.dataset.panActive === 'true',
+  [isOwnInteractionActive, isPlacementPointerActive, svgRef])
+  useLanguageGuard(ioBusy || !!modal || imeComposing, languageGuard)
   const openDocumentDialog = (kind: 'new' | 'import' | 'export', target: HTMLButtonElement) => {
     if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
       || svgRef.current?.dataset.panActive === 'true') return
@@ -148,6 +159,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const controlHoverType = controlHover?.type ?? 'none'
   const resizeCursor = controlHover?.type === 'resize-handle' ? controlHover.handle : 'none'
   return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={label}
+    onCompositionStartCapture={() => { imeComposingLive.current = true; setImeComposing(true) }}
+    onCompositionEndCapture={() => { imeComposingLive.current = false; setImeComposing(false) }}
     onPointerDownCapture={event => { lifecycleIntent.current = event.target instanceof Element && !!event.target.closest('[data-lifecycle-intent]') }}
     onPointerUpCapture={() => { queueMicrotask(() => { lifecycleIntent.current = false }) }}
     onPointerCancelCapture={() => { lifecycleIntent.current = false }}
@@ -163,7 +176,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         editor.replaceDocument(owned)
         lifecycle.replaceSession(owned)
         setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
-        setNotification(`${modal.kind === 'new' ? 'New layout opened' : 'Layout imported'} · ${owned.keys.length} keys · ${owned.groups.length} groups · ${owned.tags.length} tags`)
+        setNotification({ kind: modal.kind, keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length })
         onLayoutChange?.(owned)
         return true
       }} />}
@@ -174,15 +187,15 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
     <div className="editor-viewport-main" inert={!!modal}>
     <div className="lifecycle-panel">
-    <div className="document-toolbar" role="group" aria-label="Document controls">
+    <div className="document-toolbar" role="group" aria-label={t('document.controls')}>
       <button ref={newButton} type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('new', event.currentTarget)}>New</button>
+        onClick={event => openDocumentDialog('new', event.currentTarget)}>{t('document.new')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('import', event.currentTarget)}>Import</button>
+        onClick={event => openDocumentDialog('import', event.currentTarget)}>{t('document.import')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('export', event.currentTarget)}>Export</button>
+        onClick={event => openDocumentDialog('export', event.currentTarget)}>{t('document.export')}</button>
     </div>
-    <p role="status" className="io-notification">{notification}</p>
+    <p role="status" className="io-notification">{notification ? t(notification.kind === 'new' ? 'document.newOpened' : 'document.imported', notification) : ''}</p>
     <div className="lifecycle-toolbar" role="group" aria-label="Key lifecycle controls">
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
         onClick={lifecycle.duplicate}>Duplicate Keys</button>

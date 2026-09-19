@@ -113,7 +113,7 @@
 .key-inspector button:disabled, .key-inspector input:disabled, .key-inspector select:disabled, .key-inspector textarea:disabled { opacity: .5; cursor: default; }
 .key-inspector button:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
 .inspector-tabs { position: sticky; top: 44px; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 10px; border-bottom: 1px solid #dedbe4; background: #fbfafc; }
-.key-inspector .inspector-tabs button { min-height: 44px; padding: 8px 10px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #77717f; font-size: 13px; font-weight: 600; }
+.key-inspector .inspector-tabs button { min-width: 0; min-height: 44px; padding: 8px 10px 6px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #77717f; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .key-inspector .inspector-tabs button[aria-selected="true"] { border-bottom-color: #4f7fff; background: transparent; color: #294eae; font-weight: 700; }
 .key-inspector .inspector-tabs button:focus-visible { position: relative; z-index: 1; outline: 2px solid #4f7fff; outline-offset: -3px; border-radius: 4px; }
 .selection-key-summary { display: grid; gap: 5px; margin-bottom: 16px; font-size: 12px; }

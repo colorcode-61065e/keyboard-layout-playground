@@ -83,6 +83,20 @@ describe('Formal Editor Settings transactions', () => {
   it.each([-1, 1.001, NaN, Infinity])('rejects invalid opacity %s', value => {
     expect(commitDocument(createSettingsShowcaseLayout(), createHistory(), setEditorSetting('groupOpacity', value)).status).toBe('rejected')
   })
+  it('retains zero color strength while groups are hidden and shown again', () => {
+    let layout = createSettingsShowcaseLayout()
+    let history = createHistory()
+    for (const operation of [setEditorSetting('groupOpacity', 0), setEditorSetting('showGroups', false),
+      setEditorSetting('showGroups', true)]) {
+      const result = commitDocument(layout, history, operation)
+      expect(result.status).toBe('committed')
+      layout = result.layout
+      history = result.history
+      expect(layout.editor.groupOpacity).toBe(0)
+    }
+    expect(layout.editor.showGroups).toBe(true)
+    expect(history.past).toHaveLength(3)
+  })
   it('retains unrelated Warning values when a valid setting commits', () => {
     const layout = createSettingsShowcaseLayout()
     layout.keys[0].legend.defaultSize = 2.5

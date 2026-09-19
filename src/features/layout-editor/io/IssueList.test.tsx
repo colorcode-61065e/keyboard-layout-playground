@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import { IssueList } from './IssueList'
 import { ImportSummary } from './DocumentDialog'
+import { appI18n } from '../../../app/i18n/i18n'
 
 it('shows unknown codes, original order and exact supplied diagnostics without invented locations', () => {
   const html = renderToStaticMarkup(<IssueList issues={[
@@ -10,7 +11,7 @@ it('shows unknown codes, original order and exact supplied diagnostics without i
     { severity: 'info', code: 'future.info', message: 'Second issue', path: '' },
     { severity: 'parse-error', code: 'syntax', message: 'Syntax message', path: '', line: 4, column: 9 },
   ]} />)
-  expect(html).toContain('1 errors · 1 warnings · 1 info')
+  expect(html).toContain('1 error · 1 warning · 1 info')
   expect(html).toContain('unknown.future_code')
   expect(html).toContain('&lt;script&gt;literal&lt;/script&gt;')
   expect(html).toContain('&lt;b&gt;target&lt;/b&gt;')
@@ -30,4 +31,20 @@ it('summary escapes metadata, includes zero-key entities and explicitly shows un
   expect(html).not.toContain('<img')
   expect(html).toContain(' A\n B ')
   expect(html).toContain('Empty / not specified')
+})
+
+it('translates known codes with original details and falls back when a known message lacks required structured data', async () => {
+  await appI18n.changeLanguage('ja')
+  const html = renderToStaticMarkup(<IssueList issues={[
+    { severity: 'warning', code: 'switch.missing', message: 'Switch Mount is unspecified', path: 'keys[0].switchMount', entityId: 'key-1' },
+    { severity: 'warning', code: 'kle.export.groups_loss', message: 'KLE does not retain Groups or membership.', path: 'groups' },
+    { severity: 'warning', code: 'switch.incompatible_width', message: 'Original fallback because entity is absent.', path: 'keys[0].switchMount' },
+  ]} kind="export" />)
+  expect(html).toContain('Switch Mountが未指定')
+  expect(html).toContain('KLEではグループ')
+  expect(html).toContain('原文')
+  expect(html).toContain('Switch Mount is unspecified')
+  expect(html).toContain('Original fallback because entity is absent.')
+  expect(html).not.toContain('{{entityId}}')
+  await appI18n.changeLanguage('en')
 })

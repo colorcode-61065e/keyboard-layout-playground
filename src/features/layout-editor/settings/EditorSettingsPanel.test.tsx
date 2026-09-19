@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
+import { I18nextProvider } from 'react-i18next'
+import type { ReactNode } from 'react'
 import { KeyInspector } from '../inspector/KeyInspector'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { createSettingsShowcaseLayout } from './showcaseFixtures'
@@ -7,6 +9,12 @@ import { EditorSettingsContent } from './EditorSettingsPanel'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import { MultiKeyPropertyEditor } from '../inspector/MultiKeyPropertyEditor'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
+import { createAppI18n } from '../../../app/i18n/i18n'
+import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
+
+const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStaticMarkup(
+  <I18nextProvider i18n={createAppI18n(locale)}>{element}</I18nextProvider>,
+)
 
 it('renders Settings as a semantic third tab with four overview buttons and no detail controls', () => {
   const html = renderToStaticMarkup(<KeyInspector layout={createSettingsShowcaseLayout()} selection={{ selectedKeyIds: [] }} issues={[]}
@@ -15,12 +23,12 @@ it('renders Settings as a semantic third tab with four overview buttons and no d
   expect(html.match(/role="tab"/g)).toHaveLength(3)
   expect(html).toMatch(/role="tab"[^>]+aria-selected="true"[^>]*>Settings/)
   expect(html.match(/aria-label="Open Settings /g)).toHaveLength(4)
-  expect(html).toContain('Starlight · 白光明朝')
+  expect(html).toContain('Starlight (白光明朝)')
   expect(html).toContain('0.25 × 0.25 u')
   expect(html).not.toContain('<input')
   expect(html).not.toContain('<select')
 })
-it.each(SETTINGS_SECTIONS)('shows only $label detail and a semantic Back control', ({ id }) => {
+it.each(SETTINGS_SECTIONS)('shows only $id detail and a semantic Back control', ({ id }) => {
   const html = renderToStaticMarkup(<EditorSettingsContent view={id} navigate={vi.fn()}
     layout={createSettingsShowcaseLayout()} disabled={false} commit={() => 'noop'}
     fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
@@ -32,7 +40,7 @@ it.each(SETTINGS_SECTIONS)('shows only $label detail and a semantic Back control
   } else expect(html).not.toContain('type="radio"')
   expect(html.includes('Measurement unit')).toBe(id === 'grid-units')
   expect(html.includes('Snap mode')).toBe(id === 'snap')
-  expect(html.includes('Group opacity')).toBe(id === 'display')
+  expect(html.includes('Group color strength')).toBe(id === 'display')
 })
 it('locks Formal details during gestures while leaving the Display Preference independently usable', () => {
   const html = SETTINGS_SECTIONS.map(({id}) => renderToStaticMarkup(<EditorSettingsContent view={id} navigate={vi.fn()}
@@ -50,10 +58,60 @@ it('derives updated summaries from current values, including mm and font prefere
   layout.editor.snapMode = 'relative-grid'
   const before = structuredClone(layout)
   expect(settingsSummary(layout, 'grid-units')).toBe('18 × 17 mm')
-  expect(settingsSummary(layout, 'display')).toBe('Grid off · Groups on · 70%')
+  expect(settingsSummary(layout, 'display')).toBe('Grid hidden · Groups shown (color strength 70%)')
   expect(settingsSummary(layout, 'snap')).toBe('Relative grid')
-  expect(settingsSummary(layout, 'legend-font', { presetId: 'pixel', onChange: vi.fn() })).toBe('Pixel · BestTen CRT')
+  expect(settingsSummary(layout, 'legend-font', { presetId: 'pixel', onChange: vi.fn() })).toBe('Pixel (BestTen CRT)')
   expect(layout).toEqual(before)
+})
+it('renders the agreed Snap mode title, overview accessible name, help, and unchanged enum values in both locales', () => {
+  for (const [locale, title, open, help] of [
+    ['en', 'Snap mode', 'Open Settings Snap mode', 'Choose how keys snap to the grid when moved.'],
+    ['ja', 'スナップモード', '設定「スナップモード」を開く', 'キーを移動するときの、グリッドへの合わせ方を選びます。'],
+  ] as const) {
+    const layout = createSettingsShowcaseLayout()
+    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} fontPreference={{ presetId: 'neutral', onChange: vi.fn() }} />)
+    const detail = renderInLocale(locale, <EditorSettingsContent view="snap" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    expect(root).toContain(`aria-label="${open}"`)
+    expect(root).toContain(`<strong>${title}</strong>`)
+    expect(detail).toContain(`<h3>${title}</h3>`)
+    expect(detail).toContain(`<span>${title}</span><select`)
+    expect(detail).toContain(help)
+    expect(detail).toContain('value="grid"')
+    expect(detail).toContain('value="relative-grid"')
+    expect(detail).toContain('value="free"')
+  }
+})
+it('formats every Display visibility combination in both locales and only shows strength for shown groups', () => {
+  const cases = [
+    [true, true, .25, 'Grid shown · Groups shown (color strength 25%)', 'グリッド 表示・グループ 表示（色の濃さ25%）'],
+    [false, true, 0, 'Grid hidden · Groups shown (color strength 0%)', 'グリッド 非表示・グループ 表示（色の濃さ0%）'],
+    [true, false, 1, 'Grid shown · Groups hidden', 'グリッド 表示・グループ 非表示'],
+    [false, false, .375, 'Grid hidden · Groups hidden', 'グリッド 非表示・グループ 非表示'],
+  ] as const
+  for (const [showGrid, showGroups, groupOpacity, enSummary, jaSummary] of cases) {
+    const layout = createSettingsShowcaseLayout()
+    layout.groups = []
+    Object.assign(layout.editor, { showGrid, showGroups, groupOpacity })
+    const before = structuredClone(layout)
+    expect(settingsSummary(layout, 'display', undefined, createAppI18n('en').t)).toBe(enSummary)
+    expect(settingsSummary(layout, 'display', undefined, createAppI18n('ja').t)).toBe(jaSummary)
+    expect(layout).toEqual(before)
+  }
+})
+it('formats all eight adopted Legend Font summaries from separate registry fields without changing preferences', () => {
+  const layout = createSettingsShowcaseLayout()
+  for (const font of LEGEND_FONT_PRESETS) {
+    const onChange = vi.fn()
+    const preference = { presetId: font.id, onChange }
+    expect(settingsSummary(layout, 'legend-font', preference, createAppI18n('en').t))
+      .toBe(`${font.label} (${font.fontName})`)
+    expect(settingsSummary(layout, 'legend-font', preference, createAppI18n('ja').t))
+      .toBe(`${font.label}（${font.fontName}）`)
+    expect(preference.presetId).toBe(font.id)
+    expect(onChange).not.toHaveBeenCalled()
+  }
 })
 it('uses size 5 except in the isolated 1..5 size row and widens every multi-character key', () => {
   const layout = createSettingsShowcaseLayout()

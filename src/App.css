@@ -1,4 +1,10 @@
 .showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.app-common-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; max-width: 1440px; margin: 0 auto; padding: 0 32px; }
+.app-common-header .showcase-nav { flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 0; padding-right: 0; }
+.app-language-select { display: grid; flex: 0 0 auto; gap: 3px; padding-top: 12px; color: #56535e; font-size: 12px; }
+.app-language-select select { min-width: 116px; min-height: 44px; padding: 7px 30px 7px 9px; border: 1px solid #aaa3b4; border-radius: 7px; background: #fff; color: #292630; font: inherit; font-size: 14px; }
+.app-language-select select:focus-visible { outline: 3px solid #4f7fff; outline-offset: 2px; }
+.app-language-select select:disabled { opacity: .5; }
 .showcase header { margin-bottom: 28px; }
 .showcase h1 { font-size: 28px; margin: 8px 0; }
 .showcase header p { color: #56535e; }
@@ -25,6 +31,10 @@
 .jewel-detail-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .jewel-detail-grid .lighting-comparison-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 @media (max-width: 600px) {
+  .app-common-header { flex-direction: column; align-items: stretch; gap: 8px; padding: 0 16px; }
+  .app-common-header .showcase-nav { gap: 10px 14px; }
+  .app-language-select { align-self: flex-start; padding-top: 0; }
+  .app-language-select select { min-width: 108px; max-width: 42vw; }
   .showcase { padding: 16px; }
   .lighting-comparison-grid { grid-template-columns: minmax(0, 1fr); }
 }

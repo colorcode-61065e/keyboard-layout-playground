@@ -3,6 +3,8 @@ export interface FieldDraft {
   readonly value: string
   readonly dirty: boolean
   readonly error?: string
+  readonly errorId?: string
+  readonly errorValues?: Readonly<Record<string, string | number>>
 }
 
 export function createFieldDraft(formalDisplay: string): FieldDraft {
@@ -17,8 +19,9 @@ export function cancelDraft(state: FieldDraft): FieldDraft {
   return createFieldDraft(state.formalDisplay)
 }
 
-export function failDraft(state: FieldDraft, error: string): FieldDraft {
-  return { ...state, error }
+export function failDraft(state: FieldDraft, error: string, errorId?: string,
+  errorValues?: Readonly<Record<string, string | number>>): FieldDraft {
+  return { ...state, error, errorId, errorValues }
 }
 
 export function acceptDraft(state: FieldDraft): FieldDraft {

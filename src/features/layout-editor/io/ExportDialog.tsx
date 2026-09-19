@@ -157,7 +157,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           {candidate.ok && <label><input type="checkbox" checked={candidate.acknowledged}
             onChange={event => controller.acknowledge(event.target.checked)} /> I confirm that the information listed above will not be retained in this output.</label>}
         </section>}
-        <IssueList issues={candidate.issues} label="Export issues" />
+        <IssueList issues={candidate.issues} kind="export" />
         {candidate.ok && candidate.text !== undefined && <>
           <label className="inspector-field io-export-filename"><span>Filename basename</span>
             <input value={basename} onChange={event => setBasename(event.target.value)} /></label>

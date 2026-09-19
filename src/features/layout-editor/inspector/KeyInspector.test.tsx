@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { I18nextProvider } from 'react-i18next'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { KeyInspector, SelectionInspectorContent } from './KeyInspector'
 import type { SelectionInspectorView } from './inspectorNavigation'
+import { createAppI18n } from '../../../app/i18n/i18n'
 
 const entityProps = { commitDocument: () => 'noop' as const, setSelection: () => undefined }
 
@@ -16,15 +18,16 @@ function layout() {
 }
 const render = (selectedKeyIds: string[], view: SelectionInspectorView = 'overview') => {
   const value = layout()
-  return renderToStaticMarkup(<SelectionInspectorContent layout={value} view={view} navigate={() => undefined}
-    selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }} issues={validateKeyboardLayout(value)}
-    interactionActive={false} commit={() => 'noop'} {...entityProps} />)
+  return renderToStaticMarkup(<I18nextProvider i18n={createAppI18n('en')}><SelectionInspectorContent layout={value}
+    view={view} navigate={() => undefined} selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }}
+    issues={validateKeyboardLayout(value)} interactionActive={false} commit={() => 'noop'} {...entityProps} />
+  </I18nextProvider>)
 }
 
 describe('Key Inspector selection contract', () => {
-  it('shows only No key selected for Selection 0', () => {
+  it('shows the concise English guidance for Selection 0', () => {
     const html = render([])
-    expect(html).toContain('No key selected')
+    expect(html).toContain('Select keys to edit their settings here.')
     expect(html).not.toContain('Rotation (absolute)')
   })
 
@@ -114,6 +117,25 @@ describe('Key Inspector selection contract', () => {
     expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Entities/)
     expect(html).not.toContain('New Group')
   })
+
+  it.each([
+    ['en', 'Inspector', 'Inspector target', 'Selection', 'Select keys to edit their settings here.'],
+    ['ja', '詳細', '詳細の対象', '選択中のキー', 'キーを選択すると、ここで設定を変更できます。'],
+  ] as const)('keeps the %s Inspector title, accessible names, internal tab ids, and fixed selection label',
+    (locale, title, target, selectionLabel, empty) => {
+      for (const selectedKeyIds of [[], ['key-17'], ['key-17', 'key-18']] as const) {
+        const value = layout()
+        const html = renderToStaticMarkup(<I18nextProvider i18n={createAppI18n(locale)}><KeyInspector layout={value}
+          selection={{ selectedKeyIds: [...selectedKeyIds], activeKeyId: selectedKeyIds.at(-1) }} issues={[]}
+          interactionActive={false} commit={() => 'noop'} {...entityProps} /></I18nextProvider>)
+        expect(html).toContain(`aria-label="${title}"`)
+        expect(html).toContain(`aria-label="${target}"`)
+        const relation = html.match(/role="tab"[^>]+id="([^"]+-selection-tab)"[^>]+aria-controls="([^"]+-selection-panel)"[^>]*>([^<]+)</)
+        expect(relation?.[3]).toBe(selectionLabel)
+        expect(html).toContain(`id="${relation?.[2]}" aria-labelledby="${relation?.[1]}"`)
+        if (selectedKeyIds.length === 0) expect(html).toContain(empty)
+      }
+    })
 
   it.each(['geometry', 'rotation', 'style', 'switch', 'legend', 'membership'] as const)('renders only %s Detail with a Back button', view => {
     const html = render(['key-17'], view)
