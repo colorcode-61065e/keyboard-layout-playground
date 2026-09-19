@@ -169,7 +169,7 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Placement: idle')
     expect(history()).toContain('0 undo / 0 redo')
   })
-  it.each(['move', 'marquee', 'palette', 'touch-pending', 'pan'])('active/pending %s guards both New and Import, external session cancels old pointer', async operation => {
+  it.each(['move', 'marquee', 'palette', 'touch-pending', 'pan'])('active/pending %s guards New, Import and Export; external session cancels old pointer', async operation => {
     const old = await mount()
     const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
@@ -183,6 +183,7 @@ describe('Production document UI / session boundary', () => {
     } else await pointer(svg, 'pointerdown', operation === 'pan' ? { button: 1 } : { clientX: operation === 'move' ? 20 : 500 })
     expect(button('New').disabled).toBe(true)
     expect(button('Import').disabled).toBe(true)
+    expect(button('Export').disabled).toBe(true)
     await click('Import')
     expect(host.querySelector('dialog')).toBeNull()
     const next = createDefaultLayout({ name: 'External session' })
@@ -279,7 +280,7 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Keys: 1')
     expect(diagnostics()).not.toContain('Old document')
   })
-  it.each(['New', 'Import'])('pointer intent from dirty Inspector to %s discards draft without losing click', async name => {
+  it.each(['New', 'Import', 'Export'])('pointer intent from dirty Inspector to %s discards draft without losing click', async name => {
     await mount()
     await click('Open Geometry')
     const field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
@@ -293,7 +294,7 @@ describe('Production document UI / session boundary', () => {
       target.click()
     })
     expect(host.querySelector('dialog')?.open).toBe(true)
-    await click('Cancel')
+    await click(name === 'Export' ? 'Close export dialog' : 'Cancel')
     expect(history()).toContain('0 undo / 0 redo')
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('1')
   })

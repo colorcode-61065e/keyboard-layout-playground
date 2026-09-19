@@ -4,7 +4,7 @@ import type { Key, KeyboardLayout } from '../../model/layout'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import { deserializeKleSerializedData } from './deserializer'
 import { normalizeKle } from './normalize'
-import { encodeKleLegend } from './legendExport'
+import { encodeKleLegend, initialKleLegendState } from './legendExport'
 import type { KleChannel, KleExportIssue, KleExportPolicy, KleLegendLoss } from './types'
 
 function geometry(key: Key): { r: number; rx: number; ry: number; x?: number; y?: number } {
@@ -56,6 +56,8 @@ export function serializeKle(layout: KeyboardLayout, issues: KleExportIssue[]): 
   const data: unknown[] = [metadata]
   const policy: KleExportPolicy = { dropped, legends: [] }
   const legends: KleLegendLoss[] = []
+  const sticky = { profile: '', color: '#cccccc', mount: '', brand: '', type: '', ghost: false }
+  let legendState = initialKleLegendState()
   layout.keys.forEach((key, index) => {
     const warn = (code: string, path: string, message: string) => issues.push({ severity: 'warning', code: `kle.export.${code}`,
       path: `keys[${index}].${path}`, entityId: key.id, message })
@@ -77,24 +79,37 @@ export function serializeKle(layout: KeyboardLayout, issues: KleExportIssue[]): 
         warn('legend_html_loss', `legend.kleHtml.${p}`, 'Formal text takes priority over different compatibility HTML.')
       }
     }
-    const encoded = encodeKleLegend(key, index, issues)
+    const encoded = encodeKleLegend(key, index, issues, legendState)
+    legendState = encoded.state
     legends.push(encoded.loss)
     const g = geometry(key)
     const secondary = key.shape.secondary
-    data.push([{
+    const ghost = key.kleSemantic?.ghost ?? false
+    const properties: Record<string, unknown> = {
       r: g.r, rx: g.rx, ry: g.ry,
       ...(g.x ? { x: g.x } : {}), ...(g.y ? { y: g.y } : {}),
-      w: key.shape.primary.width, h: key.shape.primary.height,
+      ...(secondary || key.shape.primary.width !== 1 ? { w: key.shape.primary.width } : {}),
+      ...(secondary || key.shape.primary.height !== 1 ? { h: key.shape.primary.height } : {}),
       ...(secondary ? { x2: secondary.offsetX, y2: secondary.offsetY, w2: secondary.width, h2: secondary.height } : {}),
       ...(key.shape.stepped ? { l: true } : {}), ...(key.kleSemantic?.nub ? { n: true } : {}),
-      ...(key.kleSemantic?.decal ? { d: true } : {}), g: key.kleSemantic?.ghost ?? false,
-      ...(!dropped.includes('profile') && channels.profile[index] ? { p: channels.profile[index] } : {}),
-      ...(!dropped.includes('color') ? { c: channels.color[index] } : {}),
-      ...(!dropped.includes('mount') && channels.mount[index] ? { sm: channels.mount[index] } : {}),
-      ...(!dropped.includes('brand') && channels.brand[index] ? { sb: channels.brand[index] } : {}),
-      ...(!dropped.includes('type') && channels.type[index] ? { st: channels.type[index] } : {}),
-      a: encoded.a, t: encoded.t, f: encoded.f, fa: encoded.fa,
-    }, encoded.label])
+      ...(key.kleSemantic?.decal ? { d: true } : {}),
+    }
+    if (ghost !== sticky.ghost) { properties.g = ghost; sticky.ghost = ghost }
+    const emit = (channel: KleChannel, property: string,
+      equal: (left: string, right: string) => boolean = (left, right) => left === right) => {
+      const value = channels[channel][index]
+      if (dropped.includes(channel) || value === '' || equal(value, sticky[channel])) return
+      properties[property] = value
+      sticky[channel] = value
+    }
+    emit('profile', 'p')
+    emit('color', 'c', (left, right) => left === right
+      || (/^#[0-9a-fA-F]{6}$/.test(left) && /^#[0-9a-fA-F]{6}$/.test(right) && left.toUpperCase() === right.toUpperCase()))
+    emit('mount', 'sm')
+    emit('brand', 'sb')
+    emit('type', 'st')
+    Object.assign(properties, encoded.properties)
+    data.push([properties, encoded.label])
   })
   policy.legends = legends
   return { data, policy }

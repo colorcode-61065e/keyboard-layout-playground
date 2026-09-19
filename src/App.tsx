@@ -30,7 +30,7 @@ export default function App() {
     <style>{LEGEND_FONT_FACE_CSS}</style>
     <nav className="showcase-nav" aria-label="Showcases">
       <a href="/?editor" aria-current={editor ? 'page' : undefined}>Layout Editor</a>
-      <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>Phase 12A I/O</a>
+      <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>Phase 12 I/O</a>
       <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>Phase 11E Lifecycle</a>
       <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>Phase 11D Settings</a>
       <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities ? 'page' : undefined}>Phase 8A Final Baseline</a>

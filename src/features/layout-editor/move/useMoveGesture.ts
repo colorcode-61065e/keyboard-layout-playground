@@ -60,6 +60,7 @@ export function useMoveGesture(
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
   const [history, setHistory] = useState<HistoryState>(() => createHistory())
+  const [documentRevision, setDocumentRevision] = useState(0)
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
   const [controlGesture, setStoredControlGesture] = useState<ControlGestureAppearance>(IDLE_CONTROL)
   const [transformMode, setStoredTransformMode] = useState<TransformMode>(() =>
@@ -78,6 +79,7 @@ export function useMoveGesture(
   const controls = frozenControls ?? computedControls
 
   const liveFormalLayout = useRef(formalLayout)
+  const liveDocumentRevision = useRef(0)
   const liveGroups = useRef(visual.groups)
   const liveSelection = useRef(selection)
   const liveHistory = useRef(history)
@@ -109,6 +111,10 @@ export function useMoveGesture(
     setStoredAnchor(next)
     setControlHover(undefined)
   }, [])
+  const advanceDocumentRevision = useCallback(() => {
+    liveDocumentRevision.current++
+    setDocumentRevision(liveDocumentRevision.current)
+  }, [])
 
   useEffect(() => { layoutChange.current = onLayoutChange }, [onLayoutChange])
   useEffect(() => {
@@ -133,6 +139,7 @@ export function useMoveGesture(
     const emptyHistory = createHistory()
     liveHistory.current = emptyHistory
     setFormalLayout(nextLayout)
+    advanceDocumentRevision()
     setHistory(emptyHistory)
     setPreview(undefined)
     setMovePhase('idle')
@@ -147,7 +154,7 @@ export function useMoveGesture(
     setStoredTransformMode(defaultTransformMode(0))
     liveAnchor.current = 'center'
     setStoredAnchor('center')
-  }, [setControlGesture, setMovePhase, setSelection, setHover])
+  }, [advanceDocumentRevision, setControlGesture, setMovePhase, setSelection, setHover])
   useEffect(() => {
     if (source.current === documentSession) return
     source.current = documentSession
@@ -160,13 +167,14 @@ export function useMoveGesture(
     if (next.layout !== liveFormalLayout.current) {
       liveFormalLayout.current = next.layout
       setFormalLayout(next.layout)
+      advanceDocumentRevision()
       layoutChange.current?.(next.layout)
     }
     if (next.history !== liveHistory.current) {
       liveHistory.current = next.history
       setHistory(next.history)
     }
-  }, [documentSession])
+  }, [advanceDocumentRevision, documentSession])
 
   const isInteractionActive = useCallback(() => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
     || liveControlGesture.current.kind !== 'idle' || !!externalBlocked.current?.(), [])
@@ -174,18 +182,20 @@ export function useMoveGesture(
   const applyDocument = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
     if (isInteractionActive()) return
     const next = operation(liveFormalLayout.current, liveHistory.current)
+    const layoutChanged = next.layout !== liveFormalLayout.current
     const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
     liveFormalLayout.current = next.layout
     liveHistory.current = next.history
     liveSelection.current = nextSelection
     setFormalLayout(next.layout)
+    if (layoutChanged) advanceDocumentRevision()
     setHistory(next.history)
     setSelection(nextSelection, next.layout.keys)
     setPreview(undefined)
     layoutChange.current?.(next.layout)
     setHover(undefined)
     setControlHover(undefined)
-  }, [isInteractionActive, setHover, setSelection])
+  }, [advanceDocumentRevision, isInteractionActive, setHover, setSelection])
   const undoDocument = useCallback(() => applyDocument(undoGeometry), [applyDocument])
   const redoDocument = useCallback(() => applyDocument(redoGeometry), [applyDocument])
 
@@ -262,6 +272,7 @@ export function useMoveGesture(
     if (next.layout !== liveFormalLayout.current) {
       liveFormalLayout.current = next.layout
       setFormalLayout(next.layout)
+      advanceDocumentRevision()
       layoutChange.current?.(next.layout)
     }
     if (next.history !== liveHistory.current) {
@@ -269,7 +280,7 @@ export function useMoveGesture(
       setHistory(next.history)
     }
     return next.status
-  }, [])
+  }, [advanceDocumentRevision])
 
   const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
     const ids = liveSelection.current.selectedKeyIds
@@ -281,6 +292,7 @@ export function useMoveGesture(
     if (next.layout !== liveFormalLayout.current) {
       liveFormalLayout.current = next.layout
       setFormalLayout(next.layout)
+      advanceDocumentRevision()
       layoutChange.current?.(next.layout)
     }
     if (next.history !== liveHistory.current) {
@@ -288,7 +300,7 @@ export function useMoveGesture(
       setHistory(next.history)
     }
     return next.status
-  }, [isInteractionActive])
+  }, [advanceDocumentRevision, isInteractionActive])
 
   const applyDocumentOperation = useCallback((operation: DocumentOperation): DocumentTransactionStatus => {
     if (isInteractionActive()) return 'rejected'
@@ -298,6 +310,7 @@ export function useMoveGesture(
       liveFormalLayout.current = next.layout
       liveSelection.current = nextSelection
       setFormalLayout(next.layout)
+      advanceDocumentRevision()
       setSelection(nextSelection, next.layout.keys)
       layoutChange.current?.(next.layout)
     }
@@ -308,7 +321,7 @@ export function useMoveGesture(
     setHover(undefined)
     setControlHover(undefined)
     return next.status
-  }, [isInteractionActive, setHover, setSelection])
+  }, [advanceDocumentRevision, isInteractionActive, setHover, setSelection])
 
   const selectKeyIds = useCallback((keyIds: readonly string[]) => {
     const next = selectKeys(liveFormalLayout.current.keys, keyIds)
@@ -339,13 +352,14 @@ export function useMoveGesture(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, formalSession, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
+    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
     replaceDocument,
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',
     getLayout: () => liveFormalLayout.current, getSelection: () => liveSelection.current,
+    getDocumentRevision: () => liveDocumentRevision.current,
     undo: undoDocument,
     redo: redoDocument,
   }

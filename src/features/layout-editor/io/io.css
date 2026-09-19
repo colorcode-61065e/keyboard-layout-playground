@@ -27,9 +27,21 @@
 .io-confirm { background: #533279; color: white; }
 .io-confirm:disabled { opacity: .45; }
 .io-notification { overflow-wrap: anywhere; }
+.export-dialog { width: min(900px, calc(100vw - 32px)); }
+.export-dialog footer { border-top: 1px solid #ded6e7; }
+.io-export-state, .io-loss-confirmation { margin: 14px 0; padding: 12px; border: 1px solid #c9bfd5; border-radius: 8px; background: #fff; }
+.io-export-state strong { display: block; }
+.io-export-state p, .io-loss-confirmation p { margin: 6px 0; }
+.io-loss-confirmation { border-color: #c99c68; background: #fff8ef; }
+.io-loss-confirmation label { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
+.io-loss-confirmation input { flex: 0 0 auto; width: 20px; height: 20px; }
+.io-export-filename input { width: 100%; min-width: 0; box-sizing: border-box; }
+.io-export-notice { margin: 0 0 8px; }
+.io-error-actions { justify-content: flex-start; flex-wrap: wrap; }
 @media (max-width: 600px) {
   .document-dialog-actions { flex-direction: column; align-items: stretch; }
   .document-dialog header, .document-dialog footer { padding: 12px; }
   .document-dialog-body { padding: 0 12px 12px; }
   .io-summary dl div { grid-template-columns: 1fr; gap: 2px; margin-bottom: 8px; }
+  .export-dialog { width: calc(100vw - 32px); }
 }

@@ -30,6 +30,13 @@ import { useViewport } from './useViewport'
 import './viewport.css'
 import { DocumentDialog } from '../io/DocumentDialog'
 import type { ImportSample } from '../io/importSession'
+import { ExportDialog } from '../io/ExportDialog'
+import { createClipboardWriter } from '../io/browserIo'
+import type { ExportSnapshot } from '../io/exportSession'
+
+type DocumentModal =
+  | { kind: 'new' | 'import'; session: object; token: object }
+  | { kind: 'export'; session: object; token: object; snapshot: ExportSnapshot }
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
@@ -63,7 +70,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const sessionLayout = document.layout
   const liveSession = useRef(session)
   useLayoutEffect(() => { liveSession.current = session }, [session])
-  const [modal, setModal] = useState<{ kind: 'new' | 'import'; session: object; token: object }>()
+  const [modal, setModal] = useState<DocumentModal>()
+  const [clipboardWriter] = useState(createClipboardWriter)
   const modalLive = useRef(modal)
   if (modal && modal.session !== session) setModal(undefined)
   useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
@@ -93,13 +101,15 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   }, [editor.isInteractionActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef])
   const busy = interactionActive || placement.active || panAppearance.active
   const ioBusy = interactionActive || placement.pointerActive || panAppearance.active
-  const openDocumentDialog = (kind: 'new' | 'import', target: HTMLButtonElement) => {
+  const openDocumentDialog = (kind: 'new' | 'import' | 'export', target: HTMLButtonElement) => {
     if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
       || svgRef.current?.dataset.panActive === 'true') return
     opener.current = target
     placement.cancel()
     setDraftRevision(value => value + 1)
-    const next = { kind, session, token: {} }
+    const next: DocumentModal = kind === 'export'
+      ? { kind, session, token: {}, snapshot: { layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() } }
+      : { kind, session, token: {} }
     modalLive.current = next
     setModal(next)
   }
@@ -143,7 +153,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onPointerCancelCapture={() => { lifecycleIntent.current = false }}
     onBlurCapture={event => { if (lifecycleIntent.current) event.stopPropagation() }}>
 
-    {modal && modal.session === session && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
+    {modal && modal.session === session && modal.kind !== 'export' && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
       isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
       close={closeDocumentDialog} replace={next => {
         if (liveSession.current !== session || modalLive.current?.token !== modal.token) return false
@@ -157,6 +167,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         onLayoutChange?.(owned)
         return true
       }} />}
+    {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
+      initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
+      getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
+      isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
+      close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
     <div className="editor-viewport-main" inert={!!modal}>
     <div className="lifecycle-panel">
     <div className="document-toolbar" role="group" aria-label="Document controls">
@@ -164,6 +179,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         onClick={event => openDocumentDialog('new', event.currentTarget)}>New</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
         onClick={event => openDocumentDialog('import', event.currentTarget)}>Import</button>
+      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
+        onClick={event => openDocumentDialog('export', event.currentTarget)}>Export</button>
     </div>
     <p role="status" className="io-notification">{notification}</p>
     <div className="lifecycle-toolbar" role="group" aria-label="Key lifecycle controls">
@@ -234,6 +251,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </output>}
     {showLifecycleStatus && <div className="lifecycle-diagnostics" aria-label="Lifecycle diagnostics">
       <output>Document session: {document.number} · Tags: {formalLayout.tags.length}</output>
+      <output>Committed document revision: {editor.documentRevision}</output>
       <output>Keys: {formalLayout.keys.length} · Groups: {formalLayout.groups.length} · Issued IDs: {lifecycle.issuedKeyCount} keys / {lifecycle.issuedGroupCount} groups</output>
       <output>Selection: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'}</output>
       <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
