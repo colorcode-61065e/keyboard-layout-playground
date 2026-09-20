@@ -8,6 +8,8 @@ export type ViewportInteractionState =
   | { readonly kind: 'idle' }
   | { readonly kind: 'mouse-pan'; readonly pointerId: number }
   | { readonly kind: 'touch-navigation-pending' }
+  | { readonly kind: 'touch-pinch'; readonly pointerIds: readonly [number, number] }
+  | { readonly kind: 'touch-pan'; readonly pointerId: number }
 interface Options {
   svg: SVGSVGElement
   keyboard: Window
@@ -16,7 +18,7 @@ interface Options {
   setState: (state: ViewportState) => void
   setPanAppearance: (active: boolean, armed: boolean) => void
   setInteraction?: (interaction: ViewportInteractionState) => void
-  onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => void
+  onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => boolean | void
   isBlocked?: () => boolean
 }
 /** Text entry and native controls keep their Space semantics, including editable ancestors. */
@@ -43,11 +45,16 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
   const down = (event: PointerEvent) => {
     if (isBlocked?.()) return
     if (pan || event.pointerType !== 'mouse' || (event.button !== 1 && !(event.button === 0 && space))) return
-    svg.setPointerCapture(event.pointerId)
+    if (onMousePanOwnershipChange?.(event.pointerId, true) === false) return
+    try {
+      svg.setPointerCapture(event.pointerId)
+    } catch {
+      onMousePanOwnershipChange?.(event.pointerId, false)
+      return
+    }
     pan = { pointerId: event.pointerId, client: { x: event.clientX, y: event.clientY },
       state: getState() }
     setInteraction?.({ kind: 'mouse-pan', pointerId: event.pointerId })
-    onMousePanOwnershipChange?.(event.pointerId, true)
     event.preventDefault()
     svg.focus({ preventScroll: true })
     appearance()
@@ -104,7 +111,7 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
   keyboard.addEventListener('keydown', keydown)
   keyboard.addEventListener('keyup', keyup)
   keyboard.addEventListener('blur', blur)
-  return () => {
+  const detach = () => {
     svg.removeEventListener('pointerdown', down)
     svg.removeEventListener('pointermove', move)
     svg.removeEventListener('pointerup', up)
@@ -123,4 +130,12 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     setInteraction?.({ kind: 'idle' })
     setPanAppearance(false, false)
   }
+  detach.cancel = () => {
+    if (!pan) return false
+    finish(true)
+    return true
+  }
+  return detach
 }
+
+export type ViewportInteractionController = ReturnType<typeof attachViewportInteractions>

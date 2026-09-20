@@ -39,7 +39,7 @@ import { useLanguageGuard } from '../../../app/i18n/languageContext'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 import { attachPointerOwnershipCoordinator } from '../pointer/ownership'
-import type { PointerOwnershipController, PointerOwnershipState } from '../pointer/ownership'
+import type { PointerOwnershipController, PointerOwnershipState, TouchNavigationCancelReason } from '../pointer/ownership'
 import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
 
 type DocumentModal =
@@ -100,7 +100,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const lifecycleIntent = useRef(false)
   const placementActive = useRef<() => boolean>(() => false)
   const ownershipController = useRef<PointerOwnershipController | undefined>(undefined)
-  const [pointerOwnership, setPointerOwnership] = useState<PointerOwnershipState>({ owner: { kind: 'idle' }, touches: [] })
+  const [pointerOwnership, setPointerOwnership] = useState<PointerOwnershipState>({
+    owner: { kind: 'idle' }, touches: [], driverPointerIds: [],
+  })
   const ownershipBridge = useMemo(() => ({
     claim: (kind: Parameters<PointerOwnershipController['claim']>[0], pointerId?: number) =>
       ownershipController.current?.claim(kind, pointerId) ?? false,
@@ -108,11 +110,16 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       ownershipController.current?.release(kind, pointerId),
   }), [])
   const handleMousePanOwnershipChange = useCallback((pointerId: number, owned: boolean) => {
-    if (owned) ownershipBridge.claim('viewport-mouse-pan', pointerId)
-    else ownershipBridge.release('viewport-mouse-pan', pointerId)
+    if (owned) return ownershipBridge.claim('viewport-mouse-pan', pointerId)
+    ownershipBridge.release('viewport-mouse-pan', pointerId)
+    return true
   }, [ownershipBridge])
+  const handleTouchNavigationCancelRequested = useCallback((reason: TouchNavigationCancelReason) => {
+    ownershipController.current?.cancelTouchNavigation(reason)
+  }, [])
   const viewport = useViewport(initialState, session, () => !!modalLive.current, {
     onMousePanOwnershipChange: handleMousePanOwnershipChange,
+    onTouchNavigationCancelRequested: handleTouchNavigationCancelRequested,
   })
   const { svgRef, state, size, measured, update, panAppearance } = viewport
   const viewportInteractionIsActive = viewport.isInteractionActive
@@ -127,7 +134,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       isPlacementActive: () => placementActive.current(),
       getMoveController: () => interactionControllers.current.getMove(),
       getControlController: () => interactionControllers.current.getControl(),
-      setTouchNavigationPending: viewport.setTouchNavigationPending,
+      getTouchNavigationController: viewport.getTouchNavigationController,
       onStateChange: setPointerOwnership,
     })
     ownershipController.current = controller
@@ -135,7 +142,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       controller.detach()
       if (ownershipController.current === controller) ownershipController.current = undefined
     }
-  }, [session, svgRef, viewport.setTouchNavigationPending])
+  }, [session, svgRef, viewport.getTouchNavigationController])
   const editor = useMoveGesture(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
       pointerOwnership: ownershipBridge,
@@ -154,12 +161,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     placementActive.current = placement.isActive
     interactionControllers.current = { getMove: editor.getMoveController, getControl: editor.getControlController }
   }, [editor.getControlController, editor.getMoveController, placement.isActive])
+  const editorInteractionIsActive = editor.isInteractionActive
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
-    return attachLifecycleShortcuts({ svg, keyboard: window, isBlocked: editor.isInteractionActive,
+    return attachLifecycleShortcuts({ svg, keyboard: window,
+      isBlocked: () => editorInteractionIsActive() || viewportInteractionIsActive(),
       copy: lifecycle.copy, paste: lifecycle.paste, remove: lifecycle.remove })
-  }, [editor.isInteractionActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef])
+  }, [editorInteractionIsActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef, viewportInteractionIsActive])
   const viewportInteractionActive = viewport.interaction.kind !== 'idle'
   const busy = interactionActive || placement.active || viewportInteractionActive
   const ioBusy = interactionActive || placement.pointerActive || viewportInteractionActive
@@ -286,6 +295,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       data-placement-active={placement.active} data-pan-active={viewport.interaction.kind === 'mouse-pan'} data-pan-armed={panAppearance.armed}
       data-viewport-interaction={viewport.interaction.kind} data-pointer-owner={pointerOwnership.owner.kind}
       data-canvas-touch-count={pointerOwnership.touches.length}
+      data-touch-driver-pointer-ids={pointerOwnership.driverPointerIds.join(',')}
+      data-viewport-center-x={state.centerWorld.x} data-viewport-center-y={state.centerWorld.y}
+      data-viewport-pixels-per-u={state.pixelsPerU}
       data-move-state={movePhase} data-editor-hover={hover?.type ?? 'none'}
       data-control-gesture={controlGesture.kind} data-control-hover={controlHoverType}
       data-resize-cursor={resizeCursor}
@@ -338,6 +350,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <output>{t('touchDebug.owner', { value: t(`touchDebug.ownerValue.${pointerOwnership.owner.kind}`) })}</output>
       <output>{t('touchDebug.touchCount', { count: pointerOwnership.touches.length })}</output>
       <output>{t('touchDebug.viewport', { value: t(`touchDebug.viewportValue.${viewport.interaction.kind}`) })}</output>
+      <output>{t('touchDebug.drivers', { value: pointerOwnership.driverPointerIds.join(', ') || t('touchDebug.none') })}</output>
+      <output>{t('touchDebug.viewportState', {
+        x: state.centerWorld.x.toFixed(4), y: state.centerWorld.y.toFixed(4), pixelsPerU: state.pixelsPerU.toFixed(2),
+      })}</output>
       <output>{t('touchDebug.controllers', {
         move: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? 'idle' : movePhase}`),
         marquee: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? movePhase : 'idle'}`),

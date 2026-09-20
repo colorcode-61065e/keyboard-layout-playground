@@ -16,12 +16,17 @@ export function TouchShowcase() {
     <section aria-labelledby="touch-review-heading">
       <h2 id="touch-review-heading">{t('showcase.touch.review')}</h2>
       <ul>
-        <li>{t('showcase.touch.move')}</li>
-        <li>{t('showcase.touch.pendingMove')}</li>
-        <li>{t('showcase.touch.marquee')}</li>
-        <li>{t('showcase.touch.control')}</li>
+        <li>{t('showcase.touch.oneFingerMarquee')}</li>
+        <li>{t('showcase.touch.twoFingerPan')}</li>
+        <li>{t('showcase.touch.pinch')}</li>
+        <li>{t('showcase.touch.combined')}</li>
+        <li>{t('showcase.touch.movePreempt')}</li>
+        <li>{t('showcase.touch.marqueePreempt')}</li>
+        <li>{t('showcase.touch.controlPreempt')}</li>
+        <li>{t('showcase.touch.continuePan')}</li>
+        <li>{t('showcase.touch.restartPinch')}</li>
         <li>{t('showcase.touch.placement')}</li>
-        <li>{t('showcase.touch.regression')}</li>
+        <li>{t('showcase.touch.returnToMarquee')}</li>
       </ul>
       <p className="touch-showcase-boundary">{t('showcase.touch.boundary')}</p>
     </section>

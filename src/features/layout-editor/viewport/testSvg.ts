@@ -10,7 +10,7 @@ export function matrix(a: number, b: number, c: number, d: number, e: number, f:
 export function testSvg(ctm = matrix(64, 0, 0, 64, 400, 240)) {
   const captures = new Set<number>()
   const svg = Object.assign(new EventTarget(), {
-    getScreenCTM: vi.fn(() => ctm),
+    getScreenCTM: vi.fn<() => ReturnType<typeof matrix> | null>(() => ctm),
     createSVGPoint: () => ({ x: 0, y: 0, matrixTransform(m: ReturnType<typeof matrix>) {
       return { x: m.a * this.x + m.c * this.y + m.e, y: m.b * this.x + m.d * this.y + m.f }
     } }),

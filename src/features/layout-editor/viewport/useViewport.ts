@@ -2,10 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { ViewportSizePx, ViewportState } from '../../../core/viewport/types'
 import { clampPixelsPerU, createDefaultViewport } from '../../../core/viewport/viewport'
 import { attachViewportInteractions } from './interactions'
-import type { ViewportInteractionState } from './interactions'
+import type { ViewportInteractionController, ViewportInteractionState } from './interactions'
+import type { TouchNavigationCancelReason, ViewportTouchNavigationController } from '../pointer/ownership'
+import { createViewportTouchNavigationController } from './touchNavigation'
 
 interface ViewportOwnershipBridge {
-  readonly onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => void
+  readonly onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => boolean | void
+  readonly onTouchNavigationCancelRequested?: (reason: TouchNavigationCancelReason) => void
 }
 
 export function useViewport(initialState: ViewportState = createDefaultViewport(), documentSession?: object,
@@ -25,6 +28,11 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
   const liveInteraction = useRef<ViewportInteractionState>({ kind: 'idle' })
   const liveState = useRef(state)
   const liveSize = useRef(size)
+  const mouseController = useRef<ViewportInteractionController | undefined>(undefined)
+  const touchController = useRef<ViewportTouchNavigationController | undefined>(undefined)
+  const touchCancelRequested = useRef(ownership.onTouchNavigationCancelRequested)
+  useLayoutEffect(() => { touchCancelRequested.current = ownership.onTouchNavigationCancelRequested },
+    [ownership.onTouchNavigationCancelRequested])
   const update = useCallback((next: ViewportState) => {
     liveState.current = next
     setState(next)
@@ -33,19 +41,22 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
     liveInteraction.current = next
     setStoredInteraction(next)
   }, [])
-  const setTouchNavigationPending = useCallback((active: boolean) => {
-    const current = liveInteraction.current
-    if (active) {
-      if (current.kind === 'idle' || current.kind === 'touch-navigation-pending') {
-        setInteraction({ kind: 'touch-navigation-pending' })
-      }
-    } else if (current.kind === 'touch-navigation-pending') setInteraction({ kind: 'idle' })
-  }, [setInteraction])
   const getInteraction = useCallback(() => liveInteraction.current, [])
   const isInteractionActive = useCallback(() => liveInteraction.current.kind !== 'idle', [])
   const isMousePanActive = useCallback(() => liveInteraction.current.kind === 'mouse-pan', [])
   const isTouchNavigationPending = useCallback(() => liveInteraction.current.kind === 'touch-navigation-pending', [])
-  const canCancelInteraction = useCallback(() => liveInteraction.current.kind === 'mouse-pan', [])
+  const isTouchPinchActive = useCallback(() => liveInteraction.current.kind === 'touch-pinch', [])
+  const isTouchPanActive = useCallback(() => liveInteraction.current.kind === 'touch-pan', [])
+  const canCancelInteraction = useCallback(() => liveInteraction.current.kind !== 'idle', [])
+  const cancelInteraction = useCallback((reason: TouchNavigationCancelReason = 'session-replace') => {
+    if (liveInteraction.current.kind === 'mouse-pan') return mouseController.current?.cancel() ?? false
+    if (liveInteraction.current.kind.startsWith('touch-')) {
+      touchCancelRequested.current?.(reason)
+      return true
+    }
+    return false
+  }, [])
+  const getTouchNavigationController = useCallback(() => touchController.current, [])
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -58,22 +69,38 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
         return
       }
       const next = { width: rect.width, height: rect.height }
+      const currentInteraction = liveInteraction.current
+      if ((currentInteraction.kind === 'touch-pinch' || currentInteraction.kind === 'touch-pan')
+        && (liveSize.current.width !== next.width || liveSize.current.height !== next.height)) {
+        touchCancelRequested.current?.('viewport-resize')
+      }
       liveSize.current = next
       setSize(next)
       setMeasurement({ session: documentSession, positive: true })
     })
     observer.observe(svg)
+    const touch = createViewportTouchNavigationController({ svg,
+      getState: () => liveState.current, getSize: () => liveSize.current, setState: update, setInteraction })
+    touchController.current = touch
     const detach = attachViewportInteractions({ svg, keyboard: window,
       getState: () => liveState.current, getSize: () => liveSize.current, setState: update,
-      isBlocked: () => blocked.current?.() ?? false,
+      isBlocked: () => (blocked.current?.() ?? false) || liveInteraction.current.kind.startsWith('touch-'),
       setInteraction,
       onMousePanOwnershipChange: ownership.onMousePanOwnershipChange,
       setPanAppearance: (active, armed) => setPanAppearance(old =>
         old.active === active && old.armed === armed ? old : { active, armed }) })
-    return () => { live = false; observer.disconnect(); detach() }
+    mouseController.current = detach
+    return () => {
+      live = false
+      observer.disconnect()
+      detach()
+      touch.cancel('session-replace')
+      if (mouseController.current === detach) mouseController.current = undefined
+      if (touchController.current === touch) touchController.current = undefined
+    }
   }, [documentSession, ownership.onMousePanOwnershipChange, setInteraction, update])
   return { svgRef, state, size, measured, update, panAppearance, interaction,
-    setTouchNavigationPending,
-    getInteraction, isInteractionActive, isMousePanActive, isTouchNavigationPending, canCancelInteraction,
+    getInteraction, isInteractionActive, isMousePanActive, isTouchNavigationPending,
+    isTouchPinchActive, isTouchPanActive, canCancelInteraction, cancelInteraction, getTouchNavigationController,
   }
 }

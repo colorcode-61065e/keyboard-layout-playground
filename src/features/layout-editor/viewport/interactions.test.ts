@@ -25,6 +25,19 @@ describe('pan event ownership', () => {
     expect(h.state()).toEqual(createDefaultViewport())
     expect(h.raw.setPointerCapture).not.toHaveBeenCalled()
   })
+  it('does not start mouse Pan when typed ownership rejects the claim', () => {
+    const { svg, raw } = testSvg()
+    const keyboard = new EventTarget()
+    const setState = vi.fn()
+    const detach = attachViewportInteractions({ svg, keyboard: keyboard as unknown as Window,
+      getState: createDefaultViewport, getSize: () => ({ width: 800, height: 480 }), setState,
+      setPanAppearance: vi.fn(), onMousePanOwnershipChange: vi.fn(() => false) })
+    emit(svg, 'pointerdown', { pointerId: 7, pointerType: 'mouse', button: 1, clientX: 100, clientY: 100 })
+    emit(svg, 'pointermove', { pointerId: 7, pointerType: 'mouse', clientX: 300, clientY: 100 })
+    expect(raw.setPointerCapture).not.toHaveBeenCalled()
+    expect(setState).not.toHaveBeenCalled()
+    detach()
+  })
   it.each(['space', 'middle'])('%s pan captures, moves from snapshot, commits and releases', mode => {
     const h = setup()
     if (mode === 'space') emit(h.keyboard, 'keydown', { code: 'Space' })

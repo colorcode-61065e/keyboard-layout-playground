@@ -6,6 +6,7 @@ export type PointerOwner =
   | { readonly kind: 'placement' }
   | { readonly kind: 'viewport-mouse-pan'; readonly pointerId: number }
   | { readonly kind: 'touch-navigation-pending' }
+  | { readonly kind: 'viewport-touch-navigation' }
   | { readonly kind: 'move'; readonly pointerId: number }
   | { readonly kind: 'marquee'; readonly pointerId: number }
   | { readonly kind: 'control'; readonly pointerId: number }
@@ -17,48 +18,95 @@ export interface CanvasTouchPointer {
   readonly current: Point
 }
 
+export interface TouchNavigationPointer {
+  readonly pointerId: number
+  readonly current: Point
+}
+
+export type TouchNavigationStartResult = 'active' | 'pending' | 'cancel'
+export type TouchNavigationCancelReason =
+  | 'pointer-cancel'
+  | 'lost-capture'
+  | 'window-blur'
+  | 'session-replace'
+  | 'detach'
+  | 'capture-failure'
+  | 'coordinate-failure'
+  | 'calculation-failure'
+  | 'viewport-resize'
+
+export interface ViewportTouchNavigationController {
+  readonly beginPending: () => void
+  readonly tryStartPinch: (a: TouchNavigationPointer, b: TouchNavigationPointer,
+    capture: (pointerIds: readonly number[]) => boolean) => TouchNavigationStartResult
+  readonly updatePinch: (a: TouchNavigationPointer, b: TouchNavigationPointer) => boolean
+  readonly continueAsPan: (pointer: TouchNavigationPointer,
+    capture: (pointerIds: readonly number[]) => boolean) => boolean
+  readonly updatePan: (pointer: TouchNavigationPointer) => boolean
+  readonly complete: () => void
+  readonly cancel: (reason: TouchNavigationCancelReason) => void
+  readonly getDriverPointerIds: () => readonly number[]
+  readonly hasActiveSession: () => boolean
+}
+
 export interface PointerOwnershipState {
   readonly owner: PointerOwner
   readonly touches: readonly CanvasTouchPointer[]
+  readonly driverPointerIds: readonly number[]
 }
 
 export interface PointerOwnershipBindings {
   readonly isPlacementActive: () => boolean
   readonly getMoveController: () => CancelablePointerInteractionController | undefined
   readonly getControlController: () => CancelablePointerInteractionController | undefined
-  readonly setTouchNavigationPending: (active: boolean) => void
+  readonly getTouchNavigationController: () => ViewportTouchNavigationController | undefined
   readonly onStateChange?: (state: PointerOwnershipState) => void
 }
 
+type ClaimablePointerOwner = Exclude<PointerOwner['kind'],
+  'idle' | 'touch-navigation-pending' | 'viewport-touch-navigation'>
+
 export interface PointerOwnershipController {
-  readonly claim: (kind: Exclude<PointerOwner['kind'], 'idle' | 'touch-navigation-pending'>,
-    pointerId?: number) => boolean
-  readonly release: (kind: Exclude<PointerOwner['kind'], 'idle' | 'touch-navigation-pending'>,
-    pointerId?: number) => void
+  readonly claim: (kind: ClaimablePointerOwner, pointerId?: number) => boolean
+  readonly release: (kind: ClaimablePointerOwner, pointerId?: number) => void
   readonly getState: () => PointerOwnershipState
+  readonly cancelTouchNavigation: (reason: TouchNavigationCancelReason) => void
   readonly clear: () => void
   readonly detach: () => void
 }
 
 const IDLE: PointerOwner = Object.freeze({ kind: 'idle' })
 const TOUCH_PENDING: PointerOwner = Object.freeze({ kind: 'touch-navigation-pending' })
+const TOUCH_ACTIVE: PointerOwner = Object.freeze({ kind: 'viewport-touch-navigation' })
 
 function copyPoint(event: PointerEvent): Point {
   return Object.freeze({ x: event.clientX, y: event.clientY })
 }
 
-/** Editor-local arbitration only. It never mutates the document, history, or viewport. */
+/** Editor-local arbitration only. It never mutates the document or history. */
 export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: Window,
   bindings: PointerOwnershipBindings): PointerOwnershipController {
   const touches = new Map<number, CanvasTouchPointer>()
+  const capturedPointerIds = new Set<number>()
+  const expectedLostCapture = new Set<number>()
   let owner: PointerOwner = IDLE
+  let activePair: readonly [number, number] | undefined
+  let activePanPointerId: number | undefined
+  let navigationSuppressed = false
   let detached = false
 
+  const expectLostCapture = (pointerId: number) => {
+    expectedLostCapture.add(pointerId)
+  }
+
+  const touchController = () => bindings.getTouchNavigationController()
+  const driverPointerIds = () => touchController()?.getDriverPointerIds() ?? []
   const snapshot = (): PointerOwnershipState => Object.freeze({
     owner,
     touches: Object.freeze([...touches.values()].map(pointer => Object.freeze({
       ...pointer, start: Object.freeze({ ...pointer.start }), current: Object.freeze({ ...pointer.current }),
     }))),
+    driverPointerIds: Object.freeze([...driverPointerIds()]),
   })
   const publish = () => { if (!detached) bindings.onStateChange?.(snapshot()) }
   const setOwner = (next: PointerOwner) => {
@@ -67,68 +115,272 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     owner = next
     publish()
   }
-  const settleOwner = () => {
-    if (owner.kind === 'touch-navigation-pending') {
-      if (touches.size === 0) {
-        bindings.setTouchNavigationPending(false)
-        setOwner(bindings.isPlacementActive() ? Object.freeze({ kind: 'placement' }) : IDLE)
+  const consume = (event: Event) => {
+    if (event.cancelable) event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+  const updatePointer = (event: PointerEvent) => {
+    const current = touches.get(event.pointerId)
+    if (!current) return undefined
+    const next = Object.freeze({ ...current, current: copyPoint(event) })
+    touches.set(event.pointerId, next)
+    return next
+  }
+  const oldestPair = (): readonly [CanvasTouchPointer, CanvasTouchPointer] | undefined => {
+    const values = [...touches.values()]
+    return values.length >= 2 ? [values[0], values[1]] : undefined
+  }
+  const hasCapture = (pointerId: number) => {
+    try { return typeof svg.hasPointerCapture === 'function' && svg.hasPointerCapture(pointerId) } catch { return false }
+  }
+  const releaseCaptures = () => {
+    for (const pointerId of capturedPointerIds) {
+      try {
+        if (hasCapture(pointerId)) {
+          expectLostCapture(pointerId)
+          svg.releasePointerCapture(pointerId)
+        }
+      } catch { /* Pointer already ended. */ }
+    }
+    capturedPointerIds.clear()
+  }
+  const captureDrivers = (pointerIds: readonly number[]) => {
+    try {
+      for (const pointerId of pointerIds) {
+        if (!touches.has(pointerId)) return false
+        svg.setPointerCapture(pointerId)
+        capturedPointerIds.add(pointerId)
       }
+      return true
+    } catch {
+      releaseCaptures()
+      return false
+    }
+  }
+  const clearNavigationRuntime = () => {
+    activePair = undefined
+    activePanPointerId = undefined
+  }
+  const finishNavigation = () => {
+    touchController()?.complete()
+    releaseCaptures()
+    clearNavigationRuntime()
+    navigationSuppressed = false
+    setOwner(IDLE)
+  }
+  const cancelTouchNavigation = (reason: TouchNavigationCancelReason) => {
+    if (owner.kind !== 'touch-navigation-pending' && owner.kind !== 'viewport-touch-navigation') return
+    touchController()?.cancel(reason)
+    releaseCaptures()
+    touches.clear()
+    expectedLostCapture.clear()
+    clearNavigationRuntime()
+    navigationSuppressed = false
+    owner = IDLE
+    publish()
+  }
+  const startPair = () => {
+    const pair = oldestPair()
+    const controller = touchController()
+    if (!pair || !controller) return
+    const result = controller.tryStartPinch(pair[0], pair[1], captureDrivers)
+    if (result === 'cancel') {
+      cancelTouchNavigation('capture-failure')
+      return
+    }
+    if (result === 'pending') {
+      activePair = undefined
+      activePanPointerId = undefined
+      setOwner(TOUCH_PENDING)
+      publish()
+      return
+    }
+    activePair = [pair[0].pointerId, pair[1].pointerId]
+    activePanPointerId = undefined
+    setOwner(TOUCH_ACTIVE)
+    publish()
+  }
+  const continuePan = () => {
+    const pointer = touches.values().next().value as CanvasTouchPointer | undefined
+    const controller = touchController()
+    if (!pointer || !controller || !controller.continueAsPan(pointer, captureDrivers)) {
+      cancelTouchNavigation('coordinate-failure')
+      return
+    }
+    activePair = undefined
+    activePanPointerId = pointer.pointerId
+    setOwner(TOUCH_ACTIVE)
+    publish()
+  }
+  const settleNavigationAfterRemoval = () => {
+    const controller = touchController()
+    if (touches.size >= 2) startPair()
+    else if (touches.size === 1 && controller?.hasActiveSession()) continuePan()
+    else if (touches.size === 0) finishNavigation()
+    else {
+      setOwner(TOUCH_PENDING)
+      publish()
+    }
+  }
+  const settleOwner = () => {
+    if (touches.size === 0) navigationSuppressed = false
+    if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') {
+      if (touches.size === 0) finishNavigation()
       return
     }
     setOwner(bindings.isPlacementActive() ? Object.freeze({ kind: 'placement' }) : IDLE)
   }
   const cancelDocumentInteraction = () => {
-    // Clearing Control transients even when Move owns the pointer prevents a
-    // stale hover/frozen frame from surviving the ownership transfer.
+    if ('pointerId' in owner && hasCapture(owner.pointerId)) expectLostCapture(owner.pointerId)
     bindings.getControlController()?.cancel('navigation-preempt')
     bindings.getMoveController()?.cancel('navigation-preempt')
   }
-  const beginTouchNavigationPending = (event: PointerEvent) => {
-    if (owner.kind === 'touch-navigation-pending' || bindings.isPlacementActive()) {
+  const beginTouchNavigation = (event: PointerEvent) => {
+    if (navigationSuppressed) return
+    if (bindings.isPlacementActive() || owner.kind === 'placement' || owner.kind === 'viewport-mouse-pan') {
+      navigationSuppressed = true
       if (bindings.isPlacementActive()) setOwner(Object.freeze({ kind: 'placement' }))
       return
     }
+    if (owner.kind === 'viewport-touch-navigation') {
+      if (activePanPointerId !== undefined) startPair()
+      consume(event)
+      return
+    }
+    if (owner.kind === 'touch-navigation-pending') {
+      startPair()
+      consume(event)
+      return
+    }
     cancelDocumentInteraction()
-    bindings.setTouchNavigationPending(true)
+    const controller = touchController()
+    if (!controller) return
+    controller.beginPending()
     setOwner(TOUCH_PENDING)
-    event.preventDefault()
-    event.stopImmediatePropagation()
+    startPair()
+    consume(event)
   }
   const down = (event: PointerEvent) => {
     const target = event.target
     if (event.pointerType !== 'touch' || !(target === svg || (target instanceof Node && svg.contains(target)))) return
+    expectedLostCapture.delete(event.pointerId)
     const point = copyPoint(event)
-    touches.set(event.pointerId, Object.freeze({ pointerId: event.pointerId, startSurface: 'canvas',
-      start: point, current: point }))
+    if (!touches.has(event.pointerId)) {
+      touches.set(event.pointerId, Object.freeze({ pointerId: event.pointerId, startSurface: 'canvas',
+        start: point, current: point }))
+    } else updatePointer(event)
     publish()
-    if (touches.size >= 2) beginTouchNavigationPending(event)
-    else if (owner.kind === 'touch-navigation-pending') {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
+    if (touches.size >= 2) beginTouchNavigation(event)
+    else if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') consume(event)
   }
   const move = (event: PointerEvent) => {
-    const current = touches.get(event.pointerId)
-    if (!current) return
-    touches.set(event.pointerId, Object.freeze({ ...current, current: copyPoint(event) }))
+    expectedLostCapture.delete(event.pointerId)
+    if (!updatePointer(event)) return
     publish()
+    if (owner.kind === 'touch-navigation-pending') {
+      if (touches.size >= 2) startPair()
+      consume(event)
+      return
+    }
+    if (owner.kind !== 'viewport-touch-navigation') return
+    const controller = touchController()
+    let valid = true
+    if (activePair?.includes(event.pointerId)) {
+      const a = touches.get(activePair[0]); const b = touches.get(activePair[1])
+      valid = !!a && !!b && !!controller?.updatePinch(a, b)
+    } else if (activePanPointerId === event.pointerId) {
+      const pointer = touches.get(event.pointerId)
+      valid = !!pointer && !!controller?.updatePan(pointer)
+    }
+    if (!valid) cancelTouchNavigation('calculation-failure')
+    consume(event)
   }
-  const terminal = (event: PointerEvent) => {
-    if (!touches.delete(event.pointerId)) return
+  const normalUp = (event: PointerEvent) => {
+    expectedLostCapture.delete(event.pointerId)
+    if (!touches.has(event.pointerId)) return
+    updatePointer(event)
+    const navigationOwned = owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation'
+    if (!navigationOwned) {
+      touches.delete(event.pointerId)
+      publish()
+      settleOwner()
+      return
+    }
+    const controller = touchController()
+    const wasPairDriver = !!activePair?.includes(event.pointerId)
+    const wasPanDriver = activePanPointerId === event.pointerId
+    if (wasPairDriver && activePair) {
+      const a = touches.get(activePair[0]); const b = touches.get(activePair[1])
+      if (!a || !b || !controller?.updatePinch(a, b)) {
+        cancelTouchNavigation('calculation-failure')
+        consume(event)
+        return
+      }
+    } else if (wasPanDriver) {
+      const pointer = touches.get(event.pointerId)
+      if (!pointer || !controller?.updatePan(pointer)) {
+        cancelTouchNavigation('calculation-failure')
+        consume(event)
+        return
+      }
+    }
+    if (capturedPointerIds.delete(event.pointerId)) expectLostCapture(event.pointerId)
+    touches.delete(event.pointerId)
+    if (wasPairDriver || wasPanDriver || owner.kind === 'touch-navigation-pending') {
+      clearNavigationRuntime()
+      settleNavigationAfterRemoval()
+    }
     publish()
-    settleOwner()
+    consume(event)
   }
-  const clear = () => {
+  const cancelled = (event: PointerEvent, reason: 'pointer-cancel' | 'lost-capture') => {
+    if (!touches.has(event.pointerId)) return
+    const navigationOwned = owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation'
+    const driver = driverPointerIds().includes(event.pointerId)
+    if (navigationOwned && driver) {
+      cancelTouchNavigation(reason)
+      consume(event)
+      return
+    }
+    touches.delete(event.pointerId)
+    capturedPointerIds.delete(event.pointerId)
+    if (navigationOwned) {
+      if (owner.kind === 'touch-navigation-pending') settleNavigationAfterRemoval()
+      else publish()
+      consume(event)
+    } else {
+      publish()
+      settleOwner()
+    }
+  }
+  const pointerCancel = (event: PointerEvent) => {
+    expectedLostCapture.delete(event.pointerId)
+    cancelled(event, 'pointer-cancel')
+  }
+  const lostCapture = (event: PointerEvent) => {
+    if (expectedLostCapture.delete(event.pointerId)) {
+      if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') consume(event)
+      return
+    }
+    cancelled(event, 'lost-capture')
+  }
+  const clear = (reason: TouchNavigationCancelReason = 'session-replace') => {
     const hadState = touches.size > 0 || owner.kind !== 'idle'
+    if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') {
+      touchController()?.cancel(reason)
+    }
+    releaseCaptures()
     touches.clear()
-    if (owner.kind === 'touch-navigation-pending') bindings.setTouchNavigationPending(false)
+    expectedLostCapture.clear()
+    clearNavigationRuntime()
+    navigationSuppressed = false
     owner = IDLE
     if (hadState) publish()
   }
   const claim: PointerOwnershipController['claim'] = (kind, pointerId) => {
-    if (detached || owner.kind === 'touch-navigation-pending') return false
+    if (detached || owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') return false
     if (kind === 'viewport-mouse-pan') {
-      if (pointerId === undefined) return false
+      if (pointerId === undefined || (owner.kind !== 'idle' && owner.kind !== 'viewport-mouse-pan')) return false
       setOwner(Object.freeze({ kind, pointerId }))
       return true
     }
@@ -146,24 +398,25 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     if ('pointerId' in owner && pointerId !== undefined && owner.pointerId !== pointerId) return
     settleOwner()
   }
-  const blur = () => clear()
+  const blur = () => clear('window-blur')
 
   keyboard.addEventListener('pointerdown', down, true)
   keyboard.addEventListener('pointermove', move, true)
-  keyboard.addEventListener('pointerup', terminal, true)
-  keyboard.addEventListener('pointercancel', terminal, true)
-  keyboard.addEventListener('lostpointercapture', terminal, true)
+  keyboard.addEventListener('pointerup', normalUp, true)
+  keyboard.addEventListener('pointercancel', pointerCancel, true)
+  keyboard.addEventListener('lostpointercapture', lostCapture, true)
   keyboard.addEventListener('blur', blur)
   return {
-    claim, release, getState: snapshot, clear,
+    claim, release, getState: snapshot, cancelTouchNavigation,
+    clear: () => clear('session-replace'),
     detach: () => {
       keyboard.removeEventListener('pointerdown', down, true)
       keyboard.removeEventListener('pointermove', move, true)
-      keyboard.removeEventListener('pointerup', terminal, true)
-      keyboard.removeEventListener('pointercancel', terminal, true)
-      keyboard.removeEventListener('lostpointercapture', terminal, true)
+      keyboard.removeEventListener('pointerup', normalUp, true)
+      keyboard.removeEventListener('pointercancel', pointerCancel, true)
+      keyboard.removeEventListener('lostpointercapture', lostCapture, true)
       keyboard.removeEventListener('blur', blur)
-      clear()
+      clear('detach')
       detached = true
     },
   }
