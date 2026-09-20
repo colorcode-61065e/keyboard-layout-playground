@@ -39,6 +39,7 @@ export interface PlacementInteractionOptions {
   readonly isCanvasPoint?: (point: Point) => boolean
   readonly isEditorFocused?: () => boolean
   readonly onCancel?: () => void
+  readonly onOwnershipChange?: (owned: boolean) => void
 }
 
 /** Rect is used only for the viewport's input surface, never for Formal geometry. */
@@ -62,7 +63,10 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   let appearance: PlacementAppearance = { phase: 'idle' }
   const panPointers = new Set<number>()
   const show = (next: PlacementAppearance) => {
+    const wasOwned = appearance.phase !== 'idle'
     appearance = next
+    const isOwned = appearance.phase !== 'idle'
+    if (wasOwned !== isOwned) options.onOwnershipChange?.(isOwned)
     options.setPointerActive?.(!!pointer)
     options.setAppearance(appearance)
   }

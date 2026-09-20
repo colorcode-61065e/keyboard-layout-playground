@@ -28,6 +28,8 @@ import { applyGeometryCommit, redoGeometry, undoGeometry } from './document'
 import { attachEditorMoveInteractions } from './interactions'
 import type { MoveInteractionState } from './interactions'
 import { projectGeometryPreview } from './previewProjection'
+import type { InteractionCancelReason } from '../pointer/cancelReason'
+import type { PointerOwnershipController } from '../pointer/ownership'
 
 interface EditorGestureOptions {
   readonly documentSession?: object
@@ -36,6 +38,7 @@ interface EditorGestureOptions {
   readonly pixelsPerU?: number
   readonly initialTransformMode?: TransformMode
   readonly initialAnchor?: Anchor
+  readonly pointerOwnership?: Pick<PointerOwnershipController, 'claim' | 'release'>
 }
 
 const IDLE_CONTROL: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
@@ -88,6 +91,8 @@ export function useMoveGesture(
   const liveMovePhase = useRef<MoveInteractionState['kind']>('idle')
   const liveControlGesture = useRef<ControlGestureAppearance>(IDLE_CONTROL)
   const liveCanvasPointerDown = useRef(false)
+  const moveController = useRef<ReturnType<typeof attachEditorMoveInteractions> | undefined>(undefined)
+  const controlController = useRef<ReturnType<typeof attachEditorControlInteractions> | undefined>(undefined)
   const source = useRef(documentSession)
   const layoutChange = useRef(onLayoutChange)
   const selectionSignature = selection.selectedKeyIds.join('\u0000')
@@ -218,13 +223,22 @@ export function useMoveGesture(
       finishGesture,
       undo: undoDocument,
       redo: redoDocument,
+      onOwnershipChange: (pointerId, owned) => {
+        if (owned) gestureOptions.pointerOwnership?.claim('control', pointerId)
+        else gestureOptions.pointerOwnership?.release('control', pointerId)
+      },
       isEditorFocused: () => {
         if (externalBlocked.current?.()) return false
         const container = svg.closest('.editor-viewport')
         return document.activeElement === svg || !!container?.contains(document.activeElement)
       } })
-    return controller.detach
-  }, [documentSession, finishGesture, redoDocument, setControlGesture, setHover, svgRef, undoDocument])
+    controlController.current = controller
+    return () => {
+      controller.cancel('session-replace')
+      controller.detach()
+      if (controlController.current === controller) controlController.current = undefined
+    }
+  }, [documentSession, finishGesture, gestureOptions.pointerOwnership, redoDocument, setControlGesture, setHover, svgRef, undoDocument])
 
   useEffect(() => {
     const svg = svgRef.current
@@ -239,9 +253,18 @@ export function useMoveGesture(
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
+      onOwnershipChange: (kind, pointerId, owned) => {
+        if (owned) gestureOptions.pointerOwnership?.claim(kind, pointerId)
+        else gestureOptions.pointerOwnership?.release(kind, pointerId)
+      },
       isEditorFocused: () => !externalBlocked.current?.() && document.activeElement === svg })
-    return controller.detach
-  }, [finishGesture, setHover, setMovePhase, setSelection, svgRef])
+    moveController.current = controller
+    return () => {
+      controller.cancel('session-replace')
+      controller.detach()
+      if (moveController.current === controller) moveController.current = undefined
+    }
+  }, [finishGesture, gestureOptions.pointerOwnership, setHover, setMovePhase, setSelection, svgRef])
 
   const applyNumericResize = useCallback((values: { readonly width?: number; readonly height?: number }) => {
     if (isInteractionActive()) return false
@@ -360,6 +383,10 @@ export function useMoveGesture(
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',
     getLayout: () => liveFormalLayout.current, getSelection: () => liveSelection.current,
     getDocumentRevision: () => liveDocumentRevision.current,
+    getMoveController: () => moveController.current,
+    getControlController: () => controlController.current,
+    cancelMove: (reason: InteractionCancelReason) => moveController.current?.cancel(reason) ?? false,
+    cancelControl: (reason: InteractionCancelReason) => controlController.current?.cancel(reason) ?? false,
     undo: undoDocument,
     redo: redoDocument,
   }

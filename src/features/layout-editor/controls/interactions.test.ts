@@ -195,6 +195,39 @@ describe('Resize control gesture', () => {
 })
 
 describe('Control ownership and History shortcuts', () => {
+  it.each(['rotate-individual', 'resize'] as const)('navigation-preempt rolls back %s and clears all transient control state', mode => {
+    const h = setup({ mode })
+    const before = structuredClone(h.layout())
+    const point = mode === 'resize' ? h.controls().resizeHandles[4].position : h.controls().rotationControls[0].handlePosition
+    h.pointer('pointerdown', point, { pointerType: 'touch' })
+    h.pointer('pointermove', { x: point.x + 1, y: point.y + 1 }, { pointerType: 'touch' })
+    expect(h.controller.getInteraction()).toMatchObject({ kind: 'control', isActive: true, pointerId: 9 })
+    expect(h.controller.ownsPointer(9)).toBe(true)
+    h.controller.cancel('navigation-preempt')
+    expect(h.layout()).toEqual(before)
+    expect(h.preview()).toBeUndefined()
+    expect(h.frozen()).toBeUndefined()
+    expect(h.controlHover()).toBeUndefined()
+    expect(h.appearance().kind).toBe('idle')
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+
+  it('navigation-preempt rolls back an invalid Resize preview and preserves redo/history branches', () => {
+    const h = setup({ mode: 'resize' })
+    const before = structuredClone(h.layout())
+    const key = h.layout().keys[0]
+    const control = h.controls().resizeHandles.find(item => item.target.handle === 'right')!
+    h.pointer('pointerdown', control.position, { pointerType: 'touch' })
+    h.pointer('pointermove', localToWorld({ x: -1, y: .5 }, key.position, key.rotation), { pointerType: 'touch' })
+    expect(h.appearance()).toMatchObject({ kind: 'resize', candidateValid: false })
+    h.controller.cancel('navigation-preempt')
+    expect(h.layout()).toEqual(before)
+    expect(h.preview()).toBeUndefined()
+    expect(h.frozen()).toBeUndefined()
+    expect(h.appearance().kind).toBe('idle')
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+
   it.each(['space', 'middle'] as const)('keeps %s pan above a control and never starts transform/move', mode => {
     const h = setup({ mode: 'resize', withMove: true })
     const handle = h.controls().resizeHandles[4].position

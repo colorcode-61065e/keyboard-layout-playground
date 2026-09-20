@@ -8,12 +8,14 @@ function setup() {
   const keyboard = new EventTarget()
   let state = createDefaultViewport()
   const changes = vi.fn()
+  let interaction: import('./interactions').ViewportInteractionState = { kind: 'idle' }
   const detach = attachViewportInteractions({ svg, keyboard: keyboard as unknown as Window,
     getState: () => state, getSize: () => ({ width: 800, height: 480 }),
-    setState: next => { state = next; changes(next) }, setPanAppearance: vi.fn() })
+    setState: next => { state = next; changes(next) }, setPanAppearance: vi.fn(),
+    setInteraction: next => { interaction = next } })
   const pointer = (type: string, extras: Record<string, unknown> = {}) =>
     emit(svg, type, { pointerId: 7, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100, ...extras })
-  return { svg, raw, keyboard, state: () => state, changes, detach, pointer }
+  return { svg, raw, keyboard, state: () => state, interaction: () => interaction, changes, detach, pointer }
 }
 describe('pan event ownership', () => {
   it('normal left drag does not pan or capture', () => {
@@ -28,12 +30,14 @@ describe('pan event ownership', () => {
     if (mode === 'space') emit(h.keyboard, 'keydown', { code: 'Space' })
     expect(h.pointer('pointerdown', { button: mode === 'middle' ? 1 : 0 }).defaultPrevented).toBe(true)
     expect(h.raw.setPointerCapture).toHaveBeenCalledWith(7)
+    expect(h.interaction()).toEqual({ kind: 'mouse-pan', pointerId: 7 })
     h.pointer('pointermove', { clientX: 200, clientY: 120 })
     h.pointer('pointermove', { clientX: 228, clientY: 164 })
     expect(h.state().centerWorld).toEqual({ x: -2, y: -1 })
     h.pointer('pointerup', { clientX: 292, clientY: 228 })
     expect(h.state().centerWorld).toEqual({ x: -3, y: -2 })
     expect(h.raw.releasePointerCapture).toHaveBeenCalledWith(7)
+    expect(h.interaction()).toEqual({ kind: 'idle' })
     h.pointer('pointermove', { clientX: 999 })
     expect(h.state().centerWorld).toEqual({ x: -3, y: -2 })
   })
@@ -43,6 +47,7 @@ describe('pan event ownership', () => {
     h.pointer('pointermove', { clientX: 500 })
     h.pointer(type)
     expect(h.state()).toEqual(createDefaultViewport())
+    expect(h.interaction()).toEqual({ kind: 'idle' })
     expect(h.raw.releasePointerCapture).toHaveBeenCalledWith(7)
   })
   it('ignores secondary pointers and touch without introducing pinch', () => {

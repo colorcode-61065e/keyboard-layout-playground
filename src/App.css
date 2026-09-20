@@ -66,6 +66,12 @@
 .i18n-fixture-controls label { display: grid; min-width: min(100%, 280px); gap: 5px; }
 .i18n-fixture-controls select, .i18n-fixture-controls button { min-height: 44px; }
 .i18n-fixture-controls select { min-width: 0; max-width: 100%; }
+.touch-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.touch-showcase > section { margin: 0 0 20px; padding: 16px 18px; border: 1px solid #dedbe4; border-radius: 12px; background: #fff; }
+.touch-showcase > section h2 { margin-top: 0; font-size: 18px; }
+.touch-showcase > section li + li { margin-top: 6px; }
+.touch-showcase-boundary { font-weight: 600; }
+.touch-diagnostics { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 12px; margin-top: 10px; padding: 10px; border: 1px solid #d7d2de; border-radius: 8px; background: #faf9fc; font: 12px/1.45 ui-monospace, monospace; }
 @media (max-width: 600px) {
   .top-highlight-strip .lighting-comparison-row { min-width: 900px; }
   .stepped-comparison-grid svg { min-width: 430px; }
@@ -76,4 +82,5 @@
   .image-export-showcase > section { padding: 12px; }
   .image-font-grid, .png-probe-grid { grid-template-columns: minmax(0, 1fr); }
   .canvas-legend-comparison-pair { grid-template-columns: minmax(0, 1fr); }
+  .touch-showcase { padding: 16px; }
 }

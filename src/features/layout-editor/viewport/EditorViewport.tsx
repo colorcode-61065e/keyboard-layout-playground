@@ -38,6 +38,9 @@ import { useTranslation } from 'react-i18next'
 import { useLanguageGuard } from '../../../app/i18n/languageContext'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
+import { attachPointerOwnershipCoordinator } from '../pointer/ownership'
+import type { PointerOwnershipController, PointerOwnershipState } from '../pointer/ownership'
+import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
 
 type DocumentModal =
   | { kind: 'new' | 'import'; session: object; token: object }
@@ -47,7 +50,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
-  showInspector = false, showLifecycleStatus = false, onLayoutChange, importSamples = [], documentSession }: {
+  showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
+  onLayoutChange, importSamples = [], documentSession }: {
   documentSession?: object
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
@@ -67,6 +71,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showTransformStatus?: boolean
   showInspector?: boolean
   showLifecycleStatus?: boolean
+  showTouchStatus?: boolean
   onLayoutChange?: (layout: KeyboardLayout) => void
 }) {
   const { t } = useTranslation()
@@ -94,34 +99,79 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [draftRevision, setDraftRevision] = useState(0)
   const lifecycleIntent = useRef(false)
   const placementActive = useRef<() => boolean>(() => false)
-  const { svgRef, state, size, measured, update, panAppearance } = useViewport(initialState, session, () => !!modalLive.current)
+  const ownershipController = useRef<PointerOwnershipController | undefined>(undefined)
+  const [pointerOwnership, setPointerOwnership] = useState<PointerOwnershipState>({ owner: { kind: 'idle' }, touches: [] })
+  const ownershipBridge = useMemo(() => ({
+    claim: (kind: Parameters<PointerOwnershipController['claim']>[0], pointerId?: number) =>
+      ownershipController.current?.claim(kind, pointerId) ?? false,
+    release: (kind: Parameters<PointerOwnershipController['release']>[0], pointerId?: number) =>
+      ownershipController.current?.release(kind, pointerId),
+  }), [])
+  const handleMousePanOwnershipChange = useCallback((pointerId: number, owned: boolean) => {
+    if (owned) ownershipBridge.claim('viewport-mouse-pan', pointerId)
+    else ownershipBridge.release('viewport-mouse-pan', pointerId)
+  }, [ownershipBridge])
+  const viewport = useViewport(initialState, session, () => !!modalLive.current, {
+    onMousePanOwnershipChange: handleMousePanOwnershipChange,
+  })
+  const { svgRef, state, size, measured, update, panAppearance } = viewport
+  const viewportInteractionIsActive = viewport.isInteractionActive
+  const interactionControllers = useRef<{
+    getMove: () => CancelablePointerInteractionController | undefined
+    getControl: () => CancelablePointerInteractionController | undefined
+  }>({ getMove: () => undefined, getControl: () => undefined })
+  useEffect(() => {
+    const svg = svgRef.current
+    if (!svg) return
+    const controller = attachPointerOwnershipCoordinator(svg, window, {
+      isPlacementActive: () => placementActive.current(),
+      getMoveController: () => interactionControllers.current.getMove(),
+      getControlController: () => interactionControllers.current.getControl(),
+      setTouchNavigationPending: viewport.setTouchNavigationPending,
+      onStateChange: setPointerOwnership,
+    })
+    ownershipController.current = controller
+    return () => {
+      controller.detach()
+      if (ownershipController.current === controller) ownershipController.current = undefined
+    }
+  }, [session, svgRef, viewport.setTouchNavigationPending])
   const editor = useMoveGesture(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
-      isExternallyBlocked: () => !!modalLive.current || placementActive.current() || svgRef.current?.dataset.panActive === 'true' })
+      pointerOwnership: ownershipBridge,
+      isExternallyBlocked: () => !!modalLive.current || placementActive.current() || viewportInteractionIsActive() })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
   const lifecycle = useKeyLifecycle(sessionLayout, editor, () => setDraftRevision(value => value + 1), session)
   const placement = useKeyPlacement({ svgRef, documentSession: session, getSettings: () => editor.getLayout().editor,
-    isBlocked: () => !!modalLive.current || editor.isOwnInteractionActive() || panAppearance.active, commit: lifecycle.add,
+    isBlocked: () => !!modalLive.current || editor.isOwnInteractionActive() || viewportInteractionIsActive(), commit: lifecycle.add,
+    onOwnershipChange: owned => {
+      if (owned) ownershipBridge.claim('placement')
+      else ownershipBridge.release('placement')
+    },
     onCancel: () => { lifecycleIntent.current = false } })
-  useEffect(() => { placementActive.current = placement.isActive }, [placement.isActive])
+  useLayoutEffect(() => {
+    placementActive.current = placement.isActive
+    interactionControllers.current = { getMove: editor.getMoveController, getControl: editor.getControlController }
+  }, [editor.getControlController, editor.getMoveController, placement.isActive])
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
     return attachLifecycleShortcuts({ svg, keyboard: window, isBlocked: editor.isInteractionActive,
       copy: lifecycle.copy, paste: lifecycle.paste, remove: lifecycle.remove })
   }, [editor.isInteractionActive, lifecycle.copy, lifecycle.paste, lifecycle.remove, svgRef])
-  const busy = interactionActive || placement.active || panAppearance.active
-  const ioBusy = interactionActive || placement.pointerActive || panAppearance.active
+  const viewportInteractionActive = viewport.interaction.kind !== 'idle'
+  const busy = interactionActive || placement.active || viewportInteractionActive
+  const ioBusy = interactionActive || placement.pointerActive || viewportInteractionActive
   const isOwnInteractionActive = editor.isOwnInteractionActive
   const isPlacementPointerActive = placement.isPointerActive
   const languageGuard = useCallback(() => !!modalLive.current || imeComposingLive.current
-    || isOwnInteractionActive() || isPlacementPointerActive() || svgRef.current?.dataset.panActive === 'true',
-  [isOwnInteractionActive, isPlacementPointerActive, svgRef])
+    || isOwnInteractionActive() || isPlacementPointerActive() || viewportInteractionIsActive(),
+  [isOwnInteractionActive, isPlacementPointerActive, viewportInteractionIsActive])
   useLanguageGuard(ioBusy || !!modal || imeComposing, languageGuard)
   const openDocumentDialog = (kind: 'new' | 'import' | 'export', target: HTMLButtonElement) => {
     if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
-      || svgRef.current?.dataset.panActive === 'true') return
+      || viewportInteractionIsActive()) return
     opener.current = target
     placement.cancel()
     setDraftRevision(value => value + 1)
@@ -221,11 +271,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       : t('lifecycle.clipboardEmpty')}</span>
       <UiMessage message={lifecycle.message} /></div>
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
-      disabled={interactionActive || panAppearance.active}
+      disabled={interactionActive || viewportInteractionActive}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>
       <KeyPalette selectedPresetId={placement.appearance.preset?.id}
         placementLabel={placement.active ? placement.appearance.preset?.label : undefined} cancelPlacement={placement.cancel}
-        disabled={interactionActive || panAppearance.active}
+        disabled={interactionActive || viewportInteractionActive}
         legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
         handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
     </PaletteDisclosure>
@@ -233,7 +283,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
       tabIndex={0} aria-describedby={id + '-help'}
       viewBox={[box.x, box.y, box.width, box.height].join(' ')}
-      data-placement-active={placement.active} data-pan-active={panAppearance.active} data-pan-armed={panAppearance.armed}
+      data-placement-active={placement.active} data-pan-active={viewport.interaction.kind === 'mouse-pan'} data-pan-armed={panAppearance.armed}
+      data-viewport-interaction={viewport.interaction.kind} data-pointer-owner={pointerOwnership.owner.kind}
+      data-canvas-touch-count={pointerOwnership.touches.length}
       data-move-state={movePhase} data-editor-hover={hover?.type ?? 'none'}
       data-control-gesture={controlGesture.kind} data-control-hover={controlHoverType}
       data-resize-cursor={resizeCursor}
@@ -281,6 +333,18 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <output>Selection: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'}</output>
       <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
       <details><summary>Formal key IDs and positions</summary><ul>{formalLayout.keys.map(key => <li key={key.id}>{key.id}: ({key.position.x}, {key.position.y}) · {key.rotation}° · {key.shape.primary.width} × {key.shape.primary.height}u</li>)}</ul></details>
+    </div>}
+    {showTouchStatus && <div className="touch-diagnostics" aria-label={t('touchDebug.aria')}>
+      <output>{t('touchDebug.owner', { value: t(`touchDebug.ownerValue.${pointerOwnership.owner.kind}`) })}</output>
+      <output>{t('touchDebug.touchCount', { count: pointerOwnership.touches.length })}</output>
+      <output>{t('touchDebug.viewport', { value: t(`touchDebug.viewportValue.${viewport.interaction.kind}`) })}</output>
+      <output>{t('touchDebug.controllers', {
+        move: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? 'idle' : movePhase}`),
+        marquee: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? movePhase : 'idle'}`),
+        control: t(`touchDebug.controlValue.${controlGesture.kind}`),
+      })}</output>
+      <output>{t('touchDebug.history', { past: history.past.length, future: history.future.length })}</output>
+      <output>{t('touchDebug.revision', { revision: editor.documentRevision })}</output>
     </div>}
     <p className="viewport-help" id={id + '-help'}>{t('viewport.help')}</p></div>
     {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}

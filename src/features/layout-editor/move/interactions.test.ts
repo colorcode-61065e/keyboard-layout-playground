@@ -136,6 +136,40 @@ describe('Phase 9B click / drag intent', () => {
 })
 
 describe('Phase 9B pointer lifecycle and ownership', () => {
+  it('navigation-preempt cancels Pending Move and restores the pointer-down Selection snapshot', () => {
+    const h = setup({ selected: ['a'] })
+    const before = structuredClone(h.layout())
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['b'], activeKeyId: 'b' })
+    expect(h.controller.getInteraction()).toMatchObject({ kind: 'move', isPending: true, pointerId: 7 })
+    expect(h.controller.cancel('navigation-preempt')).toBe(true)
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+    expect(h.layout()).toEqual(before)
+    expect(h.preview()).toBeUndefined()
+    expect(h.history().past).toHaveLength(0)
+  })
+
+  it('navigation-preempt cancels Active Move from its start snapshot and keeps an existing Selection', () => {
+    const h = setup({ selected: ['a', 'b'] })
+    const before = structuredClone(h.layout())
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    h.pointer('pointermove', { x: 2.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.preview()).toBeDefined()
+    expect(h.controller.ownsPointer(7)).toBe(true)
+    h.controller.cancel('navigation-preempt')
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a', 'b'], activeKeyId: 'a' })
+    expect(h.layout()).toEqual(before)
+    expect(h.preview()).toBeUndefined()
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+
+  it('keeps the existing pointercancel Selection contract distinct from navigation preemption', () => {
+    const h = setup({ selected: ['a'] })
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    h.pointer('pointercancel', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['b'], activeKeyId: 'b' })
+  })
+
   it.each(['middle', 'space'])('%s pan owns the pointer and leaves Selection and Formal Geometry unchanged', mode => {
     const h = setup({ selected: ['a', 'b'] })
     const before = structuredClone(h.layout())

@@ -13,14 +13,17 @@ interface Options {
   readonly isBlocked: () => boolean
   readonly commit: (preset: KeyPalettePreset, position: Point) => boolean
   readonly onCancel?: () => void
+  readonly onOwnershipChange?: (owned: boolean) => void
 }
 
-export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocked, commit, onCancel }: Options) {
+export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocked, commit, onCancel,
+  onOwnershipChange }: Options) {
   const [appearance, setAppearance] = useState<PlacementAppearance>({ phase: 'idle' })
   const [pointerActive, setPointerActive] = useState(false)
   const controller = useRef<ReturnType<typeof attachPlacementInteractions>>(undefined)
-  const live = useRef({ getSettings, isBlocked, commit, onCancel })
-  useEffect(() => { live.current = { getSettings, isBlocked, commit, onCancel } }, [getSettings, isBlocked, commit, onCancel])
+  const live = useRef({ getSettings, isBlocked, commit, onCancel, onOwnershipChange })
+  useEffect(() => { live.current = { getSettings, isBlocked, commit, onCancel, onOwnershipChange } },
+    [getSettings, isBlocked, commit, onCancel, onOwnershipChange])
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -28,6 +31,7 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
       getSettings: () => live.current.getSettings(), isBlocked: () => live.current.isBlocked(),
       commit: (preset, position) => live.current.commit(preset, position), setAppearance, setPointerActive,
       onCancel: () => live.current.onCancel?.(),
+      onOwnershipChange: owned => live.current.onOwnershipChange?.(owned),
       isEditorFocused: () => {
         const container = svg.closest('.editor-viewport')
         return document.activeElement === svg || !!container?.contains(document.activeElement)

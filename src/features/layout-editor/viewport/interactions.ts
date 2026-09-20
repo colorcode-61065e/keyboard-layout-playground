@@ -4,6 +4,10 @@ import { panViewport, viewportPointToWorld, wheelZoomPixelsPerU, zoomViewportAtW
 import { clientPointToViewport } from './svgCoordinates'
 
 interface PanSnapshot { pointerId: number; client: Point; state: ViewportState }
+export type ViewportInteractionState =
+  | { readonly kind: 'idle' }
+  | { readonly kind: 'mouse-pan'; readonly pointerId: number }
+  | { readonly kind: 'touch-navigation-pending' }
 interface Options {
   svg: SVGSVGElement
   keyboard: Window
@@ -11,6 +15,8 @@ interface Options {
   getSize: () => ViewportSizePx
   setState: (state: ViewportState) => void
   setPanAppearance: (active: boolean, armed: boolean) => void
+  setInteraction?: (interaction: ViewportInteractionState) => void
+  onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => void
   isBlocked?: () => boolean
 }
 /** Text entry and native controls keep their Space semantics, including editable ancestors. */
@@ -18,7 +24,8 @@ export function isKeyboardControl(target: EventTarget | null): boolean {
   return !!(target as Element | null)?.closest?.('input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [role="textbox"]')
 }
 /** Event ownership stays on one SVG; no model/history writes and no key hit testing. */
-export function attachViewportInteractions({ svg, keyboard, getState, getSize, setState, setPanAppearance, isBlocked }: Options) {
+export function attachViewportInteractions({ svg, keyboard, getState, getSize, setState, setPanAppearance,
+  setInteraction, onMousePanOwnershipChange, isBlocked }: Options) {
   let pan: PanSnapshot | undefined
   let space = false
   let inside = false
@@ -28,6 +35,8 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     const snapshot = pan
     pan = undefined
     if (cancel) setState(snapshot.state)
+    setInteraction?.({ kind: 'idle' })
+    onMousePanOwnershipChange?.(snapshot.pointerId, false)
     if (svg.hasPointerCapture(snapshot.pointerId)) svg.releasePointerCapture(snapshot.pointerId)
     appearance()
   }
@@ -37,6 +46,8 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     svg.setPointerCapture(event.pointerId)
     pan = { pointerId: event.pointerId, client: { x: event.clientX, y: event.clientY },
       state: getState() }
+    setInteraction?.({ kind: 'mouse-pan', pointerId: event.pointerId })
+    onMousePanOwnershipChange?.(event.pointerId, true)
     event.preventDefault()
     svg.focus({ preventScroll: true })
     appearance()
@@ -108,6 +119,8 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
     keyboard.removeEventListener('keyup', keyup)
     keyboard.removeEventListener('blur', blur)
     if (pan && svg.hasPointerCapture(pan.pointerId)) svg.releasePointerCapture(pan.pointerId)
+    if (pan) onMousePanOwnershipChange?.(pan.pointerId, false)
+    setInteraction?.({ kind: 'idle' })
     setPanAppearance(false, false)
   }
 }

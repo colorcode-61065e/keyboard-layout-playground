@@ -14,6 +14,7 @@ import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
 import type { HoverTarget } from '../selection/interactions'
 import { applySelectionTarget } from '../selection/selectionCommands'
+import type { InteractionCancelReason, PointerInteractionSnapshot } from '../pointer/cancelReason'
 
 export interface PendingMove {
   readonly kind: 'pending'
@@ -59,6 +60,7 @@ interface Options {
   setMarqueeBounds?: (bounds: Bounds | undefined) => void
   setMovePhase?: (phase: MoveInteractionState['kind']) => void
   isEditorFocused?: () => boolean
+  onOwnershipChange?: (kind: 'move' | 'marquee', pointerId: number, owned: boolean) => void
 }
 
 const isMarquee = (state: MoveInteractionState): state is MarqueeInteraction =>
@@ -80,9 +82,25 @@ export function attachEditorMoveInteractions(options: Options) {
   const { svg, keyboard } = options
   const viewportPanPointers = new Set<number>()
   let state: MoveInteractionState = IDLE
+  const ownership = (value: MoveInteractionState): { kind: 'move' | 'marquee'; pointerId: number } | undefined => {
+    if (isMarquee(value)) return { kind: 'marquee', pointerId: value.pointerId }
+    if (value.kind === 'pending') return { kind: 'move', pointerId: value.pointerId }
+    if (value.kind === 'active') return { kind: 'move', pointerId: value.pending.pointerId }
+    return undefined
+  }
   const transition = (next: MoveInteractionState) => {
+    const previousOwner = ownership(state)
+    const nextOwner = ownership(next)
     state = next
     options.setMovePhase?.(next.kind)
+    if (previousOwner && (!nextOwner || previousOwner.kind !== nextOwner.kind
+      || previousOwner.pointerId !== nextOwner.pointerId)) {
+      options.onOwnershipChange?.(previousOwner.kind, previousOwner.pointerId, false)
+    }
+    if (nextOwner && (!previousOwner || previousOwner.kind !== nextOwner.kind
+      || previousOwner.pointerId !== nextOwner.pointerId)) {
+      options.onOwnershipChange?.(nextOwner.kind, nextOwner.pointerId, true)
+    }
   }
   const targetAt = (event: PointerEvent) => {
     const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
@@ -98,21 +116,26 @@ export function attachEditorMoveInteractions(options: Options) {
   const release = (pointerId: number) => {
     if (svg.hasPointerCapture(pointerId)) svg.releasePointerCapture(pointerId)
   }
-  const discard = (notify: boolean) => {
+  const discard = (reason: InteractionCancelReason, notify = true, releaseCapture = true) => {
     const current = state
-    if (current.kind === 'idle') return
+    if (current.kind === 'idle') return false
     transition(IDLE)
     options.setPreview(undefined)
     options.setHover(undefined)
     if (isMarquee(current)) {
       options.setSelection(current.selectionAtPointerDown)
       options.setMarqueeBounds?.(undefined)
-      release(current.pointerId)
+      if (releaseCapture) release(current.pointerId)
+    }
+    if (reason === 'navigation-preempt' && current.kind === 'pending') {
+      options.setSelection(current.selectionAtPointerDown)
     }
     if (current.kind === 'active') {
+      if (reason === 'navigation-preempt') options.setSelection(current.pending.selectionAtPointerDown)
       if (notify) options.finishGesture(cancelGesture(current.runtime))
-      release(current.pending.pointerId)
+      if (releaseCapture) release(current.pending.pointerId)
     }
+    return true
   }
   const activate = (pending: PendingMove, pointerCurrent: Point): ActiveMove => {
     const layout = options.getLayout()
@@ -145,7 +168,7 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const down = (event: PointerEvent) => {
     if (event.defaultPrevented) {
-      if (isMarquee(state)) discard(true)
+      if (isMarquee(state)) discard('pointer-cancel')
       viewportPanPointers.add(event.pointerId)
       options.setHover(undefined)
       return
@@ -235,7 +258,7 @@ export function attachEditorMoveInteractions(options: Options) {
       if (event.pointerId !== state.pointerId) return
       const current = state
       const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
-      if (!world) { discard(true); return }
+      if (!world) { discard('pointer-cancel'); return }
       if (current.kind === 'active-marquee' || hasReachedMoveThreshold(
         current.pointerDownClient, { x: event.clientX, y: event.clientY }, current.pointerType)) {
         updateMarquee(current, world)
@@ -270,23 +293,24 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const cancelPointer = (event: PointerEvent) => {
     viewportPanPointers.delete(event.pointerId)
-    if (isMarquee(state)) { if (event.pointerId === state.pointerId) discard(true); return }
+    const reason = event.type === 'lostpointercapture' ? 'lost-capture' : 'pointer-cancel'
+    if (isMarquee(state)) { if (event.pointerId === state.pointerId) discard(reason, true, reason !== 'lost-capture'); return }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.kind === 'active' ? state.pending.pointerId : undefined
-    if (event.pointerId === pointerId) discard(true)
+    if (event.pointerId === pointerId) discard(reason, true, reason !== 'lost-capture')
   }
   const leave = () => { if (state.kind !== 'active') options.setHover(undefined) }
   const keydown = (event: KeyboardEvent) => {
     if (event.code !== 'Escape' || event.defaultPrevented || isKeyboardControl(event.target)
       || !(options.isEditorFocused?.() ?? true)) return
     if (state.kind !== 'idle') {
-      discard(true)
+      discard('escape')
       event.preventDefault()
       return
     }
     options.setSelection(applySelectionTarget(options.getLayout(), options.getSelection(), { type: 'background' }, false))
     options.setHover(undefined)
   }
-  const blur = () => discard(true)
+  const blur = () => discard('window-blur')
   svg.addEventListener('pointerdown', down)
   svg.addEventListener('pointermove', move)
   svg.addEventListener('pointerup', up)
@@ -298,7 +322,17 @@ export function attachEditorMoveInteractions(options: Options) {
   keyboard.addEventListener('blur', blur)
   return {
     getState: () => state,
-    cancel: () => discard(true),
+    getInteraction: (): PointerInteractionSnapshot => {
+      if (isMarquee(state)) return { kind: 'marquee', phase: state.kind, pointerId: state.pointerId,
+        isActive: state.kind === 'active-marquee', isPending: state.kind === 'pending-marquee' }
+      if (state.kind === 'pending') return { kind: 'move', phase: state.kind, pointerId: state.pointerId,
+        isActive: false, isPending: true }
+      if (state.kind === 'active') return { kind: 'move', phase: state.kind, pointerId: state.pending.pointerId,
+        isActive: true, isPending: false }
+      return { kind: 'idle', phase: 'idle', isActive: false, isPending: false }
+    },
+    ownsPointer: (pointerId: number) => ownership(state)?.pointerId === pointerId,
+    cancel: (reason: InteractionCancelReason = 'pointer-cancel') => discard(reason),
     detach: () => {
       svg.removeEventListener('pointerdown', down)
       svg.removeEventListener('pointermove', move)
@@ -309,9 +343,7 @@ export function attachEditorMoveInteractions(options: Options) {
       svg.removeEventListener('blur', blur)
       keyboard.removeEventListener('keydown', keydown)
       keyboard.removeEventListener('blur', blur)
-      if (isMarquee(state)) discard(true)
-      if (state.kind === 'active') release(state.pending.pointerId)
-      state = IDLE
+      discard('detach', false)
       viewportPanPointers.clear()
     },
   }

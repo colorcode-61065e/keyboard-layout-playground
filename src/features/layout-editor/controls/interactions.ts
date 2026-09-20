@@ -11,6 +11,7 @@ import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld, worldPointToClient } from '../viewport/svgCoordinates'
 import { freezeControlFrame } from './controlVisual'
 import type { EditorControlTarget, EditorControlVisualModel } from './types'
+import type { InteractionCancelReason, PointerInteractionSnapshot } from '../pointer/cancelReason'
 
 export type ControlGestureKind = 'idle' | 'rotation' | 'resize'
 
@@ -43,6 +44,7 @@ interface Options {
   undo: () => void
   redo: () => void
   isEditorFocused?: () => boolean
+  onOwnershipChange?: (pointerId: number, owned: boolean) => void
 }
 
 const IDLE: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
@@ -77,22 +79,31 @@ export function attachEditorControlInteractions(options: Options) {
     options.setFrozenControls(undefined)
     options.setControlHover(undefined)
     options.setAppearance(IDLE)
+    if (current) options.onOwnershipChange?.(current.runtime.session.pointerId, false)
     if (current && releaseCapture) release(current.runtime.session.pointerId)
     options.finishGesture(result)
   }
-  const cancel = (notify = true, releaseCapture = true) => {
-    if (!active) return
+  const clearTransients = () => {
+    options.setPreview(undefined)
+    options.setFrozenControls(undefined)
+    options.setControlHover(undefined)
+    options.setAppearance(IDLE)
+  }
+  const cancel = (_reason: InteractionCancelReason, notify = true, releaseCapture = true) => {
+    if (!active) {
+      if (_reason === 'navigation-preempt') clearTransients()
+      return false
+    }
     const result = cancelGesture(active.runtime)
     if (notify) finish(result, releaseCapture)
     else {
       const pointerId = active.runtime.session.pointerId
       active = undefined
-      options.setPreview(undefined)
-      options.setFrozenControls(undefined)
-      options.setControlHover(undefined)
-      options.setAppearance(IDLE)
+      clearTransients()
+      options.onOwnershipChange?.(pointerId, false)
       if (releaseCapture) release(pointerId)
     }
+    return true
   }
   const targetAt = (event: PointerEvent) => hitTestEditorControls(svg, options.getControls(),
     { x: event.clientX, y: event.clientY })
@@ -121,6 +132,7 @@ export function attachEditorControlInteractions(options: Options) {
         : { kind: 'rotate-individual' as const, anchor: options.getAnchor(), referenceKeyId: target.keyId! }
     const runtime = beginGesture(layout.keys, targetKeyIds, event.pointerId, pointerStart, gestureOptions)
     active = { target, runtime }
+    options.onOwnershipChange?.(event.pointerId, true)
     options.setFrozenControls(freezeControlFrame(options.getControls(), target))
     options.setPreview(runtime.displayPreview)
     options.setHover(undefined)
@@ -170,13 +182,14 @@ export function attachEditorControlInteractions(options: Options) {
   }
   const cancelPointer = (event: PointerEvent) => {
     if (!active || event.pointerId !== active.runtime.session.pointerId) return
-    cancel(true, event.type !== 'lostpointercapture')
+    const reason = event.type === 'lostpointercapture' ? 'lost-capture' : 'pointer-cancel'
+    cancel(reason, true, reason !== 'lost-capture')
     event.stopImmediatePropagation()
   }
   const leave = () => { if (!active) options.setControlHover(undefined) }
   const keydown = (event: KeyboardEvent) => {
     if (event.code === 'Escape' && active) {
-      cancel(true)
+      cancel('escape')
       event.preventDefault()
       event.stopImmediatePropagation()
       return
@@ -194,7 +207,7 @@ export function attachEditorControlInteractions(options: Options) {
     event.preventDefault()
     event.stopImmediatePropagation()
   }
-  const blur = () => cancel(true)
+  const blur = () => cancel('window-blur')
 
   svg.addEventListener('pointerdown', down)
   svg.addEventListener('pointermove', move)
@@ -207,7 +220,12 @@ export function attachEditorControlInteractions(options: Options) {
   keyboard.addEventListener('blur', blur)
   return {
     getActive: () => active,
-    cancel: () => cancel(true),
+    getInteraction: (): PointerInteractionSnapshot => active
+      ? { kind: 'control', phase: active.target.type === 'resize-handle' ? 'resize' : 'rotation',
+          pointerId: active.runtime.session.pointerId, isActive: true, isPending: false }
+      : { kind: 'idle', phase: 'idle', isActive: false, isPending: false },
+    ownsPointer: (pointerId: number) => active?.runtime.session.pointerId === pointerId,
+    cancel: (reason: InteractionCancelReason = 'pointer-cancel') => cancel(reason),
     detach: () => {
       svg.removeEventListener('pointerdown', down)
       svg.removeEventListener('pointermove', move)
@@ -218,7 +236,7 @@ export function attachEditorControlInteractions(options: Options) {
       svg.removeEventListener('blur', blur)
       keyboard.removeEventListener('keydown', keydown)
       keyboard.removeEventListener('blur', blur)
-      cancel(false)
+      cancel('detach', false)
     },
   }
 }

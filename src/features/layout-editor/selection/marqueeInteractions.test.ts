@@ -108,6 +108,18 @@ it.each(['Escape', 'pointercancel', 'lostpointercapture', 'blur'])('rolls back o
   expect(h.bounds()).toBeUndefined()
   expect(h.history.past).toHaveLength(0)
 })
+it.each([['pending-marquee', false], ['active-marquee', true]] as const)('navigation-preempt rolls back %s Selection and bounds', (_phase, active) => {
+  const h = setup()
+  const before = structuredClone(h.layout)
+  h.pointer('pointerdown', -1, -1, { pointerType: 'touch' })
+  if (active) h.pointer('pointermove', .5, .5, { pointerType: 'touch' })
+  expect(h.controller.getInteraction()).toMatchObject({ kind: 'marquee', isActive: active, isPending: !active })
+  h.controller.cancel('navigation-preempt')
+  expect(h.selection()).toEqual({ selectedKeyIds: ['b'], activeKeyId: 'b' })
+  expect(h.bounds()).toBeUndefined()
+  expect(h.layout).toEqual(before)
+  expect(h.history).toEqual({ past: [], future: [] })
+})
 it.each([16, 128])('uses the existing translated/scaled CTM at %s px/u', scale => {
   const h = setup(false, scale)
   h.pointer('pointerdown', -1, -1)

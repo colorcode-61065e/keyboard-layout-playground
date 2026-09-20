@@ -1,7 +1,7 @@
 export const en = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcases', editor: 'Layout Editor', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
+    nav: { showcases: 'Showcases', editor: 'Layout Editor', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14A Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
     editor: { title: 'Layout Editor', intro: 'Edit the example layout. Open Settings to adjust the grid, display, and legend font.' },
   },
   common: {
@@ -165,6 +165,14 @@ export const en = {
     controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateSelection: 'Rotate selection', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
   },
   viewport: { label: 'Layout Editor', canvas: '{{label}} canvas', controls: 'Viewport controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit layout', zoomScale: 'Zoom scale', help: 'Click: select · Background drag: select area · Shift + drag: add to selection · Key drag: move · Handles: rotate/resize · Shift + click: multi-select · Copy / Paste: Ctrl/Cmd+C / V on canvas · Delete: selected keys · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan' },
+  touchDebug: {
+    aria: 'Touch interaction diagnostics', owner: 'Owner: {{value}}', touchCount: 'Active canvas touches: {{count}}', viewport: 'Viewport: {{value}}',
+    controllers: 'Move: {{move}} · Marquee: {{marquee}} · Control: {{control}}', history: 'History: {{past}} past / {{future}} future', revision: 'Document revision: {{revision}}',
+    ownerValue: { idle: 'idle', placement: 'placement', 'viewport-mouse-pan': 'viewport mouse pan', 'touch-navigation-pending': 'touch navigation pending', move: 'move', marquee: 'marquee', control: 'control' },
+    viewportValue: { idle: 'idle', 'mouse-pan': 'mouse pan', 'touch-navigation-pending': 'touch navigation pending' },
+    moveValue: { idle: 'idle', pending: 'pending', active: 'active', 'pending-marquee': 'pending', 'active-marquee': 'active' },
+    controlValue: { idle: 'idle', rotation: 'rotation', resize: 'resize' },
+  },
   settings: {
     title: 'Settings',
     open: 'Open Settings {{section}}',
@@ -340,6 +348,18 @@ export const en = {
     },
   },
   showcase: {
+    touch: {
+      eyebrow: 'indiviJewel Studio · Layout Editor', title: 'Phase 14A · Touch ownership foundation', status: 'implementation complete / user review pending',
+      intro: 'This uses the production EditorViewport and the same Move, Marquee, Control, Placement, and Viewport controllers as the regular editor.',
+      review: 'Review checklist', move: 'Add a second touch during a Key move: the preview disappears, geometry and history stay unchanged, and selection returns to its pointer-down snapshot.',
+      pendingMove: 'Add a second touch before an unselected Key reaches the drag threshold: the temporary selection returns to its previous value.',
+      marquee: 'One-finger background drag remains Marquee for mouse, pen, and touch; a second touch removes its bounds and restores selection.',
+      control: 'Add a second touch during Rotate or Resize: preview, frozen controls, and active appearance are cleared without a history entry.',
+      placement: 'Touch placement, horizontal native palette scrolling, and tap-to-place remain exclusive; an additional touch does not transfer Placement to Viewport.',
+      regression: 'Mouse and pen retain background Marquee, Key Move, Space/middle Pan, wheel Zoom, Rotate, and Resize.',
+      boundary: 'Phase 14A does not apply two-finger Pan or Pinch. After preemption it only enters a non-destructive Touch Navigation Pending state.',
+      editorLabel: 'Phase 14A touch ownership review editor',
+    },
     imageExport: {
       title: 'Phase 13B · SVG and PNG image export',
       status: 'implementation complete / user review pending · Neo Retro PNG connected to the product Canvas Legend pipeline',
@@ -393,7 +413,7 @@ export const en = {
 export const ja = {
   app: {
     language: { label: '表示言語', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
+    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14A Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
     editor: { title: 'レイアウトエディター', intro: 'サンプルレイアウトを編集できます。設定ではグリッド、表示、印字フォントを変更できます。' },
   },
   common: {
@@ -509,6 +529,14 @@ export const ja = {
   },
   transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: '個別に回転', rotateSelection: '選択範囲を回転', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
   viewport: { label: 'レイアウトエディター', canvas: '{{label}}のCanvas', controls: 'Viewport操作', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示', zoomScale: 'ズーム倍率', help: 'クリック: 選択・背景ドラッグ: 範囲選択・Shift＋ドラッグ: 選択へ追加・キードラッグ: 移動・ハンドル: 回転／サイズ変更・Shift＋クリック: 複数選択・コピー／貼り付け: Canvas上でCtrl/Cmd+C／V・Delete: 選択キーを削除・Escape: 選択解除／キャンセル・ホイール: ズーム・Space＋左／中ボタンドラッグ: パン' },
+  touchDebug: {
+    aria: 'Touch操作診断', owner: '所有者: {{value}}', touchCount: 'Canvas上のactive touch: {{count}}', viewport: 'Viewport: {{value}}',
+    controllers: 'Move: {{move}}・Marquee: {{marquee}}・Control: {{control}}', history: 'History: 過去{{past}}件・未来{{future}}件', revision: 'Document revision: {{revision}}',
+    ownerValue: { idle: '待機', placement: '配置', 'viewport-mouse-pan': 'Viewport mouse pan', 'touch-navigation-pending': 'Touch navigation待機', move: '移動', marquee: '矩形選択', control: '変形Control' },
+    viewportValue: { idle: '待機', 'mouse-pan': 'mouse pan', 'touch-navigation-pending': 'Touch navigation待機' },
+    moveValue: { idle: '待機', pending: '移動待機', active: '移動中', 'pending-marquee': '矩形選択待機', 'active-marquee': '矩形選択中' },
+    controlValue: { idle: '待機', rotation: '回転中', resize: 'サイズ変更中' },
+  },
   settings: {
     title: '設定',
     open: '設定「{{section}}」を開く',
@@ -681,6 +709,18 @@ export const ja = {
     },
   },
   showcase: {
+    touch: {
+      eyebrow: 'indiviJewel Studio・レイアウトエディター', title: 'Phase 14A・Touch所有権基盤', status: 'implementation complete / user review pending',
+      intro: '通常Editorと同じproduction EditorViewport、およびMove・Marquee・Control・Placement・Viewport controllerを使用します。',
+      review: '確認項目', move: 'Key Move中に2本目を触れると、Previewが消え、GeometryとHistoryは変わらず、Selectionがpointerdown開始時へ戻ります。',
+      pendingMove: '未選択Keyがdrag thresholdへ達する前に2本目を触れると、pointerdownで変わったSelectionが元へ戻ります。',
+      marquee: '背景1本指Dragはmouse・pen・touch共通でMarqueeのままです。2本目touchでboundsが消え、Selectionが元へ戻ります。',
+      control: 'Rotate / Resize中の2本目touchでPreview、Frozen Control、active表示が消え、History entryを作りません。',
+      placement: 'Touch配置、Palette横native scroll、Tap to placeは排他的なままです。追加touchでViewportへ所有権を移しません。',
+      regression: 'mouse / penの背景Marquee、Key Move、Space / middle Pan、wheel Zoom、Rotate / Resizeを維持します。',
+      boundary: 'Phase 14Aは2本指Pan / Pinchを適用しません。preemption後は非破壊なTouch Navigation Pending状態へ移るだけです。',
+      editorLabel: 'Phase 14A Touch所有権確認Editor',
+    },
     imageExport: {
       title: 'Phase 13B · SVG / PNG画像Export',
       status: 'implementation complete / user review pending · Neo Retro PNGを製品Canvas Legend経路へ接続済み',
