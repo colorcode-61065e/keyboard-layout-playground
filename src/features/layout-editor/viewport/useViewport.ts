@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ViewportSizePx, ViewportState } from '../../../core/viewport/types'
-import { clampPixelsPerU, createDefaultViewport } from '../../../core/viewport/viewport'
+import { clampPixelsPerU, createDefaultViewport, viewportPointToWorld } from '../../../core/viewport/viewport'
 import { attachViewportInteractions } from './interactions'
 import type { ViewportInteractionController, ViewportInteractionState } from './interactions'
 import type { TouchNavigationCancelReason, ViewportTouchNavigationController } from '../pointer/ownership'
 import { createViewportTouchNavigationController } from './touchNavigation'
+import { clientPointToViewport } from './svgCoordinates'
 
 interface ViewportOwnershipBridge {
   readonly onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => boolean | void
@@ -57,6 +58,16 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
     return false
   }, [])
   const getTouchNavigationController = useCallback(() => touchController.current, [])
+  const getState = useCallback(() => liveState.current, [])
+  const getSize = useCallback(() => liveSize.current, [])
+  const clientToViewportLocal = useCallback((client: { x: number; y: number }) => {
+    const svg = svgRef.current
+    return svg ? clientPointToViewport(svg, client, liveSize.current) : undefined
+  }, [])
+  const clientToWorld = useCallback((client: { x: number; y: number }) => {
+    const local = clientToViewportLocal(client)
+    return local ? viewportPointToWorld(liveState.current, liveSize.current, local) : undefined
+  }, [clientToViewportLocal])
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -102,5 +113,6 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
   return { svgRef, state, size, measured, update, panAppearance, interaction,
     getInteraction, isInteractionActive, isMousePanActive, isTouchNavigationPending,
     isTouchPinchActive, isTouchPanActive, canCancelInteraction, cancelInteraction, getTouchNavigationController,
+    getState, getSize, clientToViewportLocal, clientToWorld,
   }
 }

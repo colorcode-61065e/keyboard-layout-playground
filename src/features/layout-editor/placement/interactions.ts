@@ -9,6 +9,8 @@ import { createPlacementSnapshot, placementPosition } from './placement'
 import type { PlacementSnapshot } from './placement'
 import { liftedTouchClientPoint, touchPaletteIntent } from './touchPlacement'
 import type { TouchPaletteIntent } from './touchPlacement'
+import { createEdgeAutoPanDriver } from '../viewport/edgeAutoPan'
+import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 export interface PlacementAppearance {
   readonly phase: 'idle' | 'armed' | 'pending-drag' | 'drag' | 'placing'
@@ -23,6 +25,7 @@ interface PointerPlacement {
   readonly origin: 'palette' | 'canvas'
   readonly candidate: PlacementSnapshot
   readonly canvasDirection: -1 | 1
+  currentClient: Point
   dragged: boolean
   thresholdExceeded: boolean
   touchIntent: TouchPaletteIntent
@@ -40,6 +43,8 @@ export interface PlacementInteractionOptions {
   readonly isEditorFocused?: () => boolean
   readonly onCancel?: () => void
   readonly onOwnershipChange?: (owned: boolean) => void
+  readonly viewport?: LiveViewportBridge
+  readonly onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
 }
 
 /** Rect is used only for the viewport's input surface, never for Formal geometry. */
@@ -82,6 +87,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     if (current.origin === 'palette') suppressedClick = { pointerId: current.pointerId, presetId: current.candidate.preset.id }
   }
   const clear = () => {
+    autoPan?.stop()
     const current = pointer
     pointer = undefined
     snapshot = undefined
@@ -101,8 +107,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     showArmed()
     return true
   }
-  const positionAt = (event: PointerEvent): Point | undefined => {
-    const actual = client(event)
+  const positionAt = (actual: Point): Point | undefined => {
     if (!snapshot || !onCanvas(actual)) return undefined
     try {
       let effective = actual
@@ -113,18 +118,26 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
         if (!lifted) return undefined
         effective = lifted
       }
-      const world = clientPointToWorld(svg, effective)
+      const world = options.viewport?.clientToWorld(effective) ?? clientPointToWorld(svg, effective)
       return world ? placementPosition(snapshot, world) : undefined
     } catch { return undefined }
   }
-  const preview = (event: PointerEvent) => {
+  const previewAt = (actual: Point) => {
     if (!snapshot) return
-    const position = positionAt(event)
+    const position = positionAt(actual)
     const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
     show({ phase, preset: snapshot.preset,
       ...(position ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', position) } : {}) })
   }
+  const autoPan = options.viewport ? createEdgeAutoPanDriver({
+    viewport: options.viewport,
+    onFrame: actual => {
+      if (pointer?.origin === 'palette' && pointer.dragged) previewAt(actual)
+    },
+    onStatusChange: options.onEdgeAutoPanChange,
+  }) : undefined
   const discardTouchIntent = () => {
+    autoPan?.stop()
     const current = pointer
     if (!current) return
     pointer = undefined
@@ -142,6 +155,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     const canvasDirection = rect.top + rect.height / 2 >= event.clientY ? 1 : -1
     pointer = { pointerId: event.pointerId, pointerType: event.pointerType,
       startClient: client(event), capture: button, origin: 'palette', candidate, canvasDirection,
+      currentClient: client(event),
       dragged: false, thresholdExceeded: false, touchIntent: 'pending' }
     if (event.pointerType === 'touch') {
       // Let native pan-x arbitrate scroll. No explicit capture, arm or
@@ -181,10 +195,11 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     if (!snapshot || event.button !== 0 || event.isPrimary === false || options.isBlocked() || panPointers.size > 0) return
     pointer = { pointerId: event.pointerId, pointerType: event.pointerType, startClient: client(event),
       capture: svg, origin: 'canvas', candidate: snapshot, canvasDirection: 1,
+      currentClient: client(event),
       dragged: false, thresholdExceeded: false, touchIntent: 'pending' }
     try { svg.setPointerCapture(event.pointerId) } catch { cancel(); return }
     svg.focus({ preventScroll: true })
-    preview(event)
+    previewAt(client(event))
   }
   const updatePaletteIntent = (event: PointerEvent) => {
     const current = pointer
@@ -203,22 +218,26 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   const move = (event: PointerEvent) => {
     if ((!snapshot && !pointer) || panPointers.has(event.pointerId)) return
     if (!pointer) {
-      if (ownsTarget(event)) { preview(event); consume(event) }
+      if (ownsTarget(event)) { previewAt(client(event)); consume(event) }
       return
     }
     if (event.pointerId !== pointer.pointerId) return
+    pointer.currentClient = client(event)
     updatePaletteIntent(event)
     if (!pointer) return
     if (pointer.origin === 'palette' && pointer.pointerType === 'touch' && !pointer.dragged) return
-    if (pointer.origin === 'canvas' || pointer.dragged) preview(event)
+    if (pointer.origin === 'canvas' || pointer.dragged) previewAt(pointer.currentClient)
+    if (pointer.origin === 'palette' && pointer.dragged) autoPan?.updatePointer(pointer.currentClient)
     consume(event)
   }
   const up = (event: PointerEvent) => {
     if (panPointers.delete(event.pointerId)) return
     if (!pointer || event.pointerId !== pointer.pointerId) return
+    pointer.currentClient = client(event)
     updatePaletteIntent(event)
     if (!pointer) return
     const current = pointer
+    autoPan?.stop()
     if (current.origin === 'palette' && current.pointerType === 'touch' && !current.dragged) {
       if (current.thresholdExceeded) { discardTouchIntent(); return }
       generation++
@@ -237,7 +256,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
       return
     }
     const finalSnapshot = snapshot
-    const position = positionAt(event)
+    const position = positionAt(current.currentClient)
     const completedGeneration = ++generation
     clear()
     // SVG pointerup capture guards clear before the single Document transaction.
@@ -284,6 +303,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     detach: () => {
       detached = true
       cancel()
+      autoPan?.stop()
       keyboard.removeEventListener('pointerdown', down, true)
       keyboard.removeEventListener('pointermove', move, true)
       keyboard.removeEventListener('pointerup', up, true)

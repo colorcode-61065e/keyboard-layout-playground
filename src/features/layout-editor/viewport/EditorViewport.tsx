@@ -41,6 +41,7 @@ import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 import { attachPointerOwnershipCoordinator } from '../pointer/ownership'
 import type { PointerOwnershipController, PointerOwnershipState, TouchNavigationCancelReason } from '../pointer/ownership'
 import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
+import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
 
 type DocumentModal =
   | { kind: 'new' | 'import'; session: object; token: object }
@@ -103,6 +104,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [pointerOwnership, setPointerOwnership] = useState<PointerOwnershipState>({
     owner: { kind: 'idle' }, touches: [], driverPointerIds: [],
   })
+  const [multiSelectState, setMultiSelectState] = useState(() => ({ session, enabled: false }))
+  if (multiSelectState.session !== session) setMultiSelectState({ session, enabled: false })
+  const multiSelectMode = multiSelectState.session === session && multiSelectState.enabled
+  const multiSelectModeLive = useRef(multiSelectMode)
+  useLayoutEffect(() => { multiSelectModeLive.current = multiSelectMode }, [multiSelectMode])
+  const getMultiSelectMode = useCallback(() => multiSelectModeLive.current, [])
+  const [edgeAutoPan, setEdgeAutoPan] = useState<EdgeAutoPanStatus>({ active: false, velocity: { x: 0, y: 0 } })
+  const handleEdgeAutoPanChange = useCallback((status: EdgeAutoPanStatus) => setEdgeAutoPan(status), [])
   const ownershipBridge = useMemo(() => ({
     claim: (kind: Parameters<PointerOwnershipController['claim']>[0], pointerId?: number) =>
       ownershipController.current?.claim(kind, pointerId) ?? false,
@@ -124,6 +133,13 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onTouchNavigationCancelRequested: handleTouchNavigationCancelRequested,
   })
   const { svgRef, state, size, measured, update, panAppearance } = viewport
+  const viewportBridge = useMemo<LiveViewportBridge>(() => ({
+    getState: viewport.getState,
+    getSize: viewport.getSize,
+    setState: update,
+    clientToViewportLocal: viewport.clientToViewportLocal,
+    clientToWorld: viewport.clientToWorld,
+  }), [update, viewport.clientToViewportLocal, viewport.clientToWorld, viewport.getSize, viewport.getState])
   const viewportInteractionIsActive = viewport.isInteractionActive
   const interactionControllers = useRef<{
     getMove: () => CancelablePointerInteractionController | undefined
@@ -148,12 +164,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const editor = useMoveGesture(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
       pointerOwnership: ownershipBridge,
+      getMultiSelectMode, viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
       isExternallyBlocked: () => !!modalLive.current || placementActive.current() || viewportInteractionIsActive() })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
   const lifecycle = useKeyLifecycle(sessionLayout, editor, () => setDraftRevision(value => value + 1), session)
   const placement = useKeyPlacement({ svgRef, documentSession: session, getSettings: () => editor.getLayout().editor,
     isBlocked: () => !!modalLive.current || editor.isOwnInteractionActive() || viewportInteractionIsActive(), commit: lifecycle.add,
+    viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
     onOwnershipChange: owned => {
       if (owned) ownershipBridge.claim('placement')
       else ownershipBridge.release('placement')
@@ -290,6 +308,16 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
         handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
     </PaletteDisclosure>
+    <div className="selection-mode-controls" role="group" aria-label={t('selectionMode.controls')}>
+      <button type="button" aria-pressed={multiSelectMode} disabled={busy}
+        aria-label={t('selectionMode.toggleAria', { state: t(multiSelectMode ? 'common.on' : 'common.off') })}
+        onClick={() => setMultiSelectState({ session, enabled: !multiSelectMode })}>
+        <span aria-hidden="true">{multiSelectMode ? '✓' : '+'}</span>
+        <span>{t('selectionMode.multiSelect')}</span>
+        <span className="selection-mode-state">{t(multiSelectMode ? 'common.on' : 'common.off')}</span>
+      </button>
+      <span className="selection-mode-help">{t('selectionMode.help')}</span>
+    </div>
     </div>
     <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
       tabIndex={0} aria-describedby={id + '-help'}
@@ -297,6 +325,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       data-placement-active={placement.active} data-pan-active={viewport.interaction.kind === 'mouse-pan'} data-pan-armed={panAppearance.armed}
       data-viewport-interaction={viewport.interaction.kind} data-pointer-owner={pointerOwnership.owner.kind}
       data-canvas-touch-count={pointerOwnership.touches.length}
+      data-multi-select-mode={multiSelectMode}
+      data-edge-auto-pan-active={edgeAutoPan.active}
+      data-edge-auto-pan-x={edgeAutoPan.velocity.x}
+      data-edge-auto-pan-y={edgeAutoPan.velocity.y}
       data-touch-driver-pointer-ids={pointerOwnership.driverPointerIds.join(',')}
       data-viewport-center-x={state.centerWorld.x} data-viewport-center-y={state.centerWorld.y}
       data-viewport-pixels-per-u={state.pixelsPerU}
@@ -356,6 +388,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <output>{t('touchDebug.viewportState', {
         x: state.centerWorld.x.toFixed(4), y: state.centerWorld.y.toFixed(4), pixelsPerU: state.pixelsPerU.toFixed(2),
       })}</output>
+      <output>{t('touchDebug.multiSelect', { value: t(multiSelectMode ? 'common.on' : 'common.off') })}</output>
+      <output>{t('touchDebug.edgeAutoPan', {
+        value: t(edgeAutoPan.active ? 'common.on' : 'common.off'),
+        x: edgeAutoPan.velocity.x.toFixed(1), y: edgeAutoPan.velocity.y.toFixed(1),
+      })}</output>
       <output>{t('touchDebug.controllers', {
         move: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? 'idle' : movePhase}`),
         marquee: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? movePhase : 'idle'}`),
@@ -363,6 +400,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       })}</output>
       <output>{t('touchDebug.history', { past: history.past.length, future: history.future.length })}</output>
       <output>{t('touchDebug.revision', { revision: editor.documentRevision })}</output>
+      <output>{t('touchDebug.selection', {
+        ids: selection.selectedKeyIds.join(', ') || t('touchDebug.none'), active: selection.activeKeyId ?? t('touchDebug.none'),
+      })}</output>
     </div>}
     <p className="viewport-help" id={id + '-help'}>{t('viewport.help')}</p></div>
     {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}

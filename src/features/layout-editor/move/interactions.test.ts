@@ -10,7 +10,7 @@ import { emit, matrix, testSvg } from '../viewport/testSvg'
 import { applyMoveCommit } from './document'
 import { attachEditorMoveInteractions } from './interactions'
 
-function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; snapMode?: 'free' | 'grid' | 'relative-grid'; grid?: { x: number; y: number } } = {}) {
+function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; snapMode?: 'free' | 'grid' | 'relative-grid'; grid?: { x: number; y: number }; multiSelect?: boolean } = {}) {
   const ctm = options.ctm ?? matrix(64, 0, 0, 64, 400, 240)
   const { svg, raw } = testSvg(ctm)
   const keyboard = new EventTarget()
@@ -41,6 +41,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
     getLayout: () => layout, getGroupAreas: () => groupAreas, getSelection: () => selection,
     setSelection: next => { selection = next }, setHover: next => { hover = next },
     setPreview: next => { preview = next }, setMovePhase: phase => phases.push(phase),
+    getMultiSelectMode: () => options.multiSelect ?? false,
     finishGesture: result => { const next = applyMoveCommit(layout, history, result); layout = next.layout; history = next.history },
     isEditorFocused: () => true })
   const pointer = (type: string, world: { x: number; y: number }, extras: Record<string, unknown> = {}) =>
@@ -52,6 +53,66 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
     preview: () => preview, history: () => history, hover: () => hover, viewport: () => viewport,
     detach: () => { controller.detach(); detachViewport() } }
 }
+
+describe('Phase 14C Multi-select Mode', () => {
+  it('adds and toggles Keys on pointerup without changing geometry or History', () => {
+    const h = setup({ selected: ['a'], multiSelect: true })
+    const before = structuredClone(h.layout())
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection().selectedKeyIds).toEqual(['a'])
+    h.pointer('pointerup', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a', 'b'], activeKeyId: 'b' })
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    h.pointer('pointerup', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+    expect(h.layout()).toEqual(before)
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+
+  it('adds and toggles a Group through the shared selection command', () => {
+    const h = setup({ selected: ['a'], multiSelect: true })
+    h.pointer('pointerdown', { x: 2, y: -.25 }, { pointerType: 'touch' })
+    h.pointer('pointerup', { x: 2, y: -.25 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a', 'b', 'c'], activeKeyId: 'a' })
+    h.pointer('pointerdown', { x: 2, y: -.25 }, { pointerType: 'touch' })
+    h.pointer('pointerup', { x: 2, y: -.25 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+  })
+
+  it.each(['key', 'group'] as const)('suppresses %s Move after the touch threshold', target => {
+    const h = setup({ selected: ['a'], multiSelect: true })
+    const before = structuredClone(h.layout())
+    const start = target === 'key' ? { x: 1.4, y: .4 } : { x: 2, y: -.25 }
+    h.pointer('pointerdown', start, { pointerType: 'touch' })
+    h.pointer('pointermove', { x: start.x + 1, y: start.y + 1 }, { pointerType: 'touch' })
+    expect(h.controller.getState()).toMatchObject({ kind: 'pending', selectionOnly: true, thresholdExceeded: true })
+    h.pointer('pointerup', { x: start.x + 1.2, y: start.y + 1.2 }, { pointerType: 'touch' })
+    expect(h.layout()).toEqual(before)
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+    expect(h.preview()).toBeUndefined()
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+
+  it('adds an active Marquee but a background tap still clears', () => {
+    const h = setup({ selected: ['adjacent'], multiSelect: true })
+    h.pointer('pointerdown', { x: -2, y: -1 }, { pointerType: 'touch' })
+    h.pointer('pointermove', { x: 4.5, y: 2.5 }, { pointerType: 'touch' })
+    h.pointer('pointerup', { x: 4.5, y: 2.5 }, { pointerType: 'touch' })
+    expect(h.selection().selectedKeyIds).toEqual(['a', 'b', 'c', 'adjacent'])
+    h.pointer('pointerdown', { x: 10, y: 8 }, { pointerType: 'touch' })
+    h.pointer('pointerup', { x: 10, y: 8 }, { pointerType: 'touch' })
+    expect(h.selection().selectedKeyIds).toEqual([])
+  })
+
+  it('does not re-evaluate a pending tap after navigation preemption', () => {
+    const h = setup({ selected: ['a'], multiSelect: true })
+    h.pointer('pointerdown', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.controller.cancel('navigation-preempt')).toBe(true)
+    h.pointer('pointerup', { x: 1.4, y: .4 }, { pointerType: 'touch' })
+    expect(h.selection()).toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+    expect(h.history()).toEqual({ past: [], future: [] })
+  })
+})
 
 describe('Phase 9B click / drag intent', () => {
   it('keeps A B C pending, collapses to clicked B only on below-threshold pointerup', () => {

@@ -12,6 +12,7 @@ import { clientPointToWorld, worldPointToClient } from '../viewport/svgCoordinat
 import { freezeControlFrame } from './controlVisual'
 import type { EditorControlTarget, EditorControlVisualModel } from './types'
 import type { InteractionCancelReason, PointerInteractionSnapshot } from '../pointer/cancelReason'
+import { DEFAULT_EDITOR_CONTROL_TOKENS as T } from './tokens'
 
 export type ControlGestureKind = 'idle' | 'rotation' | 'resize'
 
@@ -51,17 +52,31 @@ const IDLE: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateVa
 
 /** Screen-px hit areas remain independent from the formal key and group hit targets. */
 export function hitTestEditorControls(svg: SVGSVGElement, visual: EditorControlVisualModel,
-  client: Point): EditorControlTarget | undefined {
+  client: Point, pointerType = 'mouse'): EditorControlTarget | undefined {
+  const candidates: { target: EditorControlTarget; distance: number; order: number }[] = []
+  let order = 0
   for (const control of [...visual.rotationControls].reverse()) {
     const center = worldPointToClient(svg, control.handlePosition)
-    if (center && Math.hypot(client.x - center.x, client.y - center.y) <= control.handleHitSizePx / 2) return control.target
+    const distance = center ? Math.hypot(client.x - center.x, client.y - center.y) : Number.POSITIVE_INFINITY
+    const diameter = pointerType === 'touch' ? T.touchRotationHandleHitSizePx : control.handleHitSizePx
+    if (distance <= diameter / 2) candidates.push({ target: control.target, distance, order })
+    order++
   }
   for (const handle of [...visual.resizeHandles].reverse()) {
     const center = worldPointToClient(svg, handle.position)
-    if (center && Math.abs(client.x - center.x) <= handle.hitSizePx / 2
-      && Math.abs(client.y - center.y) <= handle.hitSizePx / 2) return handle.target
+    if (center) {
+      const dx = client.x - center.x
+      const dy = client.y - center.y
+      const distance = Math.hypot(dx, dy)
+      const hit = pointerType === 'touch'
+        ? distance <= T.touchHandleHitSizePx / 2
+        : Math.abs(dx) <= handle.hitSizePx / 2 && Math.abs(dy) <= handle.hitSizePx / 2
+      if (hit) candidates.push({ target: handle.target, distance, order })
+    }
+    order++
   }
-  return undefined
+  candidates.sort((a, b) => a.distance - b.distance || a.order - b.order)
+  return candidates[0]?.target
 }
 
 /** Attaches after viewport ownership and before Key/Group move ownership. */
@@ -106,7 +121,7 @@ export function attachEditorControlInteractions(options: Options) {
     return true
   }
   const targetAt = (event: PointerEvent) => hitTestEditorControls(svg, options.getControls(),
-    { x: event.clientX, y: event.clientY })
+    { x: event.clientX, y: event.clientY }, event.pointerType)
 
   const down = (event: PointerEvent) => {
     if (event.defaultPrevented) return

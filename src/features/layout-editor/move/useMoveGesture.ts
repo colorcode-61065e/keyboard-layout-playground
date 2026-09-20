@@ -30,6 +30,7 @@ import type { MoveInteractionState } from './interactions'
 import { projectGeometryPreview } from './previewProjection'
 import type { InteractionCancelReason } from '../pointer/cancelReason'
 import type { PointerOwnershipController } from '../pointer/ownership'
+import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 interface EditorGestureOptions {
   readonly documentSession?: object
@@ -39,6 +40,9 @@ interface EditorGestureOptions {
   readonly initialTransformMode?: TransformMode
   readonly initialAnchor?: Anchor
   readonly pointerOwnership?: Pick<PointerOwnershipController, 'claim' | 'release' | 'canStartDocumentPointer'>
+  readonly getMultiSelectMode?: () => boolean
+  readonly viewport?: LiveViewportBridge
+  readonly onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
 }
 
 const IDLE_CONTROL: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
@@ -256,6 +260,9 @@ export function useMoveGesture(
       canStartPointer: (pointerId, pointerType, isPrimary) => pointerType === 'touch'
         ? gestureOptions.pointerOwnership?.canStartDocumentPointer(pointerId, pointerType) ?? isPrimary !== false
         : isPrimary !== false,
+      getMultiSelectMode: gestureOptions.getMultiSelectMode,
+      viewport: gestureOptions.viewport,
+      onEdgeAutoPanChange: gestureOptions.onEdgeAutoPanChange,
       onOwnershipChange: (kind, pointerId, owned) => {
         if (owned) gestureOptions.pointerOwnership?.claim(kind, pointerId)
         else gestureOptions.pointerOwnership?.release(kind, pointerId)
@@ -267,7 +274,8 @@ export function useMoveGesture(
       controller.detach()
       if (moveController.current === controller) moveController.current = undefined
     }
-  }, [finishGesture, gestureOptions.pointerOwnership, setHover, setMovePhase, setSelection, svgRef])
+  }, [documentSession, finishGesture, gestureOptions.getMultiSelectMode, gestureOptions.onEdgeAutoPanChange,
+    gestureOptions.pointerOwnership, gestureOptions.viewport, setHover, setMovePhase, setSelection, svgRef])
 
   const applyNumericResize = useCallback((values: { readonly width?: number; readonly height?: number }) => {
     if (isInteractionActive()) return false

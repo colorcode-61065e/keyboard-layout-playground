@@ -46,6 +46,12 @@ describe('Selection target adapter', () => {
     expect(applySelectionTarget(layout, selectKeys(layout.keys, ['d']), { type: 'group', groupId: 'group-1' }, true))
       .toEqual({ selectedKeyIds: ['b', 'c', 'd'], activeKeyId: 'b' })
   })
+  it('Shift Group click toggles every member off when the whole Group is selected', () => {
+    const layout = fixture()
+    expect(applySelectionTarget(layout, selectKeys(layout.keys, ['a', 'b', 'c']),
+      { type: 'group', groupId: 'group-1' }, true))
+      .toEqual({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+  })
   it('an empty Group is a no-op and a Key in a Group still selects only itself', () => {
     const layout = fixture(), current = selectKeys(layout.keys, ['a'])
     expect(applySelectionTarget(layout, current, { type: 'group', groupId: 'empty' }, false)).toBe(current)

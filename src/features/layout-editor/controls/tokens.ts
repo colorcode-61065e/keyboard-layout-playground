@@ -4,9 +4,11 @@ export const DEFAULT_EDITOR_CONTROL_TOKENS = Object.freeze({
   invalidColor: '#D14343',
   handleSizePx: 8,
   handleHitSizePx: 18,
+  touchHandleHitSizePx: 36,
   pivotMarkerSizePx: 8,
   rotationHandleSizePx: 10,
   rotationHandleHitSizePx: 20,
+  touchRotationHandleHitSizePx: 40,
   rotationHandleOffsetPx: 28,
   guideWidthPx: 1,
 })

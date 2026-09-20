@@ -16,6 +16,8 @@ import type { HoverTarget } from '../selection/interactions'
 import { applySelectionTarget } from '../selection/selectionCommands'
 import type { InteractionCancelReason, PointerInteractionSnapshot } from '../pointer/cancelReason'
 import { isDescendantCaptureTransferLoss } from '../pointer/cancelReason'
+import { createEdgeAutoPanDriver } from '../viewport/edgeAutoPan'
+import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 export interface PendingMove {
   readonly kind: 'pending'
@@ -25,7 +27,9 @@ export interface PendingMove {
   readonly pointerDownWorld: Point
   readonly target: Exclude<EditorHitTarget, { readonly type: 'background' }>
   readonly selectionAtPointerDown: SelectionState
-  readonly modifier: { readonly shiftKey: false }
+  readonly modifier: { readonly additive: boolean }
+  readonly selectionOnly: boolean
+  readonly thresholdExceeded: boolean
   readonly targetKeyIds: readonly string[]
   readonly anchorKeyId: string
 }
@@ -44,6 +48,7 @@ export interface MarqueeInteraction {
   readonly pointerDownWorld: Point
   readonly selectionAtPointerDown: SelectionState
   readonly shiftKey: boolean
+  readonly backgroundTapAdditive: boolean
 }
 
 export type MoveInteractionState = { readonly kind: 'idle' } | PendingMove | ActiveMove | MarqueeInteraction
@@ -63,6 +68,9 @@ interface Options {
   isEditorFocused?: () => boolean
   canStartPointer?: (pointerId: number, pointerType: string, isPrimary: boolean) => boolean
   onOwnershipChange?: (kind: 'move' | 'marquee', pointerId: number, owned: boolean) => void
+  getMultiSelectMode?: () => boolean
+  viewport?: LiveViewportBridge
+  onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
 }
 
 const isMarquee = (state: MoveInteractionState): state is MarqueeInteraction =>
@@ -84,6 +92,7 @@ export function attachEditorMoveInteractions(options: Options) {
   const { svg, keyboard } = options
   const viewportPanPointers = new Set<number>()
   let state: MoveInteractionState = IDLE
+  const worldAtClient = (client: Point) => options.viewport?.clientToWorld(client) ?? clientPointToWorld(svg, client)
   const ownership = (value: MoveInteractionState): { kind: 'move' | 'marquee'; pointerId: number } | undefined => {
     if (isMarquee(value)) return { kind: 'marquee', pointerId: value.pointerId }
     if (value.kind === 'pending') return { kind: 'move', pointerId: value.pointerId }
@@ -105,7 +114,7 @@ export function attachEditorMoveInteractions(options: Options) {
     }
   }
   const targetAt = (event: PointerEvent) => {
-    const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+    const world = worldAtClient({ x: event.clientX, y: event.clientY })
     return world === undefined ? undefined : hitTestEditor(options.getLayout().keys, options.getGroupAreas(), world)
   }
   const hoverAt = (event: PointerEvent) => {
@@ -121,6 +130,7 @@ export function attachEditorMoveInteractions(options: Options) {
   const discard = (reason: InteractionCancelReason, notify = true, releaseCapture = true) => {
     const current = state
     if (current.kind === 'idle') return false
+    autoPan?.stop()
     transition(IDLE)
     options.setPreview(undefined)
     options.setHover(undefined)
@@ -154,6 +164,7 @@ export function attachEditorMoveInteractions(options: Options) {
     return active
   }
   const complete = (active: ActiveMove, pointerCurrent: Point | undefined, event?: PointerEvent) => {
+    autoPan?.stop()
     const result = pointerCurrent === undefined ? cancelGesture(active.runtime) : commitGesture(active.runtime, pointerCurrent)
     transition(IDLE)
     options.setPreview(undefined)
@@ -168,6 +179,19 @@ export function attachEditorMoveInteractions(options: Options) {
     options.setSelection(selectMarquee(options.getLayout().keys, current.selectionAtPointerDown, bounds, current.shiftKey))
     options.setHover(undefined)
   }
+  const updateActiveAtClient = (client: Point) => {
+    if (state.kind !== 'active') return
+    const world = worldAtClient(client)
+    if (!world) return
+    const runtime = updateGesture(state.runtime, world)
+    transition({ ...state, runtime })
+    options.setPreview(runtime.displayPreview)
+  }
+  const autoPan = options.viewport ? createEdgeAutoPanDriver({
+    viewport: options.viewport,
+    onFrame: updateActiveAtClient,
+    onStatusChange: options.onEdgeAutoPanChange,
+  }) : undefined
   const down = (event: PointerEvent) => {
     if (event.defaultPrevented) {
       if (isMarquee(state)) discard('pointer-cancel')
@@ -177,25 +201,28 @@ export function attachEditorMoveInteractions(options: Options) {
     }
     if (state.kind !== 'idle' || event.button !== 0 || !(options.canStartPointer?.(
       event.pointerId, event.pointerType, event.isPrimary) ?? event.isPrimary !== false)) return
-    const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+    const world = worldAtClient({ x: event.clientX, y: event.clientY })
     if (world === undefined) return
     const layout = options.getLayout()
     const target = hitTestEditor(layout.keys, options.getGroupAreas(), world)
     svg.focus({ preventScroll: true })
     const before = options.getSelection()
+    const multiSelectMode = options.getMultiSelectMode?.() ?? false
     if (target.type === 'background') {
       transition({ kind: 'pending-marquee', pointerId: event.pointerId, pointerType: event.pointerType,
         pointerDownClient: { x: event.clientX, y: event.clientY }, pointerDownWorld: { ...world },
-        selectionAtPointerDown: copySelection(before), shiftKey: event.shiftKey })
+        selectionAtPointerDown: copySelection(before), shiftKey: event.shiftKey || multiSelectMode,
+        backgroundTapAdditive: event.shiftKey })
       // Capture pending background input as well, so release outside the SVG cannot strand the gesture.
       svg.setPointerCapture(event.pointerId)
       options.setHover(undefined)
       return
     }
-    if (event.shiftKey) {
-      options.setSelection(applySelectionTarget(layout, before, target, event.shiftKey))
+    if (event.shiftKey && !multiSelectMode) {
+      options.setSelection(applySelectionTarget(layout, before, target, true))
       return
     }
+    const additive = event.shiftKey || multiSelectMode
     let next: SelectionState
     let targetKeyIds: readonly string[]
     let anchorKeyId: string | undefined
@@ -211,13 +238,14 @@ export function attachEditorMoveInteractions(options: Options) {
       targetKeyIds = members
       anchorKeyId = next.activeKeyId
     }
-    if (next !== before) options.setSelection(next)
+    if (!additive && next !== before) options.setSelection(next)
     if (anchorKeyId === undefined || targetKeyIds.length === 0) return
     transition(Object.freeze({
       kind: 'pending', pointerId: event.pointerId, pointerType: event.pointerType,
       pointerDownClient: Object.freeze({ x: event.clientX, y: event.clientY }),
       pointerDownWorld: Object.freeze({ ...world }), target,
-      selectionAtPointerDown: copySelection(before), modifier: Object.freeze({ shiftKey: false }),
+      selectionAtPointerDown: copySelection(before), modifier: Object.freeze({ additive }),
+      selectionOnly: additive, thresholdExceeded: false,
       targetKeyIds: Object.freeze([...targetKeyIds]), anchorKeyId,
     }))
   }
@@ -233,7 +261,7 @@ export function attachEditorMoveInteractions(options: Options) {
     }
     if (isMarquee(state)) {
       if (event.pointerId !== state.pointerId) return
-      const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+      const world = worldAtClient({ x: event.clientX, y: event.clientY })
       if (!world || (state.kind === 'pending-marquee' && !hasReachedMoveThreshold(
         state.pointerDownClient, { x: event.clientX, y: event.clientY }, state.pointerType))) return
       updateMarquee(state, world)
@@ -242,15 +270,20 @@ export function attachEditorMoveInteractions(options: Options) {
     }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.pending.pointerId
     if (event.pointerId !== pointerId) return
-    const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+    const clientPoint = { x: event.clientX, y: event.clientY }
+    const world = worldAtClient(clientPoint)
     if (world === undefined) return
     if (state.kind === 'pending') {
       if (!hasReachedMoveThreshold(state.pointerDownClient, { x: event.clientX, y: event.clientY }, state.pointerType)) return
-      activate(state, world)
+      if (state.selectionOnly) {
+        if (!state.thresholdExceeded) transition({ ...state, thresholdExceeded: true })
+      } else {
+        activate(state, world)
+        autoPan?.updatePointer(clientPoint)
+      }
     } else {
-      const runtime = updateGesture(state.runtime, world)
-      transition({ ...state, runtime })
-      options.setPreview(runtime.displayPreview)
+      updateActiveAtClient(clientPoint)
+      autoPan?.updatePointer(clientPoint)
     }
     event.preventDefault()
   }
@@ -260,14 +293,14 @@ export function attachEditorMoveInteractions(options: Options) {
     if (isMarquee(state)) {
       if (event.pointerId !== state.pointerId) return
       const current = state
-      const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+      const world = worldAtClient({ x: event.clientX, y: event.clientY })
       if (!world) { discard('pointer-cancel'); return }
       if (current.kind === 'active-marquee' || hasReachedMoveThreshold(
         current.pointerDownClient, { x: event.clientX, y: event.clientY }, current.pointerType)) {
         updateMarquee(current, world)
       } else {
         options.setSelection(applySelectionTarget(options.getLayout(), current.selectionAtPointerDown,
-          { type: 'background' }, current.shiftKey))
+          { type: 'background' }, current.backgroundTapAdditive))
       }
       transition(IDLE)
       options.setMarqueeBounds?.(undefined)
@@ -277,11 +310,21 @@ export function attachEditorMoveInteractions(options: Options) {
     }
     const pointerId = state.kind === 'pending' ? state.pointerId : state.pending.pointerId
     if (event.pointerId !== pointerId) return
-    const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
+    const world = worldAtClient({ x: event.clientX, y: event.clientY })
     if (state.kind === 'pending') {
       const pending = state
-      if (world !== undefined && hasReachedMoveThreshold(pending.pointerDownClient,
-        { x: event.clientX, y: event.clientY }, pending.pointerType)) {
+      const reachedThreshold = hasReachedMoveThreshold(pending.pointerDownClient,
+        { x: event.clientX, y: event.clientY }, pending.pointerType)
+      if (pending.selectionOnly) {
+        transition(IDLE)
+        if (!pending.thresholdExceeded && !reachedThreshold) {
+          options.setSelection(applySelectionTarget(options.getLayout(), pending.selectionAtPointerDown,
+            pending.target, true))
+        }
+        hoverAt(event)
+        return
+      }
+      if (world !== undefined && reachedThreshold) {
         complete(activate(pending, world), world, event)
       } else {
         transition(IDLE)
@@ -348,6 +391,7 @@ export function attachEditorMoveInteractions(options: Options) {
       keyboard.removeEventListener('keydown', keydown)
       keyboard.removeEventListener('blur', blur)
       discard('detach', false)
+      autoPan?.stop()
       viewportPanPointers.clear()
     },
   }

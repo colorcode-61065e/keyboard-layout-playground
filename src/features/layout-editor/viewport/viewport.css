@@ -25,6 +25,14 @@
 .viewport-controls button { min-height: 36px; padding: 6px 12px; background: #f5f4f7; color: #292630; border: 1px solid #c8c4d0; border-radius: 6px; font: inherit; cursor: pointer; }
 .viewport-controls button:disabled { opacity: .5; cursor: default; }
 .viewport-controls output { font-size: 13px; font-variant-numeric: tabular-nums; }
+.selection-mode-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.selection-mode-controls button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 10px;
+  border: 1px solid #c8c4d0; border-radius: 7px; background: #fff; color: #292630; font: inherit; cursor: pointer; }
+.selection-mode-controls button[aria-pressed="true"] { border-color: #4f7fff; background: #edf2ff; color: #294eae; }
+.selection-mode-controls button:focus-visible { outline: 3px solid #67449a; outline-offset: 2px; }
+.selection-mode-controls button:disabled { opacity: .5; cursor: default; }
+.selection-mode-state { min-width: 2.5em; padding: 2px 5px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; text-align: center; }
+.selection-mode-help { color: #65616c; font-size: 12px; overflow-wrap: anywhere; }
 .editor-transform-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; padding: 10px; border: 1px solid #dedbe4; border-radius: 8px; background: #faf9fb; }
 .editor-transform-toolbar button { min-height: 34px; padding: 5px 10px; background: #fff; color: #292630; border: 1px solid #c8c4d0; border-radius: 6px; font: inherit; cursor: pointer; }
 .editor-transform-toolbar button { white-space: normal; overflow-wrap: anywhere; }
@@ -233,7 +241,7 @@
 @media (max-width: 600px) {
   .viewport-showcase { padding: 16px; }
   .viewport-case { padding: 12px; }
-  .editor-viewport-svg { height: 300px; }
+  .editor-viewport-svg { height: clamp(300px, 52dvh, 520px); }
   .showcase-nav { padding: 16px 16px 0; }
   .selection-showcase { padding: 16px; }
   .selection-case { padding: 12px; }
@@ -257,7 +265,14 @@
   .rotation-anchor-control, .numeric-resize-controls, .numeric-rotation-controls { flex-basis: 100%; }
   .numeric-resize-controls, .numeric-rotation-controls { flex-wrap: wrap; }
   .history-controls, .transform-mode-controls { flex-wrap: wrap; }
-  .numeric-resize-controls input, .numeric-rotation-controls input { width: 64px; }
+  .selection-mode-controls button, .viewport-controls button, .editor-transform-toolbar > :not(.rotation-anchor-control) button { min-height: 44px; }
+  .selection-mode-controls button { min-width: 44px; }
+  .numeric-resize-controls input, .numeric-rotation-controls input { width: 68px; min-height: 44px; }
+  .anchor-picker { grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(3, 36px); gap: 2px; }
+  .anchor-picker button { width: 36px; min-height: 36px; }
+  .key-inspector button, .inspector-field input, .inspector-field select, .inspector-field textarea,
+  .legend-position-picker button, .entity-search input { min-height: 44px; }
+  .inspector-checkbox, .membership-tag-row { min-height: 44px; }
 }
 
 .color-picker-control { position: relative; display: inline-flex; grid-column: 2; grid-row: 1; align-self: start; margin-top: 22px; }

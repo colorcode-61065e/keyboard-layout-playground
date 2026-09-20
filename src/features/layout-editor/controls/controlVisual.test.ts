@@ -98,6 +98,52 @@ describe('Editor control visual', () => {
     expect(hitTestEditorControls(svg, rotate, pivotClient)).toBeUndefined()
   })
 
+  it('expands only touch hit diameters while visual and mouse/pen hit sizes stay unchanged', () => {
+    const layout = fixture()
+    const selection = selectKeys(layout.keys, ['iso'])
+    const { svg } = testSvg(matrix(16, 0, 0, 16, 200, 160))
+    const resize = computeEditorControlVisual(layout, selection, 'resize', 'center', 16)
+    const handle = resize.resizeHandles[0]
+    const isolatedResize = { ...resize, resizeHandles: [handle] }
+    const center = { x: handle.position.x * 16 + 200, y: handle.position.y * 16 + 160 }
+    expect(hitTestEditorControls(svg, isolatedResize, { x: center.x + 17.5, y: center.y }, 'touch')).toEqual(handle.target)
+    expect(hitTestEditorControls(svg, isolatedResize, { x: center.x + 17.5, y: center.y }, 'mouse')).toBeUndefined()
+    expect(hitTestEditorControls(svg, isolatedResize, { x: center.x + 17.5, y: center.y }, 'pen')).toBeUndefined()
+    expect(handle.size * 16).toBe(T.handleSizePx)
+    expect(handle.hitSizePx).toBe(18)
+
+    const rotate = computeEditorControlVisual(layout, selection, 'rotate-individual', 'center', 16)
+    const control = rotate.rotationControls[0]
+    const rotationCenter = { x: control.handlePosition.x * 16 + 200, y: control.handlePosition.y * 16 + 160 }
+    expect(hitTestEditorControls(svg, rotate, { x: rotationCenter.x + 19.5, y: rotationCenter.y }, 'touch')).toEqual(control.target)
+    expect(hitTestEditorControls(svg, rotate, { x: rotationCenter.x + 10.1, y: rotationCenter.y }, 'mouse')).toBeUndefined()
+    expect(control.handleSize * 16).toBe(T.rotationHandleSizePx)
+    expect(control.handleHitSizePx).toBe(20)
+  })
+
+  it('chooses the nearest overlapping touch control with stable visual order for exact ties', () => {
+    const layout = fixture()
+    const base = computeEditorControlVisual(layout, selectKeys(layout.keys, ['iso']), 'resize', 'center', 80)
+    const { svg } = testSvg(matrix(80, 0, 0, 80, 400, 240))
+    const left = base.resizeHandles[0]
+    const right = { ...base.resizeHandles[1], position: { x: left.position.x + .2, y: left.position.y } }
+    const overlap = { ...base, resizeHandles: [left, right] }
+    const leftClient = { x: left.position.x * 80 + 400, y: left.position.y * 80 + 240 }
+    expect(hitTestEditorControls(svg, overlap, { x: leftClient.x + 3, y: leftClient.y }, 'touch')).toEqual(left.target)
+    expect(hitTestEditorControls(svg, overlap, { x: leftClient.x + 13, y: leftClient.y }, 'touch')).toEqual(right.target)
+    // Reverse visual order is the explicit stable tie-break inherited from the pre-14C control order.
+    expect(hitTestEditorControls(svg, overlap, { x: leftClient.x + 8, y: leftClient.y }, 'touch')).toEqual(right.target)
+
+    const rotation = computeEditorControlVisual(layout, selectKeys(layout.keys, ['iso']),
+      'rotate-individual', 'center', 80).rotationControls[0]
+    const mixed = { ...base, resizeHandles: [left], rotationControls: [{ ...rotation,
+      handlePosition: { x: left.position.x + .1, y: left.position.y } }] }
+    expect(hitTestEditorControls(svg, mixed, { x: leftClient.x + 7, y: leftClient.y }, 'touch'))
+      .toEqual(mixed.rotationControls[0].target)
+    expect(hitTestEditorControls(svg, { ...mixed, rotationControls: [{ ...mixed.rotationControls[0],
+      handlePosition: left.position }] }, leftClient, 'touch')).toEqual(mixed.rotationControls[0].target)
+  })
+
   it('uses deterministic defaults and hides unsupported modes/empty controls', () => {
     expect(defaultTransformMode(0)).toBe('resize')
     expect(defaultTransformMode(1)).toBe('resize')

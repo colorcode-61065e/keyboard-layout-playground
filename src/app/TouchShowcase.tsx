@@ -16,9 +16,20 @@ export function TouchShowcase() {
     <section aria-labelledby="touch-review-heading">
       <h2 id="touch-review-heading">{t('showcase.touch.review')}</h2>
       <ul>
+        <li>{t('showcase.touch.multiOn')}</li>
+        <li>{t('showcase.touch.multiTap')}</li>
+        <li>{t('showcase.touch.multiToggleOff')}</li>
+        <li>{t('showcase.touch.multiMarquee')}</li>
+        <li>{t('showcase.touch.multiDragNoMove')}</li>
+        <li>{t('showcase.touch.multiOff')}</li>
         <li>{t('showcase.touch.singleKeyMove')}</li>
         <li>{t('showcase.touch.selectionMove')}</li>
         <li>{t('showcase.touch.groupMove')}</li>
+        <li>{t('showcase.touch.penMove')}</li>
+        <li>{t('showcase.touch.moveAutoPan')}</li>
+        <li>{t('showcase.touch.autoPanHold')}</li>
+        <li>{t('showcase.touch.autoPanStop')}</li>
+        <li>{t('showcase.touch.placementAutoPan')}</li>
         <li>{t('showcase.touch.oneFingerMarquee')}</li>
         <li>{t('showcase.touch.twoFingerPan')}</li>
         <li>{t('showcase.touch.pinch')}</li>
@@ -28,6 +39,13 @@ export function TouchShowcase() {
         <li>{t('showcase.touch.controlPreempt')}</li>
         <li>{t('showcase.touch.continuePan')}</li>
         <li>{t('showcase.touch.restartPinch')}</li>
+        <li>{t('showcase.touch.resizeTouch')}</li>
+        <li>{t('showcase.touch.rotateTouch')}</li>
+        <li>{t('showcase.touch.anchorTouch')}</li>
+        <li>{t('showcase.touch.narrow390')}</li>
+        <li>{t('showcase.touch.narrow360')}</li>
+        <li>{t('showcase.touch.exportSafeArea')}</li>
+        <li>{t('showcase.touch.noOverflow')}</li>
         <li>{t('showcase.touch.placement')}</li>
         <li>{t('showcase.touch.returnToMarquee')}</li>
       </ul>

@@ -30,6 +30,8 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   expect(svg).toContain('aria-label="Editor transform controls"')
   expect(svg).toContain('aria-label="Undo"')
   expect(svg).toContain('aria-label="Redo"')
+  expect(svg).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Multi-select: off"/)
+  expect(svg).toContain('data-multi-select-mode="false"')
 })
 it('showGrid=false removes the layer, preserving Artwork and controls', () => {
   const layout = createDefaultLayout({ name: 'Empty' })
@@ -87,6 +89,8 @@ it('shows relative Numeric Rotation beside the shared Anchor picker only in Rota
   expect(rotation).toContain('aria-label="Relative rotation in degrees"')
   expect(rotation).toContain('aria-label="Rotate by degrees"')
   expect(rotation).toContain('value="0"')
+  expect(rotation.match(/aria-label="Rotation anchor [^"]+"/g)).toHaveLength(9)
+  expect(rotation.match(/aria-pressed="true"/g)?.length).toBeGreaterThanOrEqual(2)
   const resize = renderToStaticMarkup(<EditorViewport layout={item.layout}
     initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }} initialTransformMode="resize" />)
   expect(resize).not.toContain('aria-label="Rotate by degrees"')

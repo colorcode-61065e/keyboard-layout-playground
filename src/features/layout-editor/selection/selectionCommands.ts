@@ -24,5 +24,10 @@ export function applySelectionTarget(
   }
   const memberIds = layout.keys.filter(key => key.groupId === target.groupId).map(key => key.id)
   if (memberIds.length === 0) return selection
-  return selectKeys(layout.keys, shiftKey ? [...selection.selectedKeyIds, ...memberIds] : memberIds)
+  if (!shiftKey) return selectKeys(layout.keys, memberIds)
+  const members = new Set(memberIds)
+  const allSelected = memberIds.every(id => selection.selectedKeyIds.includes(id))
+  return selectKeys(layout.keys, allSelected
+    ? selection.selectedKeyIds.filter(id => !members.has(id))
+    : [...selection.selectedKeyIds, ...memberIds])
 }
