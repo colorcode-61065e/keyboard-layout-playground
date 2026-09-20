@@ -10,8 +10,11 @@ export function computeLayoutVisual(layout: KeyboardLayout, options: LayoutRende
   const keyTokens = options.legendFont ? { ...tokens, legend: { ...tokens.legend, ...options.legendFont } } : tokens
   const groups = computeGroupVisuals(layout, tokens, options)
   const themes = new Map(groups.map(group => [group.groupId, group.keyTheme]))
-  return { keys: layout.keys.map(key => computeKeyVisual(key, keyTokens,
-    key.groupId === undefined ? undefined : themes.get(key.groupId))),
+  return { keys: layout.keys.map(key => {
+    const visual = computeKeyVisual(key, keyTokens,
+      key.groupId === undefined ? undefined : themes.get(key.groupId))
+    return options.showLegends === false ? { ...visual, legends: [] } : visual
+  }),
     groups,
     background: resolveRenderColor(layout.appearance.backgroundColor, tokens.colors.background),
     showBackground: options.showBackground ?? true }

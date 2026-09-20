@@ -1,0 +1,218 @@
+import type { Bounds } from '../../../core/geometry/rect'
+import type { KeyboardLayout } from '../../../core/model/layout'
+import { pngDimensionsWithinProductLimit, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import type { KeyVisualModel, LayoutVisualModel } from '../../../core/rendering/types'
+import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
+import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { canvasToPngBlob } from './pngCanvas'
+import { generateSvgImage, ImageExportFailure } from './svgImageExport'
+import type { SvgImageExportResult } from './svgImageExport'
+
+export interface CanvasLegendPngResult extends Omit<SvgImageExportResult, 'svgText'> {
+  readonly resolution: PngResolution
+  readonly mimeType: 'image/png'
+  readonly loadedFace: string
+}
+
+export interface CanvasLegendPngOptions {
+  readonly timeoutMs?: number
+  readonly signal?: AbortSignal
+  readonly generateSvg?: typeof generateSvgImage
+  readonly createImage?: () => HTMLImageElement
+  readonly createCanvas?: () => HTMLCanvasElement
+  readonly createObjectUrl?: (blob: Blob) => string
+  readonly revokeObjectUrl?: (url: string) => void
+  readonly fontSet?: Pick<FontFaceSet, 'load' | 'check'>
+}
+
+function failure(code: ImageExportIssue['code'], message: string, path = 'canvas-legend'): ImageExportFailure {
+  return new ImageExportFailure([{ severity: 'error', code, message, path }])
+}
+
+function checkAbort(signal?: AbortSignal) {
+  if (signal?.aborted) throw new DOMException('Canvas Legend PNG generation was cancelled.', 'AbortError')
+}
+
+function waitWithTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutFailure: ImageExportFailure,
+  signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const finish = (callback: () => void) => { window.clearTimeout(timer); signal?.removeEventListener('abort', abort); callback() }
+    const abort = () => finish(() => reject(new DOMException('Canvas Legend PNG generation was cancelled.', 'AbortError')))
+    const timer = window.setTimeout(() => finish(() => reject(timeoutFailure)), timeoutMs)
+    signal?.addEventListener('abort', abort, { once: true })
+    promise.then(value => finish(() => resolve(value)), error => finish(() => reject(error)))
+  })
+}
+
+function fontCss(fontSizePx: number, family: string, weight: number, style: string) {
+  return `${style} ${weight} ${fontSizePx}px ${family}`
+}
+
+function canvasAlign(anchor: 'start' | 'middle' | 'end'): CanvasTextAlign {
+  return anchor === 'middle' ? 'center' : anchor
+}
+
+function transformPoint(x: number, y: number, key: KeyVisualModel) {
+  const radians = key.rotation * Math.PI / 180
+  const cosine = Math.cos(radians), sine = Math.sin(radians)
+  return { x: key.position.x + x * cosine - y * sine, y: key.position.y + x * sine + y * cosine }
+}
+
+function lineInkBounds(context: CanvasRenderingContext2D, text: string, x: number, centerY: number,
+  anchor: CanvasTextAlign, resolution: number): Bounds | undefined {
+  if (text === '') return undefined
+  context.textAlign = anchor
+  context.textBaseline = 'alphabetic'
+  const metrics = context.measureText(text)
+  const values = [metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight,
+    metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent]
+  if (!values.every(Number.isFinite)) throw failure('image.measurement_failed', 'Canvas text ink metrics are unavailable.')
+  const ascent = metrics.actualBoundingBoxAscent / resolution
+  const descent = metrics.actualBoundingBoxDescent / resolution
+  const baseline = centerY + (ascent - descent) / 2
+  return { minX: x - metrics.actualBoundingBoxLeft / resolution, minY: baseline - ascent,
+    maxX: x + metrics.actualBoundingBoxRight / resolution, maxY: baseline + descent }
+}
+
+export function measureCanvasLegendBounds(visual: LayoutVisualModel, resolution: PngResolution,
+  context: CanvasRenderingContext2D): Bounds | undefined {
+  let result: Bounds | undefined
+  for (const key of visual.keys) for (const legend of key.legends) {
+    context.font = fontCss(legend.fontSize * resolution, legend.fontFamily, legend.fontWeight, legend.fontStyle)
+    context.fontKerning = 'normal'
+    context.direction = 'ltr'
+    for (const line of legend.lines) {
+      const local = lineInkBounds(context, line.text, legend.x, line.centerY, canvasAlign(legend.textAnchor), resolution)
+      if (!local) continue
+      const corners = [transformPoint(local.minX, local.minY, key), transformPoint(local.maxX, local.minY, key),
+        transformPoint(local.maxX, local.maxY, key), transformPoint(local.minX, local.maxY, key)]
+      const world = { minX: Math.min(...corners.map(point => point.x)), minY: Math.min(...corners.map(point => point.y)),
+        maxX: Math.max(...corners.map(point => point.x)), maxY: Math.max(...corners.map(point => point.y)) }
+      result = result ? unionBounds(result, world) : world
+    }
+  }
+  return result
+}
+
+export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: LayoutVisualModel,
+  bounds: Bounds, resolution: PngResolution) {
+  for (const key of visual.keys) for (const legend of key.legends) {
+    context.save()
+    context.translate((key.position.x - bounds.minX) * resolution, (key.position.y - bounds.minY) * resolution)
+    context.rotate(key.rotation * Math.PI / 180)
+    context.fillStyle = legend.color.value
+    context.font = fontCss(legend.fontSize * resolution, legend.fontFamily, legend.fontWeight, legend.fontStyle)
+    context.fontKerning = 'normal'
+    context.direction = 'ltr'
+    context.textAlign = canvasAlign(legend.textAnchor)
+    context.textBaseline = 'alphabetic'
+    for (const line of legend.lines) {
+      if (line.text === '') continue
+      const metrics = context.measureText(line.text)
+      const ascent = metrics.actualBoundingBoxAscent
+      const descent = metrics.actualBoundingBoxDescent
+      if (![ascent, descent].every(Number.isFinite)) {
+        context.restore()
+        throw failure('image.measurement_failed', 'Canvas text baseline metrics are unavailable.')
+      }
+      const baseline = line.centerY * resolution + (ascent - descent) / 2
+      context.fillText(line.text, legend.x * resolution, baseline)
+    }
+    context.restore()
+  }
+}
+
+async function loadCanvasFace(preset: LegendFontPreset, visual: LayoutVisualModel, timeoutMs: number,
+  fontSet: Pick<FontFaceSet, 'load' | 'check'> | undefined, signal?: AbortSignal): Promise<string> {
+  checkAbort(signal)
+  if (!fontSet || typeof fontSet.load !== 'function') {
+    throw failure('image.font_load_failed', 'CSS Font Loading API is unavailable.', 'font')
+  }
+  const text = visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))).join('')
+  const spec = legendFontRenderSpec(preset)
+  const descriptor = fontCss(32, spec.fontFamily, preset.fontWeight, preset.fontStyle)
+  let faces: FontFace[]
+  try {
+    faces = await waitWithTimeout(fontSet.load(descriptor, text), timeoutMs,
+      failure('image.font_load_timeout', 'Legend Font loading timed out before PNG generation.', 'font'), signal)
+  } catch (error) {
+    if (error instanceof ImageExportFailure || error instanceof DOMException) throw error
+    throw failure('image.font_load_failed',
+      `The Legend Font needed for PNG generation could not be loaded: ${error instanceof Error ? error.message : String(error)}`, 'font')
+  }
+  checkAbort(signal)
+  const matching = faces.find(face => face.family === preset.cssFamily && face.weight === String(preset.fontWeight))
+    ?? faces.find(face => face.family === preset.cssFamily)
+  if (!matching || matching.status !== 'loaded' || !fontSet.check(descriptor, text)) {
+    throw failure('image.font_load_failed', `The requested ${preset.label} face was not confirmed as loaded.`, 'font')
+  }
+  return `${matching.family} ${matching.weight} ${matching.style}`
+}
+
+async function decode(url: string, timeoutMs: number, createImage: () => HTMLImageElement, signal?: AbortSignal) {
+  const image = createImage()
+  image.src = url
+  try {
+    await waitWithTimeout(image.decode(), timeoutMs,
+      failure('image.decode_failed', 'Canvas Legend image decode timed out.', 'image'), signal)
+  } catch (error) {
+    if (error instanceof ImageExportFailure || error instanceof DOMException) throw error
+    throw failure('image.decode_failed',
+      `Canvas Legend image decode failed: ${error instanceof Error ? error.message : String(error)}`, 'image')
+  }
+  checkAbort(signal)
+  return image
+}
+
+export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: ImageExportSettings,
+  preset: LegendFontPreset, resolution: PngResolution, options: CanvasLegendPngOptions = {}): Promise<CanvasLegendPngResult> {
+  const timeoutMs = options.timeoutMs ?? 10000
+  const font = legendFontRenderSpec(preset)
+  const prepared = prepareImageExport(structuredClone(layout), settings, font)
+  if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
+  if (!prepared.hasLegendText) throw failure('image.serialize_failed', 'Canvas Legend PNG requires visible key legend text.')
+  const loadedFace = await loadCanvasFace(preset, prepared.visual, timeoutMs,
+    options.fontSet ?? document.fonts, options.signal)
+  const createCanvas = options.createCanvas ?? (() => document.createElement('canvas'))
+  const metricsCanvas = createCanvas()
+  metricsCanvas.width = 1
+  metricsCanvas.height = 1
+  const metrics = metricsCanvas.getContext('2d')
+  if (!metrics) throw failure('image.canvas_unavailable', 'Canvas text measurement context is unavailable.')
+  const legendBounds = measureCanvasLegendBounds(prepared.visual, resolution, metrics)
+  checkAbort(options.signal)
+  const base = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { rasterResolution: resolution,
+    signal: options.signal, omitLegendsInFinal: true, additionalArtworkBounds: legendBounds })
+  const createImage = options.createImage ?? (() => new Image())
+  const createObjectUrl = options.createObjectUrl ?? URL.createObjectURL
+  const revokeObjectUrl = options.revokeObjectUrl ?? URL.revokeObjectURL
+  let previewUrl: string | undefined
+  try {
+    if (!pngDimensionsWithinProductLimit(base.bounds.width, base.bounds.height)) {
+      throw failure('image.png_size_limit', 'Canvas Legend PNG exceeds the product size limit.', 'dimensions')
+    }
+    const image = await decode(base.previewUrl, timeoutMs, createImage, options.signal)
+    const canvas = createCanvas()
+    canvas.width = base.bounds.width
+    canvas.height = base.bounds.height
+    const context = canvas.getContext('2d')
+    if (!context) throw failure('image.canvas_unavailable', 'Canvas Legend rendering context is unavailable.')
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    paintCanvasLegends(context, prepared.visual, base.bounds.viewBox, resolution)
+    const blob = await canvasToPngBlob(canvas)
+    checkAbort(options.signal)
+    previewUrl = createObjectUrl(blob)
+    const decoded = await decode(previewUrl, timeoutMs, createImage, options.signal)
+    if (decoded.naturalWidth !== canvas.width || decoded.naturalHeight !== canvas.height) {
+      throw failure('image.png_dimension_mismatch', 'Canvas Legend PNG dimensions do not match its measured bounds.', 'png')
+    }
+    return { blob, previewUrl, bounds: base.bounds, hasText: base.hasText, issues: base.issues,
+      resolution, mimeType: 'image/png', loadedFace }
+  } catch (error) {
+    if (previewUrl) revokeObjectUrl(previewUrl)
+    throw error
+  } finally {
+    revokeObjectUrl(base.previewUrl)
+  }
+}

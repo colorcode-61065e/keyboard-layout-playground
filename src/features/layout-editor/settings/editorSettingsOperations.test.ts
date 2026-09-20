@@ -4,8 +4,9 @@ import { createHistory, redoDocument, undoDocument } from '../../../core/editor/
 import { exportToml } from '../../../core/io/toml/export'
 import { importToml } from '../../../core/io/toml/import'
 import { exportKle } from '../../../core/io/kle/export'
+import { importKle } from '../../../core/io/kle/import'
 import { parseMeasurement } from '../inspector/measurement'
-import { setEditorSetting, setGridSpacing } from './editorSettingsOperations'
+import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
 import { createSettingsShowcaseLayout } from './showcaseFixtures'
 
 describe('Formal Editor Settings transactions', () => {
@@ -105,5 +106,112 @@ describe('Formal Editor Settings transactions', () => {
     expect(result.status).toBe('committed')
     expect(result.layout.keys[0].legend.defaultSize).toBe(2.5)
     expect(result.issues.some(issue => issue.severity === 'warning')).toBe(true)
+  })
+
+  it('changes only Formal appearance, preserves source and hints, and round-trips background through History/TOML/KLE', () => {
+    const source = createSettingsShowcaseLayout()
+    source.tomlRunHints = [{ keyIds: source.keys.slice(0, 2).map(key => key.id), direction: 'row', sourceOrder: 0 }]
+    source.kleRoundTrip = { originalRows: [{ backcolor: source.appearance.backgroundColor, custom: true }, ['A']] }
+    const before = structuredClone(source)
+    const changed = commitDocument(source, createHistory(), setLayoutBackgroundColor('#123456'))
+    expect(changed.status).toBe('committed')
+    expect(changed.layout.appearance.backgroundColor).toBe('#123456')
+    expect(changed.layout.keys).toEqual(before.keys)
+    expect(changed.layout.editor).toEqual(before.editor)
+    expect(changed.layout.tomlRunHints).toEqual(before.tomlRunHints)
+    expect(changed.layout.kleRoundTrip).toEqual(before.kleRoundTrip)
+    expect(changed.history.past).toHaveLength(1)
+    const toml = exportToml(changed.layout)
+    expect(toml.ok && toml.text).toContain('background_color = "#123456"')
+    const kleCompatible = structuredClone(changed.layout)
+    kleCompatible.keys.forEach(key => {
+      if (key.legend.text.center?.includes('\n')) key.legend.text.center = key.legend.text.center.replace('\n', ' ')
+    })
+    const kle = exportKle(kleCompatible)
+    expect(kle.ok && kle.text).toContain('"backcolor": "#123456"')
+    const undone = undoDocument(changed.history, changed.layout)
+    expect(undone.layout).toEqual(before)
+    expect(redoDocument(undone.history, undone.layout).layout).toEqual(changed.layout)
+  })
+
+  it('keeps invalid raw background as a Warning and preserves the redo branch on a same-value no-op', () => {
+    const source = createSettingsShowcaseLayout()
+    const invalid = commitDocument(source, createHistory(), setLayoutBackgroundColor('raw invalid color'))
+    expect(invalid.status).toBe('committed')
+    expect(invalid.layout.appearance.backgroundColor).toBe('raw invalid color')
+    expect(invalid.issues).toContainEqual(expect.objectContaining({ severity: 'warning', path: 'appearance.backgroundColor' }))
+    const undone = undoDocument(invalid.history, invalid.layout)
+    expect(undone.history.future).toHaveLength(1)
+    const noop = commitDocument(undone.layout, undone.history, setLayoutBackgroundColor(source.appearance.backgroundColor))
+    expect(noop.status).toBe('noop')
+    expect(noop.history).toBe(undone.history)
+    expect(noop.history.future).toHaveLength(1)
+  })
+
+  it('invalidates KLE whole-source reuse on background change and restores it after Undo', () => {
+    const original = '[{"backcolor":"#E8E8E8","name":"Original spacing"},["A"]]\n'
+    const imported = importKle(original)
+    expect(imported.ok).toBe(true)
+    if (!imported.ok) return
+    const baseline = exportKle(imported.layout)
+    expect(baseline.ok).toBe(true)
+    const changed = commitDocument(imported.layout, createHistory(), setLayoutBackgroundColor('#102030'))
+    expect(changed.status).toBe('committed')
+    const changedExport = exportKle(changed.layout)
+    expect(changedExport.ok && changedExport.text).not.toBe(original)
+    expect(changedExport.ok && changedExport.text).toContain('"backcolor": "#102030"')
+    const undone = undoDocument(changed.history, changed.layout)
+    expect(exportKle(undone.layout)).toMatchObject({ ok: true, text: baseline.ok ? baseline.text : '' })
+  })
+
+  it('commits raw name and optional author independently while preserving description, source, hints, and geometry', () => {
+    const source = createSettingsShowcaseLayout()
+    source.metadata = { name: 'Old', author: 'Before', description: 'Keep description' }
+    source.tomlRunHints = [{ keyIds: [source.keys[0].id], direction: 'row', sourceOrder: 0 }]
+    source.kleRoundTrip = { originalRows: [{ name: 'Old', author: 'Before', notes: 'keep' }, ['A']] }
+    const before = structuredClone(source)
+    const rawName = '  日本語\n<title> \\n literal  '
+    const named = commitDocument(source, createHistory(), setLayoutMetadata('name', rawName))
+    expect(named.status).toBe('committed')
+    expect(named.layout.metadata).toEqual({ name: rawName, author: 'Before', description: 'Keep description' })
+    expect(named.layout.keys).toEqual(before.keys)
+    expect(named.layout.appearance).toEqual(before.appearance)
+    expect(named.layout.editor).toEqual(before.editor)
+    expect(named.layout.tomlRunHints).toEqual(before.tomlRunHints)
+    expect(named.layout.kleRoundTrip).toEqual(before.kleRoundTrip)
+    const cleared = commitDocument(named.layout, named.history, setLayoutMetadata('author', ''))
+    expect(cleared.status).toBe('committed')
+    expect(Object.hasOwn(cleared.layout.metadata, 'author')).toBe(false)
+    expect(cleared.history.past).toHaveLength(2)
+    const toml = exportToml(cleared.layout)
+    expect(toml.ok && toml.text).toContain('name = "  日本語\\n<title> \\\\n literal  "')
+    expect(toml.ok && toml.text).not.toContain('author =')
+    const restored = undoDocument(cleared.history, cleared.layout)
+    expect(restored.layout.metadata.author).toBe('Before')
+    expect(undoDocument(restored.history, restored.layout).layout).toEqual(before)
+  })
+
+  it('keeps whitespace-only metadata and the redo branch on semantic no-op', () => {
+    const source = createSettingsShowcaseLayout()
+    const changed = commitDocument(source, createHistory(), setLayoutMetadata('author', '   '))
+    expect(changed.layout.metadata.author).toBe('   ')
+    const undone = undoDocument(changed.history, changed.layout)
+    const noop = commitDocument(undone.layout, undone.history, setLayoutMetadata('name', source.metadata.name))
+    expect(noop.status).toBe('noop')
+    expect(noop.history.future).toHaveLength(1)
+  })
+
+  it('invalidates KLE source reuse for metadata and restores it after Undo', () => {
+    const original = '[{"name":"Original","author":"Author"},["A"]]\n'
+    const imported = importKle(original)
+    expect(imported.ok).toBe(true)
+    if (!imported.ok) return
+    const baseline = exportKle(imported.layout)
+    const changed = commitDocument(imported.layout, createHistory(), setLayoutMetadata('name', 'Changed'))
+    expect(changed.status).toBe('committed')
+    expect(exportKle(changed.layout)).toMatchObject({ ok: true })
+    expect((exportKle(changed.layout) as { text?: string }).text).not.toBe(baseline.ok ? baseline.text : '')
+    const undone = undoDocument(changed.history, changed.layout)
+    expect(exportKle(undone.layout)).toMatchObject({ ok: true, text: baseline.ok ? baseline.text : '' })
   })
 })

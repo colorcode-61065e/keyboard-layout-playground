@@ -6,9 +6,12 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
 import { NumericField, NumberField } from '../inspector/DraftFields'
-import { setEditorSetting, setGridSpacing } from './editorSettingsOperations'
+import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
+import { ColorField } from '../inspector/ColorField'
+import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
+import { MetadataField } from './MetadataField'
 
 export interface EditorSettingsPanelProps {
   layout: KeyboardLayout
@@ -29,12 +32,30 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
     <div className="selection-overview-rows">{SETTINGS_SECTIONS.map(item =>
       <button type="button" key={item.id} className="selection-overview-row" data-inspector-navigation
         aria-label={t('settings.open', { section: t(item.labelKey) })} onClick={() => navigate(item.id)}>
-        <strong>{t(item.labelKey)}</strong><span className="selection-row-summary">{settingsSummary(layout, item.id, fontPreference, t)}</span>
+        <strong>{t(item.labelKey)}</strong>{item.id === 'display'
+          ? <span className="selection-row-summary settings-display-summary">
+            <span><span className="settings-background-swatch" data-invalid={!isCanonicalColor(layout.appearance.backgroundColor) || undefined}
+              style={isCanonicalColor(layout.appearance.backgroundColor)
+                ? { backgroundColor: layout.appearance.backgroundColor } : undefined} aria-hidden="true" />
+              {t('settings.display.backgroundSummary', { color: layout.appearance.backgroundColor })}</span>
+            <span>{settingsSummary(layout, item.id, fontPreference, t)}</span>
+          </span>
+          : item.id === 'layout-info' ? <span className="selection-row-summary settings-layout-info-summary">
+            <span>{t('settings.layoutInfo.nameSummary', { value: layout.metadata.name || t('settings.layoutInfo.unset') })}</span>
+            <span>{t('settings.layoutInfo.authorSummary', { value: layout.metadata.author || t('settings.layoutInfo.unset') })}</span>
+          </span> : <span className="selection-row-summary">{settingsSummary(layout, item.id, fontPreference, t)}</span>}
         <span className="settings-row-arrow" aria-hidden="true">›</span>
       </button>)}</div></section>
   return <div className="settings-panel">
     <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
       aria-label={t('common.backTo', { target: t('settings.title') })} onClick={() => navigate('root')}>‹ {t('settings.back')}</button></div>
+    {view === 'layout-info' && <section><h3>{t('settings.sections.layoutInfo')}</h3>
+      <MetadataField label={t('settings.layoutInfo.name')} value={layout.metadata.name} disabled={disabled}
+        commit={value => commit(setLayoutMetadata('name', value))} />
+      <MetadataField label={t('settings.layoutInfo.author')} value={layout.metadata.author ?? ''} disabled={disabled}
+        commit={value => commit(setLayoutMetadata('author', value))} />
+      <p className="settings-help">{t('settings.layoutInfo.help')}</p>
+    </section>}
     {view === 'grid-units' && <section><h3>{t('settings.sections.gridUnits')}</h3>
       <label className="inspector-field"><span>{t('settings.gridUnits.measurementUnit')}</span>
         <select value={settings.measurementUnit} disabled={disabled}
@@ -55,6 +76,9 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
         <option value="free">{t('settings.snap.free')}</option>
       </select></label><p className="settings-help">{t('settings.snap.help')}</p></section>}
     {view === 'display' && <section><h3>{t('settings.sections.display')}</h3>
+      <ColorField label={t('settings.display.backgroundColor')} value={layout.appearance.backgroundColor}
+        disabled={disabled} commit={value => commit(setLayoutBackgroundColor(value))}
+        ariaLabel={t('settings.display.backgroundColor')} />
       <label className="settings-checkbox"><input type="checkbox" checked={settings.showGrid} disabled={disabled}
         onChange={event => commit(setEditorSetting('showGrid', event.target.checked))} />{t('settings.display.showGrid')}</label>
       <label className="settings-checkbox"><input type="checkbox" checked={settings.showGroups} disabled={disabled}

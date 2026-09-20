@@ -294,6 +294,8 @@ export interface LayoutRenderOptions {
   showBackground?: boolean
   showGroups?: boolean
   groupOpacity?: number
+  /** Static artwork option. The Formal legend data is never changed. */
+  showLegends?: boolean
 }
 export interface LayoutVisualModel {
   keys: KeyVisualModel[]

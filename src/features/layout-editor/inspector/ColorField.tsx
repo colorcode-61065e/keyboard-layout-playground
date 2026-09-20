@@ -17,7 +17,7 @@ export function ColorField({ label, value, stateLabel, disabled, commit, childre
     if (node) return attachColorPickerCommit(node, commit)
   }, [commit])
   return <div className="inspector-color-field">
-    {children ?? <div className="color-text-control"><DraftTextField key={JSON.stringify([label, value, stateLabel, disabled])}
+    {children ?? <div className="color-text-control"><DraftTextField key={JSON.stringify([value, stateLabel, disabled])}
       label={label} ariaLabel={ariaLabel} formalDisplay={value ?? ''} placeholder={stateLabel} disabled={disabled}
       commit={commit} applyLabel={applyLabel} /></div>}
     {(canonical || stateLabel !== undefined) && <span className="color-picker-control" data-color-state={stateLabel}>

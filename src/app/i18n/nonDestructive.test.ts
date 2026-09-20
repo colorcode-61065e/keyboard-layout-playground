@@ -5,6 +5,8 @@ import { importKle } from '../../core/io/kle/import'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import { createSettingsShowcaseLayout } from '../../features/layout-editor/settings/showcaseFixtures'
 import { createExportSession, type ExportState } from '../../features/layout-editor/io/exportSession'
+import { createImageExportSession, type ImageExportState } from '../../features/layout-editor/io/imageExportSession'
+import type { SvgImageExportResult } from '../../features/layout-editor/io/svgImageExport'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../shared/legend-fonts/registry'
 import { appI18n } from './i18n'
 
@@ -14,7 +16,8 @@ describe('locale-independent document, output candidate, and Artwork boundaries'
     layout.editor.measurementUnit = 'mm'
     layout.editor.gridSpacing = { x: 18 / 19.05, y: 17 / 19.05 }
     layout.tomlRunHints = [{ keyIds: layout.keys.slice(0, 3).map(key => key.id), direction: 'row', sourceOrder: 0, pitchUnit: 'mm' }]
-    const font = legendFontRenderSpec(resolveLegendFontPreset('pixel'))
+    const preset = resolveLegendFontPreset('pixel')
+    const font = legendFontRenderSpec(preset)
     const formal = structuredClone(layout)
     const enToml = exportToml(layout)
     const enKle = exportKle(layout)
@@ -54,5 +57,31 @@ describe('locale-independent document, output candidate, and Artwork boundaries'
     expect(state!.candidate!.acknowledged).toBe(true)
     expect(controller.output(7, candidate.generation)).toEqual(output)
     expect(filenameInput).toBe('unchanged user basename')
+  })
+
+  it('keeps an SVG Blob, bounds and generation identical when only the display locale or filename changes', async () => {
+    const layout = createSettingsShowcaseLayout()
+    const settings = { padding: .5, background: 'document' as const, showGroups: true, showLegends: true,
+      groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false }
+    const preset = resolveLegendFontPreset('pixel')
+    const font = legendFontRenderSpec(preset)
+    const blob = new Blob(['<svg/>'], { type: 'image/svg+xml' })
+    const generated: SvgImageExportResult = { blob, svgText: '<svg/>', previewUrl: 'blob:image', hasText: true, issues: [],
+      bounds: { artwork: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, viewBox: { minX: -.5, minY: -.5, maxX: 1.5, maxY: 1.5 },
+        width: 256, height: 256 } }
+    const generate = () => Promise.resolve(generated)
+    let state: ImageExportState | undefined
+    const controller = createImageExportSession({}, () => true, next => { state = next }, generate, () => undefined)
+    const request = { format: 'svg' as const, settings, font, fontPreset: preset }
+    controller.generate({ layout, revision: 9 }, request)
+    await Promise.resolve(); await Promise.resolve()
+    const candidate = state!.candidate!
+    const filename = '利用者の名前.svg'
+    await appI18n.changeLanguage(appI18n.language === 'en' ? 'ja' : 'en')
+    expect(state!.candidate).toBe(candidate)
+    expect(state!.candidate!.blob).toBe(blob)
+    expect(state!.candidate!.bounds).toBe(generated.bounds)
+    expect(controller.output(9, request, candidate.generation)?.blob).toBe(blob)
+    expect(filename).toBe('利用者の名前.svg')
   })
 })

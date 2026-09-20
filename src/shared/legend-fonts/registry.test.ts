@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from './registry'
+import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from './registry'
 
 describe('Legend font registry', () => {
   const assets = ['noto-sans-jp-400', 'm-plus-1p-400', 'nikumaru-font-800',
@@ -37,5 +37,15 @@ describe('Legend font registry', () => {
     expect(LEGEND_FONT_PRESETS.map(font => legendFontRenderSpec(font).fontFamily)).toEqual(
       LEGEND_FONT_PRESETS.map((font, i) => '"' + font.cssFamily + '", ' + (i ? '"Legend Noto Sans JP", ' : '') + 'sans-serif'))
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/rel=["']preload/)
+  })
+  it('separates App-only aliases from standalone SVG family references', () => {
+    for (const font of LEGEND_FONT_PRESETS) {
+      const external = legendFontExternalRenderSpec(font)
+      expect(external.fontFamily).toContain(`"${font.fontName}"`)
+      expect(external.fontFamily).not.toContain('Legend ')
+      expect(external.fontWeight).toBe(font.fontWeight)
+      expect(external.verticalOffsetEm ?? 0).toBe(font.verticalOffsetEm)
+    }
+    expect(legendFontExternalRenderSpec(resolveLegendFontPreset('pixel')).verticalOffsetEm).toBe(-.10)
   })
 })

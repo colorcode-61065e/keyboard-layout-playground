@@ -89,6 +89,19 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('production language selector and editor state boundary', () => {
+  it('preserves an unfinished layout background color draft while translating its label', async () => {
+    const source = await mount()
+    const formalBefore = structuredClone(source)
+    await click('Open Settings Display')
+    const english = host.querySelector<HTMLInputElement>('[aria-label="Layout background color"]')!
+    await input(english, '#12')
+    const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!
+    await act(async () => language.focus())
+    await changeLanguage('ja')
+    expect(host.querySelector<HTMLInputElement>('[aria-label="レイアウト背景色"]')!.value).toBe('#12')
+    expect(source).toEqual(formalBefore)
+  })
+
   it('preserves dirty and invalid Settings drafts, history, clipboard, selection and viewport through repeated switches', async () => {
     const source = await mount()
     const formalBefore = structuredClone(source)

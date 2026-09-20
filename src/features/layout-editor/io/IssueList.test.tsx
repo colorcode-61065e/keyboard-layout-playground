@@ -48,3 +48,19 @@ it('translates known codes with original details and falls back when a known mes
   expect(html).not.toContain('{{entityId}}')
   await appI18n.changeLanguage('en')
 })
+
+it('translates PNG limits and unsupported fonts from stable codes while preserving missing-value fallback', async () => {
+  await appI18n.changeLanguage('ja')
+  const html = renderToStaticMarkup(<IssueList issues={[
+    { severity: 'error', code: 'image.png_size_limit', message: 'Original size message.', path: 'dimensions',
+      values: { width: 4096, height: 4096, maxLongEdge: 4096, maxPixels: 16000000 } },
+    { severity: 'error', code: 'image.font_unsupported_png', message: 'Original unsupported message.', path: 'font' },
+    { severity: 'error', code: 'image.png_size_limit', message: 'Fallback for missing values.', path: 'dimensions' },
+  ]} kind="export" />)
+  expect(html).toContain('PNG寸法 4096 × 4096 px')
+  expect(html).toContain('現在のPNG出力方式に未対応')
+  expect(html).toContain('Fallback for missing values.')
+  expect(html).not.toContain('{{width}}')
+  expect(html).toContain('Original size message.')
+  await appI18n.changeLanguage('en')
+})

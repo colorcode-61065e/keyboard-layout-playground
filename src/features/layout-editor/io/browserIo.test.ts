@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createClipboardWriter, downloadExportText, exportMime } from './browserIo'
+import { createClipboardWriter, downloadExportBlob, downloadExportText, exportMime } from './browserIo'
 
 beforeEach(() => { vi.stubGlobal('isSecureContext', true) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers() })
@@ -39,6 +39,21 @@ describe('OS Clipboard text writer', () => {
 })
 
 describe('Download helper', () => {
+  it('downloads an existing image Blob without reconstructing it', () => {
+    const source = new Blob(['<svg/>'], { type: 'image/svg+xml;charset=utf-8' })
+    let received: Blob | undefined
+    const anchor = document.createElement('a')
+    vi.spyOn(anchor, 'click').mockImplementation(() => undefined)
+    const result = downloadExportBlob(source, 'layout.svg', {
+      createObjectURL: blob => { received = blob; return 'blob:image' }, revokeObjectURL: vi.fn(),
+      createAnchor: () => anchor, append: value => document.body.append(value), defer: callback => callback(),
+    })
+    expect(result.ok && result.blob).toBe(source)
+    expect(received).toBe(source)
+    expect(anchor.download).toBe('layout.svg')
+    expect(anchor.click).toHaveBeenCalledOnce()
+  })
+
   it.each(['toml', 'kle'] as const)('uses the exact %s text, MIME and filename; revokes only on deferred cleanup', async format => {
     vi.useFakeTimers()
     const clicks: string[] = []

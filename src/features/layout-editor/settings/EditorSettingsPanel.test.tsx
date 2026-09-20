@@ -16,13 +16,14 @@ const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStat
   <I18nextProvider i18n={createAppI18n(locale)}>{element}</I18nextProvider>,
 )
 
-it('renders Settings as a semantic third tab with four overview buttons and no detail controls', () => {
+it('renders Settings as a semantic third tab with five ordered overview buttons and no detail controls', () => {
   const html = renderToStaticMarkup(<KeyInspector layout={createSettingsShowcaseLayout()} selection={{ selectedKeyIds: [] }} issues={[]}
     interactionActive={false} commit={() => 'noop'} commitDocument={() => 'noop'} setSelection={vi.fn()}
     initialTab="settings" fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
   expect(html.match(/role="tab"/g)).toHaveLength(3)
   expect(html).toMatch(/role="tab"[^>]+aria-selected="true"[^>]*>Settings/)
-  expect(html.match(/aria-label="Open Settings /g)).toHaveLength(4)
+  expect(html.match(/aria-label="Open Settings /g)).toHaveLength(5)
+  expect(html.indexOf('Layout info')).toBeLessThan(html.indexOf('Grid &amp; Units'))
   expect(html).toContain('Starlight (白光明朝)')
   expect(html).toContain('0.25 × 0.25 u')
   expect(html).not.toContain('<input')
@@ -39,14 +40,17 @@ it.each(SETTINGS_SECTIONS)('shows only $id detail and a semantic Back control', 
     expect(html.includes('checked="" value="starlight"')).toBe(true)
   } else expect(html).not.toContain('type="radio"')
   expect(html.includes('Measurement unit')).toBe(id === 'grid-units')
+  expect(html.includes('Layout name')).toBe(id === 'layout-info')
+  expect(html.includes('Author')).toBe(id === 'layout-info')
   expect(html.includes('Snap mode')).toBe(id === 'snap')
   expect(html.includes('Group color strength')).toBe(id === 'display')
+  expect(html.includes('Layout background color')).toBe(id === 'display')
 })
 it('locks Formal details during gestures while leaving the Display Preference independently usable', () => {
   const html = SETTINGS_SECTIONS.map(({id}) => renderToStaticMarkup(<EditorSettingsContent view={id} navigate={vi.fn()}
     layout={createSettingsShowcaseLayout()} disabled commit={() => 'noop'}
     fontPreference={{ presetId: 'neutral', onChange: vi.fn() }} />)).join('')
-  expect(html.match(/disabled=""/g)).toHaveLength(7)
+  expect(html.match(/disabled=""/g)).toHaveLength(11)
   expect(html).not.toMatch(/type="radio"[^>]*disabled/)
 })
 it('derives updated summaries from current values, including mm and font preference, without writing Formal values', () => {
@@ -58,10 +62,32 @@ it('derives updated summaries from current values, including mm and font prefere
   layout.editor.snapMode = 'relative-grid'
   const before = structuredClone(layout)
   expect(settingsSummary(layout, 'grid-units')).toBe('18 × 17 mm')
+  expect(settingsSummary(layout, 'layout-info')).toBe('Legend font comparison · Not set')
   expect(settingsSummary(layout, 'display')).toBe('Grid hidden · Groups shown (color strength 70%)')
   expect(settingsSummary(layout, 'snap')).toBe('Relative grid')
   expect(settingsSummary(layout, 'legend-font', { presetId: 'pixel', onChange: vi.fn() })).toBe('Pixel (BestTen CRT)')
   expect(layout).toEqual(before)
+})
+it('shows raw multiline layout metadata in the independent localized overview and detail fields', () => {
+  const layout = createSettingsShowcaseLayout()
+  layout.metadata.name = '  日本語\n<title>  '
+  layout.metadata.author = ' Author \\n literal '
+  for (const [locale, section, name, author] of [
+    ['en', 'Layout info', 'Layout name', 'Author'],
+    ['ja', 'レイアウト情報', 'レイアウト名', '作者名'],
+  ] as const) {
+    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    const detail = renderInLocale(locale, <EditorSettingsContent view="layout-info" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    expect(root).toContain(`<strong>${section}</strong>`)
+    expect(root).toContain('日本語')
+    expect(root).toContain('&lt;title&gt;')
+    expect(detail).toContain(`aria-label="${name}"`)
+    expect(detail).toContain(`aria-label="${author}"`)
+    expect(detail).toContain('  日本語')
+    expect(detail).toContain(' Author \\n literal ')
+  }
 })
 it('renders the agreed Snap mode title, overview accessible name, help, and unchanged enum values in both locales', () => {
   for (const [locale, title, open, help] of [
@@ -99,6 +125,28 @@ it('formats every Display visibility combination in both locales and only shows 
     expect(settingsSummary(layout, 'display', undefined, createAppI18n('ja').t)).toBe(jaSummary)
     expect(layout).toEqual(before)
   }
+})
+it('shows a separate localized background summary and reuses the shared raw color field', () => {
+  const layout = createSettingsShowcaseLayout()
+  for (const [locale, summary, label] of [
+    ['en', 'Background #E8E8E8', 'Layout background color'],
+    ['ja', '背景色 #E8E8E8', 'レイアウト背景色'],
+  ] as const) {
+    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    const detail = renderInLocale(locale, <EditorSettingsContent view="display" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    expect(root).toContain(summary)
+    expect(root).toContain('settings-background-swatch')
+    expect(detail).toContain(`aria-label="${label}"`)
+    expect(detail).toContain(`aria-label="${label} picker"`)
+    expect(detail).toContain('value="#E8E8E8"')
+  }
+  layout.appearance.backgroundColor = 'invalid raw color'
+  const invalid = renderInLocale('en', <EditorSettingsContent view="display" navigate={vi.fn()} layout={layout}
+    disabled={false} commit={() => 'noop'} />)
+  expect(invalid).toContain('value="invalid raw color"')
+  expect(invalid).not.toContain('Layout background color picker')
 })
 it('formats all eight adopted Legend Font summaries from separate registry fields without changing preferences', () => {
   const layout = createSettingsShowcaseLayout()

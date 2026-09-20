@@ -52,6 +52,7 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frames.push(callback); return frames.length })
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: false })) })
   vi.stubGlobal('ResizeObserver', class {
     entry: { callback: ResizeObserverCallback; target?: Element }
     constructor(callback: ResizeObserverCallback) { this.entry = { callback }; observers.push(this.entry) }
@@ -153,9 +154,21 @@ describe('Production Export dialog', () => {
     await mount(fixture()); await click('Export'); await click('Copy')
     expect(host.textContent).toContain('Clipboard writing is unavailable')
     expect(button('Download').disabled).toBe(false)
-    await click('Select output')
+    await click('Select output text')
     expect(document.activeElement).toBe(preview())
     expect(host.textContent).toContain('Ctrl/Cmd+C')
     expect(host.textContent).not.toContain('Copied to the OS clipboard')
+  })
+
+  it('focuses the visible heading at narrow width and keeps text actions in one shared footer row', async () => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: true })) })
+    await mount(fixture()); await click('Export')
+    const heading = host.querySelector<HTMLHeadingElement>('dialog h2')!
+    expect(document.activeElement).toBe(heading)
+    expect(heading.tabIndex).toBe(-1)
+    const actionRow = host.querySelector('.export-dialog-actions')!
+    expect(actionRow.querySelectorAll('button')).toHaveLength(4)
+    expect(Array.from(actionRow.querySelectorAll('button')).map(item => item.getAttribute('aria-label') ?? item.textContent))
+      .toEqual(['Select output text', 'Copy', 'Download', 'Close'])
   })
 })

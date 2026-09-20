@@ -7,7 +7,8 @@ import { useKeyLifecycle } from '../lifecycle/useKeyLifecycle'
 import { attachLifecycleShortcuts } from '../lifecycle/shortcuts'
 import '../lifecycle/lifecycle.css'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
-import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
+import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import type { LegendFontPreferenceControl, LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { InspectorTab } from '../inspector/inspectorNavigation'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'
@@ -42,11 +43,14 @@ type DocumentModal =
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
+  exportLegendFont = legendFont, exportFontPreset,
   label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, onLayoutChange, importSamples = [], documentSession }: {
   documentSession?: object
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
+  exportLegendFont?: LegendFontRenderSpec
+  exportFontPreset?: LegendFontPreset
   fontPreference?: LegendFontPreferenceControl
   initialInspectorTab?: InspectorTab
   layout: KeyboardLayout
@@ -182,6 +186,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       }} />}
     {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
       initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
+      exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
+      exportFontPreset={exportFontPreset ?? resolveLegendFontPreset(undefined)}
       getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
       isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
       close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}

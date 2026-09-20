@@ -8,10 +8,13 @@ export interface LegendFontPreset {
   readonly label: string
   readonly fontName: string
   readonly cssFamily: string
+  /** Family name written to standalone SVG files; never the App-only CSS alias. */
+  readonly externalFamily: string
   readonly fontWeight: 400 | 600 | 700 | 800
   readonly fontStyle: 'normal'
   readonly verticalOffsetEm: number
   readonly fallbackFamilies: readonly string[]
+  readonly externalFallbackFamilies: readonly string[]
   readonly assetUrl: string
   readonly license: 'OFL-1.1' | 'MODI-MPLUS' | 'MPLUS' | 'MOJI-WAKU-TERMS' | '851-TERMS'
   readonly licenseAssetUrl: string
@@ -24,8 +27,9 @@ const base = import.meta.env.BASE_URL + 'fonts/legend/'
 const noto = 'Legend Noto Sans JP'
 function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
   asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1', verticalOffsetEm = 0): LegendFontPreset {
-  return Object.freeze({ id, label, fontName, cssFamily, fontWeight, fontStyle: 'normal', verticalOffsetEm,
+  return Object.freeze({ id, label, fontName, cssFamily, externalFamily: fontName, fontWeight, fontStyle: 'normal', verticalOffsetEm,
     fallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : [noto, 'sans-serif']),
+    externalFallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : ['Noto Sans JP', 'sans-serif']),
     assetUrl: base + asset + '-' + fontWeight + '.woff2', license,
     licenseAssetUrl: base + 'licenses/' + asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'),
     assetProvision: id === 'neo-retro' ? 'official-local' : 'bundled',
@@ -52,6 +56,11 @@ export function resolveLegendFontPreset(value: unknown): LegendFontPreset {
 }
 export function legendFontRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
   return { fontFamily: [preset.cssFamily, ...preset.fallbackFamilies]
+    .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
+    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
+}
+export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
+  return { fontFamily: [preset.externalFamily, ...preset.externalFallbackFamilies]
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
 }

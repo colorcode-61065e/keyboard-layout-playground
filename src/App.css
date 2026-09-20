@@ -47,10 +47,29 @@
 .group-comparison-grid article, .group-visibility-comparison { overflow-x: auto; }
 .group-visibility-comparison { border: 1px solid #ebe8ef; border-radius: 9px; padding: 12px; margin-top: 14px; }
 .group-visibility-comparison h3 { font-size: 14px; margin: 0 0 8px; }
+.image-export-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
+.image-export-showcase > section { min-width: 0; margin-top: 28px; padding: 18px; border: 1px solid #dedbe4; border-radius: 12px; background: #fff; }
+.image-font-grid, .png-probe-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.image-font-grid article, .png-probe-grid article { min-width: 0; padding: 10px; border: 1px solid #dedbe4; border-radius: 8px; }
+.image-font-grid h3, .image-font-grid p, .png-probe-grid h3 { overflow-wrap: anywhere; }
+.image-font-grid svg { display: block; width: 100%; height: 160px; overflow: visible; background: #e8e8e8; }
+.png-probe-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.png-probe-actions button { min-height: 44px; }
+.png-probe-grid img { display: block; width: 100%; height: 220px; object-fit: contain; background: #eee; }
+.canvas-legend-comparison-grid { display: grid; gap: 16px; }
+.canvas-legend-comparison-grid > article { min-width: 0; padding: 12px; border: 1px solid #dedbe4; border-radius: 8px; }
+.canvas-legend-comparison-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.canvas-legend-comparison-pair figure { min-width: 0; margin: 0; }
+.canvas-legend-comparison-pair :is(img, svg) { display: block; width: 100%; height: 260px; object-fit: contain; background: #eee; }
+.canvas-legend-comparison-pair button { min-height: 44px; margin-top: 8px; }
 @media (max-width: 600px) {
   .top-highlight-strip .lighting-comparison-row { min-width: 900px; }
   .stepped-comparison-grid svg { min-width: 430px; }
   .stepped-shadow-blend-detail svg { min-width: 960px; }
   .stepped-variation-grid svg { min-width: 600px; }
   .group-comparison-grid svg, .group-visibility-comparison svg { min-width: 430px; }
+  .image-export-showcase { padding: 16px; }
+  .image-export-showcase > section { padding: 12px; }
+  .image-font-grid, .png-probe-grid { grid-template-columns: minmax(0, 1fr); }
+  .canvas-legend-comparison-pair { grid-template-columns: minmax(0, 1fr); }
 }

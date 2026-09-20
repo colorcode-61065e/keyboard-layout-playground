@@ -46,10 +46,16 @@ function browserDownloadEnvironment(): DownloadEnvironment {
 /** The URL is revoked on a later task so the browser can consume the initiated download first. */
 export function downloadExportText(text: string, filename: string, format: ExportFormat,
   environment: DownloadEnvironment = browserDownloadEnvironment()): { ok: true; blob: Blob } | { ok: false; message: string } {
+  const blob = new Blob([text], { type: exportMime(format), endings: 'transparent' })
+  return downloadExportBlob(blob, filename, environment)
+}
+
+/** Owns a fresh URL for this click; preview URLs have an independent lifetime. */
+export function downloadExportBlob(blob: Blob, filename: string,
+  environment: DownloadEnvironment = browserDownloadEnvironment()): { ok: true; blob: Blob } | { ok: false; message: string } {
   let url: string | undefined
   let anchor: HTMLAnchorElement | undefined
   try {
-    const blob = new Blob([text], { type: exportMime(format), endings: 'transparent' })
     url = environment.createObjectURL(blob)
     anchor = environment.createAnchor()
     anchor.href = url
