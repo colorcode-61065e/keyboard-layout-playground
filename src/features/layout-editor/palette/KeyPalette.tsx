@@ -9,6 +9,8 @@ import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
 import type { KeyPalettePreset } from './presets'
 import './palette.css'
 import { revealPalettePreset } from './paletteFocus'
+import { useTranslation } from 'react-i18next'
+import '../../../app/i18n/i18n'
 
 function PresetThumbnail({ preset, namespace, legendFont }: {
   preset: KeyPalettePreset; namespace: string; legendFont?: LegendFontRenderSpec
@@ -37,16 +39,17 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
   beginPalettePointer: (preset: KeyPalettePreset, event: PointerEvent<HTMLButtonElement>) => void
   handlePresetClick: (preset: KeyPalettePreset, event: MouseEvent<HTMLButtonElement>) => void
 }) {
+  const { t } = useTranslation()
   const namespace = 'palette-' + useId()
-  return <section className="key-palette" aria-label="Key Palette">
+  return <section className="key-palette" aria-label={t('palette.title')}>
     <div className="key-palette-instruction">
-      <p className="key-palette-help" role="status">{placementLabel ? `Place ${placementLabel} · Escape to cancel` : 'Drag to canvas, or select then click / tap.'}</p>
+      <p className="key-palette-help" role="status">{placementLabel ? t('palette.placement', { preset: placementLabel }) : t('palette.instruction')}</p>
       {cancelPlacement && <button type="button" className="palette-cancel" data-inspector-navigation data-lifecycle-intent
-        disabled={!placementLabel} style={{ visibility: placementLabel ? 'visible' : 'hidden' }} onClick={cancelPlacement}>Cancel</button>}
+        disabled={!placementLabel} style={{ visibility: placementLabel ? 'visible' : 'hidden' }} onClick={cancelPlacement}>{t('palette.cancel')}</button>}
     </div>
     <div className="key-palette-presets" data-lifecycle-intent>
       {KEY_PALETTE_PRESETS.map(preset => <button type="button" className="key-palette-preset" key={preset.id}
-        data-inspector-navigation="" data-lifecycle-intent="" aria-label={'Place ' + preset.label}
+        data-inspector-navigation="" data-lifecycle-intent="" aria-label={t('palette.place', { preset: preset.label })}
         aria-pressed={selectedPresetId === preset.id} disabled={disabled}
         onFocus={event => revealPalettePreset(event.currentTarget)}
         onPointerDown={event => beginPalettePointer(preset, event)}

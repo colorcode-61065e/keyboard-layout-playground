@@ -7,6 +7,8 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
+import { appI18n } from '../../../app/i18n/i18n'
+import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 
 let host: HTMLDivElement
 let root: Root
@@ -28,15 +30,18 @@ function button(name: string) {
   return found[0]
 }
 async function click(name: string) { await act(async () => { button(name).click(); await Promise.resolve() }) }
-async function changeFormat(format: 'toml' | 'kle') {
+async function changeFormat(format: 'toml' | 'kle' | 'svg' | 'png') {
   await act(async () => {
     const select = host.querySelector<HTMLSelectElement>('dialog select')!
     select.value = format
     select.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
-async function mount(layout: KeyboardLayout) {
+async function mount(layout: KeyboardLayout, fontId: 'neutral' | 'pixel' = 'neutral') {
+  const preset = resolveLegendFontPreset(fontId)
   await act(async () => root.render(<StrictMode><EditorViewport layout={layout} showInspector showMoveStatus showLifecycleStatus
+    legendFont={legendFontRenderSpec(preset)} exportLegendFont={legendFontExternalRenderSpec(preset)} exportFontPreset={preset}
+    fontPreference={{ presetId: preset.id, onChange: vi.fn() }}
     initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} /></StrictMode>))
   await act(async () => {
     for (const observer of observers) if (observer.target) observer.callback([{ contentRect: { width: 800, height: 360 } } as ResizeObserverEntry], {} as ResizeObserver)
@@ -46,7 +51,7 @@ function preview() { return host.querySelector<HTMLTextAreaElement>('dialog text
 function diagnostics() { return host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent! }
 function history() { return host.querySelector('[aria-label="Move status"]')!.textContent! }
 
-beforeEach(() => {
+beforeEach(async () => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
   observers = []; frames = []
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -65,10 +70,29 @@ beforeEach(() => {
     createSVGPoint: () => ({ x: 0, y: 0, matrixTransform(m: ReturnType<typeof matrix>) { return { x: m.a * this.x + m.e, y: m.d * this.y + m.f } } }),
     setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn(),
   })
+  await act(async () => { await appI18n.changeLanguage('en') })
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('Production Export dialog', () => {
+  it('localizes the selected Legend Font display name for both SVG and PNG summaries without changing its preset value', async () => {
+    const layout = fixture()
+    layout.keys[0].legend.text.center = 'A'
+    await mount(layout, 'pixel')
+    const familyBefore = host.querySelector<SVGTextElement>('text[font-family]')!.getAttribute('font-family')
+    const historyBefore = history()
+    expect(familyBefore).toContain('Legend BestTen CRT')
+    await click('Export'); await changeFormat('svg')
+    expect(host.textContent).toContain('Legend Font: Pixel (BestTen-CRT)')
+    await changeFormat('png')
+    expect(host.textContent).toContain('Legend Font: Pixel (BestTen-CRT)')
+    await act(async () => { await appI18n.changeLanguage('ja') })
+    expect(host.textContent).toContain('印字（Legend）フォント: Pixel（ベストテンCRT）')
+    expect(host.textContent).not.toContain('BestTen-CRT')
+    expect(host.querySelector<SVGTextElement>('text[font-family]')!.getAttribute('font-family')).toBe(familyBefore)
+    expect(history()).toBe(historyBefore)
+  })
+
   it('copies and downloads the exact preview while preserving history and internal Clipboard', async () => {
     const writeText = vi.fn(async () => undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
@@ -81,7 +105,7 @@ describe('Production Export dialog', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
     const source = fixture()
     await mount(source)
-    await click('Copy Keys'); await click('Duplicate Keys'); await click('Undo')
+    await click('Copy keys'); await click('Duplicate keys'); await click('Undo')
     const beforeDocument = structuredClone(source)
     const beforeDiagnostics = diagnostics(); const beforeHistory = history()
     await click('Export')

@@ -7,10 +7,26 @@ import { createSettingsShowcaseLayout } from '../../features/layout-editor/setti
 import { createExportSession, type ExportState } from '../../features/layout-editor/io/exportSession'
 import { createImageExportSession, type ImageExportState } from '../../features/layout-editor/io/imageExportSession'
 import type { SvgImageExportResult } from '../../features/layout-editor/io/svgImageExport'
-import { legendFontRenderSpec, resolveLegendFontPreset } from '../../shared/legend-fonts/registry'
+import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../shared/legend-fonts/registry'
 import { appI18n } from './i18n'
+import { legendFontDisplayName } from './legendFontDisplayName'
 
 describe('locale-independent document, output candidate, and Artwork boundaries', () => {
+  it('localizes only the preset display name while keeping the selected preset and both render specs unchanged', async () => {
+    const preset = resolveLegendFontPreset('gothic')
+    const preference = { presetId: preset.id }
+    const renderSpec = legendFontRenderSpec(preset)
+    const externalRenderSpec = legendFontExternalRenderSpec(preset)
+    expect(legendFontDisplayName(preference.presetId, appI18n.t)).toBe('Kurobara Cinderella')
+    await appI18n.changeLanguage('ja')
+    expect(legendFontDisplayName(preference.presetId, appI18n.t)).toBe('黒薔薇シンデレラ')
+    expect(preference.presetId).toBe('gothic')
+    expect(legendFontRenderSpec(preset)).toEqual(renderSpec)
+    expect(legendFontExternalRenderSpec(preset)).toEqual(externalRenderSpec)
+    expect(externalRenderSpec.fontFamily).toContain('"黒薔薇シンデレラ"')
+    expect(externalRenderSpec.fontFamily).not.toContain('Kurobara Cinderella')
+  })
+
   it('keeps canonical TOML/KLE, mm values, warnings and Artwork identical across locale changes', async () => {
     const layout = createSettingsShowcaseLayout()
     layout.editor.measurementUnit = 'mm'

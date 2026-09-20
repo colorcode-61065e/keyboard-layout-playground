@@ -115,6 +115,7 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
   const clipboard = session.clipboard
   return { add, replaceSession, commitDocument, copy: () => copy(), duplicate: () => duplicate(), paste, remove, groupActions, message,
     clipboardLabel: clipboard ? `${clipboard.kind === 'group' ? 'Group' : 'Keys'} · ${clipboard.keys.length} keys · ${session.pasteCount} pastes` : 'Empty',
+    clipboardKind: clipboard?.kind, clipboardKeyCount: clipboard?.keys.length ?? 0,
     canPaste: clipboard !== undefined, pasteCount: session.pasteCount,
     issuedKeyCount: session.ids.issuedKeyIds.size, issuedGroupCount: session.ids.issuedGroupIds.size }
 }

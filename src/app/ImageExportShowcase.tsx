@@ -11,6 +11,7 @@ import { ImageExportFailure } from '../features/layout-editor/io/svgImageExport'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec } from '../shared/legend-fonts/registry'
 import { createInitialImageExportSettings } from '../core/rendering/imageExport'
 import type { PngResolution } from '../core/rendering/imageExport'
+import { legendFontDisplayName } from './i18n/legendFontDisplayName'
 import { releaseCanvasLegendProbe, runCanvasLegendProbe } from '../features/layout-editor/io/canvasLegendProbe'
 import type { CanvasLegendProbeResult } from '../features/layout-editor/io/canvasLegendProbe'
 import { downloadExportBlob } from '../features/layout-editor/io/browserIo'
@@ -132,8 +133,9 @@ export function ImageExportShowcase() {
   <section aria-labelledby="image-export-fonts"><h2 id="image-export-fonts">{t('showcase.imageExport.fonts')}</h2>
     <p>{t('showcase.imageExport.fontsHelp')}</p><div className="image-font-grid">{LEGEND_FONT_PRESETS.map((preset, index) => {
       const visual = computeLayoutVisual(probeLayout, { legendFont: legendFontRenderSpec(preset), showGroups: true, showLegends: true })
-      return <article key={preset.id}><h3>{preset.label}</h3><p>{preset.fontName} · {preset.fontWeight}</p>
-        <svg role="img" aria-label={`${preset.label} ${preset.fontName}`} viewBox="-1.5 -0.5 7 3.5">
+      const displayName = legendFontDisplayName(preset.id, t)
+      return <article key={preset.id}><h3>{preset.label}</h3><p>{displayName} · {preset.fontWeight}</p>
+        <svg role="img" aria-label={`${preset.label} ${displayName}`} viewBox="-1.5 -0.5 7 3.5">
           <LayoutArtwork visual={visual} resourceNamespace={`image-font-${index}`} /></svg></article>
     })}</div>
   </section>
@@ -153,7 +155,7 @@ export function ImageExportShowcase() {
     <div className="png-probe-grid">{PROBE_IDS.map(id => {
       const preset = LEGEND_FONT_PRESETS.find(item => item.id === id)!
       const result = probeResults[id]
-      return <article key={id}><h3>{preset.label} ({preset.fontName})</h3>
+      return <article key={id}><h3>{preset.label} ({legendFontDisplayName(preset.id, t)})</h3>
         {result ? <><img src={result.url} alt={`${preset.label} PNG technical probe`} />
           <p>{result.width} × {result.height}px · image/png</p></> : <p>{t('showcase.imageExport.pngNotRun')}</p>}</article>
     })}</div>
@@ -178,7 +180,7 @@ export function ImageExportShowcase() {
       const resolution = id === 'neo-retro' ? 128 : 128
       const result = canvasResults[`${id}-${resolution}`]
       const visual = computeLayoutVisual(probeLayout, { legendFont: legendFontRenderSpec(preset), showGroups: true, showLegends: true })
-      return <article key={id}><h3>{preset.label} ({preset.fontName})</h3>
+      return <article key={id}><h3>{preset.label} ({legendFontDisplayName(preset.id, t)})</h3>
         <div className="canvas-legend-comparison-pair"><figure><figcaption>{t('showcase.imageExport.canvasReference', { preset: preset.label })}</figcaption>
           {id !== 'neo-retro' && probeResults[id]
             ? <img src={probeResults[id].url} alt={`${preset.label} product PNG reference`} />

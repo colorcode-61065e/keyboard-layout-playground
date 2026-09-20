@@ -1,4 +1,5 @@
-import { bulkColorKind, bulkGeometryValue, bulkLabel, bulkValue } from './bulkProperties'
+import { bulkColorKind, bulkGeometryValue, bulkValue } from './bulkProperties'
+import type { BulkValue } from './bulkProperties'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LEGEND_POSITIONS } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'
@@ -10,6 +11,29 @@ export type InspectorTab = 'selection' | 'entities' | 'settings'
 export type SelectionInspectorView = 'overview' | 'geometry' | 'rotation' | 'style' | 'switch' | 'legend' | 'membership'
 export type InspectorSection = Exclude<SelectionInspectorView, 'overview'>
 export const INSPECTOR_SECTIONS: readonly InspectorSection[] = ['geometry', 'rotation', 'style', 'switch', 'legend', 'membership']
+
+export interface SelectionSummaryLabels {
+  readonly mixed: string; readonly unset: string; readonly notApplicable: string
+  readonly unnamed: string; readonly none: string; readonly missingGroup: string
+  readonly width: string; readonly height: string; readonly profile: string; readonly color: string
+  readonly baseColor: string; readonly stoneColor: string; readonly switchMount: string
+  readonly defaultSize: string; readonly defaultColor: string; readonly unspecified: string; readonly other: string
+  readonly tagCount: (group: string, count: number) => string
+  readonly positionCount: (count: number) => string
+}
+const defaultSummaryLabels: SelectionSummaryLabels = {
+  mixed: 'Mixed', unset: 'Unset', notApplicable: 'Not applicable', unnamed: '(unnamed)', none: 'None', missingGroup: 'Missing group',
+  width: 'Width', height: 'Height', profile: 'Profile', color: 'Color', baseColor: 'Base Color', stoneColor: 'Stone Color',
+  switchMount: 'Switch Mount', defaultSize: 'Default Size', defaultColor: 'Default Color', unspecified: 'Unspecified', other: 'Other',
+  tagCount: (group, count) => `${group} / ${count} ${count === 1 ? 'tag' : 'tags'}`,
+  positionCount: count => `${count} ${count === 1 ? 'position' : 'positions'}`,
+}
+
+function labelBulk<T>(value: BulkValue<T>, labels: SelectionSummaryLabels,
+  format: (item: T) => string = String): string {
+  return value.kind === 'same' ? format(value.value) : value.kind === 'mixed' ? labels.mixed
+    : value.kind === 'unset' ? labels.unset : labels.notApplicable
+}
 
 /** Context identity excludes Formal values, so a same-Key commit keeps its detail open. */
 export function selectionContext(selection: SelectionState): string {
@@ -27,39 +51,40 @@ export function inspectorSectionIssues(issues: readonly ValidationIssue[], secti
   })
 }
 
-export function selectionSectionSummary(layout: KeyboardLayout, selection: SelectionState, section: InspectorSection): string {
+export function selectionSectionSummary(layout: KeyboardLayout, selection: SelectionState, section: InspectorSection,
+  labels = defaultSummaryLabels): string {
   const selected = new Set(selection.selectedKeyIds)
   const keys = layout.keys.filter(key => selected.has(key.id))
   const key = keys.length === 1 ? keys[0] : undefined
   if (section === 'membership') {
-    const group = membershipGroupSummary(layout, keys)
+    const group = membershipGroupSummary(layout, keys, labels)
     const tags = new Set(keys.flatMap(item => item.tagIds)).size
-    return `${group} / ${tags} ${tags === 1 ? 'tag' : 'tags'}`
+    return labels.tagCount(group, tags)
   }
   if (!key) {
-    if (section === 'geometry') return 'Width ' + bulkLabel(bulkGeometryValue(keys, 'width'), value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
-      + ' · Height ' + bulkLabel(bulkGeometryValue(keys, 'height'), value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
+    if (section === 'geometry') return labels.width + ' ' + labelBulk(bulkGeometryValue(keys, 'width'), labels, value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
+      + ' · ' + labels.height + ' ' + labelBulk(bulkGeometryValue(keys, 'height'), labels, value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)
     if (section === 'style') {
       const kind = bulkColorKind(keys)
-      const color = kind === 'mixed' ? 'Color Not applicable' : kind === 'standard'
-        ? 'Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.color)))
-        : 'Base Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.baseColor)))
-          + ' · Stone Color ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.stoneColor)))
-      return 'Profile ' + bulkLabel(bulkValue(keys.map(item => item.keycapStyle.profile))) + ' · ' + color
+      const color = kind === 'mixed' ? labels.color + ' ' + labels.notApplicable : kind === 'standard'
+        ? labels.color + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.color)), labels)
+        : labels.baseColor + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.baseColor)), labels)
+          + ' · ' + labels.stoneColor + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.stoneColor)), labels)
+      return labels.profile + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.profile)), labels) + ' · ' + color
     }
-    if (section === 'switch') return 'Switch Mount ' + bulkLabel(bulkValue(keys.map(item => item.switchMount)))
-    if (section === 'legend') return 'Default Size ' + bulkLabel(bulkValue(keys.map(item => item.legend.defaultSize)))
-      + ' · Default Color ' + bulkLabel(bulkValue(keys.map(item => item.legend.defaultColor)))
+    if (section === 'switch') return labels.switchMount + ' ' + labelBulk(bulkValue(keys.map(item => item.switchMount)), labels)
+    if (section === 'legend') return labels.defaultSize + ' ' + labelBulk(bulkValue(keys.map(item => item.legend.defaultSize)), labels)
+      + ' · ' + labels.defaultColor + ' ' + labelBulk(bulkValue(keys.map(item => item.legend.defaultColor)), labels)
     return ''
   }
   if (section === 'geometry') return `${formatMeasurement(key.shape.primary.width, layout.editor.measurementUnit)} × ${formatMeasurement(key.shape.primary.height, layout.editor.measurementUnit)}${layout.editor.measurementUnit}`
   if (section === 'rotation') return `${formatInspectorNumber(key.rotation)}°`
   if (section === 'style') return `${key.keycapStyle.profile}${key.keycapStyle.profileRow === undefined ? '' : ` / R${key.keycapStyle.profileRow}`}`
-  if (section === 'switch') return key.switchMount === undefined ? 'Unspecified'
-    : ({ mx: 'MX', 'choc-v1': 'Choc v1', 'choc-v2': 'Choc v2', alps: 'ALPS', other: 'Other' })[key.switchMount]
+  if (section === 'switch') return key.switchMount === undefined ? labels.unspecified
+    : ({ mx: 'MX', 'choc-v1': 'Choc v1', 'choc-v2': 'Choc v2', alps: 'ALPS', other: labels.other })[key.switchMount]
   const positions = LEGEND_POSITIONS.filter(position => key.legend.text[position] !== undefined
     || key.legend.colors[position] !== undefined || key.legend.sizes[position] !== undefined).length
-  return `${positions} ${positions === 1 ? 'position' : 'positions'}`
+  return labels.positionCount(positions)
 }
 
 /** A navigation target suppresses child blur handlers before the old detail unmounts. */

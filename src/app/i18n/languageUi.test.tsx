@@ -9,6 +9,7 @@ import { createSettingsShowcaseLayout } from '../../features/layout-editor/setti
 import { matrix } from '../../features/layout-editor/viewport/testSvg'
 import { appI18n } from './i18n'
 import { LANGUAGE_STORAGE_KEY } from './languagePreference'
+import { LEGEND_FONT_STORAGE_KEY } from '../displayPreference'
 
 let host: HTMLDivElement
 let root: Root
@@ -89,6 +90,31 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('production language selector and editor state boundary', () => {
+  it('switches only the gothic display name while preserving the preset, rendered family, preference, and history', async () => {
+    Object.defineProperty(window.localStorage, 'getItem', { configurable: true,
+      value: (key: string) => key === LANGUAGE_STORAGE_KEY ? 'en' : key === LEGEND_FONT_STORAGE_KEY ? 'gothic' : null })
+    await mount()
+    const historyBefore = history()
+    const diagnosticsBefore = diagnostics()
+    const fontFamiliesBefore = Array.from(host.querySelectorAll<SVGTextElement>('text[font-family]'))
+      .map(element => element.getAttribute('font-family'))
+    expect(fontFamiliesBefore.some(value => value?.includes('Legend Kurobara Cinderella'))).toBe(true)
+    await click('Open Settings Legend Font')
+    expect(host.querySelector<HTMLInputElement>('input[value="gothic"]')!.checked).toBe(true)
+    expect(host.textContent).toContain('Kurobara Cinderella')
+    expect(host.textContent).not.toContain('黒薔薇シンデレラ')
+
+    await changeLanguage('ja')
+    expect(host.querySelector<HTMLInputElement>('input[value="gothic"]')!.checked).toBe(true)
+    expect(host.textContent).toContain('黒薔薇シンデレラ')
+    expect(host.textContent).not.toContain('Kurobara Cinderella')
+    expect(Array.from(host.querySelectorAll<SVGTextElement>('text[font-family]'))
+      .map(element => element.getAttribute('font-family'))).toEqual(fontFamiliesBefore)
+    expect(history()).toBe(historyBefore)
+    expect(diagnostics()).toBe(diagnosticsBefore)
+    expect(writes.some(([key]) => key === LEGEND_FONT_STORAGE_KEY)).toBe(false)
+  })
+
   it('preserves an unfinished layout background color draft while translating its label', async () => {
     const source = await mount()
     const formalBefore = structuredClone(source)
@@ -105,7 +131,7 @@ describe('production language selector and editor state boundary', () => {
   it('preserves dirty and invalid Settings drafts, history, clipboard, selection and viewport through repeated switches', async () => {
     const source = await mount()
     const formalBefore = structuredClone(source)
-    await click('Copy Keys'); await click('Paste'); await click('Undo'); await click('Zoom In')
+    await click('Copy keys'); await click('Paste'); await click('Undo'); await click('Zoom in')
     await click('Open Settings Grid & Units')
     const field = host.querySelector<HTMLInputElement>('[aria-label="Grid spacing X (u)"]')!
     await input(field, '0.4')
@@ -150,14 +176,14 @@ describe('production language selector and editor state boundary', () => {
     await mount()
     await changeLanguage('ja')
     await click('新規')
-    await click('Replace current layout with an empty layout')
+    await click('現在のレイアウトを空のレイアウトへ置き換える')
     expect(host.querySelector<HTMLSelectElement>('.app-language-select select')!.value).toBe('ja')
     expect(document.documentElement.lang).toBe('ja')
 
     await click('インポート')
     await textareaInput(host.querySelector<HTMLTextAreaElement>('dialog textarea')!, 'version = 1\n[metadata]\nname = "Manual"')
-    await click('Validate input')
-    await click('Replace current layout and import')
+    await click('入力を検証')
+    await click('現在のレイアウトを置き換えてインポート')
     expect(host.querySelector<HTMLSelectElement>('.app-language-select select')!.value).toBe('ja')
     expect(document.documentElement.lang).toBe('ja')
   })

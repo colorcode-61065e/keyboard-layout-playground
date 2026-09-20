@@ -35,7 +35,7 @@ describe('Entities Inspector hierarchy', () => {
     const html = render({ type: 'overview' })
     expect(html).toContain('aria-label="Open Groups"')
     expect(html).toContain('2 groups')
-    expect(html).toContain('Groups: 1 warnings')
+    expect(html).toContain('Groups: 1 warning')
     expect(html).toContain('aria-label="Open Tags"')
     expect(html).not.toContain('Thumb Cluster')
     expect(html).not.toContain('New Group')
@@ -43,13 +43,13 @@ describe('Entities Inspector hierarchy', () => {
 
   it('renders an ordered compact Groups List with search, counts, row warning and New above the scroll region', () => {
     const html = render({ type: 'groups-list' })
-    expect(html).toContain('aria-label="Back to Entities"')
-    expect(html).toContain('+ New Group')
-    expect(html).toContain('placeholder="Search groups..."')
+    expect(html).toContain('aria-label="Back to Groups &amp; tags"')
+    expect(html).toContain('+ New group')
+    expect(html).toContain('placeholder="Search Groups…"')
     expect(html.indexOf('Thumb Cluster')).toBeLessThan(html.indexOf('Imported Group'))
-    expect(html).toContain('aria-label="1 members"')
-    expect(html).toContain('aria-label="1 warnings"')
-    expect(html.indexOf('+ New Group')).toBeLessThan(html.indexOf('class="entity-list-scroll"'))
+    expect(html).toContain('aria-label="1 member"')
+    expect(html).toContain('aria-label="1 warning"')
+    expect(html.indexOf('+ New group')).toBeLessThan(html.indexOf('class="entity-list-scroll"'))
   })
 
   it('filters Groups by name and id without sorting', () => {
@@ -62,8 +62,8 @@ describe('Entities Inspector hierarchy', () => {
 
   it('renders Tags List and the correct Entity Detail with matching Back destination', () => {
     const list = render({ type: 'tags-list' })
-    expect(list).toContain('+ New Tag')
-    expect(list).toContain('placeholder="Search tags..."')
+    expect(list).toContain('+ New tag')
+    expect(list).toContain('placeholder="Search Tags…"')
     const group = render({ type: 'group-detail', groupId: 'group-thumb' })
     expect(group).toContain('aria-label="Back to Groups"')
     expect(group).toContain('Thumb Cluster')
@@ -73,8 +73,8 @@ describe('Entities Inspector hierarchy', () => {
   })
 
   it('uses a Detail-like create view whose success target is represented by entity Detail state', () => {
-    expect(render({ type: 'group-create', selected: false })).toContain('New Group')
-    expect(render({ type: 'tag-create' })).toContain('New Tag')
+    expect(render({ type: 'group-create', selected: false })).toContain('New group')
+    expect(render({ type: 'tag-create' })).toContain('New tag')
   })
 })
 
@@ -100,7 +100,7 @@ describe('Membership presentation and bounded Tags', () => {
     const second = createDefaultKey({ id: 'key-2', position: { x: 1, y: 0 }, primary: { width: 1, height: 1 } })
     second.groupId = 'group-bad'
     mixed.keys.push(second)
-    expect(membership(mixed, ['key-1', 'key-2'])).toContain('<option value="__mixed__" disabled="" selected="">Mixed</option>')
+    expect(membership(mixed, ['key-1', 'key-2'])).toContain('<option value="__mixed__" disabled="" selected="">Mixed values</option>')
   })
 
   it('disambiguates only exact duplicate names and commits membership by option ID', () => {
@@ -127,9 +127,9 @@ describe('Membership presentation and bounded Tags', () => {
     expect(html).toContain('class="membership-tag-scroll" aria-label="Tag memberships"')
     expect(html).toContain('aria-checked="true"')
     expect(html).toContain('aria-checked="mixed"')
-    expect(html).toContain('unchecked')
+    expect(html).toContain('Not selected')
     expect(html.indexOf('Tag 01')).toBeLessThan(html.indexOf('Tag 25'))
-    expect(html.indexOf('Tag 25')).toBeLessThan(html.indexOf('Missing Tags'))
+    expect(html.indexOf('Tag 25')).toBeLessThan(html.indexOf('Missing tags'))
     expect(html).toContain('unknown-tag ⚠')
     expect(html).toContain('Duplicate tag-2 on key-a1')
   })

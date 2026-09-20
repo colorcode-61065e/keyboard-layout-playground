@@ -24,7 +24,7 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
   expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
   expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
-  for (const name of ['Zoom In', 'Zoom Out', 'Fit layout']) {
+  for (const name of ['Zoom in', 'Zoom out', 'Fit layout']) {
     expect(svg).toContain('type="button" aria-label="' + name + '"')
   }
   expect(svg).toContain('aria-label="Editor transform controls"')
@@ -61,7 +61,7 @@ it('renders Active / Selected / Bounds above all Artwork, including Legends, wit
   expect(markup).toContain('data-overlay-selection-bounds=""')
   expect(markup.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(markup.indexOf('data-layer="editor-control-overlay"'))
   expect(markup).toContain('data-control-rotation-handle=""')
-  expect(markup).toContain('aria-pressed="true">Rotate Selection</button>')
+  expect(markup).toContain('aria-pressed="true">Rotate selection</button>')
 })
 
 it('shows single-key Primary resize controls and numeric W/H without putting controls into Artwork', () => {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createInitialImageExportSettings, DEFAULT_PNG_RESOLUTION, imageUsesLegendFont,
   metadataTextForImage, PNG_RESOLUTIONS } from '../../../core/rendering/imageExport'
@@ -15,12 +16,13 @@ import { issueCounts } from './importSession'
 import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
+import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
 
 export type ClipboardWriter = ReturnType<typeof createClipboardWriter>
 
-function formatLabel(format: OutputFormat) {
-  return format === 'toml' ? 'TOML · continue editing later'
-    : format === 'kle' ? 'KLE JSON · KLE-compatible exchange'
+function formatLabel(format: OutputFormat, t: TFunction) {
+  return format === 'toml' ? t('document.dialog.tomlOption')
+    : format === 'kle' ? t('document.dialog.kleOption')
       : format === 'svg' ? 'SVG image · editable text' : 'PNG image'
 }
 
@@ -215,15 +217,15 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         if (!composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) cancel()
       }
     }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <header><h2 ref={narrowInitialFocus} tabIndex={-1} id={id + '-title'}>Export layout</h2>
-      <button ref={initialFocus} type="button" aria-label="Close export dialog" onClick={cancel}>Close</button></header>
+    <header><h2 ref={narrowInitialFocus} tabIndex={-1} id={id + '-title'}>{t('document.dialog.exportTitle')}</h2>
+      <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeExportAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
     <div className="document-dialog-body">
-      <p id={id + '-scope'}>Exports the whole committed document. The current layout, history, selection, and internal clipboard are not changed.</p>
-      <p>TOML is the format for continuing work, but does not preserve comments or original formatting. KLE JSON is for KLE compatibility and cannot retain every indiviJewel feature.</p>
-      <label className="inspector-field"><span>Output format</span><select value={format}
+      <p id={id + '-scope'}>{t('document.dialog.exportScope')}</p>
+      <p>{t('document.dialog.exportFormatsHelp')}</p>
+      <label className="inspector-field"><span>{t('document.dialog.outputFormat')}</span><select value={format}
         onChange={event => changeFormat(event.target.value as OutputFormat)}>
-        <option value="toml">TOML — continue editing later</option>
-        <option value="kle">KLE JSON — KLE-compatible exchange</option>
+        <option value="toml">{t('document.dialog.tomlOption')}</option>
+        <option value="kle">{t('document.dialog.kleOption')}</option>
         <option value="svg">{t('imageExport.format')}</option>
         <option value="png">{t('imageExport.formatPng')}</option>
       </select></label>
@@ -260,7 +262,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             && <p className="image-export-help">{t('imageExport.authorMissing')}</p>}
           <p className="image-export-help">{t('imageExport.metadataHelp')}</p>
           <p>{t('imageExport.groupStrength', { strength: Math.round(imageSettings.groupOpacity * 100) })}</p>
-          <p>{t('imageExport.font', { preset: exportFontPreset.label, font: exportFontPreset.fontName })}</p>
+          <p>{t('imageExport.font', { preset: exportFontPreset.label, font: legendFontDisplayName(exportFontPreset.id, t) })}</p>
           {format === 'png' && <>
             <label className="inspector-field"><span>{t('imageExport.resolution')}</span><select value={pngResolution}
               onChange={event => {
@@ -306,54 +308,54 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           {imageSettings.background === 'transparent' && <p className="image-export-help">{t('imageExport.transparentHelp', { format: format.toUpperCase() })}</p>}
           {format === 'svg' && imageCandidate.hasText && <p className="image-export-font-warning">{t('imageExport.fontWarning')}</p>}
           <IssueList issues={imageCandidate.issues} kind="export" />
-          <label className="inspector-field io-export-filename"><span>Filename basename</span>
+          <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
             <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
-          <p>Final filename: <code>{filename.filename}</code>{filename.changed ? ' · unusable characters or name were replaced for Download only' : ''}</p>
+          <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
           <p>{t('imageExport.noCopy', { format: format.toUpperCase() })}</p>
         </>}
       </> : <>
-        {textState.phase === 'generating' && <p role="status">Generating {formatLabel(format)}…</p>}
-        {textState.phase === 'stale' && <section className="io-export-state" aria-label="Export availability">
-          <strong>Regeneration required</strong><p>The committed document was updated. Generate a new output candidate before copying or downloading.</p>
-          <button type="button" onClick={regenerate}>Regenerate latest document</button>
+        {textState.phase === 'generating' && <p role="status">{t('document.dialog.generating', { format: formatLabel(format, t) })}</p>}
+        {textState.phase === 'stale' && <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
+          <strong>{t('document.dialog.regenerationRequired')}</strong><p>{t('document.dialog.stale')}</p>
+          <button type="button" onClick={regenerate}>{t('document.dialog.regenerate')}</button>
         </section>}
-        {textState.operationError && <section className="io-export-state" aria-label="Export availability">
-          <strong>Export failed</strong><p role="alert">{textState.operationError}</p>
-          <button type="button" onClick={regenerate}>Try generation again</button>
+        {textState.operationError && <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
+          <strong>{t('document.dialog.exportFailed')}</strong><p role="alert">{textState.operationError}</p>
+          <button type="button" onClick={regenerate}>{t('document.dialog.retry')}</button>
         </section>}
         {candidate && textState.phase === 'result' && <>
-          <section className="io-summary" aria-label="Export candidate summary">
-            <h3>{candidate.ok ? 'Output ready' : 'Output blocked'} · {formatLabel(candidate.format)}</h3>
-            <p>{candidate.layout.keys.length} keys · {candidate.layout.groups.length} groups · {candidate.layout.tags.length} tags · {candidate.issues.length} issues</p>
-            <dl><div><dt>name</dt><dd>{candidate.layout.metadata.name || 'Empty / not specified'}</dd></div>
-              <div><dt>loss confirmation</dt><dd>{candidate.lossIssues.length === 0 ? 'Not required' : `${candidate.lossIssues.length} output-specific warnings`}</dd></div></dl>
+          <section className="io-summary" aria-label={t('document.dialog.exportSummary')}>
+            <h3>{t(candidate.ok ? 'document.dialog.outputReady' : 'document.dialog.outputBlocked')} · {formatLabel(candidate.format, t)}</h3>
+            <p>{t('document.dialog.candidateCounts', { keys: candidate.layout.keys.length, groups: candidate.layout.groups.length, tags: candidate.layout.tags.length, issues: candidate.issues.length })}</p>
+            <dl><div><dt>{t('document.dialog.metadataName')}</dt><dd>{candidate.layout.metadata.name || t('document.dialog.emptyValue')}</dd></div>
+              <div><dt>{t('document.dialog.lossConfirmation')}</dt><dd>{candidate.lossIssues.length === 0 ? t('document.dialog.notRequired') : t('document.dialog.lossWarnings', { count: candidate.lossIssues.length })}</dd></div></dl>
             {showDiagnostics && <p>Showcase diagnostics · candidate generation {candidate.generation} · committed revision {candidate.revision} · loss count {candidate.lossIssues.length}</p>}
           </section>
-          <section className="io-export-state" aria-label="Export availability">
-            <strong>{candidate.ok ? candidate.lossIssues.length > 0 && !candidate.acknowledged ? 'Review required before app actions' : 'Copy and Download available' : 'Copy and Download unavailable'}</strong>
-            <p>{candidate.ok ? `${counts.warnings} warnings · ${counts.infos} info` : `${counts.errors} errors prevent output. No text is available for Copy or Download.`}</p>
+          <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
+            <strong>{t(candidate.ok ? candidate.lossIssues.length > 0 && !candidate.acknowledged ? 'document.dialog.reviewRequired' : 'document.dialog.actionsAvailable' : 'document.dialog.actionsUnavailable')}</strong>
+            <p>{candidate.ok ? t('document.dialog.issueSummary', { warnings: counts.warnings, infos: counts.infos }) : t('document.dialog.blockedSummary', { errors: counts.errors })}</p>
           </section>
-          {candidate.lossIssues.length > 0 && <section className="io-loss-confirmation" aria-label="KLE information loss confirmation">
-            <h3>KLE information loss</h3><p>{candidate.lossIssues.length} output-specific warnings in the issue list below describe information or compatibility data that this candidate does not retain.</p>
+          {candidate.lossIssues.length > 0 && <section className="io-loss-confirmation" aria-label={t('document.dialog.lossAria')}>
+            <h3>{t('document.dialog.lossTitle')}</h3><p>{t('document.dialog.lossDescription', { count: candidate.lossIssues.length })}</p>
             {candidate.ok && <label><input type="checkbox" checked={candidate.acknowledged}
-              onChange={event => controller.acknowledge(event.target.checked)} /> I confirm that the information listed above will not be retained in this output.</label>}
+              onChange={event => controller.acknowledge(event.target.checked)} /> {t('document.dialog.lossAcknowledge')}</label>}
           </section>}
           <IssueList issues={candidate.issues} kind="export" />
           {candidate.ok && candidate.text !== undefined && <>
-            <label className="inspector-field io-export-filename"><span>Filename basename</span>
+            <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
               <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
-            <p>Final filename: <code>{filename.filename}</code>{filename.changed ? ' · unusable characters or name were replaced for Download only' : ''}</p>
-            <label className="inspector-field"><span>Read-only generated output</span><textarea ref={preview} readOnly rows={12}
+            <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
+            <label className="inspector-field"><span>{t('document.dialog.generatedOutput')}</span><textarea ref={preview} readOnly rows={12}
               spellCheck={false} value={candidate.text} /></label>
           </>}
           {!candidate.ok && <div className="document-dialog-actions io-error-actions">
-            <button type="button" onClick={cancel}>Return to editor and fix</button>
-            {candidate.format === 'kle' && <button type="button" onClick={() => changeFormat('toml')}>Switch to TOML</button>}
+            <button type="button" onClick={cancel}>{t('document.dialog.returnFix')}</button>
+            {candidate.format === 'kle' && <button type="button" onClick={() => changeFormat('toml')}>{t('document.dialog.switchToml')}</button>}
           </div>}
         </>}
       </>}
     </div>
-    <footer><p className="io-export-notice">The output uses the committed document snapshot. Export does not mark the document as saved or create a complete backup of temporary UI state.</p>
+    <footer><p className="io-export-notice">{t('document.dialog.exportNotice')}</p>
       <p role="status" className="io-notification">{operationStatus}</p>
       <div className="document-dialog-actions export-dialog-actions">
         {!isImageFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}

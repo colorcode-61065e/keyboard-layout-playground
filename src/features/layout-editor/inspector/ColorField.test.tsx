@@ -39,19 +39,19 @@ it.each([1,3])('uses Style and consistent field names for %s selected keys', cou
   expect(overview.includes('Open Style')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
   expect(style.includes('>Style')).toBe(true); expect(style.includes('aria-label="Profile"')).toBe(true)
   expect(style.includes('aria-label="Color"')).toBe(true)
-  expect(mount.includes('aria-label="Switch Mount"')).toBe(true)
+  expect(mount.includes('aria-label="Switch mount"')).toBe(true)
   for (const label of ['Width (u)','Height (u)']) expect(inspector(count,'geometry').includes('aria-label="' + label + '"')).toBe(true)
-  expect(inspector(count,'legend').includes('Default Color')).toBe(true)
-  expect(inspector(count,'legend').includes('Default Size')).toBe(true)
-  expect(inspector(count,'legend').includes('aria-label="Default Legend Size"')).toBe(true)
+  expect(inspector(count,'legend').includes('Default legend color')).toBe(true)
+  expect(inspector(count,'legend').includes('Default legend size')).toBe(true)
+  expect(inspector(count,'legend').includes('aria-label="Default legend size"')).toBe(true)
 })
-it('uses Default Legend Color as the accessible name for both Single and Multi', () => {
+it('uses Default legend color as the accessible name for both Single and Multi', () => {
   const layout = fixture(1); layout.keys[0].legend.defaultColor = '#ABCDEF'
   const single = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:['key-0']}} view="legend" navigate={()=>undefined}
     interactionActive={false} issues={[]} commit={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
   for (const html of [single, multi(fixture(),'legend')]) {
-    expect(html.includes('aria-label="Default Legend Color"')).toBe(true)
-    expect(html.includes('aria-label="Default Legend Color picker"')).toBe(true)
+    expect(html.includes('aria-label="Default legend color"')).toBe(true)
+    expect(html.includes('aria-label="Default legend color picker"')).toBe(true)
   }
 })
 it('summarizes Style colors and spells Switch Mount / Default Color / Default Size consistently', () => {
@@ -88,8 +88,8 @@ it('keeps mixed Standard/JEWEL picker disabled and enables it immediately after 
 it('renders independent Base / Stone pickers with their own Mixed states', () => {
   const layout = fixture(); layout.keys = layout.keys.map((key,i)=>setJewelColor(key.id,'stoneColor',['#112233','#445566','#778899'][i]).update(setProfile(key.id,'JEWEL').update(key)))
   const html = multi(layout)
-  for (const label of ['Base Color','Stone Color']) expect(html.includes('aria-label="' + label + ' picker"')).toBe(true)
-  expect((html.match(/data-color-state="Mixed"/g) ?? []).length).toBe(2)
+  for (const label of ['Base color','Stone color']) expect(html.includes('aria-label="' + label + ' picker"')).toBe(true)
+  expect((html.match(/data-color-state="Mixed values"/g) ?? []).length).toBe(2)
 })
 it('opening, live color input, Escape/cancel, blur and cleanup never commit', () => {
   const picker = new Picker(), commit = vi.fn(()=> 'committed' as const), cleanup = attachColorPickerCommit(picker.asInput(),commit)

@@ -39,17 +39,17 @@ export default function App() {
       <a href="/?editor" aria-current={editor ? 'page' : undefined}>{t('app.nav.editor')}</a>
       <a href="/?showcase=i18n" aria-current={i18n ? 'page' : undefined}>{t('app.nav.i18n')}</a>
       <a href="/?showcase=image-export" aria-current={imageExport ? 'page' : undefined}>{t('app.nav.imageExport')}</a>
-      <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>Phase 12 I/O</a>
-      <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>Phase 11E Lifecycle</a>
-      <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>Phase 11D Settings</a>
-      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport ? 'page' : undefined}>Phase 8A Final Baseline</a>
-      <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>Phase 8B Viewport</a>
-      <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>Phase 9A Selection</a>
-      <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>Phase 9B Move</a>
-      <a href="/?showcase=transform" aria-current={transform ? 'page' : undefined}>Phase 10 Transform</a>
-      <a href="/?showcase=property" aria-current={property ? 'page' : undefined}>Phase 11A Inspector</a>
-      <a href="/?showcase=legend" aria-current={legend ? 'page' : undefined}>Phase 11B Legend</a>
-      <a href="/?showcase=entities" aria-current={entities ? 'page' : undefined}>Phase 11C Entities</a>
+      <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>{t('app.nav.io')}</a>
+      <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>{t('app.nav.lifecycle')}</a>
+      <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>{t('app.nav.settings')}</a>
+      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport ? 'page' : undefined}>{t('app.nav.baseline')}</a>
+      <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>{t('app.nav.viewport')}</a>
+      <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>{t('app.nav.selection')}</a>
+      <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>{t('app.nav.move')}</a>
+      <a href="/?showcase=transform" aria-current={transform ? 'page' : undefined}>{t('app.nav.transform')}</a>
+      <a href="/?showcase=property" aria-current={property ? 'page' : undefined}>{t('app.nav.details')}</a>
+      <a href="/?showcase=legend" aria-current={legend ? 'page' : undefined}>{t('app.nav.legend')}</a>
+      <a href="/?showcase=entities" aria-current={entities ? 'page' : undefined}>{t('app.nav.entities')}</a>
     </nav><LanguageSelect /></header>
     {editor ? <LayoutEditorPage /> : imageExport ? <ImageExportShowcase /> : i18n ? <I18nShowcase /> : io ? <IoShowcase /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
   </>

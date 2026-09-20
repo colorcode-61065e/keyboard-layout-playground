@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server'
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
 import type { ReactNode } from 'react'
 import { KeyInspector } from '../inspector/KeyInspector'
@@ -9,12 +9,14 @@ import { EditorSettingsContent } from './EditorSettingsPanel'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import { MultiKeyPropertyEditor } from '../inspector/MultiKeyPropertyEditor'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
-import { createAppI18n } from '../../../app/i18n/i18n'
+import { appI18n, createAppI18n } from '../../../app/i18n/i18n'
 import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 
 const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStaticMarkup(
   <I18nextProvider i18n={createAppI18n(locale)}>{element}</I18nextProvider>,
 )
+
+beforeEach(async () => { await appI18n.changeLanguage('en') })
 
 it('renders Settings as a semantic third tab with five ordered overview buttons and no detail controls', () => {
   const html = renderToStaticMarkup(<KeyInspector layout={createSettingsShowcaseLayout()} selection={{ selectedKeyIds: [] }} issues={[]}
@@ -24,7 +26,7 @@ it('renders Settings as a semantic third tab with five ordered overview buttons 
   expect(html).toMatch(/role="tab"[^>]+aria-selected="true"[^>]*>Settings/)
   expect(html.match(/aria-label="Open Settings /g)).toHaveLength(5)
   expect(html.indexOf('Layout info')).toBeLessThan(html.indexOf('Grid &amp; Units'))
-  expect(html).toContain('Starlight (白光明朝)')
+  expect(html).toContain('Starlight (Hakkou Mincho)')
   expect(html).toContain('0.25 × 0.25 u')
   expect(html).not.toContain('<input')
   expect(html).not.toContain('<select')
@@ -65,7 +67,7 @@ it('derives updated summaries from current values, including mm and font prefere
   expect(settingsSummary(layout, 'layout-info')).toBe('Legend font comparison · Not set')
   expect(settingsSummary(layout, 'display')).toBe('Grid hidden · Groups shown (color strength 70%)')
   expect(settingsSummary(layout, 'snap')).toBe('Relative grid')
-  expect(settingsSummary(layout, 'legend-font', { presetId: 'pixel', onChange: vi.fn() })).toBe('Pixel (BestTen CRT)')
+  expect(settingsSummary(layout, 'legend-font', { presetId: 'pixel', onChange: vi.fn() })).toBe('Pixel (BestTen-CRT)')
   expect(layout).toEqual(before)
 })
 it('shows raw multiline layout metadata in the independent localized overview and detail fields', () => {
@@ -128,9 +130,9 @@ it('formats every Display visibility combination in both locales and only shows 
 })
 it('shows a separate localized background summary and reuses the shared raw color field', () => {
   const layout = createSettingsShowcaseLayout()
-  for (const [locale, summary, label] of [
-    ['en', 'Background #E8E8E8', 'Layout background color'],
-    ['ja', '背景色 #E8E8E8', 'レイアウト背景色'],
+  for (const [locale, summary, label, picker] of [
+    ['en', 'Background #E8E8E8', 'Layout background color', 'Layout background color picker'],
+    ['ja', '背景色 #E8E8E8', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
   ] as const) {
     const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
@@ -139,7 +141,7 @@ it('shows a separate localized background summary and reuses the shared raw colo
     expect(root).toContain(summary)
     expect(root).toContain('settings-background-swatch')
     expect(detail).toContain(`aria-label="${label}"`)
-    expect(detail).toContain(`aria-label="${label} picker"`)
+    expect(detail).toContain(`aria-label="${picker}"`)
     expect(detail).toContain('value="#E8E8E8"')
   }
   layout.appearance.backgroundColor = 'invalid raw color'
@@ -148,17 +150,33 @@ it('shows a separate localized background summary and reuses the shared raw colo
   expect(invalid).toContain('value="invalid raw color"')
   expect(invalid).not.toContain('Layout background color picker')
 })
-it('formats all eight adopted Legend Font summaries from separate registry fields without changing preferences', () => {
+it('formats all eight adopted Legend Font summaries from locale display names without changing preferences', () => {
   const layout = createSettingsShowcaseLayout()
-  for (const font of LEGEND_FONT_PRESETS) {
+  const enNames = ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', 'Kaisotai Next UP B', '851Gkktt']
+  const jaNames = ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '廻想体 ネクスト ユーピー（B）', '851ゴチカクット']
+  for (const [index, font] of LEGEND_FONT_PRESETS.entries()) {
     const onChange = vi.fn()
     const preference = { presetId: font.id, onChange }
     expect(settingsSummary(layout, 'legend-font', preference, createAppI18n('en').t))
-      .toBe(`${font.label} (${font.fontName})`)
+      .toBe(`${font.label} (${enNames[index]})`)
     expect(settingsSummary(layout, 'legend-font', preference, createAppI18n('ja').t))
-      .toBe(`${font.label}（${font.fontName}）`)
+      .toBe(`${font.label}（${jaNames[index]}）`)
     expect(preference.presetId).toBe(font.id)
     expect(onChange).not.toHaveBeenCalled()
+  }
+})
+it('renders all eight locale display names in the Legend Font picker while keeping preset IDs as radio values', () => {
+  const layout = createSettingsShowcaseLayout()
+  for (const [locale, names] of [
+    ['en', ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', 'Kaisotai Next UP B', '851Gkktt']],
+    ['ja', ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '廻想体 ネクスト ユーピー（B）', '851ゴチカクット']],
+  ] as const) {
+    const html = renderInLocale(locale, <EditorSettingsContent view="legend-font" navigate={vi.fn()}
+      layout={layout} disabled={false} commit={() => 'noop'}
+      fontPreference={{ presetId: 'gothic', onChange: vi.fn() }} />)
+    for (const name of names) expect(html).toContain(name)
+    for (const preset of LEGEND_FONT_PRESETS) expect(html).toContain(`value="${preset.id}"`)
+    expect(html).toContain('checked="" value="gothic"')
   }
 })
 it('uses size 5 except in the isolated 1..5 size row and widens every multi-character key', () => {
@@ -179,9 +197,9 @@ it('uses size 5 except in the isolated 1..5 size row and widens every multi-char
 it('renders Mixed bulk input empty and an explicit Apply without collapsing raw undefined to 3', () => {
   const keys = createSettingsShowcaseLayout().keys.slice(0, 2)
   delete keys[0].legend.defaultSize
-  const html = renderToStaticMarkup(<MultiKeyPropertyEditor view="legend" unit="u" keys={keys} disabled={false} commit={() => 'noop'} />)
-  expect(html).toContain('placeholder="Mixed"')
-  expect(html).toContain('Apply Default Size')
+  const html = renderInLocale('en', <MultiKeyPropertyEditor view="legend" unit="u" keys={keys} disabled={false} commit={() => 'noop'} />)
+  expect(html).toContain('placeholder="Mixed values"')
+  expect(html).toContain('Apply Default size')
   expect(html).toContain('Position color and size overrides are kept')
 })
 it('draws a noninteractive Editor-only marquee with screen-constant stroke', () => {

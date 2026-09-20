@@ -162,7 +162,7 @@ it.each(['geometry','style','switch','legend'] as const)('renders multi %s detai
   const layout = fixture(); const selection = {selectedKeyIds:layout.keys.map(key => key.id), activeKeyId:'k2'}
   const html = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={selection} view={view} navigate={()=>undefined}
     issues={[]} interactionActive={false} commit={()=>'noop'} commitBulk={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
-  expect(html.includes('Back to Selection overview')).toBe(true)
+  expect(html.includes('Back to selected keys overview')).toBe(true)
   expect(html.includes('Position X')).toBe(false); expect(html.includes('Profile Row')).toBe(false)
   expect(html.includes('3 keys')).toBe(true)
 })
@@ -175,7 +175,7 @@ it('disables mixed-profile Color, enabling the correct controls after Profile un
   for (const profile of ['DSA','JEWEL'] as const) {
     const html = render(layout.keys.map(key => setProfile(key.id, profile).update(key)))
     expect(html.includes('Unify Profile')).toBe(false)
-    expect(html.includes(profile === 'DSA' ? 'Apply Color' : 'Apply Base Color')).toBe(true)
+    expect(html.includes(profile === 'DSA' ? 'Apply Color' : 'Apply Base color')).toBe(true)
   }
 })
 it('keeps summary raw and updates after a property edit', () => {

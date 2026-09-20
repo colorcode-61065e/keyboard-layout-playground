@@ -38,7 +38,7 @@ describe('Production Editor lifecycle entrances', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
     expect(html).toContain('aria-label="Key lifecycle controls"')
     expect(button(html, 'Key Palette')).not.toContain('disabled')
-    for (const name of ['Duplicate Keys', 'Copy Keys', 'Paste', 'Delete Keys']) expect(button(html, name)).toContain('disabled=""')
+    for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(button(html, name)).toContain('disabled=""')
     expect(html).toContain('Internal clipboard: Empty')
     expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('role="alertdialog"')
@@ -49,7 +49,7 @@ describe('Production Editor lifecycle entrances', () => {
     const layout = fixture()
     const html = renderToStaticMarkup(<EditorViewport layout={layout} showInspector
       initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
-    for (const name of ['Key Palette', 'Duplicate Keys', 'Copy Keys', 'Delete Keys']) {
+    for (const name of ['Key Palette', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
       const tag = button(html, name)
       expect(tag).not.toContain('disabled')
       expect(tag).toContain('data-inspector-navigation')
@@ -96,30 +96,30 @@ describe('Production Editor lifecycle entrances', () => {
 describe('Explicit Group copy entrances', () => {
   it.each(['group-1', 'group-2'])('offers separate Duplicate Group and Copy Group for members or empty Group %s', groupId => {
     const html = entities({ type: 'group-detail', groupId })
-    for (const name of ['Duplicate Group', 'Copy Group']) {
+    for (const name of ['Duplicate group', 'Copy group']) {
       expect(button(html, name)).not.toContain('disabled')
       expect(button(html, name)).toContain('data-inspector-navigation')
       expect(button(html, name)).toContain('data-lifecycle-intent')
     }
     expect(html).toContain('Delete group')
-    expect(html).not.toContain('Delete Keys')
+    expect(html).not.toContain('Delete keys')
   })
 
   it('disables Group Copy/Duplicate during competing gestures', () => {
     const html = entities({ type: 'group-detail', groupId: 'group-1' }, true)
-    expect(button(html, 'Duplicate Group')).toContain('disabled=""')
-    expect(button(html, 'Copy Group')).toContain('disabled=""')
+    expect(button(html, 'Duplicate group')).toContain('disabled=""')
+    expect(button(html, 'Copy group')).toContain('disabled=""')
   })
 
   it('keeps Group intent out of Tags, Entity overview, and ordinary selected-key toolbar', () => {
     for (const view of [{ type: 'overview' }, { type: 'groups-list' }, { type: 'tag-detail', tagId: 'tag-1' }] as const) {
       const html = entities(view)
-      expect(html).not.toContain('Duplicate Group')
-      expect(html).not.toContain('Copy Group')
+      expect(html).not.toContain('Duplicate group')
+      expect(html).not.toContain('Copy group')
     }
     const html = renderToStaticMarkup(<EditorViewport layout={fixture()} initialSelection={{ selectedKeyIds: ['key-1'] }} />)
-    expect(html).toContain('Duplicate Keys')
-    expect(html).not.toContain('Duplicate Group')
+    expect(html).toContain('Duplicate keys')
+    expect(html).not.toContain('Duplicate group')
   })
 
   it('uses the session reservation for ordinary Group create without adding model counters', () => {

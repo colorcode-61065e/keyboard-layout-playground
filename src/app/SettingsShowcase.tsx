@@ -5,9 +5,12 @@ import { LayoutArtwork } from '../features/layout-editor/rendering/LayoutArtwork
 import { createSettingsShowcaseLayout } from '../features/layout-editor/settings/showcaseFixtures'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec } from '../shared/legend-fonts/registry'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
+import { useTranslation } from 'react-i18next'
+import { legendFontDisplayName } from './i18n/legendFontDisplayName'
 
 const fixture = createSettingsShowcaseLayout()
 export function SettingsShowcase() {
+  const { t } = useTranslation()
   return <main className="settings-showcase"><header><p>indiviJewel Studio · Layout Editor</p>
     <h1>Phase 11D · Settings &amp; Legend Fonts</h1><span className="settings-review-status">User reviewed · Committed</span>
     <p>SettingsはLayoutのUndo / Redo対象。Legend Fontはこの端末の表示設定です。下の8枚は同じLayoutを使用し、fontだけを変更しています。</p>
@@ -23,7 +26,7 @@ export function SettingsShowcase() {
     <div className="font-comparison-grid">{LEGEND_FONT_PRESETS.map(font => {
       const visual = computeLayoutVisual(fixture, { legendFont: legendFontRenderSpec(font) })
       return <article key={font.id} id={'font-' + font.id} className="font-comparison-card">
-        <h3>{font.label}</h3><p>{font.fontName} · {font.fontWeight} / normal{
+        <h3>{font.label}</h3><p>{legendFontDisplayName(font.id, t)} · {font.fontWeight} / normal{
           font.id === 'neo-retro' ? ' · ♡ missing — Noto Sans JP fallback'
             : font.id === 'electric' ? ' · ♡ Known empty glyph — may remain blank'
             : font.id === 'kawaii' ? ' · Original 800 face'

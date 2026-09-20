@@ -26,7 +26,7 @@ it('summary escapes metadata, includes zero-key entities and explicitly shows un
   layout.groups = [{ id: 'g', name: 'G', color: '#000000' }]
   layout.tags = [{ id: 't', name: 'T', color: '#FFFFFF' }]
   const html = renderToStaticMarkup(<ImportSummary layout={layout} format="toml" />)
-  expect(html).toContain('0 keys · 1 groups · 1 tags')
+  expect(html).toContain('0 keys · 1 group · 1 tag')
   expect(html).toContain('&lt;img')
   expect(html).not.toContain('<img')
   expect(html).toContain(' A\n B ')

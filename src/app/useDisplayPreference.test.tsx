@@ -23,7 +23,7 @@ it('keeps the real Editor usable with a changed session preference after storage
   vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem } })
   const html = renderToStaticMarkup(<Probe requested="starlight" />)
   expect(setItem).toHaveBeenCalledWith(LEGEND_FONT_STORAGE_KEY, 'starlight')
-  expect(html).toContain('Starlight (白光明朝)')
+  expect(html).toContain('Starlight (Hakkou Mincho)')
   expect(html).toContain('font-weight="600"')
   expect(html).toContain('History: 0 undo / 0 redo')
   expect(html).toContain('Open Settings Grid &amp; Units')
@@ -38,7 +38,7 @@ it('initializes the real hook to neutral when accessing storage throws', () => {
 it('restores a valid stored preset into the real Editor without History', () => {
   vi.stubGlobal('window', { localStorage: { getItem: () => 'pixel', setItem: vi.fn() } })
   const html = renderToStaticMarkup(<Probe />)
-  expect(html).toContain('Pixel (BestTen CRT)')
+  expect(html).toContain('Pixel (BestTen-CRT)')
   expect(html).toContain('Legend BestTen CRT')
   expect(html).toContain('History: 0 undo / 0 redo')
 })

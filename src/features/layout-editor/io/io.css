@@ -11,6 +11,8 @@
 .document-dialog h2 { margin: 0; font-size: 1.3rem; }
 .document-dialog footer { display: block; }
 .document-dialog-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.document-dialog-actions { flex-wrap: wrap; }
+.document-dialog-actions button { white-space: normal; overflow-wrap: anywhere; }
 .export-action-label-short { display: none; }
 .document-dialog footer .io-replacement-notice { margin: 0 0 12px; }
 .document-dialog-body { padding: 0 18px 18px; overflow: auto; min-height: 0; overflow-wrap: anywhere; }

@@ -44,7 +44,7 @@ type DocumentModal =
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
   exportLegendFont = legendFont, exportFontPreset,
-  label = 'Layout viewport', showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
+  label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, onLayoutChange, importSamples = [], documentSession }: {
   documentSession?: object
   importSamples?: readonly ImportSample[]
@@ -68,6 +68,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   onLayoutChange?: (layout: KeyboardLayout) => void
 }) {
   const { t } = useTranslation()
+  const effectiveLabel = label ?? t('viewport.label')
   const id = useId()
   const namespace = 'viewport-' + id
   const [document, setDocument] = useState(() => ({ external: documentSession, layout: structuredClone(layout), token: {}, number: 1 }))
@@ -162,7 +163,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
   const controlHoverType = controlHover?.type ?? 'none'
   const resizeCursor = controlHover?.type === 'resize-handle' ? controlHover.handle : 'none'
-  return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={label}
+  return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={effectiveLabel}
     onCompositionStartCapture={() => { imeComposingLive.current = true; setImeComposing(true) }}
     onCompositionEndCapture={() => { imeComposingLive.current = false; setImeComposing(false) }}
     onPointerDownCapture={event => { lifecycleIntent.current = event.target instanceof Element && !!event.target.closest('[data-lifecycle-intent]') }}
@@ -202,17 +203,19 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         onClick={event => openDocumentDialog('export', event.currentTarget)}>{t('document.export')}</button>
     </div>
     <p role="status" className="io-notification">{notification ? t(notification.kind === 'new' ? 'document.newOpened' : 'document.imported', notification) : ''}</p>
-    <div className="lifecycle-toolbar" role="group" aria-label="Key lifecycle controls">
+    <div className="lifecycle-toolbar" role="group" aria-label={t('lifecycle.controls')}>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
-        onClick={lifecycle.duplicate}>Duplicate Keys</button>
+        onClick={lifecycle.duplicate}>{t('lifecycle.duplicate')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
-        onClick={lifecycle.copy}>Copy Keys</button>
+        onClick={lifecycle.copy}>{t('lifecycle.copy')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || !lifecycle.canPaste}
-        onClick={lifecycle.paste}>Paste</button>
+        onClick={lifecycle.paste}>{t('lifecycle.paste')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent className="lifecycle-delete"
-        disabled={busy || selection.selectedKeyIds.length === 0} onClick={lifecycle.remove}>Delete Keys</button>
+        disabled={busy || selection.selectedKeyIds.length === 0} onClick={lifecycle.remove}>{t('lifecycle.delete')}</button>
     </div>
-    <div className="lifecycle-feedback"><span aria-label="Internal clipboard">Internal clipboard: {lifecycle.clipboardLabel}</span>
+    <div className="lifecycle-feedback"><span aria-label={t('lifecycle.clipboard')}>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
+      ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
+      : t('lifecycle.clipboardEmpty')}</span>
       <span role="status">{lifecycle.message}</span></div>
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || panAppearance.active}
@@ -224,7 +227,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
     </PaletteDisclosure>
     </div>
-    <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={label + ' canvas'}
+    <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
       tabIndex={0} aria-describedby={id + '-help'}
       viewBox={[box.x, box.y, box.width, box.height].join(' ')}
       data-placement-active={placement.active} data-pan-active={panAppearance.active} data-pan-armed={panAppearance.armed}
@@ -242,14 +245,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
       <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
     </svg>
-    <div className="viewport-controls" role="group" aria-label="Viewport controls">
-      <button type="button" aria-label="Zoom In" disabled={!measured || busy || state.pixelsPerU >= T.maxPixelsPerU}
-        onClick={() => zoom(T.zoomFactor)}>Zoom In</button>
-      <button type="button" aria-label="Zoom Out" disabled={!measured || busy || state.pixelsPerU <= T.minPixelsPerU}
-        onClick={() => zoom(1 / T.zoomFactor)}>Zoom Out</button>
-      <button type="button" aria-label="Fit layout" disabled={!measured || busy}
-        onClick={() => update(fitViewportToBounds(bounds, size))}>Fit</button>
-      <output aria-label="Zoom scale">{state.pixelsPerU.toFixed(1)} px/u</output>
+    <div className="viewport-controls" role="group" aria-label={t('viewport.controls')}>
+      <button type="button" aria-label={t('viewport.zoomIn')} disabled={!measured || busy || state.pixelsPerU >= T.maxPixelsPerU}
+        onClick={() => zoom(T.zoomFactor)}>{t('viewport.zoomIn')}</button>
+      <button type="button" aria-label={t('viewport.zoomOut')} disabled={!measured || busy || state.pixelsPerU <= T.minPixelsPerU}
+        onClick={() => zoom(1 / T.zoomFactor)}>{t('viewport.zoomOut')}</button>
+      <button type="button" aria-label={t('viewport.fit')} disabled={!measured || busy}
+        onClick={() => update(fitViewportToBounds(bounds, size))}>{t('viewport.fit')}</button>
+      <output aria-label={t('viewport.zoomScale')}>{state.pixelsPerU.toFixed(1)} px/u</output>
     </div>
     <EditorTransformToolbar layout={formalLayout} selection={selection} mode={editor.transformMode}
       anchor={editor.anchor} interactionActive={busy}
@@ -276,7 +279,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
       <details><summary>Formal key IDs and positions</summary><ul>{formalLayout.keys.map(key => <li key={key.id}>{key.id}: ({key.position.x}, {key.position.y}) · {key.rotation}° · {key.shape.primary.width} × {key.shape.primary.height}u</li>)}</ul></details>
     </div>}
-    <p className="viewport-help" id={id + '-help'}>Click: select · Background drag: select area · Shift + drag: add to selection · Key drag: move · Handles: rotate/resize · Shift + click: multi-select · Copy / Paste: Ctrl/Cmd+C / V on canvas · Delete: selected keys · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan</p></div>
+    <p className="viewport-help" id={id + '-help'}>{t('viewport.help')}</p></div>
     {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
       interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
       fontPreference={fontPreference} initialTab={initialInspectorTab}

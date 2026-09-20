@@ -62,8 +62,8 @@ describe('Key Inspector selection contract', () => {
     expect(html).not.toContain('<script>')
     expect(html).not.toContain('window.evil')
     expect(html).toContain('KLE HTML preserved')
-    expect(html).toContain('Effective Color')
-    expect(html).toContain('Effective Size')
+    expect(html).toContain('Effective color')
+    expect(html).toContain('Effective size')
     expect(html).toContain('Current custom value: 0')
     expect(html).toContain('Current custom value: 2.5')
     expect(html).toContain('Expected canonical #RRGGBB color')
@@ -105,7 +105,7 @@ describe('Key Inspector selection contract', () => {
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
       interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(overview).toContain('Style: 2 warnings')
-    expect(overview).toContain('Switch: 1 warnings')
+    expect(overview).toContain('Switch: 1 warning')
   })
 
   it('initializes semantic tabs to Selection without Entity controls', () => {
@@ -113,13 +113,13 @@ describe('Key Inspector selection contract', () => {
     const html = renderToStaticMarkup(<KeyInspector layout={value} selection={{ selectedKeyIds: [] }}
       issues={[]} interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('role="tablist"')
-    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Selection/)
-    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Entities/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Selected keys/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Groups &amp; tags/)
     expect(html).not.toContain('New Group')
   })
 
   it.each([
-    ['en', 'Inspector', 'Inspector target', 'Selection', 'Select keys to edit their settings here.'],
+    ['en', 'Details', 'Details target', 'Selected keys', 'Select keys to edit their settings here.'],
     ['ja', '詳細', '詳細の対象', '選択中のキー', 'キーを選択すると、ここで設定を変更できます。'],
   ] as const)('keeps the %s Inspector title, accessible names, internal tab ids, and fixed selection label',
     (locale, title, target, selectionLabel, empty) => {
@@ -139,10 +139,10 @@ describe('Key Inspector selection contract', () => {
 
   it.each(['geometry', 'rotation', 'style', 'switch', 'legend', 'membership'] as const)('renders only %s Detail with a Back button', view => {
     const html = render(['key-17'], view)
-    expect(html).toContain('aria-label="Back to Selection overview"')
+    expect(html).toContain('aria-label="Back to selected keys overview"')
     expect(html).not.toContain('aria-label="Open Geometry"')
     if (view !== 'geometry') expect(html).not.toContain('aria-label="Position X (u)"')
-    if (view !== 'legend') expect(html).not.toContain('aria-label="Legend Text"')
+    if (view !== 'legend') expect(html).not.toContain('aria-label="Legend text"')
     if (view !== 'membership') expect(html).not.toContain('aria-label="Group membership"')
   })
 

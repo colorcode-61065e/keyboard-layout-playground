@@ -4,6 +4,7 @@ import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/r
 import { formatInspectorNumber, formatMeasurement } from '../inspector/measurement'
 import type { TFunction } from 'i18next'
 import { appI18n } from '../../../app/i18n/i18n'
+import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
 
 export const SETTINGS_SECTIONS = [
   { id: 'layout-info', labelKey: 'settings.sections.layoutInfo' },
@@ -40,5 +41,5 @@ export function settingsSummary(layout: KeyboardLayout, section: SettingsSection
   }
   if (!preference) return t('settings.legendFont.legacySummary')
   const font = resolveLegendFontPreset(preference.presetId)
-  return t('settings.legendFont.summary', { preset: font.label, font: font.fontName })
+  return t('settings.legendFont.summary', { preset: font.label, font: legendFontDisplayName(font.id, t) })
 }

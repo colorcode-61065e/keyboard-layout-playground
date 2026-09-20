@@ -12,6 +12,7 @@ import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
 import { MetadataField } from './MetadataField'
+import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
 
 export interface EditorSettingsPanelProps {
   layout: KeyboardLayout
@@ -93,7 +94,7 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
         {LEGEND_FONT_PRESETS.map(font => <label key={font.id} className="legend-font-choice">
           <input type="radio" name="legend-font-preset" value={font.id} checked={fontPreference.presetId === font.id}
             onChange={() => fontPreference.onChange(font.id)} />
-          <span><strong>{font.label}</strong><small>{font.fontName}</small></span>
+          <span><strong>{font.label}</strong><small>{legendFontDisplayName(font.id, t)}</small></span>
           {fontPreference.presetId === font.id && <span className="font-choice-check" aria-hidden="true">✓</span>}
         </label>)}
       </fieldset> : <p className="settings-help"><a href="/?editor">{t('settings.legendFont.openEditor')}</a> · {t('settings.legendFont.unavailable')}</p>}

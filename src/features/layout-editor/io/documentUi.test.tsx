@@ -106,7 +106,7 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi
 describe('Production document UI / session boundary', () => {
   it('a layout reference change alone is not a document session transition', async () => {
     const layout = await mount()
-    await click('Copy Keys'); await click('Paste')
+    await click('Copy keys'); await click('Paste')
     const before = diagnostics(); const branches = history()
     await act(async () => root.render(<StrictMode><EditorViewport layout={structuredClone(layout)} showInspector showMoveStatus showLifecycleStatus /></StrictMode>))
     expect(diagnostics()).toBe(before)
@@ -196,7 +196,7 @@ describe('Production document UI / session boundary', () => {
   })
   it('New always confirms, resets history and clipboard, and even an empty New advances session', async () => {
     await mount()
-    await click('Copy Keys'); await click('Paste'); await click('Paste'); await click('Duplicate Keys'); await click('Undo')
+    await click('Copy keys'); await click('Paste'); await click('Paste'); await click('Duplicate keys'); await click('Undo')
     expect(history()).toContain('2 undo / 1 redo')
     await click('New')
     expect(document.activeElement).toBe(button('Close document dialog'))
@@ -215,7 +215,7 @@ describe('Production document UI / session boundary', () => {
   })
   it('validation / Error / Cancel preserve both history branches, selection, clipboard, paste series and IDs', async () => {
     const layout = await mount()
-    await click('Copy Keys'); await click('Paste'); await click('Paste'); await click('Undo')
+    await click('Copy keys'); await click('Paste'); await click('Paste'); await click('Undo')
     const before = diagnostics(); const branches = history(); const source = structuredClone(layout)
     await importText(IO_SAMPLES[0].text)
     expect(button('Replace current layout and import').disabled).toBe(false)
@@ -247,7 +247,7 @@ describe('Production document UI / session boundary', () => {
   })
   it('imports entire candidate once; same IDs still reset selection and numbering / normal edit Undo is session-local', async () => {
     await mount()
-    await click('Copy Keys')
+    await click('Copy keys')
     const text = 'version = 1\n[[key]]\nid = "key-90"\nposition = [0.125, -0.05]'
     await importText(text)
     await act(async () => { const confirmButton = button('Replace current layout and import'); confirmButton.click(); confirmButton.click() })
@@ -310,7 +310,7 @@ describe('Production document UI / session boundary', () => {
     expect(history()).toContain('1 undo / 0 redo')
   })
   it('modal blocks Canvas shortcuts from textarea and button; composition Escape stays open, Tab cycles and focus returns', async () => {
-    await mount(); await click('Duplicate Keys')
+    await mount(); await click('Duplicate keys')
     const before = history()
     await click('Import')
     for (const target of [textInput(), button('Validate input')]) {
@@ -341,7 +341,7 @@ describe('Production document UI / session boundary', () => {
     await importText(IO_SAMPLES[0].text); await confirm()
     const fitted = svg.getAttribute('viewBox')
     expect(fitted).not.toBe(before)
-    await click('Zoom In')
+    await click('Zoom in')
     const zoom = host.querySelector('[aria-label="Zoom scale"]')!.textContent
     width = 700; await measure()
     expect(host.querySelector('[aria-label="Zoom scale"]')!.textContent).toBe(zoom)
@@ -362,7 +362,7 @@ describe('Production document UI / session boundary', () => {
   it('separates two editor instances and preserves App Font / Inspector top-level tab', async () => {
     await mount(true)
     const editors = host.querySelectorAll('.editor-viewport')
-    await click('Copy Keys', editors[0]); await click('Paste', editors[0])
+    await click('Copy keys', editors[0]); await click('Paste', editors[0])
     await click('New', editors[0]); await click('Replace current layout with an empty layout')
     expect(editors[0].textContent).toContain('Document session: 2')
     expect(editors[1].textContent).toContain('Document session: 1')

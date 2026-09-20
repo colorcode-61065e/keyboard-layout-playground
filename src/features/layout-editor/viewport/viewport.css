@@ -27,6 +27,7 @@
 .viewport-controls output { font-size: 13px; font-variant-numeric: tabular-nums; }
 .editor-transform-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; padding: 10px; border: 1px solid #dedbe4; border-radius: 8px; background: #faf9fb; }
 .editor-transform-toolbar button { min-height: 34px; padding: 5px 10px; background: #fff; color: #292630; border: 1px solid #c8c4d0; border-radius: 6px; font: inherit; cursor: pointer; }
+.editor-transform-toolbar button { white-space: normal; overflow-wrap: anywhere; }
 .editor-transform-toolbar button[aria-pressed="true"] { border-color: #4f7fff; background: #edf2ff; color: #294eae; }
 .editor-transform-toolbar button:disabled { opacity: .48; cursor: default; }
 .history-controls, .transform-mode-controls, .numeric-resize-controls, .numeric-rotation-controls, .rotation-anchor-control { display: flex; align-items: center; gap: 6px; }
@@ -121,6 +122,7 @@
 .selection-overview-rows { display: grid; gap: 6px; }
 .key-inspector .selection-overview-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 52px; text-align: left; }
 .selection-row-summary { min-width: 0; color: #77717f; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.selection-row-summary { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .selection-row-warning { color: #8a6115; white-space: nowrap; }
 .selection-warning-total { margin: 14px 0 0; color: #8a6115; font-size: 11px; line-height: 1.4; }
 .inspector-detail-heading { padding: 10px 14px 0; }
@@ -201,7 +203,9 @@
 .entity-list { display: grid; gap: 5px; }
 .entity-list > button { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto auto auto; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 48px; text-align: left; }
 .entity-list-label { display: grid; min-width: 0; gap: 2px; }
-.entity-list-label strong, .entity-list-label small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entity-list-label strong, .entity-list-label small { min-width: 0; overflow-wrap: anywhere; }
+.entity-list-label strong { white-space: normal; }
+.entity-list-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entity-list-label strong { font-size: 11px; }
 .entity-list-label small { color: #77717f; font-size: 9px; }
 .entity-member-count { min-width: 2ch; color: #56535e; text-align: right; font-variant-numeric: tabular-nums; }
@@ -252,6 +256,7 @@
   .editor-transform-toolbar { align-items: flex-start; }
   .rotation-anchor-control, .numeric-resize-controls, .numeric-rotation-controls { flex-basis: 100%; }
   .numeric-resize-controls, .numeric-rotation-controls { flex-wrap: wrap; }
+  .history-controls, .transform-mode-controls { flex-wrap: wrap; }
   .numeric-resize-controls input, .numeric-rotation-controls input { width: 64px; }
 }
 

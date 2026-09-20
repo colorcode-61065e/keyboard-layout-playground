@@ -1,5 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import '../../../app/i18n/i18n'
 
 /** Open state belongs to a Document session, never its evolving key count. */
 export function PaletteDisclosure({ documentSession, initiallyOpen, disabled, onNavigate, onCancel, children }: {
@@ -10,6 +12,7 @@ export function PaletteDisclosure({ documentSession, initiallyOpen, disabled, on
   onCancel: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation()
   const id = 'key-palette-' + useId()
   const button = useRef<HTMLButtonElement>(null)
   const content = useRef<HTMLDivElement>(null)
@@ -25,10 +28,10 @@ export function PaletteDisclosure({ documentSession, initiallyOpen, disabled, on
     }
     setState({ session: documentSession, open: !open })
   }
-  return <section className="palette-disclosure" aria-label="Key Palette disclosure">
+  return <section className="palette-disclosure" aria-label={t('palette.disclosure')}>
     <button ref={button} type="button" className="palette-disclosure-toggle" data-inspector-navigation data-lifecycle-intent
       aria-expanded={open} aria-controls={id} disabled={disabled} onClick={toggle}>
-      <span className="palette-chevron" aria-hidden="true" />Key Palette
+      <span className="palette-chevron" aria-hidden="true" />{t('palette.title')}
     </button>
     <div id={id} ref={content} hidden={!open}>{open ? children : null}</div>
   </section>

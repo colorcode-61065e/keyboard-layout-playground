@@ -4,6 +4,8 @@ import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { parseNumericRotationInput } from './numericRotation'
 import type { TransformMode } from './types'
+import { useTranslation } from 'react-i18next'
+import '../../../app/i18n/i18n'
 
 const ANCHORS: readonly Anchor[] = [
   'top-left', 'top-center', 'top-right',
@@ -27,31 +29,32 @@ export function EditorTransformToolbar({ layout, selection, mode, anchor, intera
   undo: () => void
   redo: () => void
 }) {
+  const { t } = useTranslation()
   const selectedKey = selection.selectedKeyIds.length === 1
     ? layout.keys.find(key => key.id === selection.selectedKeyIds[0]) : undefined
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
-  return <div className="editor-transform-toolbar" role="toolbar" aria-label="Editor transform controls">
-    <div className="history-controls" role="group" aria-label="History controls">
-      <button type="button" aria-label="Undo" disabled={interactionActive || !canUndo} onClick={undo}>Undo</button>
-      <button type="button" aria-label="Redo" disabled={interactionActive || !canRedo} onClick={redo}>Redo</button>
+  return <div className="editor-transform-toolbar" role="toolbar" aria-label={t('transform.controls')}>
+    <div className="history-controls" role="group" aria-label={t('transform.history')}>
+      <button type="button" aria-label={t('transform.undo')} disabled={interactionActive || !canUndo} onClick={undo}>{t('transform.undo')}</button>
+      <button type="button" aria-label={t('transform.redo')} disabled={interactionActive || !canRedo} onClick={redo}>{t('transform.redo')}</button>
     </div>
-    {count === 1 && <div className="transform-mode-controls" role="group" aria-label="Transform mode">
+    {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'resize'} disabled={interactionActive}
-        onClick={() => setMode('resize')}>Resize</button>
+        onClick={() => setMode('resize')}>{t('transform.resize')}</button>
       <button type="button" aria-pressed={mode === 'rotate-individual'} disabled={interactionActive}
-        onClick={() => setMode('rotate-individual')}>Rotate</button>
+        onClick={() => setMode('rotate-individual')}>{t('transform.rotate')}</button>
     </div>}
-    {count > 1 && <div className="transform-mode-controls" role="group" aria-label="Transform mode">
+    {count > 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'rotate-individual'} disabled={interactionActive}
-        onClick={() => setMode('rotate-individual')}>Rotate Individual</button>
+        onClick={() => setMode('rotate-individual')}>{t('transform.rotateIndividual')}</button>
       <button type="button" aria-pressed={mode === 'rotate-selection'} disabled={interactionActive}
-        onClick={() => setMode('rotate-selection')}>Rotate Selection</button>
+        onClick={() => setMode('rotate-selection')}>{t('transform.rotateSelection')}</button>
     </div>}
-    {count > 0 && rotationMode && <div className="rotation-anchor-control" role="group" aria-label="Rotation anchor">
-      <span>Pivot</span>
+    {count > 0 && rotationMode && <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
+      <span>{t('transform.pivot')}</span>
       <div className="anchor-picker">{ANCHORS.map(item => <button key={item} type="button"
-        aria-label={'Rotation anchor ' + item} aria-pressed={anchor === item}
+        aria-label={t('transform.anchorValue', { anchor: item })} aria-pressed={anchor === item}
         disabled={interactionActive} onClick={() => setAnchor(item)}><span aria-hidden="true" /></button>)}</div>
     </div>}
     {count > 0 && rotationMode && <NumericRotationControls
@@ -73,6 +76,7 @@ function NumericRotationControls({ interactionActive, applyNumericRotation }: {
   interactionActive: boolean
   applyNumericRotation: (deltaDegrees: number) => boolean
 }) {
+  const { t } = useTranslation()
   const [value, setValue] = useState('0')
   const delta = parseNumericRotationInput(value)
   const apply = () => {
@@ -86,13 +90,13 @@ function NumericRotationControls({ interactionActive, applyNumericRotation }: {
     }
   }
   const invalid = delta === undefined
-  return <div className="numeric-rotation-controls" role="group" aria-label="Relative rotation in degrees">
-    <label>Rotate by <input aria-label="Rotate by degrees" inputMode="decimal" value={value}
+  return <div className="numeric-rotation-controls" role="group" aria-label={t('transform.relative')}>
+    <label>{t('transform.rotateBy')} <input aria-label={t('transform.rotateByAria')} inputMode="decimal" value={value}
       aria-invalid={invalid || undefined} disabled={interactionActive}
       onChange={event => setValue(event.target.value)} onKeyDown={keydown} /></label>
     <span aria-hidden="true">deg</span>
-    <button type="button" disabled={interactionActive || invalid} onClick={apply}>Apply</button>
-    {invalid && <output className="numeric-rotation-error">Use -360 to 360.</output>}
+    <button type="button" disabled={interactionActive || invalid} onClick={apply}>{t('transform.apply')}</button>
+    {invalid && <output className="numeric-rotation-error">{t('transform.rotationError')}</output>}
   </div>
 }
 
@@ -102,6 +106,7 @@ function NumericResizeControls({ initialWidth, initialHeight, interactionActive,
   interactionActive: boolean
   applyNumericResize: (values: { width?: number; height?: number }) => boolean
 }) {
+  const { t } = useTranslation()
   const [width, setWidth] = useState(String(initialWidth))
   const [height, setHeight] = useState(String(initialHeight))
   const [invalid, setInvalid] = useState(false)
@@ -118,15 +123,15 @@ function NumericResizeControls({ initialWidth, initialHeight, interactionActive,
       apply()
     }
   }
-  return <div className="numeric-resize-controls" role="group" aria-label="Primary size in u">
-    <label>W <input aria-label="Primary width in u" inputMode="decimal" value={width}
+  return <div className="numeric-resize-controls" role="group" aria-label={t('transform.primarySize')}>
+    <label>W <input aria-label={t('transform.primaryWidth')} inputMode="decimal" value={width}
       aria-invalid={invalid || undefined} disabled={interactionActive}
       onChange={event => { setWidth(event.target.value); setInvalid(false) }} onKeyDown={keydown} /></label>
-    <label>H <input aria-label="Primary height in u" inputMode="decimal" value={height}
+    <label>H <input aria-label={t('transform.primaryHeight')} inputMode="decimal" value={height}
       aria-invalid={invalid || undefined} disabled={interactionActive}
       onChange={event => { setHeight(event.target.value); setInvalid(false) }} onKeyDown={keydown} /></label>
     <span aria-hidden="true">u</span>
-    <button type="button" disabled={interactionActive} onClick={apply}>Apply</button>
-    {invalid && <output className="numeric-resize-error">Use values greater than 0.</output>}
+    <button type="button" disabled={interactionActive} onClick={apply}>{t('transform.apply')}</button>
+    {invalid && <output className="numeric-resize-error">{t('transform.resizeError')}</output>}
   </div>
 }

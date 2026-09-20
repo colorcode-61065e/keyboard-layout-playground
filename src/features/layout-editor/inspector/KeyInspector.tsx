@@ -21,14 +21,12 @@ import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as se
 import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
 import { IssueMessage } from '../io/IssueList'
 import { useTranslation } from 'react-i18next'
+import '../../../app/i18n/i18n'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',
 ]
-const MOUNTS: readonly [string, SwitchMount | undefined][] = [
-  ['Unspecified', undefined], ['MX', 'mx'], ['Choc v1', 'choc-v1'], ['Choc v2', 'choc-v2'],
-  ['ALPS', 'alps'], ['Other', 'other'],
-]
+const MOUNTS: readonly (SwitchMount | undefined)[] = [undefined, 'mx', 'choc-v1', 'choc-v2', 'alps', 'other']
 
 export interface KeyInspectorProps {
   readonly modalBlocked?: boolean
@@ -71,64 +69,66 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
   commit: KeyInspectorProps['commit']
   view: SelectionInspectorView
 }) {
+  const { t } = useTranslation()
   const unit = layout.editor.measurementUnit
   const keyId = keyValue.id
   const run = (operation: KeyPropertyOperation) => commit(operation)
   const secondary = keyValue.shape.secondary
   return <div className="key-inspector-content">
-    {view === 'geometry' && <section><h3>Geometry</h3><div className="inspector-field-grid">
-      <NumericField label="Position X" valueU={keyValue.position.x} unit={unit} disabled={interactionActive}
+    {view === 'geometry' && <section><h3>{t('inspector.selection.sections.geometry')}</h3><div className="inspector-field-grid">
+      <NumericField label={t('inspector.fields.positionX')} valueU={keyValue.position.x} unit={unit} disabled={interactionActive}
         onCommit={value => run(setKeyPosition(keyId, 'x', value))} />
-      <NumericField label="Position Y" valueU={keyValue.position.y} unit={unit} disabled={interactionActive}
+      <NumericField label={t('inspector.fields.positionY')} valueU={keyValue.position.y} unit={unit} disabled={interactionActive}
         onCommit={value => run(setKeyPosition(keyId, 'y', value))} />
-      <NumericField label="Width" valueU={keyValue.shape.primary.width} unit={unit} positive disabled={interactionActive}
+      <NumericField label={t('inspector.fields.width')} valueU={keyValue.shape.primary.width} unit={unit} positive disabled={interactionActive}
         onCommit={value => run(setPrimarySize(keyId, 'width', value))} />
-      <NumericField label="Height" valueU={keyValue.shape.primary.height} unit={unit} positive disabled={interactionActive}
+      <NumericField label={t('inspector.fields.height')} valueU={keyValue.shape.primary.height} unit={unit} positive disabled={interactionActive}
         onCommit={value => run(setPrimarySize(keyId, 'height', value))} />
     </div>
-    <div className="inspector-subsection"><div className="inspector-subsection-heading"><h4>Secondary</h4>{secondary
-      ? <button type="button" disabled={interactionActive} onClick={() => run(removeSecondary(keyId))}>Remove Secondary</button>
-      : <button type="button" disabled={interactionActive} onClick={() => run(addSecondary(keyId))}>Add Secondary</button>}</div>
+    <div className="inspector-subsection"><div className="inspector-subsection-heading"><h4>{t('inspector.fields.secondary')}</h4>{secondary
+      ? <button type="button" disabled={interactionActive} onClick={() => run(removeSecondary(keyId))}>{t('inspector.fields.removeSecondary')}</button>
+      : <button type="button" disabled={interactionActive} onClick={() => run(addSecondary(keyId))}>{t('inspector.fields.addSecondary')}</button>}</div>
       {secondary && <div className="inspector-field-grid">
-        <NumericField label="Offset X" valueU={secondary.offsetX} unit={unit} disabled={interactionActive}
+        <NumericField label={t('inspector.fields.offsetX')} valueU={secondary.offsetX} unit={unit} disabled={interactionActive}
           onCommit={value => run(setSecondaryValue(keyId, 'offsetX', value))} />
-        <NumericField label="Offset Y" valueU={secondary.offsetY} unit={unit} disabled={interactionActive}
+        <NumericField label={t('inspector.fields.offsetY')} valueU={secondary.offsetY} unit={unit} disabled={interactionActive}
           onCommit={value => run(setSecondaryValue(keyId, 'offsetY', value))} />
-        <NumericField label="Secondary Width" valueU={secondary.width} unit={unit} positive disabled={interactionActive}
+        <NumericField label={t('inspector.fields.secondaryWidth')} valueU={secondary.width} unit={unit} positive disabled={interactionActive}
           onCommit={value => run(setSecondaryValue(keyId, 'width', value))} />
-        <NumericField label="Secondary Height" valueU={secondary.height} unit={unit} positive disabled={interactionActive}
+        <NumericField label={t('inspector.fields.secondaryHeight')} valueU={secondary.height} unit={unit} positive disabled={interactionActive}
           onCommit={value => run(setSecondaryValue(keyId, 'height', value))} />
       </div>}
     </div>
     <label className="inspector-checkbox"><input type="checkbox" checked={keyValue.shape.stepped}
-      disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> Stepped</label>
+      disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> {t('inspector.fields.stepped')}</label>
     <IssueList issues={sectionIssues(issues, 'geometry')} /></section>}
-    {view === 'rotation' && <section><h3>Rotation</h3><NumberField label="Rotation (absolute)" value={keyValue.rotation}
+    {view === 'rotation' && <section><h3>{t('inspector.fields.rotation')}</h3><NumberField label={t('inspector.fields.rotationAbsolute')} value={keyValue.rotation}
       disabled={interactionActive} onCommit={value => run(setAbsoluteRotation(keyId, value))} />
-      <span className="inspector-unit-note">deg · normalized to 0–359.999…</span>
+      <span className="inspector-unit-note">{t('inspector.fields.rotationHelp')}</span>
       <IssueList issues={sectionIssues(issues, 'rotation')} /></section>}
-    {view === 'style' && <section><h3>Style</h3><label className="inspector-field"><span>Profile</span><select aria-label="Profile"
+    {view === 'style' && <section><h3>{t('inspector.fields.style')}</h3><label className="inspector-field"><span>{t('inspector.fields.profile')}</span><select aria-label={t('inspector.fields.profile')}
       value={keyValue.keycapStyle.profile} disabled={interactionActive}
       onChange={event => run(setProfile(keyId, event.target.value as StandardKeycapProfile | 'JEWEL'))}>
       {PROFILES.map(profile => <option key={profile}>{profile}</option>)}</select></label>
-      <div className="inspector-row-control"><OptionalNumberField label="Profile Row" value={keyValue.keycapStyle.profileRow}
+      <div className="inspector-row-control"><OptionalNumberField label={t('inspector.fields.profileRow')} value={keyValue.keycapStyle.profileRow}
         disabled={interactionActive} onCommit={value => run(setProfileRow(keyId, value))} />
         <button type="button" disabled={interactionActive || keyValue.keycapStyle.profileRow === undefined}
-          onClick={() => run(setProfileRow(keyId, undefined))}>Unset</button>
-        {keyValue.keycapStyle.profileRow === undefined && <span className="inspector-unset">Unset</span>}</div>
+          onClick={() => run(setProfileRow(keyId, undefined))}>{t('common.states.unset')}</button>
+        {keyValue.keycapStyle.profileRow === undefined && <span className="inspector-unset">{t('common.states.unset')}</span>}</div>
       {keyValue.keycapStyle.profile === 'JEWEL' ? <>
-        <ColorField label="Base Color" value={keyValue.keycapStyle.baseColor} disabled={interactionActive}
+        <ColorField label={t('inspector.fields.baseColor')} value={keyValue.keycapStyle.baseColor} disabled={interactionActive}
           commit={value => run(setJewelColor(keyId, 'baseColor', value))} />
-        <ColorField label="Stone Color" value={keyValue.keycapStyle.stoneColor} disabled={interactionActive}
+        <ColorField label={t('inspector.fields.stoneColor')} value={keyValue.keycapStyle.stoneColor} disabled={interactionActive}
           commit={value => run(setJewelColor(keyId, 'stoneColor', value))} />
-      </> : <ColorField label="Color" value={keyValue.keycapStyle.color} disabled={interactionActive}
+      </> : <ColorField label={t('inspector.fields.color')} value={keyValue.keycapStyle.color} disabled={interactionActive}
         commit={value => run(setStandardColor(keyId, value))} />}
       <IssueList issues={sectionIssues(issues, 'style')} /></section>}
     {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} />}
-    {view === 'switch' && <section><h3>Switch</h3><label className="inspector-field"><span>Switch Mount</span>
-      <select aria-label="Switch Mount" value={keyValue.switchMount ?? ''} disabled={interactionActive}
+    {view === 'switch' && <section><h3>{t('inspector.fields.switch')}</h3><label className="inspector-field"><span>{t('inspector.fields.switchMount')}</span>
+      <select aria-label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? ''} disabled={interactionActive}
         onChange={event => run(setSwitchMount(keyId, (event.target.value || undefined) as SwitchMount | undefined))}>
-        {MOUNTS.map(([label, value]) => <option key={label} value={value ?? ''}>{label}</option>)}</select></label>
+        {MOUNTS.map(value => <option key={value ?? 'unset'} value={value ?? ''}>{value === undefined ? t('inspector.fields.unspecified')
+          : value === 'mx' ? 'MX' : value === 'choc-v1' ? 'Choc v1' : value === 'choc-v2' ? 'Choc v2' : value === 'alps' ? 'ALPS' : t('inspector.fields.other')}</option>)}</select></label>
       <IssueList issues={sectionIssues(issues, 'switch')} /></section>}
   </div>
 }
@@ -141,24 +141,34 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
   const selected = new Set(selection.selectedKeyIds)
   const keyIssues = issues.filter(issue => issue.severity === 'warning' && issue.entityId !== undefined && selected.has(issue.entityId)
     && issue.path.startsWith('keys['))
+  const summaryLabels = {
+    mixed: t('common.states.mixed'), unset: t('common.states.unset'), notApplicable: t('common.states.notApplicable'),
+    unnamed: t('common.states.unnamed'), none: t('common.states.none'), missingGroup: t('entities.missingGroupSummary'),
+    width: t('inspector.selection.summaries.width'), height: t('inspector.selection.summaries.height'), profile: t('inspector.selection.summaries.profile'),
+    color: t('inspector.selection.summaries.color'), baseColor: t('inspector.selection.summaries.baseColor'), stoneColor: t('inspector.selection.summaries.stoneColor'),
+    switchMount: t('inspector.selection.summaries.switchMount'), defaultSize: t('inspector.selection.summaries.defaultSize'), defaultColor: t('inspector.selection.summaries.defaultColor'),
+    unspecified: t('inspector.fields.unspecified'), other: t('inspector.fields.other'),
+    tagCount: (group: string, tagCount: number) => t('inspector.selection.summaries.tagCount', { group, count: tagCount }),
+    positionCount: (positionCount: number) => t('inspector.selection.summaries.positionCount', { count: positionCount }),
+  }
   if (count === 0 || (count === 1 && !key)) return <p className="inspector-empty">{t('inspector.selection.empty')}</p>
   return <>
     {view === 'overview' ? <section className="selection-overview">
-      <h3>Selection</h3>{key ? <div className="selection-key-summary"><strong>Key</strong><span>{key.id}</span></div>
-        : <p className="inspector-selection-summary">{count} keys selected</p>}
+      <h3>{t('inspector.selection.title')}</h3>{key ? <div className="selection-key-summary"><strong>{t('inspector.selection.key')}</strong><span>{key.id}</span></div>
+        : <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
       <div className="selection-overview-rows">{(key ? INSPECTOR_SECTIONS : ['geometry', 'style', 'switch', 'legend', 'membership'] as const).map(section => {
         const warnings = sectionIssues(keyIssues, section).length
-        const label = section[0].toUpperCase() + section.slice(1)
+        const label = t(`inspector.selection.sections.${section}`)
         return <button type="button" className="selection-overview-row" key={section} data-inspector-navigation
-          onClick={() => navigate(section)} aria-label={`Open ${label}`}>
-          <strong>{label}</strong><span className="selection-row-summary">{selectionSectionSummary(layout, selection, section)}</span>
-          {warnings > 0 && <small className="selection-row-warning" aria-label={`${label}: ${warnings} warnings`}>⚠ {warnings}</small>}
+          onClick={() => navigate(section)} aria-label={t('inspector.selection.open', { section: label })}>
+          <strong>{label}</strong><span className="selection-row-summary">{selectionSectionSummary(layout, selection, section, summaryLabels)}</span>
+          {warnings > 0 && <small className="selection-row-warning" aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small>}
           <span aria-hidden="true">›</span></button>
       })}</div>
-      {keyIssues.length > 0 && <p className="selection-warning-total">⚠ {keyIssues.length} warnings · open a section to review</p>}
+      {keyIssues.length > 0 && <p className="selection-warning-total">⚠ {t('inspector.selection.warningTotal', { count: t('common.warningCount', { count: keyIssues.length }) })}</p>}
     </section> : <>
       <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
-        aria-label="Back to Selection overview" onClick={() => navigate('overview')}>‹ {key ? 'Key' : 'Selection'}</button></div>
+        aria-label={t('inspector.selection.back')} onClick={() => navigate('overview')}>‹ {key ? t('inspector.selection.key') : t('inspector.selection.title')}</button></div>
       {view === 'membership' ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
         : !key && view !== 'rotation' ? <><MultiKeyPropertyEditor keys={layout.keys.filter(item => selected.has(item.id))}
           view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} />
