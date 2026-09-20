@@ -5,6 +5,7 @@ import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, KeycapStyle, KeyLegend, KLEKeySemanticData, KLELayoutSemanticData, StandardKeycapProfile, SwitchMount } from '../../model/layout'
 import type { KleDeserializedKey, KleDeserializedKeyboard } from './deserializer'
 import type { KleImportIssue } from './types'
+import type { DiagnosticValue } from '../../diagnostic'
 
 const profiles: readonly StandardKeycapProfile[] = ['SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK']
 
@@ -42,9 +43,10 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
     ...(metadata.notes === '' ? {} : { description: metadata.notes }),
   })
   layout.appearance.backgroundColor = color(metadata.backcolor)
-  function warning(code: string, path: string, message: string, entityId?: string) {
+  function warning(code: string, path: string, message: string, entityId?: string,
+    values?: Readonly<Record<string, DiagnosticValue>>) {
     issues.push({ severity: 'warning', code: `kle.${code}`, path, message,
-      ...(entityId === undefined ? {} : { entityId }) })
+      ...(entityId === undefined ? {} : { entityId }), ...(values === undefined ? {} : { values }) })
   }
   layout.keys = source.keys.map((item, index): Key => {
     const id = `key-${index + 1}`
@@ -54,7 +56,8 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
       const match = /^(\S+)(?:\s+(.+))?$/.exec(item.profile.trim())
       const profile = profiles.find(value => value === match?.[1].toUpperCase())
       if (profile === undefined) {
-        warning('unknown_profile', `${path}.keycapStyle.profile`, 'Unsupported KLE profile; using DSA. Original source is retained.', id)
+        warning('unknown_profile', `${path}.keycapStyle.profile`, 'Unsupported KLE profile; using DSA. Original source is retained.', id,
+          { profile: item.profile, fallback: 'DSA' })
       } else {
         style.profile = profile
         const suffix = match?.[2]
@@ -62,7 +65,10 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
           const row = /^R([+-]?\d+)$/i.exec(suffix)
           const value = row === null ? NaN : Number(row[1])
           if (Number.isSafeInteger(value)) style.profileRow = value
-          else warning('unsupported_profile_row', `${path}.keycapStyle.profileRow`, 'KLE profile row is not a safely representable integer; retaining the base profile and original source.', id)
+          else {
+            warning('unsupported_profile_row', `${path}.keycapStyle.profileRow`, 'KLE profile row is not a safely representable integer; retaining the base profile and original source.', id,
+              { profile: style.profile, row: suffix })
+          }
         }
       }
     }
@@ -73,7 +79,8 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
     else if (mount === 'alps') switchMount = 'alps'
     else if (mount !== '') {
       switchMount = 'other'
-      warning('unknown_switch_mount', `${path}.switchMount`, 'Unsupported KLE switch mount; using other. Original source is retained.', id)
+      warning('unknown_switch_mount', `${path}.switchMount`, 'Unsupported KLE switch mount; using other. Original source is retained.', id,
+        { mount, fallback: 'other' })
     }
     const semantic: KLEKeySemanticData = {}
     for (const flag of ['nub', 'ghost', 'decal'] as const) if (item[flag]) semantic[flag] = true

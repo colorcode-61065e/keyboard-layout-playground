@@ -36,6 +36,8 @@ import { createClipboardWriter } from '../io/browserIo'
 import type { ExportSnapshot } from '../io/exportSession'
 import { useTranslation } from 'react-i18next'
 import { useLanguageGuard } from '../../../app/i18n/languageContext'
+import { UiMessage } from '../feedback/UiMessage'
+import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 type DocumentModal =
   | { kind: 'new' | 'import'; session: object; token: object }
@@ -85,7 +87,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
   const opener = useRef<HTMLElement | null>(null)
   const newButton = useRef<HTMLButtonElement>(null)
-  const [notification, setNotification] = useState<{ kind: 'new' | 'import'; keys: number; groups: number; tags: number }>()
+  const [notification, setNotification] = useState<UiMessageDescriptor>()
   const [imeComposing, setImeComposing] = useState(false)
   const imeComposingLive = useRef(false)
   const fittedSession = useRef(session)
@@ -181,7 +183,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         editor.replaceDocument(owned)
         lifecycle.replaceSession(owned)
         setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
-        setNotification({ kind: modal.kind, keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length })
+        setNotification({ code: modal.kind === 'new' ? 'document-new' : 'document-imported', kind: 'status',
+          values: { keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length } })
         onLayoutChange?.(owned)
         return true
       }} />}
@@ -202,7 +205,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
         onClick={event => openDocumentDialog('export', event.currentTarget)}>{t('document.export')}</button>
     </div>
-    <p role="status" className="io-notification">{notification ? t(notification.kind === 'new' ? 'document.newOpened' : 'document.imported', notification) : ''}</p>
+    <UiMessage message={notification} className="io-notification" />
     <div className="lifecycle-toolbar" role="group" aria-label={t('lifecycle.controls')}>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
         onClick={lifecycle.duplicate}>{t('lifecycle.duplicate')}</button>
@@ -216,7 +219,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <div className="lifecycle-feedback"><span aria-label={t('lifecycle.clipboard')}>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
       ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
       : t('lifecycle.clipboardEmpty')}</span>
-      <span role="status">{lifecycle.message}</span></div>
+      <UiMessage message={lifecycle.message} /></div>
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || panAppearance.active}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>

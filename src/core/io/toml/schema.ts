@@ -1,42 +1,45 @@
 import { parseMillimetres } from './measurement'
 import type { RawDocument, TomlImportIssue } from './types'
+import type { DiagnosticValue } from '../../diagnostic'
 
 /** Small, format-specific field checks; TOML grammar is handled by the parser adapter. */
 type Check = (value: unknown, path: string, issues: TomlImportIssue[]) => void
-const issue = (issues: TomlImportIssue[], path: string, code: string, message: string) => {
-  issues.push({ severity: 'error', code: `toml.${code}`, path, message })
+const issue = (issues: TomlImportIssue[], path: string, code: string, message: string,
+  values?: Readonly<Record<string, DiagnosticValue>>) => {
+  issues.push({ severity: 'error', code: `toml.${code}`, path, message,
+    ...(values === undefined ? {} : { values }) })
 }
-const string: Check = (v, p, out) => { if (typeof v !== 'string') issue(out, p, 'type', 'Expected a string.') }
-const boolean: Check = (v, p, out) => { if (typeof v !== 'boolean') issue(out, p, 'type', 'Expected a boolean.') }
+const string: Check = (v, p, out) => { if (typeof v !== 'string') issue(out, p, 'type', 'Expected a string.', { expected: 'string' }) }
+const boolean: Check = (v, p, out) => { if (typeof v !== 'boolean') issue(out, p, 'type', 'Expected a boolean.', { expected: 'boolean' }) }
 const number: Check = (v, p, out) => {
-  if (typeof v !== 'number' && typeof v !== 'bigint') issue(out, p, 'type', 'Expected a number.')
+  if (typeof v !== 'number' && typeof v !== 'bigint') issue(out, p, 'type', 'Expected a number.', { expected: 'number' })
   else if (typeof v === 'bigint' && !Number.isSafeInteger(Number(v))) issue(out, p, 'integer_range', 'Integer cannot be represented exactly in the Internal Model.')
   else if (!Number.isFinite(Number(v))) issue(out, p, 'non_finite', 'Expected a finite number.')
 }
 const integer: Check = (v, p, out) => {
-  if (typeof v !== 'bigint') issue(out, p, 'type', 'Expected a TOML integer.')
+  if (typeof v !== 'bigint') issue(out, p, 'type', 'Expected a TOML integer.', { expected: 'TOML integer' })
   else if (!Number.isSafeInteger(Number(v))) issue(out, p, 'integer_range', 'Integer cannot be represented exactly in the Internal Model.')
 }
 const legendSize: Check = (v, p, out) => {
   integer(v, p, out)
-  if (typeof v === 'bigint' && (v < 1n || v > 9n)) issue(out, p, 'legend_size', 'Legend size must be an integer from 1 to 9.')
+  if (typeof v === 'bigint' && (v < 1n || v > 9n)) issue(out, p, 'legend_size', 'Legend size must be an integer from 1 to 9.', { minimum: 1, maximum: 9 })
 }
 const enumeration = (values: readonly string[]): Check => (v, p, out) => {
-  if (typeof v !== 'string' || !values.includes(v)) issue(out, p, 'enum', `Expected one of: ${values.join(', ')}.`)
+  if (typeof v !== 'string' || !values.includes(v)) issue(out, p, 'enum', `Expected one of: ${values.join(', ')}.`, { allowed: values.join(', ') })
 }
 const array = (item: Check): Check => (v, p, out) => {
-  if (!Array.isArray(v)) issue(out, p, 'type', 'Expected an array.')
+  if (!Array.isArray(v)) issue(out, p, 'type', 'Expected an array.', { expected: 'array' })
   else v.forEach((entry, i) => item(entry, `${p}[${i}]`, out))
 }
 const pair: Check = (v, p, out) => {
-  if (!Array.isArray(v) || v.length !== 2) issue(out, p, 'pair', 'Expected an array of exactly two numbers.')
+  if (!Array.isArray(v) || v.length !== 2) issue(out, p, 'pair', 'Expected an array of exactly two numbers.', { length: 2 })
   else v.forEach((entry, i) => number(entry, `${p}[${i}]`, out))
 }
 function isTable(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === 'object' && Object.prototype.toString.call(v) === '[object Object]'
 }
 const table = (fields: Record<string, Check>, required: readonly string[] = []): Check => (v, p, out) => {
-  if (!isTable(v)) { issue(out, p, 'type', 'Expected a table.'); return }
+  if (!isTable(v)) { issue(out, p, 'type', 'Expected a table.', { expected: 'table' }); return }
   // Sorting only diagnostic field names never changes entity or key ordering.
   for (const field of Object.keys(v).sort()) {
     if (!Object.hasOwn(fields, field)) issue(out, p ? `${p}.${field}` : field, 'unknown_field', 'Unknown or forbidden attribute.')
@@ -81,7 +84,7 @@ const pitch: Check = (v, p, out) => {
 const gridSpacing: Check = (v, p, out) => {
   const axis: Check = (value, path, issues) => typeof value === 'string' ? pitch(value, path, issues) : number(value, path, issues)
   if (!Array.isArray(v)) { axis(v, p, out); return }
-  if (v.length !== 2) { issue(out, p, 'pair', 'Grid spacing requires exactly two axes.'); return }
+  if (v.length !== 2) { issue(out, p, 'pair', 'Grid spacing requires exactly two axes.', { length: 2 }); return }
   if ((typeof v[0] === 'string') !== (typeof v[1] === 'string')) issue(out, p, 'mixed_units', 'Grid spacing axes must use the same unit.')
   v.forEach((value, i) => axis(value, p + '[' + i + ']', out))
 }
@@ -91,7 +94,7 @@ const origin: Check = (v, p, out) => {
 }
 const version: Check = (v, p, out) => {
   integer(v, p, out)
-  if (typeof v === 'bigint' && v !== 1n) issue(out, p, 'version', 'Only version 1 is supported.')
+  if (typeof v === 'bigint' && v !== 1n) issue(out, p, 'version', 'Only version 1 is supported.', { supported: 1 })
 }
 const document = table({
   version,

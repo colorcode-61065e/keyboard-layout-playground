@@ -1,5 +1,6 @@
 import { LEGEND_POSITIONS } from '../model/layout'
 import type { KeyboardLayout } from '../model/layout'
+import type { DiagnosticMetadata } from '../diagnostic'
 
 export type ValidationSeverity = 'error' | 'warning' | 'info'
 export type ValidationCode =
@@ -9,7 +10,7 @@ export type ValidationCode =
   | 'switch.missing' | 'switch.incompatible_width' | 'shape.stepped_without_secondary' | 'color.non_canonical'
   | 'profile_row.ignored' | 'profile_row.unsupported'
 
-export interface ValidationIssue {
+export interface ValidationIssue extends DiagnosticMetadata {
   severity: ValidationSeverity
   code: ValidationCode
   path: string
@@ -33,8 +34,10 @@ export function hasValidationErrors(issues: readonly ValidationIssue[]): boolean
  */
 export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[] {
   const issues: ValidationIssue[] = []
-  function add(severity: ValidationSeverity, code: ValidationCode, path: string, message: string, entityId?: string) {
-    issues.push({ severity, code, path, message, ...(entityId === undefined ? {} : { entityId }) })
+  function add(severity: ValidationSeverity, code: ValidationCode, path: string, message: string,
+    entityId?: string, values?: DiagnosticMetadata['values']) {
+    issues.push({ severity, code, path, message, ...(entityId === undefined ? {} : { entityId }),
+      ...(values === undefined ? {} : { values }) })
   }
   function finite(value: number, path: string, id?: string): boolean {
     if (Number.isFinite(value)) return true
@@ -48,7 +51,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     if (!isCanonicalColor(value)) add('warning', 'color.non_canonical', path, 'Expected canonical #RRGGBB color', id)
   }
   function duplicate(seen: Set<string>, id: string, code: ValidationCode, path: string) {
-    if (seen.has(id)) add('error', code, path, 'Duplicate ID within this entity kind', id)
+    if (seen.has(id)) add('error', code, path, 'Duplicate ID within this entity kind', id, { id })
     seen.add(id)
   }
 
@@ -56,11 +59,11 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
   for (const axis of ['x', 'y'] as const) {
     const path = 'editor.gridSpacing.' + axis
     if (finite(layout.editor.gridSpacing[axis], path) && layout.editor.gridSpacing[axis] < 0.05) {
-      add('error', 'editor.invalid_grid_spacing', path, 'Grid spacing must be at least 0.05u on each axis')
+      add('error', 'editor.invalid_grid_spacing', path, 'Grid spacing must be at least 0.05u on each axis', undefined, { minimum: 0.05 })
     }
   }
   if (finite(layout.editor.groupOpacity, 'editor.groupOpacity') && (layout.editor.groupOpacity < 0 || layout.editor.groupOpacity > 1)) {
-    add('error', 'editor.invalid_group_opacity', 'editor.groupOpacity', 'Group opacity must be between 0 and 1')
+    add('error', 'editor.invalid_group_opacity', 'editor.groupOpacity', 'Group opacity must be between 0 and 1', undefined, { minimum: 0, maximum: 1 })
   }
   const groupIds = new Set(layout.groups.map(group => group.id))
   const tagIds = new Set(layout.tags.map(tag => tag.id))
@@ -81,17 +84,18 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       size(secondary.width, `${p}.shape.secondary.width`, id)
       size(secondary.height, `${p}.shape.secondary.height`, id)
     }
-    if (key.groupId !== undefined && !groupIds.has(key.groupId)) add('warning', 'reference.missing_group', `${p}.groupId`, 'Referenced Group does not exist', id)
+    if (key.groupId !== undefined && !groupIds.has(key.groupId)) add('warning', 'reference.missing_group', `${p}.groupId`, 'Referenced Group does not exist', id, { id: key.groupId })
     const seenTags = new Set<string>()
     key.tagIds.forEach((tagId, tagIndex) => {
       const path = `${p}.tagIds[${tagIndex}]`
-      if (!tagIds.has(tagId)) add('warning', 'reference.missing_tag', path, 'Referenced Tag does not exist', id)
-      if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id)
+      if (!tagIds.has(tagId)) add('warning', 'reference.missing_tag', path, 'Referenced Tag does not exist', id, { id: tagId })
+      if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id, { id: tagId })
       seenTags.add(tagId)
     })
     if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'Switch Mount is unspecified', id)
     if (key.shape.primary.width > 0 && key.shape.primary.width < 1 && key.switchMount !== 'choc-v1' && key.switchMount !== 'choc-v2') {
-      add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id)
+      add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id,
+        { width: key.shape.primary.width, mount: key.switchMount ?? 'unset' })
     }
     if (key.shape.stepped && secondary === undefined) add('warning', 'shape.stepped_without_secondary', `${p}.shape.stepped`, 'Stepped shape has no Secondary Rectangle', id)
     const style = key.keycapStyle
@@ -100,10 +104,11 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       if (finite(style.profileRow, rowPath, id)) {
         const max = style.profile === 'DCS' ? 5 : style.profile === 'OEM' || style.profile === 'SA' ? 4 : undefined
         if (max === undefined) add('warning', 'profile_row.ignored', rowPath,
-          'This profile row is ignored by the current profile.', id)
+          'This profile row is ignored by the current profile.', id, { profile: style.profile, row: style.profileRow })
         else if (!Number.isInteger(style.profileRow) || style.profileRow < 1 || style.profileRow > max) {
           add('warning', 'profile_row.unsupported', rowPath,
-            'This profile row is outside the supported range for the current profile.', id)
+            'This profile row is outside the supported range for the current profile.', id,
+            { profile: style.profile, row: style.profileRow, minimum: 1, maximum: max })
         }
       }
     }

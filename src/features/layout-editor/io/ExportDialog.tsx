@@ -17,6 +17,8 @@ import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
 import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
+import { UiMessage } from '../feedback/UiMessage'
+import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export type ClipboardWriter = ReturnType<typeof createClipboardWriter>
 
@@ -72,7 +74,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const [pngResolution, setPngResolution] = useState<PngResolution>(DEFAULT_PNG_RESOLUTION)
   const [paddingDraft, setPaddingDraft] = useState(String(imageSettings.padding))
   const [basename, setBasename] = useState(() => initialExportBasename(initialSnapshot.layout.metadata.name))
-  const [operationStatus, setOperationStatus] = useState('')
+  const [operationStatus, setOperationStatus] = useState<UiMessageDescriptor>()
   const [copying, setCopying] = useState(false)
 
   const imageRequest = (imageFormat: ImageProductFormat, settings = imageSettings): ImageExportRequest => ({
@@ -118,12 +120,12 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     if (padding === undefined) { imageController.invalidate(); return }
     const next = { ...imageSettings, padding }
     setImageSettings(next)
-    setOperationStatus('')
+    setOperationStatus(undefined)
     imageController.generate(getSnapshot(), imageRequest(format, next))
   }
   const changeFormat = (next: OutputFormat) => {
     ioGeneration.current++
-    setOperationStatus('')
+    setOperationStatus(undefined)
     setCopying(false)
     if (isImageFormat(format)) imageController.invalidate()
     setFormat(next)
@@ -138,7 +140,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   }
   const regenerate = () => {
     ioGeneration.current++
-    setOperationStatus('')
+    setOperationStatus(undefined)
     setCopying(false)
     if (isImageFormat(format)) generateImage()
     else controller.generate(format, getSnapshot())
@@ -146,7 +148,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const updateImageSettings = (next: ImageExportSettings) => {
     setImageSettings(next)
     imageController.invalidate()
-    setOperationStatus('')
+    setOperationStatus(undefined)
   }
   const candidate = isImageFormat(format) ? undefined : textState.candidate
   const imageCandidate = imageState.candidate
@@ -164,16 +166,16 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     const output = controller.output(revision, candidate.generation)
     if (!output) return
     const operation = ++ioGeneration.current
-    setOperationStatus('Copying…')
+    setOperationStatus({ code: 'clipboard-copying', kind: 'status' })
     setCopying(true)
     void clipboardWriter.write(output.text).then(result => {
       if (operation !== ioGeneration.current || !isCurrent()
         || !controller.output(revision, output.generation)) return
       setCopying(false)
-      setOperationStatus(result === 'success' ? 'Copied to the OS clipboard.'
-        : result === 'busy' ? 'Another copy is still in progress. Try again after it finishes.'
-          : result === 'unavailable' ? 'Clipboard writing is unavailable in this browser context. Select the output and copy it manually.'
-            : 'Clipboard writing failed. The output and Download remain available; you can retry or copy manually.')
+      setOperationStatus({ code: result.status === 'success' ? 'clipboard-success'
+        : result.status === 'busy' ? 'clipboard-busy'
+          : result.status === 'unavailable' ? 'clipboard-unavailable' : 'clipboard-failed',
+      kind: result.status === 'success' ? 'status' : 'alert', ...(result.detail ? { detail: result.detail } : {}) })
     })
   }
   const download = () => {
@@ -182,22 +184,24 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       const output = imageController.output(revision, request, imageCandidate?.generation)
       if (!output) return
       const result = downloadExportBlob(output.blob, filename.filename)
-      setOperationStatus(result.ok ? t('imageExport.downloadStarted', { format: format.toUpperCase(), filename: filename.filename })
-        : t('imageExport.downloadFailed', { message: result.message }))
+      setOperationStatus(result.ok
+        ? { code: 'download-started', kind: 'status', values: { format: format.toUpperCase(), filename: filename.filename } }
+        : { code: 'download-failed', kind: 'alert', detail: result.message })
       return
     }
     if (!candidate) return
     const output = controller.output(revision, candidate.generation)
     if (!output) return
     const result = downloadExportText(output.text, filename.filename, output.format)
-    setOperationStatus(result.ok ? `Download started: ${filename.filename}`
-      : `Download could not start: ${result.message}`)
+    setOperationStatus(result.ok
+      ? { code: 'download-started', kind: 'status', values: { format: output.format === 'kle' ? 'KLE JSON' : 'TOML', filename: filename.filename } }
+      : { code: 'download-failed', kind: 'alert', detail: result.message })
   }
   const selectOutput = () => {
     if (isImageFormat(format)) return
     preview.current?.focus()
     preview.current?.select()
-    setOperationStatus('Output selected. Use Ctrl/Cmd+C or the operating system menu to copy it.')
+    setOperationStatus({ code: 'output-selected', kind: 'status' })
   }
 
   return <dialog ref={dialog} className="document-dialog export-dialog" aria-labelledby={id + '-title'}
@@ -237,7 +241,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             value={paddingDraft} aria-invalid={!paddingValid} onChange={event => {
               setPaddingDraft(event.target.value)
               imageController.invalidate()
-              setOperationStatus('')
+              setOperationStatus(undefined)
             }} /></label>
           <p className="image-export-help">{t('imageExport.paddingHelp')}</p>
           {!paddingValid && <p role="alert" className="inspector-field-error">{t('imageExport.invalidDraft')}</p>}
@@ -268,7 +272,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               onChange={event => {
                 setPngResolution(Number(event.target.value) as PngResolution)
                 imageController.invalidate()
-                setOperationStatus('')
+                setOperationStatus(undefined)
               }}>
               {PNG_RESOLUTIONS.map(resolution => <option key={resolution} value={resolution}>
                 {resolution === DEFAULT_PNG_RESOLUTION
@@ -320,7 +324,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <button type="button" onClick={regenerate}>{t('document.dialog.regenerate')}</button>
         </section>}
         {textState.operationError && <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
-          <strong>{t('document.dialog.exportFailed')}</strong><p role="alert">{textState.operationError}</p>
+          <strong>{t('document.dialog.exportFailed')}</strong><UiMessage message={textState.operationError} />
           <button type="button" onClick={regenerate}>{t('document.dialog.retry')}</button>
         </section>}
         {candidate && textState.phase === 'result' && <>
@@ -356,7 +360,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       </>}
     </div>
     <footer><p className="io-export-notice">{t('document.dialog.exportNotice')}</p>
-      <p role="status" className="io-notification">{operationStatus}</p>
+      <UiMessage message={operationStatus} className="io-notification" />
       <div className="document-dialog-actions export-dialog-actions">
         {!isImageFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}
           onClick={selectOutput} disabled={!candidate?.ok || candidate.text === undefined}>

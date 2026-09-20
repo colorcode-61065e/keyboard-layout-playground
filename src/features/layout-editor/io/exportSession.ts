@@ -2,6 +2,7 @@ import { exportKle } from '../../../core/io/kle/export'
 import { exportToml } from '../../../core/io/toml/export'
 import type { TomlExportIssue } from '../../../core/io/toml/export'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export type ExportFormat = 'toml' | 'kle'
 export type OutputFormat = ExportFormat | 'svg' | 'png'
@@ -28,8 +29,13 @@ export interface ExportState {
   readonly format: ExportFormat
   readonly phase: 'generating' | 'result' | 'stale'
   readonly candidate?: ExportCandidate
-  readonly operationError?: string
+  readonly operationError?: UiMessageDescriptor
 }
+
+type ExportAdapterResult = ReturnType<typeof exportToml> | ReturnType<typeof exportKle>
+export type ExportGenerator = (format: ExportFormat, layout: KeyboardLayout) => ExportAdapterResult
+
+const generateExport: ExportGenerator = (format, layout) => format === 'toml' ? exportToml(layout) : exportKle(layout)
 
 const KNOWN_KLE_LOSS_CODES = new Set([
   'kle.export.groups_loss',
@@ -56,7 +62,7 @@ export function isKleLossIssue(issue: ExportIssue): boolean {
 }
 
 export function createExportSession(session: object, isCurrent: () => boolean,
-  publish: (state: ExportState) => void) {
+  publish: (state: ExportState) => void, generator: ExportGenerator = generateExport) {
   let live = true
   let generation = 0
   let state: ExportState = { format: 'toml', phase: 'generating' }
@@ -68,7 +74,7 @@ export function createExportSession(session: object, isCurrent: () => boolean,
     const request = ++generation
     update({ format, phase: 'generating' })
     try {
-      const result = format === 'toml' ? exportToml(snapshot.layout) : exportKle(snapshot.layout)
+      const result = generator(format, snapshot.layout)
       if (!current() || request !== generation) return
       const issues = result.issues
       const lossIssues = format === 'kle' ? issues.filter(isKleLossIssue) : []
@@ -85,7 +91,8 @@ export function createExportSession(session: object, isCurrent: () => boolean,
       } })
     } catch (error) {
       if (current() && request === generation) update({ format, phase: 'result',
-        operationError: `Export could not finish: ${error instanceof Error ? error.message : 'Unexpected failure.'}` })
+        operationError: { code: 'export-generation-failed', kind: 'alert',
+          detail: error instanceof Error ? error.message : 'Unexpected failure.' } })
     }
   }
 

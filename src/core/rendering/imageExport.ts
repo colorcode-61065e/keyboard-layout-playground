@@ -4,6 +4,7 @@ import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
 import { computeLayoutVisual } from './layoutVisual'
 import type { LayoutVisualModel, LegendFontRenderSpec } from './types'
+import type { DiagnosticMetadata } from '../diagnostic'
 
 export interface ImageExportSettings {
   readonly padding: number
@@ -40,14 +41,12 @@ export type ImageExportIssueCode =
   | 'image.png_dimension_mismatch'
   | 'image.font_unsupported_png'
 
-export interface ImageExportIssue {
+export interface ImageExportIssue extends DiagnosticMetadata {
   readonly severity: 'error' | 'warning' | 'info'
   readonly code: ImageExportIssueCode | string
   readonly message: string
   readonly path: string
   readonly entityId?: string
-  readonly details?: string
-  readonly values?: Readonly<Record<string, string | number>>
 }
 
 export interface PreparedImageExport {

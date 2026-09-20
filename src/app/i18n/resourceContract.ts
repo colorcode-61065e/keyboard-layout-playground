@@ -29,10 +29,14 @@ export function inspectResourceContract(reference: unknown, locales: Readonly<Re
     semanticReference.set(semantic, set)
   }
   const issues: ResourceContractIssue[] = []
+  for (const [key, value] of referenceLeaves) {
+    if (value.length === 0) issues.push({ locale: 'reference', key, message: 'Message is empty.' })
+  }
   for (const [locale, resource] of Object.entries(locales)) {
     const localeLeaves = leaves(resource)
     const semanticLocale = new Map<string, Set<string>>()
     for (const [key, value] of localeLeaves) {
+      if (value.length === 0) issues.push({ locale, key, message: 'Message is empty.' })
       const semantic = key.replace(pluralSuffix, '')
       const set = semanticLocale.get(semantic) ?? new Set<string>()
       variables(value).forEach(variable => set.add(variable))
@@ -44,6 +48,9 @@ export function inspectResourceContract(reference: unknown, locales: Readonly<Re
       if ([...required].join('|') !== [...actual].sort().join('|')) {
         issues.push({ locale, key, message: `Interpolation variables differ: expected ${[...required].sort().join(', ')}, received ${[...actual].sort().join(', ')}.` })
       }
+    }
+    for (const key of semanticLocale.keys()) {
+      if (!semanticReference.has(key)) issues.push({ locale, key, message: 'Unexpected semantic message.' })
     }
   }
   return issues

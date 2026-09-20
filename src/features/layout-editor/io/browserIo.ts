@@ -1,6 +1,13 @@
 import type { ExportFormat } from './exportSession'
 
-export type ClipboardWriteResult = 'success' | 'busy' | 'unavailable' | 'failed'
+export interface ClipboardWriteResult {
+  readonly status: 'success' | 'busy' | 'unavailable' | 'failed'
+  readonly detail?: string
+}
+
+function errorDetail(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback
+}
 
 /** One writer per Editor instance. The API call starts synchronously in the activation handler. */
 export function createClipboardWriter() {
@@ -8,14 +15,15 @@ export function createClipboardWriter() {
   return {
     isPending: () => pending,
     write(text: string): Promise<ClipboardWriteResult> {
-      if (pending) return Promise.resolve('busy')
+      if (pending) return Promise.resolve({ status: 'busy' })
       if (globalThis.isSecureContext !== true || typeof navigator === 'undefined'
-        || typeof navigator.clipboard?.writeText !== 'function') return Promise.resolve('unavailable')
+        || typeof navigator.clipboard?.writeText !== 'function') return Promise.resolve({ status: 'unavailable' })
       pending = true
       let request: Promise<void>
       try { request = navigator.clipboard.writeText(text) }
-      catch { pending = false; return Promise.resolve('failed') }
-      return Promise.resolve(request).then(() => 'success' as const, () => 'failed' as const)
+      catch (error) { pending = false; return Promise.resolve({ status: 'failed', detail: errorDetail(error, 'Unexpected clipboard failure.') }) }
+      return Promise.resolve(request).then(() => ({ status: 'success' as const }), error =>
+        ({ status: 'failed' as const, detail: errorDetail(error, 'Unexpected clipboard failure.') }))
         .finally(() => { pending = false })
     },
   }

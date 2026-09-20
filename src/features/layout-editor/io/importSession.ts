@@ -2,6 +2,7 @@ import { importToml } from '../../../core/io/toml/import'
 import { importKle } from '../../../core/io/kle/import'
 import type { TomlImportIssue, TomlImportResult } from '../../../core/io/toml/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export type ImportFormat = 'toml' | 'kle'
 export interface ImportSample { name: string; format: ImportFormat; text: string }
@@ -11,12 +12,16 @@ export interface ImportState {
   source?: string
   phase: 'editing' | 'reading' | 'validating' | 'result'
   result?: TomlImportResult
-  operationError?: string
+  operationError?: UiMessageDescriptor
 }
+
+export type ImportValidator = (format: ImportFormat, text: string) => TomlImportResult
+
+const validateImport: ImportValidator = (format, text) => format === 'toml' ? importToml(text) : importKle(text)
 
 /** One modal, editor and session. Generations invalidate even a return to identical input. */
 export function createImportSession(session: object, isCurrent: () => boolean,
-  publish: (state: ImportState) => void) {
+  publish: (state: ImportState) => void, validator: ImportValidator = validateImport) {
   let live = true
   let consumed = false
   let generation = 0
@@ -43,7 +48,8 @@ export function createImportSession(session: object, isCurrent: () => boolean,
         if (valid(request)) update({ format: state.format, text, source: file.name, phase: 'editing' })
       } catch (error) {
         if (valid(request)) update({ ...state, phase: 'editing', operationError:
-          `File could not be read: ${error instanceof Error ? error.message : 'Unknown read failure.'}` })
+          { code: 'file-read-failed', kind: 'alert',
+            detail: error instanceof Error ? error.message : 'Unknown read failure.' } })
       }
     },
     validate: () => {
@@ -51,13 +57,14 @@ export function createImportSession(session: object, isCurrent: () => boolean,
       const request = ++generation
       update({ ...state, phase: 'validating', result: undefined, operationError: undefined })
       try {
-        const result = state.format === 'toml' ? importToml(state.text) : importKle(state.text)
+        const result = validator(state.format, state.text)
         if (!valid(request)) return
         candidateGeneration = request
         update({ ...state, phase: 'result', result })
       } catch (error) {
         if (valid(request)) update({ ...state, phase: 'editing', operationError:
-          `Validation could not finish: ${error instanceof Error ? error.message : 'Unexpected failure.'}` })
+          { code: 'validation-exception', kind: 'alert',
+            detail: error instanceof Error ? error.message : 'Unexpected failure.' } })
       }
     },
     canApply: () => valid(candidateGeneration) && state.result?.ok === true && state.phase === 'result',

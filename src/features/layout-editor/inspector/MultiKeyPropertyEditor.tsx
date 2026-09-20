@@ -47,7 +47,7 @@ function BulkSelect({ label, state, disabled, options, commit, allowUnset = fals
     {state.kind === 'mixed' && <option value="__mixed" disabled>{t('common.states.mixed')}</option>}
     {allowUnset && <option value="">{t('common.states.unset')}</option>}
     {options.map(option => <option key={option} value={option}>{option}</option>)}
-  </select>{error && <small role="alert">This change cannot be committed.</small>}</label>
+  </select>{error && <small role="alert">{t('settings.error.rejected')}</small>}</label>
 }
 const POSITION_KEYS: Record<LegendPosition, string> = {
   'top-left': 'topLeft', 'top-center': 'topCenter', 'top-right': 'topRight', 'center-left': 'centerLeft', center: 'center',
@@ -58,22 +58,22 @@ function MoveLegend({ keys, disabled, commit }: { keys: readonly Key[]; disabled
   const { t } = useTranslation()
   const [from, setFrom] = useState<LegendPosition>('center')
   const [to, setTo] = useState<LegendPosition>('top-left')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<'rejected' | 'noop' | 'moved'>()
   const plan = planLegendMove(keys, from, to)
   const positionLabel = (position: LegendPosition) => t(`inspector.legend.positions.${POSITION_KEYS[position]}`)
   return <section className="inspector-subsection"><h4>{t('inspector.legend.moveTitle')}</h4>
     {(['from', 'to'] as const).map(field => <label className="inspector-field" key={field}><span>{t(`inspector.legend.${field}`)}</span>
       <select aria-label={t('inspector.legend.moveAria', { field: t(`inspector.legend.${field}`) })} value={field === 'from' ? from : to} disabled={disabled}
-        onChange={event => { (field === 'from' ? setFrom : setTo)(event.target.value as LegendPosition); setMessage('') }}>
+        onChange={event => { (field === 'from' ? setFrom : setTo)(event.target.value as LegendPosition); setMessage(undefined) }}>
         {LEGEND_POSITIONS.map(position => <option value={position} key={position}>{positionLabel(position)}</option>)}
       </select></label>)}
-    {plan.collisionKeyIds.length > 0 && <p role="alert">{plan.collisionKeyIds.length} selected keys already contain data at {positionLabel(to)}. Nothing will be moved.</p>}
+    {plan.collisionKeyIds.length > 0 && <p role="alert">{t('inspector.legend.moveCollision', { count: plan.collisionKeyIds.length, position: positionLabel(to) })}</p>}
     <button type="button" disabled={disabled || plan.collisionKeyIds.length > 0} onClick={() => {
       const status = commit(plan.operations)
-      setMessage(status === 'rejected' ? 'This move cannot be committed.' : status === 'noop' ? 'No changes.' : 'Legend slots moved.')
+      setMessage(status === 'rejected' ? 'rejected' : status === 'noop' ? 'noop' : 'moved')
     }}>{t('inspector.legend.move')}</button>
     <p className="settings-help">{t('inspector.legend.moveHelp')}</p>
-    {message && <p role="status">{message}</p>}
+    {message && <p role={message === 'rejected' ? 'alert' : 'status'}>{t(`inspector.legend.moveStatus.${message}`)}</p>}
   </section>
 }
 
@@ -92,7 +92,8 @@ export function MultiKeyPropertyEditor({ keys, view, unit, disabled, commit }: {
       label={t(field === 'width' ? 'inspector.fields.width' : 'inspector.fields.height') + ' (' + unit + ')'} state={bulkGeometryValue(keys, field)}
       format={value => formatMeasurement(Number(value), unit)} disabled={locked} blur parse={draft => {
         const parsed = parseMeasurement(draft, unit)
-        return !parsed.ok ? parsed : parsed.valueU <= 0 ? { ok: false, message: 'Use a value greater than 0.' }
+        return !parsed.ok ? { ...parsed, errorId: 'settings.error.finite' }
+          : parsed.valueU <= 0 ? { ok: false, message: 'Use a value greater than 0.', errorId: 'settings.error.positive' }
           : { ok: true, value: String(parsed.valueU) }
       }} commit={value => apply(id => setPrimarySize(id, field, Number(value)))} />)}
       <p className="settings-help">{t('inspector.fields.primarySizeHelp')}</p></>}

@@ -111,6 +111,17 @@ describe('Export candidate generation and loss confirmation', () => {
     expect(h.state().candidate!.text).toContain('A\\nB')
   })
 
+  it('keeps an unexpected generation exception as locale-independent technical detail', () => {
+    let state: ExportState | undefined
+    const generate = () => { throw new Error('<serializer exploded>') }
+    const controller = createExportSession({}, () => true, next => { state = next }, generate)
+    controller.generate('toml', { layout: layout(), revision: 0 })
+    expect(state?.operationError).toEqual({
+      code: 'export-generation-failed', kind: 'alert', detail: '<serializer exploded>',
+    })
+    expect(controller.output(0)).toBeUndefined()
+  })
+
   it('preserves whole-source KLE structure and returns regeneration loss only after a real edit', () => {
     const text = JSON.stringify([{ name: 'Source', custom: { inert: '<img src=x>' } }, [{ r: 15, rx: 2, ry: 3, unknown: 7 }, 'A']])
     const imported = importKle(text)

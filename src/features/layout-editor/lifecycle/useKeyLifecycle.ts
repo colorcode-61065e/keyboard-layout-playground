@@ -8,6 +8,7 @@ import { copyGroupPayload, copyKeysPayload, deleteKeys, prepareAddKey, prepareDu
 import type { PreparedLifecycleCommand } from './lifecycleCommands'
 import { acceptLifecycleIds, acceptPaste, createLifecycleSession, observeLifecycleIds, preparePaste,
   reserveLifecycleIds, resetLifecycleSession, setClipboardPayload } from './lifecycleSession'
+import type { UiMessageCode, UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export interface LifecycleGroupActions {
   readonly nextGroupId: string
@@ -31,20 +32,20 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
   const source = useRef(documentSession)
   const [revision, refresh] = useState(0)
   const [groupFocus, setGroupFocus] = useState<LifecycleGroupActions['focus']>()
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<UiMessageDescriptor>()
   useEffect(() => {
     if (source.current === documentSession) return
     source.current = documentSession
     resetLifecycleSession(session, sourceLayout)
     setGroupFocus(undefined)
-    setMessage('')
+    setMessage(undefined)
     refresh(value => value + 1)
   }, [documentSession, session, sourceLayout])
   useEffect(() => { observeLifecycleIds(session.ids, editor.getLayout()) }, [editor, session])
   const replaceSession = (next: KeyboardLayout) => {
     resetLifecycleSession(session, next)
     setGroupFocus(undefined)
-    setMessage('')
+    setMessage(undefined)
     refresh(value => value + 1)
   }
   const commitDocument = (operation: DocumentOperation) => {
@@ -52,17 +53,19 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     if (status === 'committed') observeLifecycleIds(session.ids, editor.getLayout())
     return status
   }
-  const finish = (prepared: PreparedLifecycleCommand | undefined, label: string) => {
+  const finish = (prepared: PreparedLifecycleCommand | undefined, successCode: UiMessageCode,
+    rejectedCode: UiMessageCode) => {
     if (!prepared || editor.isInteractionActive()) return false
     const status = commitDocument(prepared.operation)
     if (status !== 'committed') {
-      if (status === 'rejected') setMessage(`${label} could not be applied. Check the document errors.`)
+      if (status === 'rejected') setMessage({ code: rejectedCode, kind: 'alert' })
       return false
     }
     acceptLifecycleIds(session.ids, prepared.reservation)
     if (prepared.addedKeyIds.length > 0) editor.selectKeyIds(prepared.addedKeyIds)
     if (prepared.addedGroupId) setGroupFocus({ id: prepared.addedGroupId, revision: revision + 1 })
-    setMessage(label)
+    setMessage({ code: successCode, kind: 'status',
+      ...(prepared.addedKeyIds.length > 0 ? { values: { count: prepared.addedKeyIds.length } } : {}) })
     refresh(value => value + 1)
     return true
   }
@@ -72,8 +75,13 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     const layout = editor.getLayout()
     const payload = groupId === undefined ? copyKeysPayload(layout, editor.getSelection().selectedKeyIds)
       : copyGroupPayload(layout, groupId)
+    if (!payload) {
+      setMessage({ code: 'lifecycle-selection-required', kind: 'alert' })
+      return
+    }
     if (setClipboardPayload(session, payload)) {
-      setMessage(groupId === undefined ? 'Keys copied to internal clipboard.' : 'Group copied to internal clipboard.')
+      setMessage({ code: groupId === undefined ? 'lifecycle-keys-copied' : 'lifecycle-group-copied',
+        kind: 'status', values: { count: payload.keys.length } })
       refresh(value => value + 1)
     }
   }
@@ -83,30 +91,35 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     const layout = editor.getLayout()
     const payload = groupId === undefined ? copyKeysPayload(layout, editor.getSelection().selectedKeyIds)
       : copyGroupPayload(layout, groupId)
-    if (!payload) return
+    if (!payload) { setMessage({ code: 'lifecycle-selection-required', kind: 'alert' }); return }
     const prepared = prepareDuplicatePayload(layout, session.ids, payload)
-    if (!prepared) setMessage('Duplicate could not be applied. The copied bounds must have a finite positive width.')
-    else finish(prepared, groupId === undefined ? 'Keys duplicated.' : 'Group duplicated.')
+    if (!prepared) setMessage({ code: 'lifecycle-invalid-duplicate-offset', kind: 'alert' })
+    else finish(prepared, groupId === undefined ? 'lifecycle-keys-duplicated' : 'lifecycle-group-duplicated',
+      'lifecycle-duplicate-rejected')
   }
   const paste = () => {
     if (editor.isInteractionActive()) return
     discardDrafts()
     const prepared = preparePaste(editor.getLayout(), session)
-    if (!prepared && session.clipboard) setMessage('Paste could not be applied. The copied bounds or offset are invalid.')
-    if (prepared && finish(prepared, 'Internal clipboard pasted.')) acceptPaste(session, prepared)
+    if (!prepared && !session.clipboard) setMessage({ code: 'lifecycle-clipboard-empty', kind: 'alert' })
+    else if (!prepared) setMessage({ code: 'lifecycle-invalid-paste-offset', kind: 'alert' })
+    if (prepared && finish(prepared, 'lifecycle-keys-pasted', 'lifecycle-paste-rejected')) acceptPaste(session, prepared)
   }
   const remove = () => {
     if (editor.isInteractionActive()) return
     discardDrafts()
-    const status = editor.applyDocumentOperation(deleteKeys(editor.getSelection().selectedKeyIds))
-    if (status === 'committed') setMessage('Selected keys deleted. Undo restores the keys.')
-    else if (status === 'rejected') setMessage('Delete could not be applied. Check the document errors.')
+    const selected = editor.getSelection().selectedKeyIds
+    if (selected.length === 0) { setMessage({ code: 'lifecycle-selection-required', kind: 'alert' }); return }
+    const status = editor.applyDocumentOperation(deleteKeys(selected))
+    if (status === 'committed') setMessage({ code: 'lifecycle-keys-deleted', kind: 'status', values: { count: selected.length } })
+    else if (status === 'rejected') setMessage({ code: 'lifecycle-delete-rejected', kind: 'alert' })
   }
   const add = (preset: KeyPalettePreset, position: Point) => {
     if (editor.isInteractionActive()) return false
     discardDrafts()
     return finish(prepareAddKey(editor.getLayout(), session.ids, { position,
-      primary: preset.shape.primary, secondary: preset.shape.secondary, stepped: preset.shape.stepped }), 'Key added.')
+      primary: preset.shape.primary, secondary: preset.shape.secondary, stepped: preset.shape.stepped }),
+    'lifecycle-key-added', 'lifecycle-add-rejected')
   }
   const groupActions: LifecycleGroupActions = {
     nextGroupId: reserveLifecycleIds(editor.formalLayout, session.ids, { groups: 1 }).groupIds[0],

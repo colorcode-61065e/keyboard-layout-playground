@@ -1,6 +1,7 @@
 import type { KeyboardLayout } from '../../model/layout'
+import type { DiagnosticMetadata } from '../../diagnostic'
 
-export interface KleImportIssue {
+export interface KleImportIssue extends DiagnosticMetadata {
   severity: 'parse-error' | 'error' | 'warning' | 'info'
   code: string
   path: string

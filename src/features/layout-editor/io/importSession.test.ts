@@ -161,7 +161,19 @@ describe('Candidate and asynchronous lifetime', () => {
     controller.validate()
     expect(controller.getState().phase).toBe('reading')
     a.reject(new Error('unreadable')); await pending
-    expect(controller.getState().operationError).toContain('unreadable')
+    expect(controller.getState().operationError).toEqual({ code: 'file-read-failed', kind: 'alert', detail: 'unreadable' })
+    expect(controller.take()).toBeUndefined()
+  })
+  it('keeps an unexpected validation exception as locale-independent technical detail', () => {
+    const publish = vi.fn()
+    const validate = vi.fn(() => { throw new Error('<parser exploded>') })
+    const controller = createImportSession({}, () => true, publish, validate)
+    controller.edit('toml', 'version = 1')
+    controller.validate()
+    expect(validate).toHaveBeenCalledWith('toml', 'version = 1')
+    expect(controller.getState().operationError).toEqual({
+      code: 'validation-exception', kind: 'alert', detail: '<parser exploded>',
+    })
     expect(controller.take()).toBeUndefined()
   })
   it('permits reading the same filename again, but requires new validation', async () => {

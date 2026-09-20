@@ -6,6 +6,8 @@ import type { ImportFormat, ImportSample, ImportState } from './importSession'
 import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
+import { UiMessage } from '../feedback/UiMessage'
+import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export const REPLACEMENT_NOTICE = 'This replaces the current layout and operation history. You cannot undo this operation.'
 
@@ -32,6 +34,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
   const composing = useRef(false)
   const applied = useRef(false)
   const [state, setState] = useState<ImportState>({ format: 'toml', text: '', phase: 'editing' })
+  const [applyMessage, setApplyMessage] = useState<UiMessageDescriptor>()
   const [controller] = useState(() => createImportSession(session, isCurrent, setState))
   useEffect(() => {
     controller.activate()
@@ -46,6 +49,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
     if (!layout) return
     applied.current = true
     if (replace(layout)) { controller.close(); close() }
+    else setApplyMessage({ code: 'import-apply-failed', kind: 'alert' })
   }
   const counts = issueCounts(state.result?.issues ?? [])
   return <dialog ref={dialog} className="document-dialog" aria-labelledby={id + '-title'}
@@ -93,7 +97,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
         <p role="status">{state.phase === 'reading' ? t('document.dialog.reading') : state.phase === 'validating' ? t('document.dialog.validating')
           : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })
             : state.result ? t('document.dialog.failed') : t('document.dialog.validateLatest')}</p>
-        {state.operationError && <p role="alert">{state.operationError}</p>}
+        <UiMessage message={state.operationError ?? applyMessage} className="io-notification" />
         {state.result?.ok && <ImportSummary layout={state.result.layout} format={state.format} />}
         {state.result && <IssueList issues={state.result.issues} />}
       </>}

@@ -1,14 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { exportToml } from '../../core/io/toml/export'
 import { exportKle } from '../../core/io/kle/export'
 import { importKle } from '../../core/io/kle/import'
+import type { KeyboardLayout } from '../../core/model/layout'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import { createSettingsShowcaseLayout } from '../../features/layout-editor/settings/showcaseFixtures'
-import { createExportSession, type ExportState } from '../../features/layout-editor/io/exportSession'
+import { createExportSession, type ExportFormat, type ExportState } from '../../features/layout-editor/io/exportSession'
+import { createImportSession, type ImportFormat } from '../../features/layout-editor/io/importSession'
 import { createImageExportSession, type ImageExportState } from '../../features/layout-editor/io/imageExportSession'
+import { uiMessageText, type UiMessageDescriptor } from '../../features/layout-editor/feedback/uiMessageDescriptor'
 import type { SvgImageExportResult } from '../../features/layout-editor/io/svgImageExport'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../shared/legend-fonts/registry'
-import { appI18n } from './i18n'
+import { appI18n, createAppI18n } from './i18n'
 import { legendFontDisplayName } from './legendFontDisplayName'
 
 describe('locale-independent document, output candidate, and Artwork boundaries', () => {
@@ -61,7 +64,8 @@ describe('locale-independent document, output candidate, and Artwork boundaries'
   it('does not regenerate or replace a candidate identity, generation, acknowledgement, filename input, or output on display-locale changes', async () => {
     const layout = createSettingsShowcaseLayout()
     let state: ExportState | undefined
-    const controller = createExportSession({}, () => true, next => { state = next })
+    const generate = vi.fn((format: ExportFormat, value: KeyboardLayout) => format === 'toml' ? exportToml(value) : exportKle(value))
+    const controller = createExportSession({}, () => true, next => { state = next }, generate)
     controller.generate('kle', { layout, revision: 7 })
     controller.acknowledge(true)
     const candidate = state!.candidate!
@@ -73,6 +77,28 @@ describe('locale-independent document, output candidate, and Artwork boundaries'
     expect(state!.candidate!.acknowledged).toBe(true)
     expect(controller.output(7, candidate.generation)).toEqual(output)
     expect(filenameInput).toBe('unchanged user basename')
+    expect(generate).toHaveBeenCalledOnce()
+  })
+
+  it('retranslates notification presentation without rerunning validation, Clipboard, Download or document work', async () => {
+    const validate = vi.fn((_format: ImportFormat, text: string) => importKle(text))
+    const importController = createImportSession({}, () => true, () => undefined, validate)
+    importController.edit('kle', '[]')
+    importController.validate()
+    const clipboardWrite = vi.fn()
+    const download = vi.fn()
+    const documentOperation = vi.fn()
+    const descriptor: UiMessageDescriptor = { code: 'clipboard-failed', kind: 'alert', detail: '<browser denied>' }
+    const before = structuredClone(descriptor)
+    const en = uiMessageText(descriptor, createAppI18n('en').t)
+    await appI18n.changeLanguage('ja')
+    const ja = uiMessageText(descriptor, createAppI18n('ja').t)
+    expect(ja).not.toBe(en)
+    expect(descriptor).toEqual(before)
+    expect(validate).toHaveBeenCalledOnce()
+    expect(clipboardWrite).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
+    expect(documentOperation).not.toHaveBeenCalled()
   })
 
   it('keeps an SVG Blob, bounds and generation identical when only the display locale or filename changes', async () => {

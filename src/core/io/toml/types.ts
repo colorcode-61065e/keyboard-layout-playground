@@ -1,8 +1,9 @@
 import type { MeasurementUnit } from '../../units/measurement'
 import type { SpacingLiteral } from './measurement'
 import type { KeyboardLayout, KeycapStyle, LegendPosition, SnapMode, SwitchMount, TomlRunDirection } from '../../model/layout'
+import type { DiagnosticMetadata } from '../../diagnostic'
 
-export interface TomlImportIssue {
+export interface TomlImportIssue extends DiagnosticMetadata {
   severity: 'parse-error' | 'error' | 'warning' | 'info'
   code: string
   path: string

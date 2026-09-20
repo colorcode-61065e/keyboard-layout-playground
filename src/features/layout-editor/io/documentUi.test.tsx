@@ -137,7 +137,8 @@ describe('Production document UI / session boundary', () => {
   it('file read failure displays an operation Error; slow read after typing/close cannot revive candidate', async () => {
     await mount(); await importText('version = 1')
     await fileChange({ name: 'bad.toml', text: async () => { throw new Error('Read denied') } })
-    expect(host.textContent).toContain('File could not be read: Read denied')
+    expect(host.textContent).toContain('The file could not be read.')
+    expect(host.textContent).toContain('Read denied')
     expect(button('Replace current layout and import').disabled).toBe(true)
     let resolve!: (value: string) => void
     const pending = new Promise<string>(done => { resolve = done })

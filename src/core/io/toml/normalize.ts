@@ -4,10 +4,13 @@ import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
 import { canonicalDirection, expandRun } from './run'
 import type { Positions, RawCommon, RawDocument, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
+import type { DiagnosticValue } from '../../diagnostic'
 
 const STANDARD_COLOR = '#F5F3ED'
-function error(issues: TomlImportIssue[], code: string, path: string, message: string) {
-  issues.push({ severity: 'error', code: `toml.${code}`, path, message })
+function error(issues: TomlImportIssue[], code: string, path: string, message: string,
+  values?: Readonly<Record<string, DiagnosticValue>>) {
+  issues.push({ severity: 'error', code: `toml.${code}`, path, message,
+    ...(values === undefined ? {} : { values }) })
 }
 function mapPositions<T>(raw: RawPositions<T> | undefined): Positions<T> {
   const result: Positions<T> = {}
@@ -72,7 +75,8 @@ function assignIds(items: readonly { id?: string; path: string }[], kind: 'key' 
   const reserved = new Set<string>()
   for (const item of items) {
     if (item.id === undefined) continue
-    if (reserved.has(item.id)) error(issues, 'duplicate_id', `${item.path}.id`, `Duplicate ${kind} ID: ${item.id}`)
+    if (reserved.has(item.id)) error(issues, 'duplicate_id', `${item.path}.id`, `Duplicate ${kind} ID: ${item.id}`,
+      { kind, id: item.id })
     reserved.add(item.id)
   }
   let next = 1

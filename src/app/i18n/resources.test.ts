@@ -7,6 +7,16 @@ describe('bundled translation resources', () => {
   it('has every migrated semantic message and matching interpolation variables in Japanese', () => {
     expect(inspectResourceContract(en, { ja })).toEqual([])
   })
+  it('rejects empty, missing, extra, and interpolation-incompatible messages', () => {
+    expect(inspectResourceContract({ group: { title: 'Hello {{name}}', body: '' } }, {
+      xx: { group: { title: 'Hello {{other}}', extra: 'extra' } },
+    })).toEqual(expect.arrayContaining([
+      expect.objectContaining({ locale: 'reference', key: 'group.body', message: 'Message is empty.' }),
+      expect.objectContaining({ locale: 'xx', key: 'group.title', message: expect.stringContaining('Interpolation variables differ') }),
+      expect.objectContaining({ locale: 'xx', key: 'group.body', message: 'Missing semantic message.' }),
+      expect.objectContaining({ locale: 'xx', key: 'group.extra', message: 'Unexpected semantic message.' }),
+    ]))
+  })
   it('uses English plural branches and Japanese count messages', () => {
     const i18n = createAppI18n('en')
     expect(i18n.t('issue.errorCount', { count: 1 })).toBe('1 error')

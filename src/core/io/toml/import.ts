@@ -13,9 +13,10 @@ export function importToml(text: string): TomlImportResult {
     // Explicit TOML 1.0 grammar, no extensions. Keep integer/float types until schema checks.
     parsed = parseTomlValues(text)
   } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Invalid TOML syntax.'
     return { ok: false, issues: [{ severity: 'parse-error', code: 'toml.syntax', path: '',
       // Keep parser-specific errors behind the existing issue contract.
-      message: error instanceof Error ? error.message : 'Invalid TOML syntax.',
+      message: detail, details: detail,
       ...(error instanceof ParseError ? { line: error.lineNumber, column: error.column } : {}),
     }] }
   }

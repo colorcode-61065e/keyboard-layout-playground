@@ -16,9 +16,9 @@ function layout() {
     createDefaultKey({ id: 'key-19', position: { x: 2, y: 0 }, primary: { width: 1, height: 1 } })]
   return value
 }
-const render = (selectedKeyIds: string[], view: SelectionInspectorView = 'overview') => {
+const render = (selectedKeyIds: string[], view: SelectionInspectorView = 'overview', locale: 'en' | 'ja' = 'en') => {
   const value = layout()
-  return renderToStaticMarkup(<I18nextProvider i18n={createAppI18n('en')}><SelectionInspectorContent layout={value}
+  return renderToStaticMarkup(<I18nextProvider i18n={createAppI18n(locale)}><SelectionInspectorContent layout={value}
     view={view} navigate={() => undefined} selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }}
     issues={validateKeyboardLayout(value)} interactionActive={false} commit={() => 'noop'} {...entityProps} />
   </I18nextProvider>)
@@ -153,6 +153,21 @@ describe('Key Inspector selection contract', () => {
     expect(html).toContain('aria-label="Open Membership"')
     expect(html).toContain('Open Style')
     expect(html).not.toContain('Open Appearance')
+  })
+
+  it('uses the specific Japanese Membership section name while preserving English and field labels', () => {
+    const jaOverview = render(['key-17'], 'overview', 'ja')
+    expect(jaOverview).toContain('>所属グループ・タグ<')
+    expect(jaOverview).toContain('aria-label="所属グループ・タグを開く"')
+    const jaDetail = render(['key-17'], 'membership', 'ja')
+    expect(jaDetail).toContain('<h3>所属グループ・タグ</h3>')
+    expect(jaDetail).toContain('グループ所属')
+    expect(jaDetail).toContain('タグ所属')
+
+    const enOverview = render(['key-17'])
+    expect(enOverview).toContain('>Membership<')
+    expect(enOverview).toContain('aria-label="Open Membership"')
+    expect(render(['key-17'], 'membership')).toContain('<h3>Membership</h3>')
   })
 
   it.each([{ ids: ['key-17'] }, { ids: ['key-17', 'key-18', 'key-19'] }])('explains the Membership apply target for $ids', ({ ids }) => {

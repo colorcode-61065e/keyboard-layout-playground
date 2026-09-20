@@ -11,8 +11,9 @@ export function importKle(text: string): KleImportResult {
   try {
     parsed = JSON.parse(text)
   } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Invalid JSON syntax.'
     return { ok: false, issues: [{ severity: 'parse-error', code: 'kle.json_syntax', path: '',
-      message: error instanceof Error ? error.message : 'Invalid JSON syntax.',
+      message: detail, details: detail,
     }] }
   }
   let originalRows: unknown
@@ -22,8 +23,9 @@ export function importKle(text: string): KleImportResult {
     originalRows = structuredClone(parsed)
     intermediate = deserializeKleSerializedData(parsed)
   } catch (error) {
+    const detail = error instanceof Error ? error.message : 'Invalid KLE Serialized Data.'
     return { ok: false, issues: [{ severity: 'error', code: 'kle.invalid_data', path: '',
-      message: error instanceof Error ? error.message : 'Invalid KLE Serialized Data.',
+      message: detail, details: detail,
     }] }
   }
   const { layout, issues: adapterIssues } = normalizeKle(intermediate)
