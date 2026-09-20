@@ -64,6 +64,41 @@ describe('canvas-started touch pointer ownership coordinator', () => {
     expect(states).toEqual([1, 1])
     controller.detach()
   })
+  it('admits a single Canvas touch by registry identity instead of isPrimary', () => {
+    const nav = navigation()
+    const controller = attachPointerOwnershipCoordinator(svg, window, { isPlacementActive: () => false,
+      getMoveController: () => undefined, getControlController: () => undefined,
+      getTouchNavigationController: () => nav })
+    expect(controller.canStartDocumentPointer(7, 'touch')).toBe(false)
+    pointer(svg, 'pointerdown', { pointerId: 7, isPrimary: false })
+    expect(controller.canStartDocumentPointer(7, 'touch')).toBe(true)
+    expect(controller.canStartDocumentPointer(8, 'touch')).toBe(false)
+    expect(controller.claim('move', 7)).toBe(true)
+    expect(controller.canStartDocumentPointer(7, 'touch')).toBe(false)
+    controller.detach()
+  })
+  it('ignores bubbling implicit child capture loss after capture moves to the root SVG', () => {
+    const child = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+    svg.append(child)
+    const captured = new Set<number>()
+    Object.assign(svg, {
+      setPointerCapture: vi.fn((pointerId: number) => captured.add(pointerId)),
+      hasPointerCapture: vi.fn((pointerId: number) => captured.has(pointerId)),
+      releasePointerCapture: vi.fn((pointerId: number) => captured.delete(pointerId)),
+    })
+    const nav = navigation()
+    const controller = attachPointerOwnershipCoordinator(svg, window, { isPlacementActive: () => false,
+      getMoveController: () => undefined, getControlController: () => undefined,
+      getTouchNavigationController: () => nav })
+    pointer(child, 'pointerdown', { pointerId: 5 })
+    captured.add(5)
+    pointer(child, 'lostpointercapture', { pointerId: 5 })
+    expect(controller.getState().touches.map(item => item.pointerId)).toEqual([5])
+    captured.delete(5)
+    pointer(svg, 'lostpointercapture', { pointerId: 5 })
+    expect(controller.getState().touches).toEqual([])
+    controller.detach()
+  })
   it('removes only the terminal pointer for up, cancel, and lost capture without stale IDs', () => {
     const nav = navigation()
     const controller = attachPointerOwnershipCoordinator(svg, window, { isPlacementActive: () => true,

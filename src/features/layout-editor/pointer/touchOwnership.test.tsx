@@ -3,7 +3,9 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import type { SelectionState } from '../../../core/editor/selectionState'
+import type { KeyboardLayout } from '../../../core/model/layout'
 import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
 
@@ -11,11 +13,15 @@ let host: HTMLDivElement
 let root: Root
 let observers: Array<{ callback: ResizeObserverCallback; target?: Element }>
 let captures: Set<number>
+let currentLayout: KeyboardLayout
+let documentSession: object
+let renderNumber: number
 
 const pointer = async (target: Element, type: string, extras: Record<string, unknown> = {}) => {
   await act(async () => {
-    const event = new Event(type, { bubbles: true, cancelable: true })
-    Object.assign(event, { pointerId: 1, pointerType: 'touch', button: 0, buttons: type === 'pointerup' ? 0 : 1,
+    const event = new Event(type, { bubbles: true, cancelable: true, composed: true })
+    const terminal = type === 'pointerup' || type === 'pointercancel' || type === 'lostpointercapture'
+    Object.assign(event, { pointerId: 1, pointerType: 'touch', button: 0, buttons: terminal ? 0 : 1,
       clientX: 32, clientY: 32, isPrimary: true, ...extras })
     target.dispatchEvent(event)
   })
@@ -25,13 +31,37 @@ const fixture = () => {
   layout.keys = [
     createDefaultKey({ id: 'a', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } }),
     createDefaultKey({ id: 'b', position: { x: 2, y: 0 }, primary: { width: 1, height: 1 } }),
+    createDefaultKey({ id: 'c', position: { x: 4, y: 0 }, primary: { width: 1, height: 1 } }),
   ]
+  layout.groups = [createDefaultGroup('g', 'Touch group')]
+  layout.keys[0].groupId = layout.keys[1].groupId = 'g'
   return layout
 }
 const diagnostics = () => host.querySelector('[aria-label="Touch interaction diagnostics"]')!.textContent!
+const lifecycleDiagnostics = () => host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent!
+const moveStatus = () => host.querySelector('[aria-label="Move status"]')!.textContent!
+const keyPosition = (id: string) => currentLayout.keys.find(key => key.id === id)!.position
+const keyElement = (id: string) => host.querySelector<SVGGElement>(`g[data-key-id="${id}"]`)!
+const svgElement = () => host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
+const measure = async () => act(async () => observers.forEach(observer => observer.target && observer.callback([
+  { contentRect: { width: 800, height: 400 } } as ResizeObserverEntry,
+], {} as ResizeObserver)))
+const renderEditor = async (layout = fixture(), initialSelection: SelectionState = {
+  selectedKeyIds: ['a'], activeKeyId: 'a',
+}) => {
+  currentLayout = layout
+  documentSession = {}
+  await act(async () => root.render(<EditorViewport key={++renderNumber} layout={layout} documentSession={documentSession}
+    showSelectionStatus showMoveStatus showLifecycleStatus showTouchStatus initialSelection={initialSelection}
+    onLayoutChange={next => { currentLayout = next }} />))
+  await measure()
+}
+const transferImplicitCapture = async (target: Element, pointerId: number, extras: Record<string, unknown> = {}) => {
+  await pointer(target, 'lostpointercapture', { pointerId, ...extras })
+}
 
 beforeEach(async () => {
-  host = document.createElement('div'); document.body.append(host); root = createRoot(host); observers = []; captures = new Set()
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host); observers = []; captures = new Set(); renderNumber = 0
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class {
     entry: { callback: ResizeObserverCallback; target?: Element }
@@ -48,15 +78,202 @@ beforeEach(async () => {
     hasPointerCapture: (pointerId: number) => captures.has(pointerId),
     releasePointerCapture: vi.fn((pointerId: number) => captures.delete(pointerId)),
   })
-  await act(async () => root.render(<EditorViewport layout={fixture()} showMoveStatus showLifecycleStatus showTouchStatus
-    initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} />))
-  await act(async () => observers.forEach(observer => observer.target && observer.callback([
-    { contentRect: { width: 800, height: 400 } } as ResizeObserverEntry,
-  ], {} as ResizeObserver)))
+  await renderEditor()
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('production EditorViewport touch ownership', () => {
+  it('keeps Touch Move active through implicit Key capture transfer and commits on pointerup', async () => {
+    const svg = svgElement()
+    const key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    const initialTransform = key.getAttribute('transform')
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    await pointer(key, 'pointerdown', { pointerId: 41, clientX: 160, clientY: 32 })
+    expect(svg.dataset.canvasTouchCount).toBe('1')
+    expect(svg.dataset.moveState).toBe('pending')
+    expect(svg.dataset.pointerOwner).toBe('move')
+    expect(lifecycleDiagnostics()).toContain('Selection: b')
+    await pointer(key, 'pointermove', { pointerId: 41, clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    expect(captures.has(41)).toBe(true)
+    expect(keyElement('b').getAttribute('transform')).not.toBe(initialTransform)
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    await transferImplicitCapture(key, 41, { clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    expect(svg.dataset.pointerOwner).toBe('move')
+    expect(svg.dataset.canvasTouchCount).toBe('1')
+    await pointer(svg, 'pointerup', { pointerId: 41, clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('idle')
+    expect(svg.dataset.pointerOwner).toBe('idle')
+    expect(svg.dataset.canvasTouchCount).toBe('0')
+    expect(keyPosition('b')).toEqual({ x: 3, y: 0 })
+    expect(moveStatus()).toContain('History: 1 undo / 0 redo')
+    expect(lifecycleDiagnostics()).toContain('Committed document revision: 1')
+  })
+
+  it('commits a selected Key Touch Move even when the first canvas touch is not the UA primary pointer', async () => {
+    await renderEditor(fixture(), { selectedKeyIds: ['b'], activeKeyId: 'b' })
+    const svg = svgElement()
+    const key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 42, isPrimary: false, clientX: 160, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('pending')
+    expect(svg.dataset.canvasTouchCount).toBe('1')
+    await pointer(key, 'pointermove', { pointerId: 42, isPrimary: false, clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    await transferImplicitCapture(key, 42, { isPrimary: false, clientX: 224, clientY: 32 })
+    await pointer(svg, 'pointerup', { pointerId: 42, isPrimary: false, clientX: 224, clientY: 32 })
+    expect(keyPosition('b')).toEqual({ x: 3, y: 0 })
+    expect(lifecycleDiagnostics()).toContain('Selection: b · Active: b')
+    expect(moveStatus()).toContain('History: 1 undo / 0 redo')
+    expect(svg.dataset.pointerOwner).toBe('idle')
+    expect(svg.dataset.canvasTouchCount).toBe('0')
+  })
+
+  it('moves the complete Touch-dragged Selection in one History entry and restores it with one Undo', async () => {
+    await renderEditor(fixture(), { selectedKeyIds: ['a', 'b'], activeKeyId: 'a' })
+    const svg = svgElement()
+    const key = keyElement('a')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 43, clientX: 32, clientY: 32 })
+    await pointer(key, 'pointermove', { pointerId: 43, clientX: 96, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    await transferImplicitCapture(key, 43, { clientX: 96, clientY: 32 })
+    await pointer(svg, 'pointerup', { pointerId: 43, clientX: 96, clientY: 32 })
+    expect(keyPosition('a')).toEqual({ x: 1, y: 0 })
+    expect(keyPosition('b')).toEqual({ x: 3, y: 0 })
+    expect(keyPosition('c')).toEqual({ x: 4, y: 0 })
+    expect(lifecycleDiagnostics()).toContain('Selection: a, b · Active: a')
+    expect(moveStatus()).toContain('History: 1 undo / 0 redo')
+
+    const undo = Array.from(host.querySelectorAll<HTMLButtonElement>('button'))
+      .find(button => button.getAttribute('aria-label') === 'Undo')!
+    expect(undo).toBeDefined()
+    await act(async () => undo.click())
+    expect(keyPosition('a')).toEqual({ x: 0, y: 0 })
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    expect(keyPosition('c')).toEqual({ x: 4, y: 0 })
+    expect(moveStatus()).toContain('History: 0 undo / 1 redo')
+  })
+
+  it('moves all Group members by Touch while leaving a nonmember unchanged', async () => {
+    await renderEditor(fixture(), { selectedKeyIds: ['c'], activeKeyId: 'c' })
+    const svg = svgElement()
+    const group = host.querySelector<SVGRectElement>('g[data-group-id="g"] rect[data-group-stroke]')!
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(group, 'pointerdown', { pointerId: 44, clientX: 96, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('pending')
+    await pointer(group, 'pointermove', { pointerId: 44, clientX: 160, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    await transferImplicitCapture(group, 44, { clientX: 160, clientY: 32 })
+    await pointer(svg, 'pointerup', { pointerId: 44, clientX: 160, clientY: 32 })
+    expect(keyPosition('a')).toEqual({ x: 1, y: 0 })
+    expect(keyPosition('b')).toEqual({ x: 3, y: 0 })
+    expect(keyPosition('c')).toEqual({ x: 4, y: 0 })
+    expect(moveStatus()).toContain('History: 1 undo / 0 redo')
+    expect(lifecycleDiagnostics()).toContain('Committed document revision: 1')
+  })
+
+  it('keeps the Touch Move activation threshold at 8 CSS px', async () => {
+    await renderEditor(fixture(), { selectedKeyIds: ['b'], activeKeyId: 'b' })
+    let svg = svgElement()
+    let key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 45, clientX: 160, clientY: 32 })
+    await pointer(key, 'pointermove', { pointerId: 45, clientX: 167, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('pending')
+    await pointer(svg, 'pointerup', { pointerId: 45, clientX: 167, clientY: 32 })
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    expect(moveStatus()).toContain('History: 0 undo / 0 redo')
+
+    await renderEditor(fixture(), { selectedKeyIds: ['b'], activeKeyId: 'b' })
+    svg = svgElement()
+    key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 46, clientX: 160, clientY: 32 })
+    await pointer(key, 'pointermove', { pointerId: 46, clientX: 168, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    await transferImplicitCapture(key, 46, { clientX: 168, clientY: 32 })
+    await pointer(svg, 'pointercancel', { pointerId: 46, clientX: 168, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('idle')
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    expect(moveStatus()).toContain('History: 0 undo / 0 redo')
+  })
+
+  it('rolls an active Touch Move back on pointercancel without History', async () => {
+    await renderEditor(fixture(), { selectedKeyIds: ['b'], activeKeyId: 'b' })
+    const svg = svgElement()
+    const key = keyElement('b')
+    const startTransform = key.getAttribute('transform')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 47, clientX: 160, clientY: 32 })
+    await pointer(key, 'pointermove', { pointerId: 47, clientX: 224, clientY: 32 })
+    expect(keyElement('b').getAttribute('transform')).not.toBe(startTransform)
+    await transferImplicitCapture(key, 47, { clientX: 224, clientY: 32 })
+    await pointer(svg, 'pointercancel', { pointerId: 47, clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('idle')
+    expect(svg.dataset.pointerOwner).toBe('idle')
+    expect(svg.dataset.canvasTouchCount).toBe('0')
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    expect(keyElement('b').getAttribute('transform')).toBe(startTransform)
+    expect(moveStatus()).toContain('History: 0 undo / 0 redo')
+  })
+
+  it('preempts an active Key Touch Move, restores Geometry and Selection, then continues as Touch Pinch', async () => {
+    const svg = svgElement()
+    const key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: 48, clientX: 160, clientY: 32 })
+    expect(lifecycleDiagnostics()).toContain('Selection: b')
+    await pointer(key, 'pointermove', { pointerId: 48, clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    await transferImplicitCapture(key, 48, { clientX: 224, clientY: 32 })
+    await pointer(svg, 'pointerdown', { pointerId: 49, isPrimary: false, clientX: 400, clientY: 200 })
+    expect(svg.dataset.moveState).toBe('idle')
+    expect(svg.dataset.pointerOwner).toBe('viewport-touch-navigation')
+    expect(svg.dataset.viewportInteraction).toBe('touch-pinch')
+    expect(keyPosition('b')).toEqual({ x: 2, y: 0 })
+    expect(lifecycleDiagnostics()).toContain('Selection: a · Active: a')
+    expect(moveStatus()).toContain('History: 0 undo / 0 redo')
+    expect(lifecycleDiagnostics()).toContain('Committed document revision: 0')
+    await pointer(svg, 'lostpointercapture', { pointerId: 48, clientX: 224, clientY: 32 })
+    expect(svg.dataset.viewportInteraction).toBe('touch-pinch')
+    await pointer(svg, 'pointerup', { pointerId: 48, clientX: 224, clientY: 32 })
+    await pointer(svg, 'pointerup', { pointerId: 49, isPrimary: false, clientX: 400, clientY: 200 })
+  })
+
+  it('keeps a new one-finger Background Touch drag on the Marquee path', async () => {
+    const svg = svgElement()
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(svg, 'pointerdown', { pointerId: 50, clientX: 700, clientY: 320 })
+    expect(svg.dataset.moveState).toBe('pending-marquee')
+    await pointer(svg, 'pointermove', { pointerId: 50, clientX: 760, clientY: 360 })
+    expect(svg.dataset.moveState).toBe('active-marquee')
+    expect(svg.dataset.viewportInteraction).toBe('idle')
+    await pointer(svg, 'pointercancel', { pointerId: 50, clientX: 760, clientY: 360 })
+    expect(svg.dataset.moveState).toBe('idle')
+    expect(moveStatus()).toContain('History: 0 undo / 0 redo')
+  })
+
+  it.each(['mouse', 'pen'] as const)('keeps %s Key Move on the production path', async pointerType => {
+    await renderEditor(fixture(), { selectedKeyIds: ['b'], activeKeyId: 'b' })
+    const svg = svgElement()
+    const key = keyElement('b')
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    await pointer(key, 'pointerdown', { pointerId: pointerType === 'mouse' ? 51 : 52, pointerType,
+      clientX: 160, clientY: 32 })
+    await pointer(key, 'pointermove', { pointerId: pointerType === 'mouse' ? 51 : 52, pointerType,
+      clientX: 224, clientY: 32 })
+    expect(svg.dataset.moveState).toBe('active')
+    if (pointerType === 'pen') await transferImplicitCapture(key, 52, { pointerType, clientX: 224, clientY: 32 })
+    await pointer(svg, 'pointerup', { pointerId: pointerType === 'mouse' ? 51 : 52, pointerType,
+      clientX: 224, clientY: 32 })
+    expect(keyPosition('b')).toEqual({ x: 3, y: 0 })
+    expect(moveStatus()).toContain('History: 1 undo / 0 redo')
+    expect(svg.dataset.canvasTouchCount).toBe('0')
+  })
+
   it('preempts an unselected Pending Move, restores Selection, and does not move the viewport or document', async () => {
     const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)

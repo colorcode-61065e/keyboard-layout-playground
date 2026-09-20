@@ -108,6 +108,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       ownershipController.current?.claim(kind, pointerId) ?? false,
     release: (kind: Parameters<PointerOwnershipController['release']>[0], pointerId?: number) =>
       ownershipController.current?.release(kind, pointerId),
+    canStartDocumentPointer: (pointerId: number, pointerType: string) =>
+      ownershipController.current?.canStartDocumentPointer(pointerId, pointerType) ?? false,
   }), [])
   const handleMousePanOwnershipChange = useCallback((pointerId: number, owned: boolean) => {
     if (owned) return ownershipBridge.claim('viewport-mouse-pan', pointerId)

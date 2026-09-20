@@ -20,3 +20,11 @@ export interface CancelablePointerInteractionController {
   ownsPointer: (pointerId: number) => boolean
   cancel: (reason: InteractionCancelReason) => boolean
 }
+
+/** A direct-manipulation pointer can lose implicit child capture when ownership moves to the root SVG. */
+export function isDescendantCaptureTransferLoss(event: PointerEvent, root: SVGSVGElement) {
+  if (event.type !== 'lostpointercapture' || event.target === root) return false
+  const target = event.target
+  if (!(target instanceof Node) || !root.contains(target)) return false
+  try { return root.hasPointerCapture(event.pointerId) } catch { return false }
+}

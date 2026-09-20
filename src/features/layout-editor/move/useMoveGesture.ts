@@ -38,7 +38,7 @@ interface EditorGestureOptions {
   readonly pixelsPerU?: number
   readonly initialTransformMode?: TransformMode
   readonly initialAnchor?: Anchor
-  readonly pointerOwnership?: Pick<PointerOwnershipController, 'claim' | 'release'>
+  readonly pointerOwnership?: Pick<PointerOwnershipController, 'claim' | 'release' | 'canStartDocumentPointer'>
 }
 
 const IDLE_CONTROL: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
@@ -253,6 +253,9 @@ export function useMoveGesture(
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
+      canStartPointer: (pointerId, pointerType, isPrimary) => pointerType === 'touch'
+        ? gestureOptions.pointerOwnership?.canStartDocumentPointer(pointerId, pointerType) ?? isPrimary !== false
+        : isPrimary !== false,
       onOwnershipChange: (kind, pointerId, owned) => {
         if (owned) gestureOptions.pointerOwnership?.claim(kind, pointerId)
         else gestureOptions.pointerOwnership?.release(kind, pointerId)

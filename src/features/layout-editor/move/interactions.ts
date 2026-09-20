@@ -15,6 +15,7 @@ import { clientPointToWorld } from '../viewport/svgCoordinates'
 import type { HoverTarget } from '../selection/interactions'
 import { applySelectionTarget } from '../selection/selectionCommands'
 import type { InteractionCancelReason, PointerInteractionSnapshot } from '../pointer/cancelReason'
+import { isDescendantCaptureTransferLoss } from '../pointer/cancelReason'
 
 export interface PendingMove {
   readonly kind: 'pending'
@@ -60,6 +61,7 @@ interface Options {
   setMarqueeBounds?: (bounds: Bounds | undefined) => void
   setMovePhase?: (phase: MoveInteractionState['kind']) => void
   isEditorFocused?: () => boolean
+  canStartPointer?: (pointerId: number, pointerType: string, isPrimary: boolean) => boolean
   onOwnershipChange?: (kind: 'move' | 'marquee', pointerId: number, owned: boolean) => void
 }
 
@@ -173,7 +175,8 @@ export function attachEditorMoveInteractions(options: Options) {
       options.setHover(undefined)
       return
     }
-    if (state.kind !== 'idle' || event.button !== 0 || event.isPrimary === false) return
+    if (state.kind !== 'idle' || event.button !== 0 || !(options.canStartPointer?.(
+      event.pointerId, event.pointerType, event.isPrimary) ?? event.isPrimary !== false)) return
     const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
     if (world === undefined) return
     const layout = options.getLayout()
@@ -292,6 +295,7 @@ export function attachEditorMoveInteractions(options: Options) {
     complete(state, world, event)
   }
   const cancelPointer = (event: PointerEvent) => {
+    if (isDescendantCaptureTransferLoss(event, svg)) return
     viewportPanPointers.delete(event.pointerId)
     const reason = event.type === 'lostpointercapture' ? 'lost-capture' : 'pointer-cancel'
     if (isMarquee(state)) { if (event.pointerId === state.pointerId) discard(reason, true, reason !== 'lost-capture'); return }

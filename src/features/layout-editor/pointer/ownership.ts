@@ -1,5 +1,6 @@
 import type { Point } from '../../../core/model/geometry'
 import type { CancelablePointerInteractionController } from './cancelReason'
+import { isDescendantCaptureTransferLoss } from './cancelReason'
 
 export type PointerOwner =
   | { readonly kind: 'idle' }
@@ -69,6 +70,7 @@ type ClaimablePointerOwner = Exclude<PointerOwner['kind'],
 export interface PointerOwnershipController {
   readonly claim: (kind: ClaimablePointerOwner, pointerId?: number) => boolean
   readonly release: (kind: ClaimablePointerOwner, pointerId?: number) => void
+  readonly canStartDocumentPointer: (pointerId: number, pointerType: string) => boolean
   readonly getState: () => PointerOwnershipState
   readonly cancelTouchNavigation: (reason: TouchNavigationCancelReason) => void
   readonly clear: () => void
@@ -358,6 +360,10 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     cancelled(event, 'pointer-cancel')
   }
   const lostCapture = (event: PointerEvent) => {
+    if (isDescendantCaptureTransferLoss(event, svg)) {
+      consume(event)
+      return
+    }
     if (expectedLostCapture.delete(event.pointerId)) {
       if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') consume(event)
       return
@@ -398,6 +404,11 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     if ('pointerId' in owner && pointerId !== undefined && owner.pointerId !== pointerId) return
     settleOwner()
   }
+  const canStartDocumentPointer: PointerOwnershipController['canStartDocumentPointer'] = (pointerId, pointerType) => {
+    if (detached || owner.kind !== 'idle') return false
+    if (pointerType !== 'touch') return true
+    return !navigationSuppressed && touches.size === 1 && touches.has(pointerId)
+  }
   const blur = () => clear('window-blur')
 
   keyboard.addEventListener('pointerdown', down, true)
@@ -407,7 +418,7 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
   keyboard.addEventListener('lostpointercapture', lostCapture, true)
   keyboard.addEventListener('blur', blur)
   return {
-    claim, release, getState: snapshot, cancelTouchNavigation,
+    claim, release, canStartDocumentPointer, getState: snapshot, cancelTouchNavigation,
     clear: () => clear('session-replace'),
     detach: () => {
       keyboard.removeEventListener('pointerdown', down, true)

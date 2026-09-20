@@ -16,6 +16,9 @@ export function TouchShowcase() {
     <section aria-labelledby="touch-review-heading">
       <h2 id="touch-review-heading">{t('showcase.touch.review')}</h2>
       <ul>
+        <li>{t('showcase.touch.singleKeyMove')}</li>
+        <li>{t('showcase.touch.selectionMove')}</li>
+        <li>{t('showcase.touch.groupMove')}</li>
         <li>{t('showcase.touch.oneFingerMarquee')}</li>
         <li>{t('showcase.touch.twoFingerPan')}</li>
         <li>{t('showcase.touch.pinch')}</li>
