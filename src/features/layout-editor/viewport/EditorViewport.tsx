@@ -346,6 +346,12 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
       <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
     </svg>
+    </div>
+    {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
+      interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
+      fontPreference={fontPreference} initialTab={initialInspectorTab}
+      commitBulk={editor.applyBulkKeyProperties} commitDocument={lifecycle.commitDocument} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
+    <div className="editor-secondary-controls" inert={!!modal}>
     <div className="viewport-controls" role="group" aria-label={t('viewport.controls')}>
       <button type="button" aria-label={t('viewport.zoomIn')} disabled={!measured || busy || state.pixelsPerU >= T.maxPixelsPerU}
         onClick={() => zoom(T.zoomFactor)}>{t('viewport.zoomIn')}</button>
@@ -405,9 +411,5 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       })}</output>
     </div>}
     <p className="viewport-help" id={id + '-help'}>{t('viewport.help')}</p></div>
-    {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
-      interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
-      fontPreference={fontPreference} initialTab={initialInspectorTab}
-      commitBulk={editor.applyBulkKeyProperties} commitDocument={lifecycle.commitDocument} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
   </div>
 }

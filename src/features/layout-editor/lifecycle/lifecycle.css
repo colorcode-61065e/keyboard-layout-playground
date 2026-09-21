@@ -12,14 +12,12 @@
 .lifecycle-group-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 @media (min-width: 601px) {
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector:has(.lifecycle-panel) {
-    grid-template-rows: auto clamp(28rem, calc(100dvh - 27rem), 44rem); grid-auto-rows: auto; align-items: stretch; row-gap: 0;
+  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector .editor-viewport-svg,
+  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector > .key-inspector {
+    height: clamp(28rem, calc(100dvh - 27rem), 44rem);
+    max-height: none;
+    min-height: 0;
   }
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-main { display: contents; }
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-main > :not(svg) { grid-column: 1; }
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-main > .lifecycle-panel { grid-column: 1 / -1; grid-row: 1; }
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector .editor-viewport-svg { grid-column: 1; grid-row: 2; height: 100%; min-height: 0; }
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector .key-inspector { grid-column: 2; grid-row: 2; height: 100%; max-height: none; min-height: 0; }
 }
 
 .lifecycle-panel, .editor-viewport-main { min-width: 0; }
