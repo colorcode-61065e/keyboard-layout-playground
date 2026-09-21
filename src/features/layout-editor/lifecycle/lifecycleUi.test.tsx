@@ -19,9 +19,10 @@ function fixture() {
   return layout
 }
 function button(markup: string, name: string): string {
-  const match = markup.match(new RegExp(`<button[^>]*>(?:<span[^>]*></span>)?${name}</button>`))
-  expect(match, `Expected semantic button ${name}`).not.toBeNull()
-  return match![0]
+  const match = Array.from(markup.matchAll(/<button\b[^>]*>[\s\S]*?<\/button>/g), result => result[0])
+    .find(item => item.includes(`aria-label="${name}"`) || item.includes(name))
+  expect(match, `Expected semantic button ${name}`).toBeDefined()
+  return match!
 }
 function entities(view: EntitiesInspectorView, disabled = false, lifecycleGroups: LifecycleGroupActions | undefined = {
   nextGroupId: 'group-20', copyGroup: vi.fn(), duplicateGroup: vi.fn(),
@@ -36,13 +37,13 @@ function entities(view: EntitiesInspectorView, disabled = false, lifecycleGroups
 describe('Production Editor lifecycle entrances', () => {
   it('provides Add/Copy/Paste/Duplicate/Delete in an independent Canvas toolbar with empty-state guards', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
-    expect(html).toContain('aria-label="Key lifecycle controls"')
+    expect(html).not.toContain('aria-label="Key lifecycle controls"')
     expect(button(html, 'Key Palette')).not.toContain('disabled')
-    for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(button(html, name)).toContain('disabled=""')
-    expect(html).toContain('Internal clipboard: Empty')
+    for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(html).not.toContain(`aria-label="${name}"`)
+    expect(html).not.toContain('Internal clipboard: Empty')
     expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('role="alertdialog"')
-    expect(html.indexOf('Key lifecycle controls')).toBeLessThan(html.indexOf('key-inspector'))
+    expect(html.indexOf('canvas-hud')).toBeLessThan(html.indexOf('key-inspector'))
   })
 
   it('enables selection actions for a live selected Key and marks draft-discard navigation intent', () => {
@@ -89,7 +90,7 @@ describe('Production Editor lifecycle entrances', () => {
     expect(ids.length).toBeGreaterThan(30)
     expect(new Set(ids).size).toBe(ids.length)
     for (const match of html.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(match[1])
-    expect((html.match(/Internal clipboard: Empty/g) ?? [])).toHaveLength(2)
+    expect(html).not.toContain('Internal clipboard: Empty')
   })
 })
 

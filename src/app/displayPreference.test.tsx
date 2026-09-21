@@ -33,7 +33,8 @@ describe('Display Preference storage and document boundary', () => {
     const output = renderToStaticMarkup(<DisplayPreferenceEditor layout={layout} initialInspectorTab="settings" />)
     expect(output).toContain('Legend Hakkou Mincho')
     expect(output).toContain('font-weight="600"')
-    expect(output).toContain('History: 0 undo / 0 redo')
+    expect(output).toContain('aria-label="Undo" disabled=""')
+    expect(output).not.toContain('History: 0 undo / 0 redo')
     expect(output).toContain('Open Settings Grid &amp; Units')
     expect(layout).toEqual(before)
     expect(JSON.stringify(layout)).not.toContain('legendFontPreset')
@@ -44,7 +45,8 @@ describe('Display Preference storage and document boundary', () => {
     for (const presetId of ['neutral', 'kawaii', 'starlight'] as const) {
       vi.mocked(useDisplayPreference).mockReturnValue({ presetId, onChange: vi.fn() })
       const output = renderToStaticMarkup(<DisplayPreferenceEditor layout={layout} />)
-      expect(output).toContain('History: 0 undo / 0 redo')
+      expect(output).toContain('aria-label="Undo" disabled=""')
+      expect(output).not.toContain('History: 0 undo / 0 redo')
       expect(layout).toEqual(snapshot)
     }
   })

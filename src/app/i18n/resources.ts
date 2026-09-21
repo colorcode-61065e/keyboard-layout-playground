@@ -163,7 +163,7 @@ export const en = {
     export: { generationFailed: 'Output generation could not be completed.', outputSelected: 'Output selected. Use Ctrl/Cmd+C or the operating system menu to copy it.' },
   },
   transform: {
-    controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateSelection: 'Rotate selection', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
+    controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateSelection: 'Rotate selection', fineControls: 'Fine controls', closeFineControls: 'Close fine controls', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
   },
   viewport: { label: 'Layout Editor', canvas: '{{label}} canvas', controls: 'Viewport controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit layout', zoomScale: 'Zoom scale', help: 'Click/tap: select · Multi-select or Shift: add/toggle · Background drag: select area · Key drag: move · Handles: rotate/resize · Copy / Paste: Ctrl/Cmd+C / V on canvas · Delete: selected keys · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan' },
   touchDebug: {
@@ -355,6 +355,7 @@ export const en = {
       eyebrow: 'indiviJewel Studio · Layout Editor', title: 'Phase 14D · Mobile and touch re-review', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: 'This uses the production EditorViewport and the same Selection, Move, Marquee, Control, Placement, and Viewport paths as the regular editor.',
       review: 'Review checklist',
+      hudReview: 'Phase 15B HUD review: the production editor below starts with two selected keys. Try both rotation modes, open Fine controls for the nine anchors and numeric delta, then select one key for Resize and Rotate. Test Copy / Paste, Undo / Redo, Zoom / Fit, and Multi-select at 390 / 360 px.',
       multiOn: 'Turn Multi-select on.',
       multiTap: 'Tap separated Keys: each Key is added to the Selection.',
       multiToggleOff: 'Tap a selected Key again: it is removed from the Selection.',
@@ -558,7 +559,7 @@ export const ja = {
     import: { fileReadFailed: 'ファイルを読み込めませんでした。', validationException: '入力の検証を完了できませんでした。', applyFailed: 'レイアウトをインポートできませんでした。' },
     export: { generationFailed: '出力の生成を完了できませんでした。', outputSelected: '出力を選択しました。Ctrl/Cmd+CまたはOSのメニューでコピーしてください。' },
   },
-  transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: '個別に回転', rotateSelection: '選択範囲を回転', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
+  transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: '個別に回転', rotateSelection: '選択範囲を回転', fineControls: '詳細調整', closeFineControls: '詳細調整を閉じる', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
   viewport: { label: 'レイアウトエディター', canvas: '{{label}}のCanvas', controls: 'Viewport操作', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示', zoomScale: 'ズーム倍率', help: 'クリック／Tap: 選択・複数選択またはShift: 追加／解除・背景Drag: 範囲選択・Key Drag: 移動・Handle: 回転／サイズ変更・コピー／貼り付け: Canvas上でCtrl/Cmd+C／V・Delete: 選択Keyを削除・Escape: 選択解除／キャンセル・Wheel: Zoom・Space＋左／中ボタンDrag: Pan' },
   touchDebug: {
     aria: 'Touch操作診断', owner: '所有者: {{value}}', touchCount: 'Canvas上のactive touch: {{count}}', viewport: 'Viewport: {{value}}',
@@ -746,6 +747,7 @@ export const ja = {
       eyebrow: 'indiviJewel Studio・レイアウトエディター', title: 'Phase 14D・Mobile / Touch再確認', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: '通常Editorと同じproduction EditorViewport、およびSelection・Move・Marquee・Control・Placement・Viewport経路を使用します。',
       review: '確認項目',
+      hudReview: 'Phase 15B HUD確認: 下のproduction Editorはキー2個を選択した状態です。2種類の回転、詳細調整の9 Anchorと数値回転を確認し、1キー選択でサイズ変更・回転も確認してください。390 / 360pxでコピー・貼り付け、元に戻す・やり直す、拡大・縮小・全体表示、複数選択も確認できます。',
       multiOn: '複数選択をONにします。',
       multiTap: '離れたKeyをTapし、Selectionへ順に追加します。',
       multiToggleOff: '選択済みKeyを再Tapし、Selectionから解除します。',

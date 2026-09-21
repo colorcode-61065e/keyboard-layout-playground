@@ -58,7 +58,7 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
   await act(async () => root.render(<EditorViewport key="editor" layout={layout} documentSession={sessionA}
     initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} showLifecycleStatus showMoveStatus />))
   await measure()
-  const toggle = () => host.querySelector<HTMLButtonElement>('.selection-mode-controls button')!
+  const toggle = () => host.querySelector<HTMLButtonElement>('.hud-multi button')!
   const diagnostics = () => host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent!
   const moveStatus = () => host.querySelector('[aria-label="Move status"]')!.textContent!
   expect(toggle().getAttribute('aria-pressed')).toBe('false')
@@ -74,7 +74,8 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
   expect(toggle().getAttribute('aria-pressed')).toBe('true')
   expect(toggle().getAttribute('aria-label')).toContain('オン')
 
-  const duplicate = Array.from(host.querySelectorAll<HTMLButtonElement>('.lifecycle-toolbar button'))[0]
+  const duplicate = host.querySelector<HTMLButtonElement>('.hud-lifecycle button[aria-label="キーを複製"]')
+    ?? host.querySelector<HTMLButtonElement>('.hud-lifecycle button')!
   await act(async () => duplicate.click())
   const undo = host.querySelector<HTMLButtonElement>('button[aria-label="元に戻す"]')!
   expect(undo.disabled).toBe(false)

@@ -49,7 +49,10 @@ async function pointer(target: Element, type: string, extras: Record<string, unk
     target.dispatchEvent(event)
   })
 }
-function diagnostics() { return host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent! }
+function diagnostics() {
+  const region = host.querySelector('[aria-label="Lifecycle diagnostics"]')!
+  return Array.from(region.children).slice(1).map(item => item.textContent).join('')
+}
 function history() { return host.querySelector('[aria-label="Move status"]')!.textContent! }
 
 async function mount() {
@@ -144,6 +147,8 @@ describe('production language selector and editor state boundary', () => {
     expect(field.value).toBe('0.4')
     expect(host.textContent).toContain('グリッドと単位')
     expect(diagnostics()).toBe(before.diagnostics)
+    expect(host.querySelector('.lifecycle-diagnostics output')!.textContent).toContain('内部Clipboard')
+    expect(button('貼り付け').disabled).toBe(false)
     expect(history()).toBe(before.history)
     expect(host.querySelector('.editor-viewport-svg')!.getAttribute('viewBox')).toBe(before.viewBox)
     expect(source).toEqual(formalBefore)

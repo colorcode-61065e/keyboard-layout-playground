@@ -23,7 +23,7 @@ import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
 import type { HoverTarget } from '../selection/interactions'
 import { useMoveGesture } from '../move/useMoveGesture'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
-import { EditorTransformToolbar } from '../controls/EditorTransformToolbar'
+import { CanvasHud } from './CanvasHud'
 import { KeyInspector } from '../inspector/KeyInspector'
 import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
@@ -285,20 +285,6 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         onClick={event => openDocumentDialog('export', event.currentTarget)}>{t('document.export')}</button>
     </div>
     <UiMessage message={notification} className="io-notification" />
-    <div className="lifecycle-toolbar" role="group" aria-label={t('lifecycle.controls')}>
-      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
-        onClick={lifecycle.duplicate}>{t('lifecycle.duplicate')}</button>
-      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || selection.selectedKeyIds.length === 0}
-        onClick={lifecycle.copy}>{t('lifecycle.copy')}</button>
-      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={busy || !lifecycle.canPaste}
-        onClick={lifecycle.paste}>{t('lifecycle.paste')}</button>
-      <button type="button" data-inspector-navigation data-lifecycle-intent className="lifecycle-delete"
-        disabled={busy || selection.selectedKeyIds.length === 0} onClick={lifecycle.remove}>{t('lifecycle.delete')}</button>
-    </div>
-    <div className="lifecycle-feedback"><span aria-label={t('lifecycle.clipboard')}>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
-      ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
-      : t('lifecycle.clipboardEmpty')}</span>
-      <UiMessage message={lifecycle.message} /></div>
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || viewportInteractionActive}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>
@@ -308,17 +294,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
         handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
     </PaletteDisclosure>
-    <div className="selection-mode-controls" role="group" aria-label={t('selectionMode.controls')}>
-      <button type="button" aria-pressed={multiSelectMode} disabled={busy}
-        aria-label={t('selectionMode.toggleAria', { state: t(multiSelectMode ? 'common.on' : 'common.off') })}
-        onClick={() => setMultiSelectState({ session, enabled: !multiSelectMode })}>
-        <span aria-hidden="true">{multiSelectMode ? '✓' : '+'}</span>
-        <span>{t('selectionMode.multiSelect')}</span>
-        <span className="selection-mode-state">{t(multiSelectMode ? 'common.on' : 'common.off')}</span>
-      </button>
-      <span className="selection-mode-help">{t('selectionMode.help')}</span>
     </div>
-    </div>
+    <div className="canvas-region">
     <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
       tabIndex={0} aria-describedby={id + '-help'}
       viewBox={[box.x, box.y, box.width, box.height].join(' ')}
@@ -346,27 +323,25 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
       <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
     </svg>
+    <CanvasHud key={document.number} layout={formalLayout} selection={selection}
+      multiSelectMode={multiSelectMode} toggleMultiSelect={() => setMultiSelectState({ session, enabled: !multiSelectMode })}
+      busy={busy} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
+      undo={editor.undo} redo={editor.redo} measured={measured}
+      zoomInDisabled={state.pixelsPerU >= T.maxPixelsPerU} zoomOutDisabled={state.pixelsPerU <= T.minPixelsPerU}
+      zoomIn={() => zoom(T.zoomFactor)} zoomOut={() => zoom(1 / T.zoomFactor)}
+      fit={() => update(fitViewportToBounds(bounds, size))}
+      canPaste={lifecycle.canPaste} duplicate={lifecycle.duplicate} copy={lifecycle.copy}
+      paste={lifecycle.paste} remove={lifecycle.remove} message={lifecycle.message}
+      mode={editor.transformMode} anchor={editor.anchor} setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
+      applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation}/>
+    </div>
     </div>
     {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
       interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
       fontPreference={fontPreference} initialTab={initialInspectorTab}
       commitBulk={editor.applyBulkKeyProperties} commitDocument={lifecycle.commitDocument} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
     <div className="editor-secondary-controls" inert={!!modal}>
-    <div className="viewport-controls" role="group" aria-label={t('viewport.controls')}>
-      <button type="button" aria-label={t('viewport.zoomIn')} disabled={!measured || busy || state.pixelsPerU >= T.maxPixelsPerU}
-        onClick={() => zoom(T.zoomFactor)}>{t('viewport.zoomIn')}</button>
-      <button type="button" aria-label={t('viewport.zoomOut')} disabled={!measured || busy || state.pixelsPerU <= T.minPixelsPerU}
-        onClick={() => zoom(1 / T.zoomFactor)}>{t('viewport.zoomOut')}</button>
-      <button type="button" aria-label={t('viewport.fit')} disabled={!measured || busy}
-        onClick={() => update(fitViewportToBounds(bounds, size))}>{t('viewport.fit')}</button>
-      <output aria-label={t('viewport.zoomScale')}>{state.pixelsPerU.toFixed(1)} px/u</output>
-    </div>
-    <EditorTransformToolbar layout={formalLayout} selection={selection} mode={editor.transformMode}
-      anchor={editor.anchor} interactionActive={busy}
-      canUndo={history.past.length > 0} canRedo={history.future.length > 0}
-      setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
-      applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation}
-      undo={editor.undo} redo={editor.redo} />
+    {showLifecycleStatus && <output className="viewport-scale-diagnostic" aria-label={t('viewport.zoomScale')}>{state.pixelsPerU.toFixed(1)} px/u</output>}
     {showSelectionStatus && <output className="selection-status" aria-label="Selection status">
       Selected: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'} · Hover: {
         hover?.type === 'key' ? hover.keyId : hover?.type === 'group' ? hover.groupId : 'none'}
@@ -379,6 +354,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
     </output>}
     {showLifecycleStatus && <div className="lifecycle-diagnostics" aria-label="Lifecycle diagnostics">
+      <output>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
+        ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
+        : t('lifecycle.clipboardEmpty')}</output>
       <output>Document session: {document.number} · Tags: {formalLayout.tags.length}</output>
       <output>Committed document revision: {editor.documentRevision}</output>
       <output>Keys: {formalLayout.keys.length} · Groups: {formalLayout.groups.length} · Issued IDs: {lifecycle.issuedKeyCount} keys / {lifecycle.issuedGroupCount} groups</output>

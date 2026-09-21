@@ -51,6 +51,7 @@ export function TouchShowcase() {
       </ul>
       <p className="touch-showcase-boundary">{t('showcase.touch.boundary')}</p>
     </section>
+    <p className="touch-showcase-boundary">{t('showcase.touch.hudReview')}</p>
     <EditorViewport layout={layout} label={t('showcase.touch.editorLabel')}
       initialSelection={{ selectedKeyIds: ['key-0-0', 'key-0-1'], activeKeyId: 'key-0-1' }}
       showInspector showMoveStatus showTransformStatus showLifecycleStatus showTouchStatus />

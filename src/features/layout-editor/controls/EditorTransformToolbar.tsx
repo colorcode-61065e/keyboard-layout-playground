@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -6,6 +6,7 @@ import { parseNumericRotationInput } from './numericRotation'
 import type { TransformMode } from './types'
 import { useTranslation } from 'react-i18next'
 import '../../../app/i18n/i18n'
+import { HudIconButton } from '../viewport/HudIcon'
 
 const ANCHORS: readonly Anchor[] = [
   'top-left', 'top-center', 'top-right',
@@ -13,32 +14,45 @@ const ANCHORS: readonly Anchor[] = [
   'bottom-left', 'bottom-center', 'bottom-right',
 ]
 
-export function EditorTransformToolbar({ layout, selection, mode, anchor, interactionActive,
-  canUndo, canRedo, setMode, setAnchor, applyNumericResize, applyNumericRotation, undo, redo }: {
+export function HistoryHudControls({ interactionActive, canUndo, canRedo, undo, redo }: {
+  interactionActive: boolean
+  canUndo: boolean
+  canRedo: boolean
+  undo: () => void
+  redo: () => void
+}) {
+  const { t } = useTranslation()
+  return <div className="history-controls hud-cluster" role="group" aria-label={t('transform.history')}>
+    <HudIconButton label={t('transform.undo')} icon="undo" disabled={interactionActive || !canUndo} onClick={undo}/>
+    <HudIconButton label={t('transform.redo')} icon="redo" disabled={interactionActive || !canRedo} onClick={redo}/>
+  </div>
+}
+
+export function TransformHudControls({ layout, selection, mode, anchor, interactionActive,
+  setMode, setAnchor, applyNumericResize, applyNumericRotation }: {
   layout: KeyboardLayout
   selection: SelectionState
   mode: TransformMode
   anchor: Anchor
   interactionActive: boolean
-  canUndo: boolean
-  canRedo: boolean
   setMode: (mode: TransformMode) => void
   setAnchor: (anchor: Anchor) => void
   applyNumericResize: (values: { width?: number; height?: number }) => boolean
   applyNumericRotation: (deltaDegrees: number) => boolean
-  undo: () => void
-  redo: () => void
 }) {
   const { t } = useTranslation()
+  const panelId = useId()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const selectionKey = JSON.stringify(selection.selectedKeyIds)
+  const [fineState, setFineState] = useState({ selectionKey, open: false })
+  if (fineState.selectionKey !== selectionKey) setFineState({ selectionKey, open: false })
+  const fineOpen = fineState.selectionKey === selectionKey && fineState.open
   const selectedKey = selection.selectedKeyIds.length === 1
     ? layout.keys.find(key => key.id === selection.selectedKeyIds[0]) : undefined
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
-  return <div className="editor-transform-toolbar" role="toolbar" aria-label={t('transform.controls')}>
-    <div className="history-controls" role="group" aria-label={t('transform.history')}>
-      <button type="button" aria-label={t('transform.undo')} disabled={interactionActive || !canUndo} onClick={undo}>{t('transform.undo')}</button>
-      <button type="button" aria-label={t('transform.redo')} disabled={interactionActive || !canRedo} onClick={redo}>{t('transform.redo')}</button>
-    </div>
+  if (count === 0) return null
+  return <div className="hud-transform hud-cluster" role="group" aria-label={t('transform.controls')}>
     {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'resize'} disabled={interactionActive}
         onClick={() => setMode('resize')}>{t('transform.resize')}</button>
@@ -51,14 +65,20 @@ export function EditorTransformToolbar({ layout, selection, mode, anchor, intera
       <button type="button" aria-pressed={mode === 'rotate-selection'} disabled={interactionActive}
         onClick={() => setMode('rotate-selection')}>{t('transform.rotateSelection')}</button>
     </div>}
-    {count > 0 && rotationMode && <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
+    <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-expanded={fineOpen} aria-controls={panelId}
+      disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
+    <div id={panelId} className="hud-fine-panel" role="group" aria-label={t('transform.fineControls')} hidden={!fineOpen}>
+    {fineOpen && <>
+      <button type="button" className="hud-fine-close" aria-label={t('transform.closeFineControls')}
+        onClick={() => { setFineState({ selectionKey, open: false }); toggleRef.current?.focus() }}>×</button>
+    {rotationMode && <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
       <span>{t('transform.pivot')}</span>
       <div className="anchor-picker">{ANCHORS.map(item => <button key={item} type="button"
         aria-label={t('transform.anchorValue', { anchor: item })} aria-pressed={anchor === item}
         disabled={interactionActive} onClick={() => setAnchor(item)}><span aria-hidden="true" /></button>)}</div>
     </div>}
-    {count > 0 && rotationMode && <NumericRotationControls
-      key={`${selection.selectedKeyIds.join(':')}:${mode}`}
+    {rotationMode && <NumericRotationControls
+      key={`${selectionKey}:${mode}`}
       interactionActive={interactionActive}
       applyNumericRotation={applyNumericRotation}
     />}
@@ -69,6 +89,8 @@ export function EditorTransformToolbar({ layout, selection, mode, anchor, intera
       interactionActive={interactionActive}
       applyNumericResize={applyNumericResize}
     />}
+    </>}
+    </div>
   </div>
 }
 

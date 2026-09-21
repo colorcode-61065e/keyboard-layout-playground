@@ -1,9 +1,5 @@
-.lifecycle-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.lifecycle-toolbar button, .placement-notice button, .key-inspector .lifecycle-group-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; cursor: pointer; }
-.lifecycle-toolbar button:disabled { opacity: .5; cursor: default; }
-.lifecycle-toolbar button:focus-visible, .placement-notice button:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
-.lifecycle-toolbar .lifecycle-delete { color: #a12d36; }
-.lifecycle-feedback { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; color: #65616c; font-size: 12px; min-height: 18px; }
+.placement-notice button, .key-inspector .lifecycle-group-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; cursor: pointer; }
+.placement-notice button:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
 .placement-notice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border: 1px solid #a5b7e3; border-radius: 6px; color: #294eae; background: #edf2ff; font-size: 13px; }
 .editor-viewport-svg[data-placement-active="true"] { cursor: crosshair; }
 .editor-viewport-svg[data-placement-active="true"][data-pan-active="true"] { cursor: grabbing; }

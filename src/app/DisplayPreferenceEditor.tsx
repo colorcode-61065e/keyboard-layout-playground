@@ -24,5 +24,5 @@ export function DisplayPreferenceEditor({ layout, initialInspectorTab, initialSe
   return <EditorViewport layout={layout} documentSession={documentSession} importSamples={importSamples} initialSelection={initialSelection} onLayoutChange={onLayoutChange} legendFont={font} fontPreference={preference}
     exportLegendFont={exportFont} exportFontPreset={preset}
     initialInspectorTab={initialInspectorTab} initialState={{ centerWorld: { x: 4.5, y: 2.5 }, pixelsPerU: 64 }}
-    label={t('viewport.label')} showInspector showMoveStatus showLifecycleStatus={showLifecycleStatus} />
+    label={t('viewport.label')} showInspector showMoveStatus={showLifecycleStatus} showLifecycleStatus={showLifecycleStatus} />
 }
