@@ -3,7 +3,7 @@ import type { DiagnosticValue } from '../../../core/diagnostic'
 
 export type UiMessageKind = 'status' | 'alert'
 export type UiMessageCode =
-  | 'document-new' | 'document-imported'
+  | 'document-new' | 'document-template' | 'document-imported'
   | 'lifecycle-key-added' | 'lifecycle-keys-copied' | 'lifecycle-group-copied'
   | 'lifecycle-keys-duplicated' | 'lifecycle-group-duplicated' | 'lifecycle-keys-pasted'
   | 'lifecycle-keys-deleted' | 'lifecycle-selection-required' | 'lifecycle-clipboard-empty'
@@ -24,6 +24,7 @@ interface MessageDefinition { readonly key: string; readonly required?: readonly
 
 export const UI_MESSAGE_DEFINITIONS = {
   'document-new': { key: 'notification.documentNew', required: ['keys', 'groups', 'tags'] },
+  'document-template': { key: 'notification.documentTemplate', required: ['keys', 'groups', 'tags'] },
   'document-imported': { key: 'notification.documentImported', required: ['keys', 'groups', 'tags'] },
   'lifecycle-key-added': { key: 'notification.lifecycle.keyAdded' },
   'lifecycle-keys-copied': { key: 'notification.lifecycle.keysCopied', required: ['count'] },

@@ -32,6 +32,9 @@ import './viewport.css'
 import { DocumentDialog } from '../io/DocumentDialog'
 import type { ImportSample } from '../io/importSession'
 import { ExportDialog } from '../io/ExportDialog'
+import type { DocumentAction } from '../io/DocumentMenu'
+import { CanvasControlDescription, EditorUtilities } from './EditorUtilities'
+import { TemplateDialog } from '../templates/TemplateDialog'
 import { createClipboardWriter } from '../io/browserIo'
 import type { ExportSnapshot } from '../io/exportSession'
 import { useTranslation } from 'react-i18next'
@@ -44,7 +47,7 @@ import type { CancelablePointerInteractionController } from '../pointer/cancelRe
 import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
 
 type DocumentModal =
-  | { kind: 'new' | 'import'; session: object; token: object }
+  | { kind: 'new' | 'import' | 'template'; session: object; token: object }
   | { kind: 'export'; session: object; token: object; snapshot: ExportSnapshot }
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
@@ -91,8 +94,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const modalLive = useRef(modal)
   if (modal && modal.session !== session) setModal(undefined)
   useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
-  const opener = useRef<HTMLElement | null>(null)
-  const newButton = useRef<HTMLButtonElement>(null)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
   const [notification, setNotification] = useState<UiMessageDescriptor>()
   const [imeComposing, setImeComposing] = useState(false)
   const imeComposingLive = useRef(false)
@@ -198,10 +200,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     || isOwnInteractionActive() || isPlacementPointerActive() || viewportInteractionIsActive(),
   [isOwnInteractionActive, isPlacementPointerActive, viewportInteractionIsActive])
   useLanguageGuard(ioBusy || !!modal || imeComposing, languageGuard)
-  const openDocumentDialog = (kind: 'new' | 'import' | 'export', target: HTMLButtonElement) => {
+  const openDocumentDialog = (kind: DocumentAction) => {
     if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
       || viewportInteractionIsActive()) return
-    opener.current = target
     placement.cancel()
     setDraftRevision(value => value + 1)
     const next: DocumentModal = kind === 'export'
@@ -214,9 +215,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     modalLive.current = undefined
     setModal(undefined)
     requestAnimationFrame(() => {
-      if (modalLive.current || !newButton.current?.isConnected) return
-      const target = opener.current?.isConnected ? opener.current : newButton.current
-      target?.focus({ preventScroll: true })
+      if (!modalLive.current && menuTrigger.current?.isConnected) menuTrigger.current.focus({ preventScroll: true })
     })
   }
   useEffect(() => () => { modalLive.current = undefined }, [])
@@ -244,6 +243,20 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
   const controlHoverType = controlHover?.type ?? 'none'
   const resizeCursor = controlHover?.type === 'resize-handle' ? controlHover.handle : 'none'
+  const isCurrentModal = (current: DocumentModal) => liveSession.current === session && modalLive.current?.token === current.token
+  const replaceFromModal = (current: DocumentModal, next: KeyboardLayout) => {
+    if (!isCurrentModal(current)) return false
+    // Consume before state updates: stale or duplicate callbacks cannot replace twice.
+    modalLive.current = undefined
+    const owned = structuredClone(next)
+    editor.replaceDocument(owned)
+    lifecycle.replaceSession(owned)
+    setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
+    setNotification({ code: current.kind === 'new' ? 'document-new' : current.kind === 'template' ? 'document-template' : 'document-imported', kind: 'status',
+      values: { keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length } })
+    onLayoutChange?.(owned)
+    return true
+  }
   return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={effectiveLabel}
     onCompositionStartCapture={() => { imeComposingLive.current = true; setImeComposing(true) }}
     onCompositionEndCapture={() => { imeComposingLive.current = false; setImeComposing(false) }}
@@ -252,21 +265,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onPointerCancelCapture={() => { lifecycleIntent.current = false }}
     onBlurCapture={event => { if (lifecycleIntent.current) event.stopPropagation() }}>
 
-    {modal && modal.session === session && modal.kind !== 'export' && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
-      isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
-      close={closeDocumentDialog} replace={next => {
-        if (liveSession.current !== session || modalLive.current?.token !== modal.token) return false
-        // Consume the operation before state updates: duplicate callbacks cannot replace twice.
-        modalLive.current = undefined
-        const owned = structuredClone(next)
-        editor.replaceDocument(owned)
-        lifecycle.replaceSession(owned)
-        setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
-        setNotification({ code: modal.kind === 'new' ? 'document-new' : 'document-imported', kind: 'status',
-          values: { keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length } })
-        onLayoutChange?.(owned)
-        return true
-      }} />}
+    {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
+      isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
+    {modal && modal.session === session && modal.kind === 'template' && <TemplateDialog legendFont={legendFont}
+      isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
     {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
       initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
       exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
@@ -274,16 +276,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
       isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
       close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
-    <div className="editor-viewport-main" inert={!!modal}>
-    <div className="lifecycle-panel">
-    <div className="document-toolbar" role="group" aria-label={t('document.controls')}>
-      <button ref={newButton} type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('new', event.currentTarget)}>{t('document.new')}</button>
-      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('import', event.currentTarget)}>{t('document.import')}</button>
-      <button type="button" data-inspector-navigation data-lifecycle-intent disabled={ioBusy}
-        onClick={event => openDocumentDialog('export', event.currentTarget)}>{t('document.export')}</button>
-    </div>
+    <div className="editor-pre-canvas" inert={!!modal}>
+    <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} />
     <UiMessage message={notification} className="io-notification" />
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || viewportInteractionActive}
@@ -295,6 +289,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
     </PaletteDisclosure>
     </div>
+    <div className="editor-viewport-main" inert={!!modal}>
     <div className="canvas-region">
     <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
       tabIndex={0} aria-describedby={id + '-help'}
@@ -388,6 +383,6 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         ids: selection.selectedKeyIds.join(', ') || t('touchDebug.none'), active: selection.activeKeyId ?? t('touchDebug.none'),
       })}</output>
     </div>}
-    <p className="viewport-help" id={id + '-help'}>{t('viewport.help')}</p></div>
+    <CanvasControlDescription id={id + '-help'} /></div>
   </div>
 }

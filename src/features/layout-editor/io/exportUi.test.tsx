@@ -9,6 +9,8 @@ import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
 import { appI18n } from '../../../app/i18n/i18n'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { LAYOUT_TEMPLATES } from '../templates/layoutTemplates'
+import { readFileSync } from 'node:fs'
 
 let host: HTMLDivElement
 let root: Root
@@ -29,7 +31,10 @@ function button(name: string) {
   expect(found.length, name).toBe(1)
   return found[0]
 }
-async function click(name: string) { await act(async () => { button(name).click(); await Promise.resolve() }) }
+async function click(name: string) {
+  if (name === 'Export') await act(async () => button('Document menu').click())
+  await act(async () => { button(name === 'Export' ? 'Export…' : name).click(); await Promise.resolve() })
+}
 async function changeFormat(format: 'toml' | 'kle' | 'svg' | 'png') {
   await act(async () => {
     const select = host.querySelector<HTMLSelectElement>('dialog select')!
@@ -75,6 +80,54 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('Production Export dialog', () => {
+  it('keeps format information collapsed and localized with a 44px Info target', async () => {
+    await mount(fixture()); await click('Export')
+    const info = button('About output formats')
+    const panel = host.querySelector<HTMLElement>('.export-format-info')!
+    expect(info.getAttribute('aria-expanded')).toBe('false')
+    expect(info.getAttribute('aria-controls')).toBe(panel.id)
+    expect(panel.hidden).toBe(true)
+    expect(host.querySelector('.export-format-field')?.nextElementSibling).toBe(panel)
+    await click('About output formats')
+    expect(panel.hidden).toBe(false)
+    expect(info.getAttribute('aria-expanded')).toBe('true')
+    expect([...panel.querySelectorAll('dt')].map(item => item.textContent)).toEqual(['TOML', 'KLE JSON', 'SVG', 'PNG'])
+    expect(panel.textContent).toContain('Comments and original formatting are not preserved.')
+    expect(panel.textContent).toContain('Some Studio-specific information cannot be preserved.')
+    expect(panel.textContent).toContain('Vector image with editable text.')
+    expect(panel.textContent).toContain('Pixel image.')
+    await act(async () => appI18n.changeLanguage('ja'))
+    expect(panel.textContent).toContain('コメントや元の書式は保持しません。')
+    expect(panel.textContent).toContain('ピクセル画像。')
+    expect(readFileSync('src/features/layout-editor/io/io.css', 'utf8')).toContain('width: 44px; min-width: 44px; height: 44px')
+    await click('Export dialogを閉じる'); await click('ドキュメントメニュー'); await click('エクスポート…')
+    expect(host.querySelector<HTMLElement>('.export-format-info')?.hidden).toBe(true)
+  })
+
+  it('prioritizes Filename and an enlarged exact read-only TOML output before collapsed details', async () => {
+    await mount(fixture()); await click('Export')
+    const dialog = host.querySelector('dialog')!
+    const filename = dialog.querySelector<HTMLElement>('.io-export-filename')!
+    const output = dialog.querySelector<HTMLElement>('.io-export-output')!
+    const details = dialog.querySelector<HTMLDetailsElement>('.io-export-details')!
+    expect(filename.compareDocumentPosition(output) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(output.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(dialog.querySelector('.io-summary, .io-export-state, .io-export-notice')).toBeNull()
+    expect(dialog.querySelector('.export-format-info')?.hasAttribute('hidden')).toBe(true)
+    expect(details.open).toBe(false)
+    expect(preview()?.readOnly).toBe(true)
+    expect(preview()?.rows).toBe(18)
+    const css = readFileSync('src/features/layout-editor/io/io.css', 'utf8')
+    expect(css).toContain('.io-export-output textarea { min-height: clamp(340px, 48vh, 600px); }')
+    expect(css).toContain('.io-export-output textarea { min-height: min(360px, 42vh); }')
+    expect(dialog.querySelector('.io-final-filename')?.textContent).toContain('日本語 - layout.toml')
+    expect(details.textContent).toContain('Exports the whole committed document.')
+    expect(details.textContent).toContain('1 keys · 0 groups · 0 tags')
+    expect(details.textContent).toContain('Layout name')
+    expect(details.textContent).toContain('0 warnings · 0 info')
+    expect(details.textContent).toContain('No issues.')
+    expect(details.textContent).toContain('does not mark the document as saved')
+  })
   it('localizes the selected Legend Font display name for both SVG and PNG summaries without changing its preset value', async () => {
     const layout = fixture()
     layout.keys[0].legend.text.center = 'A'
@@ -130,8 +183,11 @@ describe('Production Export dialog', () => {
 
   it('blocks KLE app actions until this candidate is acknowledged and resets on reopen/format change', async () => {
     await mount(fixture(true)); await click('Export'); await changeFormat('kle')
-    expect(host.textContent).toContain('KLE information loss')
-    expect(host.textContent).toContain('kle.export.groups_loss')
+    expect(host.querySelector('.io-loss-confirmation')?.textContent).toContain('Some information cannot be retained in KLE JSON (1).')
+    expect(host.querySelector<HTMLDetailsElement>('.io-export-details')?.open).toBe(false)
+    await click('Review information not retained')
+    expect(host.querySelector<HTMLDetailsElement>('.io-export-details')?.open).toBe(true)
+    expect(host.querySelector('.io-export-details')?.textContent).toContain('kle.export.groups_loss')
     expect(button('Copy').disabled).toBe(true)
     expect(button('Download').disabled).toBe(true)
     const checkbox = host.querySelector<HTMLInputElement>('dialog input[type="checkbox"]')!
@@ -150,11 +206,29 @@ describe('Production Export dialog', () => {
     const input = fixture(); input.keys[0].legend.text.center = 'A\nB'
     await mount(input); await click('Export'); await changeFormat('kle')
     expect(host.textContent).toContain('kle.export.legend_newline_unrepresentable')
+    expect(host.querySelector('.io-export-blocked')?.textContent).toContain('Output blocked · 1 errors')
+    expect(host.querySelector<HTMLDetailsElement>('.io-export-details')?.open).toBe(true)
     expect(preview()).toBeNull()
     expect(button('Copy').disabled).toBe(true)
     await click('Switch to TOML')
     expect(preview()!.value).toContain('A\\nB')
     expect(button('Copy').disabled).toBe(false)
+  })
+
+  it('keeps Full-size ISO (JP) multiline KLE output blocked while TOML succeeds', async () => {
+    const layout = LAYOUT_TEMPLATES.find(item => item.id === 'iso-jp-full')!.createLayout()
+    await mount(layout); await click('Export')
+    expect(preview()?.value).toContain('半角/\\n全角')
+    expect(preview()?.value).toContain('カタカナ\\nひらがな')
+    await changeFormat('kle')
+    expect(host.querySelector('.io-export-blocked')?.textContent).toContain('Output blocked')
+    expect(host.querySelector<HTMLDetailsElement>('.io-export-details')?.open).toBe(true)
+    expect(host.querySelector('.io-export-details')?.textContent).toContain('kle.export.legend_newline_unrepresentable')
+    expect(preview()).toBeNull()
+    expect(button('Copy').disabled).toBe(true)
+    expect(button('Download').disabled).toBe(true)
+    await click('Switch to TOML')
+    expect(preview()?.value).toContain('半角/\\n全角')
   })
 
   it('keeps one OS write in flight across close/reopen and ignores its old completion notification', async () => {

@@ -35,8 +35,8 @@ describe('Key Palette disclosure', () => {
     const layout = createDefaultLayout({ name: 'Two editors' })
     const html = renderToStaticMarkup(<><EditorViewport layout={layout} /><EditorViewport layout={layout} /></>)
     const controls = [...html.matchAll(/aria-controls="([^"]+)"/g)].map(match => match[1])
-    expect(controls).toHaveLength(2)
-    expect(new Set(controls).size).toBe(2)
+    expect(controls).toHaveLength(6) // Document menu, Controls, and Palette in each Editor.
+    expect(new Set(controls).size).toBe(6)
     for (const id of controls) expect(html).toContain(`id="${id}"`)
   })
 })

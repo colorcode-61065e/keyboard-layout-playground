@@ -201,8 +201,9 @@ export function KeyInspector(props: KeyInspectorProps) {
     }} onPointerUpCapture={() => { queueMicrotask(() => { navigating.current = false }) }}
       onPointerCancelCapture={() => { navigating.current = false }}
       onBlurCapture={event => {
-        const displayPreferenceTarget = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-display-preference-intent]')
-        if (displayPreferenceTarget) { event.stopPropagation(); return }
+        const preserveDraftTarget = event.relatedTarget instanceof Element
+          && !!event.relatedTarget.closest('[data-display-preference-intent], [data-inspector-draft-preserve]')
+        if (preserveDraftTarget) { event.stopPropagation(); return }
         const target = event.relatedTarget instanceof Element && !!event.relatedTarget.closest('[data-inspector-navigation]')
         if (discardNavigationBlur(navigating.current, target)) event.stopPropagation()
       }}>

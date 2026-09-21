@@ -17,7 +17,7 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   // Empty Documents now start with the 12-thumbnail Palette expanded.
   expect(svg.match(/<svg[^>]*class="editor-viewport-svg"/g)).toHaveLength(1)
   expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(12)
-  expect(svg.match(/<svg /g)).toHaveLength(18) // Canvas, Palette thumbnails, and five HUD icons.
+  expect(svg.match(/<svg /g)).toHaveLength(19) // Canvas, Palette thumbnails, Document menu, and five HUD icons.
   expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))

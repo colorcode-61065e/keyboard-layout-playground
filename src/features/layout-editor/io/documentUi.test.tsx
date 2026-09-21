@@ -8,6 +8,7 @@ import { DisplayPreferenceEditor } from '../../../app/DisplayPreferenceEditor'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { IO_SAMPLES } from './showcaseSamples'
 import { matrix } from '../viewport/testSvg'
+import { appI18n } from '../../../app/i18n/i18n'
 
 let host: HTMLDivElement
 let root: Root
@@ -29,7 +30,9 @@ function button(name: string, parent: ParentNode = host) {
   return found[0]
 }
 async function click(name: string, parent: ParentNode = host) {
-  await act(async () => { button(name, parent).click() })
+  const action = { New: 'New', Import: 'Import…', Export: 'Export…' }[name]
+  if (action) await act(async () => button('Document menu', parent).click())
+  await act(async () => { button(action ?? name, parent).click() })
 }
 async function enterText(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
   await act(async () => {
@@ -83,7 +86,8 @@ async function importText(text: string, format = 'toml') {
   await click('Validate input')
 }
 async function confirm() { await click('Replace current layout and import'); await measure() }
-beforeEach(() => {
+beforeEach(async () => {
+  await appI18n.changeLanguage('en')
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
   observers = []; frames = []; width = 800; height = 360
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -104,6 +108,151 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('Production document UI / session boundary', () => {
+  it('closes an open menu on external session replacement and keeps locale-only changes non-destructive', async () => {
+    const layout = await mount()
+    const before = history()
+    await click('Document menu')
+    expect(button('Document menu').getAttribute('aria-expanded')).toBe('true')
+    await act(async () => appI18n.changeLanguage('ja'))
+    expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('true')
+    expect(history()).toBe(before)
+    await act(async () => root.render(<EditorViewport layout={layout} documentSession={{}} showInspector showMoveStatus showLifecycleStatus />))
+    expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('false')
+    expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-label')).toBe('ドキュメントメニュー')
+  })
+  it('traps Template chooser focus, honors Escape, and returns to the persistent menu trigger', async () => {
+    await mount()
+    await click('Document menu'); await click('New from template…')
+    expect(host.querySelector<HTMLDialogElement>('.template-dialog')?.open).toBe(true)
+    const close = button('Close document dialog')
+    expect(document.activeElement).toBe(close)
+    await act(async () => button('Cancel').focus())
+    await key(button('Cancel'), 'Tab')
+    expect(document.activeElement).toBe(close)
+    await key(close, 'Tab', { shiftKey: true })
+    expect(document.activeElement).toBe(button('Cancel'))
+    await key(button('Cancel'), 'Escape')
+    expect(host.querySelector('.template-dialog')).toBeNull()
+    await act(async () => frames.splice(0).forEach(callback => callback(0)))
+    expect(document.activeElement).toBe(button('Document menu'))
+  })
+  it('offers three keyboard tabs, clears hidden radio selection, and resets on reopen', async () => {
+    await mount()
+    await click('Document menu'); await click('New from template…')
+    const dialog = host.querySelector<HTMLDialogElement>('.template-dialog')!
+    const tabs = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
+    expect(dialog.querySelector('[role="tablist"]')).not.toBeNull()
+    expect(tabs.map(tab => tab.textContent)).toEqual(['1u', '16 mm', '17 mm'])
+    expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false'])
+    expect(tabs.map(tab => tab.tabIndex)).toEqual([0, -1, -1])
+    for (const tab of tabs) expect(document.getElementById(tab.getAttribute('aria-controls')!)?.getAttribute('role')).toBe('tabpanel')
+    expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(8)
+    expect(button('Create from template').disabled).toBe(true)
+    await act(async () => dialog.querySelector<HTMLInputElement>('input[value="ansi-60"]')!.click())
+    expect(button('Create from template').disabled).toBe(false)
+    await key(tabs[0], 'ArrowRight')
+    expect(document.activeElement).toBe(tabs[1])
+    expect(tabs.map(tab => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false'])
+    expect(tabs.map(tab => tab.tabIndex)).toEqual([-1, 0, -1])
+    expect(dialog.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(tabs[1].id)
+    expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(2)
+    expect(dialog.querySelectorAll('.layout-template-preview')).toHaveLength(2)
+    expect(dialog.querySelectorAll('input[type="radio"]:checked')).toHaveLength(0)
+    expect(button('Create from template').disabled).toBe(true)
+    expect(dialog.querySelector<HTMLInputElement>('input[value="split-65-16mm"]')?.getAttribute('aria-label')).toContain('16 mm')
+    await act(async () => dialog.querySelector<HTMLInputElement>('input[value="ortho-65-16mm"]')!.click())
+    expect(button('Create from template').disabled).toBe(false)
+    await key(tabs[1], 'End')
+    expect(document.activeElement).toBe(tabs[2])
+    expect(button('Create from template').disabled).toBe(true)
+    expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(2)
+    await key(tabs[2], 'ArrowLeft')
+    expect(document.activeElement).toBe(tabs[1])
+    expect(button('Create from template').disabled).toBe(true)
+    await key(tabs[1], 'Home')
+    expect(document.activeElement).toBe(tabs[0])
+    expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(8)
+    expect(button('Create from template').disabled).toBe(true)
+    await click('Cancel')
+    await click('Document menu'); await click('New from template…')
+    expect(host.querySelectorAll('.template-dialog [role="tab"][aria-selected="true"]')).toHaveLength(1)
+    expect(host.querySelector('.template-dialog [role="tab"][aria-selected="true"]')?.textContent).toBe('1u')
+    expect(button('Create from template').disabled).toBe(true)
+  })
+  it('chooses a Layout Template without touching the document until one confirmed replacement', async () => {
+    let current = fixture()
+    const changes = vi.fn((next: typeof current) => { current = next })
+    await act(async () => root.render(<EditorViewport layout={current} showInspector showMoveStatus showLifecycleStatus
+      initialSelection={{ selectedKeyIds: ['key-90'], activeKeyId: 'key-90' }} onLayoutChange={changes} />))
+    await measure()
+    await click('Copy keys'); await click('Duplicate keys'); await click('Undo')
+    changes.mockClear()
+    await click('Document menu'); await click('New from template…')
+    expect(host.querySelector('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('false')
+    const dialog = host.querySelector<HTMLDialogElement>('.template-dialog')!
+    expect(dialog.open).toBe(true)
+    expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(8)
+    expect(dialog.querySelectorAll('.layout-template-preview')).toHaveLength(8)
+    expect(dialog.textContent).toContain('You cannot undo this operation')
+    expect(button('Create from template').disabled).toBe(true)
+    expect(current.keys).toHaveLength(1)
+    await click('Cancel')
+    expect(changes).not.toHaveBeenCalled()
+    expect(history()).toContain('0 undo / 1 redo')
+    await click('Document menu'); await click('New from template…')
+    const radio = host.querySelector<HTMLInputElement>('input[value="ansi-65"]')!
+    await act(async () => radio.click())
+    expect(radio.checked).toBe(true)
+    expect(host.querySelectorAll('input[type="radio"]:checked')).toHaveLength(1)
+    expect(button('Create from template').disabled).toBe(false)
+    await act(async () => { const action = button('Create from template'); action.click(); action.click() })
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(current.keys).toHaveLength(68)
+    expect(current.metadata.name).toBe('')
+    expect(diagnostics()).toContain('Document session: 2')
+    expect(diagnostics()).toContain('Selection: none')
+    expect(diagnostics()).toContain('Internal clipboard: Empty')
+    expect(history()).toContain('0 undo / 0 redo')
+    expect(button('Key Palette').getAttribute('aria-expanded')).toBe('false')
+    await act(async () => frames.splice(0).forEach(callback => callback(0)))
+    expect(document.activeElement).toBe(button('Document menu'))
+    await click('Key Palette'); await click('Place 1.00u')
+    const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
+    Object.assign(document, { elementFromPoint: () => svg })
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 800, bottom: 360, width: 800, height: 360, x: 0, y: 0, toJSON: () => ({}) })
+    await pointer(svg, 'pointerdown'); await pointer(svg, 'pointerup')
+    expect(current.keys.at(-1)?.id).toBe('key-69')
+  })
+  it('applies a narrow-pitch Template through the same one-shot replacement boundary', async () => {
+    let current = fixture()
+    const changes = vi.fn((next: typeof current) => { current = next })
+    await act(async () => root.render(<EditorViewport layout={current} showInspector showMoveStatus showLifecycleStatus
+      initialSelection={{ selectedKeyIds: ['key-90'], activeKeyId: 'key-90' }} onLayoutChange={changes} />))
+    await measure()
+    await click('Copy keys'); await click('Duplicate keys'); await click('Undo')
+    changes.mockClear()
+    await click('Document menu'); await click('New from template…')
+    await click('16 mm')
+    expect(button('Create from template').disabled).toBe(true)
+    expect(current.keys).toHaveLength(1)
+    await act(async () => host.querySelector<HTMLInputElement>('input[value="split-65-16mm"]')!.click())
+    await act(async () => { const action = button('Create from template'); action.click(); action.click() })
+    expect(changes).toHaveBeenCalledTimes(1)
+    expect(current.keys).toHaveLength(66)
+    expect(current.editor.gridSpacing).toEqual({ x: .21, y: .21 })
+    expect(diagnostics()).toContain('Selection: none')
+    expect(diagnostics()).toContain('Internal clipboard: Empty')
+    expect(history()).toContain('0 undo / 0 redo')
+    expect(diagnostics()).toContain('Document session: 2')
+    await click('Key Palette'); await click('Place 1.00u')
+    const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
+    Object.assign(document, { elementFromPoint: () => svg })
+    vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
+    vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 800, bottom: 360, width: 800, height: 360, x: 0, y: 0, toJSON: () => ({}) })
+    await pointer(svg, 'pointerdown'); await pointer(svg, 'pointerup')
+    expect(current.keys.at(-1)?.id).toBe('key-67')
+  })
   it('a layout reference change alone is not a document session transition', async () => {
     const layout = await mount()
     await click('Copy keys'); await click('Paste')
@@ -165,7 +314,7 @@ describe('Production document UI / session boundary', () => {
   it('armed Placement is cancelled on open and not rearmed on Cancel', async () => {
     await mount(); await click('Key Palette'); await click('Place 1.00u')
     expect(diagnostics()).toContain('Placement: armed')
-    expect(button('Import').disabled).toBe(false)
+    expect(button('Document menu').disabled).toBe(false)
     await click('Import'); await click('Cancel')
     expect(diagnostics()).toContain('Placement: idle')
     expect(history()).toContain('0 undo / 0 redo')
@@ -182,10 +331,8 @@ describe('Production document UI / session boundary', () => {
       Object.assign(preset, { setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn() })
       await pointer(preset, 'pointerdown', operation === 'touch-pending' ? { pointerType: 'touch' } : {})
     } else await pointer(svg, 'pointerdown', operation === 'pan' ? { button: 1 } : { clientX: operation === 'move' ? 20 : 500 })
-    expect(button('New').disabled).toBe(true)
-    expect(button('Import').disabled).toBe(true)
-    expect(button('Export').disabled).toBe(true)
-    await click('Import')
+    expect(button('Document menu').disabled).toBe(true)
+    await act(async () => button('Document menu').click())
     expect(host.querySelector('dialog')).toBeNull()
     const next = createDefaultLayout({ name: 'External session' })
     await act(async () => root.render(<StrictMode><EditorViewport layout={next} documentSession={{}} showInspector showMoveStatus showLifecycleStatus /></StrictMode>))
@@ -288,12 +435,13 @@ describe('Production document UI / session boundary', () => {
     await act(async () => field.focus())
     await enterText(field, '9')
     await act(async () => {
-      const target = button(name)
+      const target = button('Document menu')
       target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
       target.focus()
       target.dispatchEvent(new Event('pointerup', { bubbles: true }))
       target.click()
     })
+    await click(name === 'New' ? 'New' : name === 'Import' ? 'Import…' : 'Export…')
     expect(host.querySelector('dialog')?.open).toBe(true)
     await click(name === 'Export' ? 'Close export dialog' : 'Cancel')
     expect(history()).toContain('0 undo / 0 redo')
@@ -303,12 +451,29 @@ describe('Production document UI / session boundary', () => {
     await mount(); await click('Open Geometry')
     let field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus()); await enterText(field, '4')
-    await act(async () => button('Import').focus()); await click('Import'); await click('Cancel')
+    await act(async () => button('Document menu').focus()); await click('Import'); await click('Cancel')
     expect(history()).toContain('0 undo / 0 redo')
     field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus()); await enterText(field, '2')
     await act(async () => host.querySelector<SVGSVGElement>('.editor-viewport-svg')!.focus())
     expect(history()).toContain('1 undo / 0 redo')
+  })
+  it('keeps a dirty Inspector draft unchanged when opening or closing Controls', async () => {
+    await mount(); await click('Open Geometry')
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
+    await act(async () => field.focus()); await enterText(field, '4')
+    await act(async () => {
+      const target = button('Controls')
+      target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      target.focus()
+      target.dispatchEvent(new Event('pointerup', { bubbles: true }))
+      target.click()
+    })
+    expect(host.querySelector('.controls-cheat-panel')?.hasAttribute('hidden')).toBe(false)
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('4')
+    await click('Controls')
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('4')
+    expect(history()).toContain('0 undo / 0 redo')
   })
   it('modal blocks Canvas shortcuts from textarea and button; composition Escape stays open, Tab cycles and focus returns', async () => {
     await mount(); await click('Duplicate keys')
@@ -330,7 +495,7 @@ describe('Production document UI / session boundary', () => {
     expect(document.activeElement).toBe(button('Cancel'))
     await key(button('Cancel'), 'Escape')
     await act(async () => frames.splice(0).forEach(callback => callback(0)))
-    expect(document.activeElement).toBe(button('Import'))
+    expect(document.activeElement).toBe(button('Document menu'))
     expect(history()).toBe(before)
   })
   it('Fit occurs once per replacement, not on validate/cancel/edit/resize; zero-size Fit waits for current session', async () => {

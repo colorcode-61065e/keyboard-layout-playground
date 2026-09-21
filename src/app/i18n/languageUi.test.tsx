@@ -21,7 +21,11 @@ function button(name: string) {
   expect(found.length, name).toBe(1)
   return found[0]
 }
-async function click(name: string) { await act(async () => button(name).click()) }
+async function click(name: string) {
+  const action = { New: 'New', Import: 'Import…', '新規': '新規作成', 'インポート': 'インポート…' }[name]
+  if (action) await act(async () => button(name === '新規' || name === 'インポート' ? 'ドキュメントメニュー' : 'Document menu').click())
+  await act(async () => button(action ?? name).click())
+}
 async function input(element: HTMLInputElement, value: string) {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value)

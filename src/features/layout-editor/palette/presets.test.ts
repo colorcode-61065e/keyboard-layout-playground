@@ -31,7 +31,7 @@ describe('Key Palette presets', () => {
 
   it('provides the complete ordered base set including canonical ISO Enter', () => {
     expect(KEY_PALETTE_PRESETS.map(value => value.id)).toEqual([
-      '16mm-square', '17mm-square', '1u', '1.25u', '1.5u', '1.75u', '2u', '2.25u', '2.75u', '6.25u', '7u', 'iso-enter',
+      '1u', '16mm-square', '17mm-square', '1.25u', '1.5u', '1.75u', '2u', '2.25u', '2.75u', '6.25u', '7u', 'iso-enter',
     ])
     expect(preset('iso-enter').shape).toEqual({ primary: { width: 1.25, height: 2 },
       secondary: { offsetX: -.25, offsetY: 0, width: 1.5, height: 1 }, stepped: false })
@@ -42,7 +42,7 @@ describe('Key Palette presets', () => {
 describe('Palette creation boundaries', () => {
   it('keeps all twelve labels in the required order', () => {
     expect(KEY_PALETTE_PRESETS.map(value => value.label)).toEqual([
-      '0.84u (16mm)', '0.89u (17mm)', '1.00u', '1.25u', '1.50u', '1.75u',
+      '1.00u', '0.84u (16mm)', '0.89u (17mm)', '1.25u', '1.50u', '1.75u',
       '2.00u', '2.25u', '2.75u', '6.25u', '7.00u', 'ISO Enter',
     ])
   })

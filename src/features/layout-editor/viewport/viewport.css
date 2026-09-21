@@ -7,8 +7,21 @@
 .viewport-comparisons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
 .viewport-comparisons .viewport-case { margin: 0; }
 .editor-viewport { min-width: 0; width: 100%; }
-.editor-viewport-main, .editor-secondary-controls { min-width: 0; }
-.editor-viewport-with-inspector { display: grid; grid-template-areas: "main inspector" "secondary inspector"; grid-template-columns: minmax(0, 1fr) 336px; column-gap: 14px; align-items: start; }
+.editor-pre-canvas, .editor-viewport-main, .editor-secondary-controls { min-width: 0; }
+.editor-utilities { min-width: 0; }
+.editor-utility-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.editor-utility-row .document-menu { margin-bottom: 10px; }
+.controls-cheat-trigger { min-height: 44px; padding: 8px 13px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #554079; font: inherit; font-size: 13px; cursor: pointer; }
+.controls-cheat-trigger:focus-visible { outline: 3px solid #67449a; outline-offset: 2px; }
+.controls-cheat-panel { box-sizing: border-box; min-width: 0; margin: 0 0 12px; padding: 14px; border: 1px solid #d9d5e0; border-radius: 8px; background: #fbfafc; }
+.controls-cheat-panel[hidden] { display: none; }
+.controls-cheat-panel h3 { margin: 0 0 12px; font-size: 14px; }
+.controls-cheat-panel dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.controls-cheat-panel dl > div { min-width: 0; padding: 9px 10px; border: 1px solid #e8e5ec; border-radius: 6px; background: #fff; overflow-wrap: anywhere; }
+.controls-cheat-panel dt { font-size: 12px; font-weight: 700; }
+.controls-cheat-panel dd { margin: 3px 0 0; color: #56535e; font-size: 12px; }
+.editor-viewport-with-inspector { display: grid; grid-template-areas: "pre pre" "main inspector" "secondary inspector"; grid-template-columns: minmax(0, 1fr) 336px; column-gap: 14px; align-items: start; }
+.editor-viewport-with-inspector > .editor-pre-canvas { grid-area: pre; }
 .editor-viewport-with-inspector > .editor-viewport-main { grid-area: main; }
 .editor-viewport-with-inspector > .key-inspector { grid-area: inspector; }
 .editor-viewport-with-inspector > .editor-secondary-controls { grid-area: secondary; }
@@ -78,7 +91,6 @@
 .numeric-resize-controls input[aria-invalid="true"], .numeric-rotation-controls input[aria-invalid="true"] { border-color: #d14343; outline-color: #d14343; }
 .numeric-resize-controls > span, .numeric-rotation-controls > span { color: #65616c; font-size: 12px; }
 .numeric-resize-error, .numeric-rotation-error { flex-basis: 100%; color: #b02f2f; font-size: 12px; }
-.viewport-help { font-size: 12px; color: #65616c; margin: 10px 0 0; }
 .selection-status { display: block; margin-top: 10px; font-size: 12px; color: #4c4658; overflow-wrap: anywhere; }
 .move-status { display: block; margin-top: 4px; font-size: 12px; color: #4c4658; overflow-wrap: anywhere; }
 .transform-status { display: block; margin-top: 4px; font-size: 12px; color: #4c4658; overflow-wrap: anywhere; }
@@ -266,6 +278,7 @@
 .entity-delete-confirm button { width: 100%; text-align: left; }
 .entities-section > .inspector-issues { margin-bottom: 0; }
 @media (max-width: 600px) {
+  .controls-cheat-panel dl { grid-template-columns: minmax(0, 1fr); }
   .viewport-showcase { padding: 16px; }
   .viewport-case { padding: 12px; }
   .editor-viewport-svg { height: clamp(300px, 52svh, 520px); }
@@ -285,13 +298,17 @@
   .entities-case { padding: 12px; }
   .bright-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .formal-legend-return > div { grid-template-columns: minmax(0, 1fr); }
-  .editor-viewport-with-inspector { grid-template-areas: "main" "inspector" "secondary"; grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
+  .editor-viewport-with-inspector { grid-template-areas: "pre" "main" "inspector" "secondary"; grid-template-columns: minmax(0, 1fr); row-gap: 14px; }
   .editor-viewport-with-inspector .key-inspector { width: 100%; max-height: none; }
   .entity-list-view { height: min(620px, calc(100vh - 170px)); }
   .membership-tag-scroll { max-height: min(320px, 40vh); }
   .key-inspector button, .inspector-field input, .inspector-field select, .inspector-field textarea,
   .legend-position-picker button, .entity-search input { min-height: 44px; }
   .inspector-checkbox, .membership-tag-row { min-height: 44px; }
+}
+
+@media (min-width: 601px) and (max-width: 1000px) {
+  .controls-cheat-panel dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) and (orientation: portrait) {

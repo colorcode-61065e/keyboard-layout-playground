@@ -44,8 +44,8 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
   return <section className="key-palette" aria-label={t('palette.title')}>
     <div className="key-palette-instruction">
       <p className="key-palette-help" role="status">{placementLabel ? t('palette.placement', { preset: placementLabel }) : t('palette.instruction')}</p>
-      {cancelPlacement && <button type="button" className="palette-cancel" data-inspector-navigation data-lifecycle-intent
-        disabled={!placementLabel} style={{ visibility: placementLabel ? 'visible' : 'hidden' }} onClick={cancelPlacement}>{t('palette.cancel')}</button>}
+      {cancelPlacement && placementLabel && <button type="button" className="palette-cancel" data-inspector-navigation data-lifecycle-intent
+        onClick={cancelPlacement}>{t('palette.cancel')}</button>}
     </div>
     <div className="key-palette-presets" data-lifecycle-intent>
       {KEY_PALETTE_PRESETS.map(preset => <button type="button" className="key-palette-preset" key={preset.id}

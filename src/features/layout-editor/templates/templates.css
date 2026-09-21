@@ -1,0 +1,15 @@
+.template-dialog { width: min(900px, calc(100vw - 32px)); }
+.layout-template-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.layout-template-tabs button { min-width: 0; min-height: 44px; padding: 7px 4px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #30283c; font: inherit; font-weight: 600; cursor: pointer; }
+.layout-template-tabs button[aria-selected="true"] { border-color: #4f7fff; background: #edf2ff; box-shadow: inset 0 -3px #4f7fff; }
+.layout-template-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.layout-template-card { display: grid; grid-template-rows: auto 90px; min-width: 0; padding: 12px; gap: 8px; border: 1px solid #c8c4d0; border-radius: 8px; background: #fff; cursor: pointer; }
+.layout-template-card:has(input:checked) { border-color: #4f7fff; background: #edf2ff; }
+.layout-template-card > span { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; }
+.layout-template-card input { width: 20px; height: 20px; flex: 0 0 auto; }
+.layout-template-preview { display: block; width: 100%; height: 90px; }
+@media (max-width: 600px) { .layout-template-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (orientation: landscape) and (max-height: 600px) {
+  .template-dialog[open] { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .template-dialog .document-dialog-body { min-height: auto; overflow: visible; }
+}

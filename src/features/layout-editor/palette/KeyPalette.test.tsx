@@ -5,7 +5,7 @@ import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
 import { PlacementPreview } from '../placement/PlacementPreview'
 
 it('uses twelve semantic, focusable preset buttons with no new Inspector tab', () => {
-  const html = renderToStaticMarkup(<KeyPalette selectedPresetId="1u" beginPalettePointer={() => {}} handlePresetClick={() => {}} />)
+  const html = renderToStaticMarkup(<KeyPalette selectedPresetId="1u" cancelPlacement={() => {}} beginPalettePointer={() => {}} handlePresetClick={() => {}} />)
   expect(html.match(/type="button"/g)).toHaveLength(12)
   expect(html.match(/<svg /g)).toHaveLength(12)
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
@@ -13,6 +13,17 @@ it('uses twelve semantic, focusable preset buttons with no new Inspector tab', (
   expect(html).toContain('aria-label="Place ISO Enter"')
   expect(html).not.toContain('role="tab"')
   expect(html).not.toContain('draggable=')
+  expect(html).toContain('Drag to canvas, or select then click / tap.')
+  expect(html).not.toContain('palette-cancel')
+  expect(html.indexOf('Place 1.00u')).toBeLessThan(html.indexOf('Place 0.84u (16mm)'))
+})
+
+it('adds Cancel to layout only during placement without changing the shape-only help contract', () => {
+  const html = renderToStaticMarkup(<KeyPalette placementLabel="1.00u" cancelPlacement={() => {}}
+    beginPalettePointer={() => {}} handlePresetClick={() => {}} />)
+  expect(html).toContain('Place 1.00u · Escape to cancel')
+  expect(html).toContain('class="palette-cancel"')
+  expect(html).not.toContain('visibility:hidden')
 })
 
 it('shares the artwork renderer with isolated SVG resources across palettes and preview', () => {

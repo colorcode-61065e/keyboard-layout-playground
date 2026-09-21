@@ -57,10 +57,12 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const initialFocus = useRef<HTMLButtonElement>(null)
   const narrowInitialFocus = useRef<HTMLHeadingElement>(null)
   const preview = useRef<HTMLTextAreaElement>(null)
+  const details = useRef<HTMLDetailsElement>(null)
   const composing = useRef(false)
   const ioGeneration = useRef(0)
   const fontId = useRef(exportFontPreset.id)
   const [format, setFormat] = useState<OutputFormat>('toml')
+  const [formatInfoOpen, setFormatInfoOpen] = useState(false)
   const [textState, setTextState] = useState<ExportState>({ format: 'toml', phase: 'generating' })
   const [controller] = useState(() => createExportSession(session, isCurrent, setTextState))
   const [imageState, setImageState] = useState<ImageExportState>({ phase: 'idle', generation: 0 })
@@ -224,15 +226,23 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     <header><h2 ref={narrowInitialFocus} tabIndex={-1} id={id + '-title'}>{t('document.dialog.exportTitle')}</h2>
       <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeExportAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
     <div className="document-dialog-body">
-      <p id={id + '-scope'}>{t('document.dialog.exportScope')}</p>
-      <p>{t('document.dialog.exportFormatsHelp')}</p>
-      <label className="inspector-field"><span>{t('document.dialog.outputFormat')}</span><select value={format}
+      <span className="visually-hidden" id={id + '-scope'}>{t('document.dialog.exportScope')}</span>
+      <div className="inspector-field export-format-field"><div className="export-format-heading">
+        <label htmlFor={id + '-format'}>{t('document.dialog.outputFormat')}</label>
+        <button type="button" className="export-format-info-trigger" aria-label={t('document.dialog.formatInfoLabel')}
+          aria-expanded={formatInfoOpen} aria-controls={id + '-format-info'} onClick={() => setFormatInfoOpen(value => !value)}>
+          <span aria-hidden="true">i</span></button></div><select id={id + '-format'} value={format}
         onChange={event => changeFormat(event.target.value as OutputFormat)}>
         <option value="toml">{t('document.dialog.tomlOption')}</option>
         <option value="kle">{t('document.dialog.kleOption')}</option>
         <option value="svg">{t('imageExport.format')}</option>
         <option value="png">{t('imageExport.formatPng')}</option>
-      </select></label>
+      </select></div>
+      <section id={id + '-format-info'} className="export-format-info" aria-label={t('document.dialog.formatInfoLabel')} hidden={!formatInfoOpen}>
+        <dl>{(['toml', 'kle', 'svg', 'png'] as const).map(item => <div key={item}>
+          <dt>{item === 'kle' ? 'KLE JSON' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
+        </div>)}</dl>
+      </section>
 
       {isImageFormat(format) ? <>
         <section className="image-export-settings" aria-label={t('imageExport.aria.settings')}>
@@ -328,39 +338,43 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <button type="button" onClick={regenerate}>{t('document.dialog.retry')}</button>
         </section>}
         {candidate && textState.phase === 'result' && <>
-          <section className="io-summary" aria-label={t('document.dialog.exportSummary')}>
-            <h3>{t(candidate.ok ? 'document.dialog.outputReady' : 'document.dialog.outputBlocked')} · {formatLabel(candidate.format, t)}</h3>
-            <p>{t('document.dialog.candidateCounts', { keys: candidate.layout.keys.length, groups: candidate.layout.groups.length, tags: candidate.layout.tags.length, issues: candidate.issues.length })}</p>
-            <dl><div><dt>{t('document.dialog.metadataName')}</dt><dd>{candidate.layout.metadata.name || t('document.dialog.emptyValue')}</dd></div>
-              <div><dt>{t('document.dialog.lossConfirmation')}</dt><dd>{candidate.lossIssues.length === 0 ? t('document.dialog.notRequired') : t('document.dialog.lossWarnings', { count: candidate.lossIssues.length })}</dd></div></dl>
-            {showDiagnostics && <p>Showcase diagnostics · candidate generation {candidate.generation} · committed revision {candidate.revision} · loss count {candidate.lossIssues.length}</p>}
-          </section>
-          <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
-            <strong>{t(candidate.ok ? candidate.lossIssues.length > 0 && !candidate.acknowledged ? 'document.dialog.reviewRequired' : 'document.dialog.actionsAvailable' : 'document.dialog.actionsUnavailable')}</strong>
-            <p>{candidate.ok ? t('document.dialog.issueSummary', { warnings: counts.warnings, infos: counts.infos }) : t('document.dialog.blockedSummary', { errors: counts.errors })}</p>
-          </section>
-          {candidate.lossIssues.length > 0 && <section className="io-loss-confirmation" aria-label={t('document.dialog.lossAria')}>
-            <h3>{t('document.dialog.lossTitle')}</h3><p>{t('document.dialog.lossDescription', { count: candidate.lossIssues.length })}</p>
-            {candidate.ok && <label><input type="checkbox" checked={candidate.acknowledged}
-              onChange={event => controller.acknowledge(event.target.checked)} /> {t('document.dialog.lossAcknowledge')}</label>}
-          </section>}
-          <IssueList issues={candidate.issues} kind="export" />
           {candidate.ok && candidate.text !== undefined && <>
             <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
               <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
-            <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
-            <label className="inspector-field"><span>{t('document.dialog.generatedOutput')}</span><textarea ref={preview} readOnly rows={12}
+            <p className="io-final-filename">{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
+            <label className="inspector-field io-export-output"><span>{t('document.dialog.generatedOutput')}</span><textarea ref={preview} readOnly rows={18}
               spellCheck={false} value={candidate.text} /></label>
           </>}
+          {!candidate.ok && <p role="alert" className="io-export-blocked">{t('document.dialog.blockedCompact', { errors: counts.errors })}</p>}
+          {candidate.ok && candidate.lossIssues.length > 0 && <section className="io-loss-confirmation" aria-label={t('document.dialog.lossAria')}>
+            <h3>{t('document.dialog.lossCompact', { count: candidate.lossIssues.length })}</h3>
+            <button type="button" className="io-loss-review" onClick={() => { if (details.current) details.current.open = true }}>
+              {t('document.dialog.reviewLoss')}</button>
+            <label><input type="checkbox" checked={candidate.acknowledged}
+              onChange={event => controller.acknowledge(event.target.checked)} /> {t('document.dialog.lossAcknowledge')}</label>
+          </section>}
+          <details ref={details} className="io-export-details" open={!candidate.ok}>
+            <summary>{t('document.dialog.exportDetails')}</summary>
+            <p>{t('document.dialog.exportScope')}</p>
+            <p>{t('document.dialog.exportNotice')}</p>
+            <p>{t('document.dialog.candidateCounts', { keys: candidate.layout.keys.length, groups: candidate.layout.groups.length, tags: candidate.layout.tags.length, issues: candidate.issues.length })}</p>
+            <dl><div><dt>{t('document.dialog.metadataName')}</dt><dd>{candidate.layout.metadata.name || t('document.dialog.emptyValue')}</dd></div>
+              <div><dt>{t('document.dialog.lossConfirmation')}</dt><dd>{candidate.lossIssues.length === 0 ? t('document.dialog.notRequired') : t('document.dialog.lossWarnings', { count: candidate.lossIssues.length })}</dd></div></dl>
+            <p>{t('document.dialog.issueSummary', { warnings: counts.warnings, infos: counts.infos })}</p>
+            {showDiagnostics && <p>Showcase diagnostics · candidate generation {candidate.generation} · committed revision {candidate.revision} · loss count {candidate.lossIssues.length}</p>}
+            <IssueList issues={candidate.issues} kind="export" />
+          </details>
           {!candidate.ok && <div className="document-dialog-actions io-error-actions">
             <button type="button" onClick={cancel}>{t('document.dialog.returnFix')}</button>
             {candidate.format === 'kle' && <button type="button" onClick={() => changeFormat('toml')}>{t('document.dialog.switchToml')}</button>}
           </div>}
         </>}
       </>}
+      {isImageFormat(format) && <details className="io-export-details"><summary>{t('document.dialog.exportDetails')}</summary>
+        <p>{t('document.dialog.exportScope')}</p><p>{t('document.dialog.exportNotice')}</p>
+      </details>}
     </div>
-    <footer><p className="io-export-notice">{t('document.dialog.exportNotice')}</p>
-      <UiMessage message={operationStatus} className="io-notification" />
+    <footer><UiMessage message={operationStatus} className="io-notification" />
       <div className="document-dialog-actions export-dialog-actions">
         {!isImageFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}
           onClick={selectOutput} disabled={!candidate?.ok || candidate.text === undefined}>

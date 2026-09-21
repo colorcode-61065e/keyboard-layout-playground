@@ -23,6 +23,9 @@ export const en = {
   },
   document: {
     controls: 'Document controls',
+    menu: 'Document menu',
+    menuItems: { new: 'New', template: 'New from template…', import: 'Import…', export: 'Export…' },
+    templates: { title: 'Layout templates', categories: 'Template pitch', isoJp: 'Full-size ISO (JP)', create: 'Create from template' },
     new: 'New',
     import: 'Import',
     export: 'Export',
@@ -37,7 +40,12 @@ export const en = {
       replaceEmpty: 'Replace current layout with an empty layout', replaceImport: 'Replace current layout and import',
       importSummary: 'Import candidate summary', readyImport: 'Ready to import · {{format}}', emptyValue: 'Empty / not specified', metadataName: 'Layout name', metadataAuthor: 'Author', metadataDescription: 'Description',
       exportScope: 'Exports the whole committed document. The current layout, history, selection, and internal clipboard are not changed.',
-      exportFormatsHelp: 'TOML is the format for continuing work, but does not preserve comments or original formatting. KLE JSON is for KLE compatibility and cannot retain every indiviJewel feature.',
+      formatInfoLabel: 'About output formats', formatInfo: {
+        toml: 'For continuing editing in indiviJewel Studio. Comments and original formatting are not preserved.',
+        kle: 'For exchange with KLE. Some Studio-specific information cannot be preserved.',
+        svg: 'Vector image with editable text.', png: 'Pixel image.',
+      }, exportDetails: 'Export details', lossCompact: 'Some information cannot be retained in KLE JSON ({{count}}).',
+      reviewLoss: 'Review information not retained', blockedCompact: 'Output blocked · {{errors}} errors',
       outputFormat: 'Output format', tomlOption: 'TOML — continue editing later', kleOption: 'KLE JSON — KLE-compatible exchange',
       exportAvailability: 'Export availability', exportSummary: 'Export candidate summary', outputReady: 'Output ready', outputBlocked: 'Output blocked',
       generating: 'Generating {{format}}…', regenerationRequired: 'Regeneration required', stale: 'The committed document was updated. Generate a new output candidate before copying or downloading.', regenerate: 'Regenerate latest document', retry: 'Try generation again', exportFailed: 'Export failed',
@@ -134,6 +142,7 @@ export const en = {
   notification: {
     technicalDetails: 'Technical details', fallback: 'Operation status is unavailable.',
     documentNew: 'New layout opened · {{keys}} keys · {{groups}} groups · {{tags}} tags',
+    documentTemplate: 'Layout created from template · {{keys}} keys · {{groups}} groups · {{tags}} tags',
     documentImported: 'Layout imported · {{keys}} keys · {{groups}} groups · {{tags}} tags',
     lifecycle: {
       keyAdded: 'Key added.',
@@ -165,7 +174,15 @@ export const en = {
   transform: {
     controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateSelection: 'Rotate selection', fineControls: 'Fine controls', closeFineControls: 'Close fine controls', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
   },
-  viewport: { label: 'Layout Editor', canvas: '{{label}} canvas', controls: 'Viewport controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit layout', zoomScale: 'Zoom scale', help: 'Click/tap: select · Multi-select or Shift: add/toggle · Background drag: select area · Key drag: move · Handles: rotate/resize · Copy / Paste: Ctrl/Cmd+C / V on canvas · Delete: selected keys · Escape: clear/cancel · Wheel: zoom · Space + left / middle drag: pan' },
+  viewport: { label: 'Layout Editor', canvas: '{{label}} canvas', controls: 'Viewport controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit layout', zoomScale: 'Zoom scale',
+    cheatSheet: { open: 'Controls', title: 'Controls cheat sheet', items: {
+      select: { input: 'Click / Tap', action: 'Select' }, multi: { input: 'Multi-select or Shift', action: 'Add / toggle' },
+      marquee: { input: 'Background drag', action: 'Select area' }, move: { input: 'Key drag', action: 'Move' },
+      handle: { input: 'Handle', action: 'Rotate / resize' }, clipboard: { input: 'Copy / Paste', action: 'Ctrl/Cmd+C / V on canvas' },
+      delete: { input: 'Delete', action: 'Delete selected keys' }, escape: { input: 'Escape', action: 'Clear selection / cancel' },
+      wheel: { input: 'Wheel', action: 'Zoom' }, pan: { input: 'Space + left / middle drag', action: 'Pan' },
+    } },
+  },
   touchDebug: {
     aria: 'Touch interaction diagnostics', owner: 'Owner: {{value}}', touchCount: 'Active canvas touches: {{count}}', viewport: 'Viewport: {{value}}',
     drivers: 'Driver pointer IDs: {{value}}', viewportState: 'Center: {{x}}, {{y}} · Scale: {{pixelsPerU}} px/u', none: 'none',
@@ -457,6 +474,9 @@ export const ja = {
   },
   document: {
     controls: 'ドキュメント操作',
+    menu: 'ドキュメントメニュー',
+    menuItems: { new: '新規作成', template: 'テンプレートから新規作成…', import: 'インポート…', export: 'エクスポート…' },
+    templates: { title: 'レイアウトテンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
     new: '新規',
     import: 'インポート',
     export: 'エクスポート',
@@ -465,7 +485,13 @@ export const ja = {
     dialog: {
       newTitle: '新しいレイアウト', importTitle: 'レイアウトをインポート', exportTitle: 'レイアウトをエクスポート', closeAria: 'Document dialogを閉じる', closeExportAria: 'Export dialogを閉じる',
       inputFormat: '入力形式', kleStandard: 'KLE JSON（標準JSON）', sampleLabel: 'Showcase入力サンプル（Documentは置き換えません）', sampleChoose: '入力サンプルを選択', fileLabel: 'ファイルを編集可能な入力欄へ読み込む', source: '入力元: {{source}}・選択形式: {{format}}', textInput: 'テキスト入力', layoutText: 'レイアウトテキスト', validate: '入力を検証', reading: 'ファイルを読み込み中…', validating: '検証中…', validated: '検証済み・警告{{warnings}}件・情報{{infos}}件', failed: 'インポートに失敗しました。レイアウトは適用されません。', validateLatest: 'インポート前に最新の入力を検証してください。', newDescription: '初期設定を使用して空のレイアウトを開きます。', replacementNotice: '現在のレイアウトと操作履歴を置き換えます。この操作は取り消せません。', replaceEmpty: '現在のレイアウトを空のレイアウトへ置き換える', replaceImport: '現在のレイアウトを置き換えてインポート', importSummary: 'インポート候補の概要', readyImport: 'インポートできます・{{format}}', emptyValue: '空／未指定', metadataName: 'レイアウト名', metadataAuthor: '作者名', metadataDescription: '説明',
-      exportScope: '確定済みDocument全体を出力します。現在のレイアウト、履歴、選択、内部Clipboardは変更しません。', exportFormatsHelp: '作業を続けるにはTOMLを使用しますが、コメントや元の書式は保持しません。KLE JSONはKLE互換用で、indiviJewelの全機能は保持できません。', outputFormat: '出力形式', tomlOption: 'TOML — 後で編集を継続', kleOption: 'KLE JSON — KLE互換の交換形式', exportAvailability: 'Exportの利用状態', exportSummary: 'Export候補の概要', outputReady: '出力できます', outputBlocked: '出力できません', generating: '{{format}}を生成中…', regenerationRequired: '再生成が必要です', stale: '確定済みDocumentが更新されました。コピーまたはダウンロード前に新しい出力候補を生成してください。', regenerate: '最新Documentから再生成', retry: '生成を再試行', exportFailed: 'Exportに失敗しました', candidateCounts: 'キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個・Issue {{issues}}件', lossConfirmation: '情報欠落の確認', notRequired: '不要', lossWarnings: '出力固有の警告 {{count}}件', reviewRequired: 'アプリ操作の前に確認が必要です', actionsAvailable: 'コピーとダウンロードを利用できます', actionsUnavailable: 'コピーとダウンロードを利用できません', issueSummary: '警告{{warnings}}件・情報{{infos}}件', blockedSummary: 'エラー{{errors}}件のため出力できません。コピーまたはダウンロードできるテキストはありません。', lossAria: 'KLEの情報欠落確認', lossTitle: 'KLEの情報欠落', lossDescription: '下のIssue一覧にある出力固有の警告{{count}}件は、この候補で保持できない情報または互換dataを示します。', lossAcknowledge: '上記の情報がこの出力に保持されないことを確認しました。', filenameBasename: 'ファイル名（拡張子なし）', finalFilename: '最終ファイル名:', filenameChanged: '使用できない文字または名前をダウンロード時だけ置換しました', generatedOutput: '生成済み出力（読み取り専用）', returnFix: 'Editorへ戻って修正', switchToml: 'TOMLへ切り替え', exportNotice: '出力には確定済みDocumentのsnapshotを使用します。Exportは保存済みの印を付けず、一時的なUI状態を含む完全なbackupも作成しません。',
+      exportScope: '確定済みDocument全体を出力します。現在のレイアウト、履歴、選択、内部Clipboardは変更しません。', formatInfoLabel: '出力形式について', formatInfo: {
+        toml: 'indiviJewel Studioで編集を続けるための形式。コメントや元の書式は保持しません。',
+        kle: 'KLEとの交換用。Studio固有の情報は一部保持できません。',
+        svg: 'ベクター画像。文字はテキストとして保持します。', png: 'ピクセル画像。',
+      }, exportDetails: '出力の詳細', lossCompact: 'KLE JSONでは一部の情報を保持できません（{{count}}件）',
+      reviewLoss: '保持できない情報を確認', blockedCompact: '出力できません · エラー{{errors}}件',
+      outputFormat: '出力形式', tomlOption: 'TOML — 後で編集を継続', kleOption: 'KLE JSON — KLE互換の交換形式', exportAvailability: 'Exportの利用状態', exportSummary: 'Export候補の概要', outputReady: '出力できます', outputBlocked: '出力できません', generating: '{{format}}を生成中…', regenerationRequired: '再生成が必要です', stale: '確定済みDocumentが更新されました。コピーまたはダウンロード前に新しい出力候補を生成してください。', regenerate: '最新Documentから再生成', retry: '生成を再試行', exportFailed: 'Exportに失敗しました', candidateCounts: 'キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個・Issue {{issues}}件', lossConfirmation: '情報欠落の確認', notRequired: '不要', lossWarnings: '出力固有の警告 {{count}}件', reviewRequired: 'アプリ操作の前に確認が必要です', actionsAvailable: 'コピーとダウンロードを利用できます', actionsUnavailable: 'コピーとダウンロードを利用できません', issueSummary: '警告{{warnings}}件・情報{{infos}}件', blockedSummary: 'エラー{{errors}}件のため出力できません。コピーまたはダウンロードできるテキストはありません。', lossAria: 'KLEの情報欠落確認', lossTitle: 'KLEの情報欠落', lossDescription: '下のIssue一覧にある出力固有の警告{{count}}件は、この候補で保持できない情報または互換dataを示します。', lossAcknowledge: '上記の情報がこの出力に保持されないことを確認しました。', filenameBasename: 'ファイル名（拡張子なし）', finalFilename: '最終ファイル名:', filenameChanged: '使用できない文字または名前をダウンロード時だけ置換しました', generatedOutput: '生成済み出力（読み取り専用）', returnFix: 'Editorへ戻って修正', switchToml: 'TOMLへ切り替え', exportNotice: '出力には確定済みDocumentのsnapshotを使用します。Exportは保存済みの印を付けず、一時的なUI状態を含む完全なbackupも作成しません。',
     },
   },
   imageExport: {
@@ -531,6 +557,7 @@ export const ja = {
   notification: {
     technicalDetails: '技術詳細', fallback: '操作状態を表示できません。',
     documentNew: '新しいレイアウトを開きました・キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個',
+    documentTemplate: 'テンプレートからレイアウトを作成しました・キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個',
     documentImported: 'レイアウトをインポートしました・キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個',
     lifecycle: {
       keyAdded: 'キーを追加しました。',
@@ -560,7 +587,15 @@ export const ja = {
     export: { generationFailed: '出力の生成を完了できませんでした。', outputSelected: '出力を選択しました。Ctrl/Cmd+CまたはOSのメニューでコピーしてください。' },
   },
   transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: '個別に回転', rotateSelection: '選択範囲を回転', fineControls: '詳細調整', closeFineControls: '詳細調整を閉じる', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
-  viewport: { label: 'レイアウトエディター', canvas: '{{label}}のCanvas', controls: 'Viewport操作', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示', zoomScale: 'ズーム倍率', help: 'クリック／Tap: 選択・複数選択またはShift: 追加／解除・背景Drag: 範囲選択・Key Drag: 移動・Handle: 回転／サイズ変更・コピー／貼り付け: Canvas上でCtrl/Cmd+C／V・Delete: 選択Keyを削除・Escape: 選択解除／キャンセル・Wheel: Zoom・Space＋左／中ボタンDrag: Pan' },
+  viewport: { label: 'レイアウトエディター', canvas: '{{label}}のCanvas', controls: 'Viewport操作', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示', zoomScale: 'ズーム倍率',
+    cheatSheet: { open: '操作方法', title: '操作チートシート', items: {
+      select: { input: 'クリック／Tap', action: '選択' }, multi: { input: '複数選択またはShift', action: '追加／解除' },
+      marquee: { input: '背景Drag', action: '範囲選択' }, move: { input: 'Key Drag', action: '移動' },
+      handle: { input: 'Handle', action: '回転／サイズ変更' }, clipboard: { input: 'コピー／貼り付け', action: 'Canvas上でCtrl/Cmd+C／V' },
+      delete: { input: 'Delete', action: '選択Keyを削除' }, escape: { input: 'Escape', action: '選択解除／キャンセル' },
+      wheel: { input: 'Wheel', action: 'Zoom' }, pan: { input: 'Space＋左／中ボタンDrag', action: 'Pan' },
+    } },
+  },
   touchDebug: {
     aria: 'Touch操作診断', owner: '所有者: {{value}}', touchCount: 'Canvas上のactive touch: {{count}}', viewport: 'Viewport: {{value}}',
     drivers: '操作中pointer ID: {{value}}', viewportState: '中心: {{x}}, {{y}}・倍率: {{pixelsPerU}} px/u', none: 'なし',
