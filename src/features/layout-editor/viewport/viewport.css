@@ -241,7 +241,7 @@
 @media (max-width: 600px) {
   .viewport-showcase { padding: 16px; }
   .viewport-case { padding: 12px; }
-  .editor-viewport-svg { height: clamp(300px, 52dvh, 520px); }
+  .editor-viewport-svg { height: clamp(300px, 52svh, 520px); }
   .showcase-nav { padding: 16px 16px 0; }
   .selection-showcase { padding: 16px; }
   .selection-case { padding: 12px; }
@@ -273,6 +273,14 @@
   .key-inspector button, .inspector-field input, .inspector-field select, .inspector-field textarea,
   .legend-position-picker button, .entity-search input { min-height: 44px; }
   .inspector-checkbox, .membership-tag-row { min-height: 44px; }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+  .editor-viewport-with-inspector .key-inspector {
+    box-sizing: border-box;
+    block-size: clamp(340px, 48svh, 560px);
+    overflow-y: auto;
+  }
 }
 
 .color-picker-control { position: relative; display: inline-flex; grid-column: 2; grid-row: 1; align-self: start; margin-top: 22px; }

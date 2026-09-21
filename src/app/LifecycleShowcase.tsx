@@ -28,7 +28,7 @@ export function LifecycleShowcase() {
       <li>GroupsでDuplicate Keys、Duplicate Group、Copy Group、Emptyの複製を比較する。</li>
       <li>Raw valuesでWarning・unset・参照・Legendが変わらないことをInspectorで確認する。</li>
       <li>Delete → Undo → Redo、新規Add → Undo → 別AddでSelection・History・IDを確認する。</li>
-      <li>狭幅ではPresetが1行で横scrollできる。touchで横へ動かすとscroll、下へ引くと配置になり、指の上に、Snap前のPrimary下端との24px gapを持つPreviewが見える。</li>
+      <li>狭幅ではPresetが1行で横scrollできる。touchで横へ動かすとscroll、下へ引くと配置になり、指の上に、Snap前のPrimary下端との32px gapを持つPreviewが見える。</li>
       <li>全12 PresetのDragとClick / Tap、Escape、Canvas外dropを比較。mouse / penとCanvas Tapは従来の中心配置、ズーム／パン後も有効で、追加・削除時に自動Fitしない。</li>
     </ol><p>Copy / PasteはこのEditor内のメモリだけを使用します。入力欄では文字のCopy / Pasteを優先します。</p>
   </section></main>

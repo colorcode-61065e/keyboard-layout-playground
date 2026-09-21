@@ -5,7 +5,7 @@ import type { Point } from '../../../core/model/geometry'
 import type { KeyPalettePreset } from '../palette/presets'
 import { attachPlacementInteractions } from './interactions'
 import type { PlacementAppearance } from './interactions'
-import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
+import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 interface Options {
   readonly svgRef: RefObject<SVGSVGElement | null>
@@ -16,17 +16,16 @@ interface Options {
   readonly onCancel?: () => void
   readonly onOwnershipChange?: (owned: boolean) => void
   readonly viewport?: LiveViewportBridge
-  readonly onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
 }
 
 export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocked, commit, onCancel,
-  onOwnershipChange, viewport, onEdgeAutoPanChange }: Options) {
+  onOwnershipChange, viewport }: Options) {
   const [appearance, setAppearance] = useState<PlacementAppearance>({ phase: 'idle' })
   const [pointerActive, setPointerActive] = useState(false)
   const controller = useRef<ReturnType<typeof attachPlacementInteractions>>(undefined)
-  const live = useRef({ getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport, onEdgeAutoPanChange })
-  useEffect(() => { live.current = { getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport, onEdgeAutoPanChange } },
-    [getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport, onEdgeAutoPanChange])
+  const live = useRef({ getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport })
+  useEffect(() => { live.current = { getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport } },
+    [getSettings, isBlocked, commit, onCancel, onOwnershipChange, viewport])
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
@@ -36,7 +35,6 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
       onCancel: () => live.current.onCancel?.(),
       onOwnershipChange: owned => live.current.onOwnershipChange?.(owned),
       viewport: live.current.viewport,
-      onEdgeAutoPanChange: status => live.current.onEdgeAutoPanChange?.(status),
       isEditorFocused: () => {
         const container = svg.closest('.editor-viewport')
         return document.activeElement === svg || !!container?.contains(document.activeElement)

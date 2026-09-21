@@ -1,7 +1,7 @@
 export const en = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcases', editor: 'Layout Editor', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14C Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
+    nav: { showcases: 'Showcases', editor: 'Layout Editor', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
     editor: { title: 'Layout Editor', intro: 'Edit the example layout. Open Settings to adjust the grid, display, and legend font.' },
   },
   common: {
@@ -352,7 +352,7 @@ export const en = {
   },
   showcase: {
     touch: {
-      eyebrow: 'indiviJewel Studio · Layout Editor', title: 'Phase 14C · Mobile and touch editing', status: 'implementation complete / user review pending',
+      eyebrow: 'indiviJewel Studio · Layout Editor', title: 'Phase 14D · Mobile and touch re-review', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: 'This uses the production EditorViewport and the same Selection, Move, Marquee, Control, Placement, and Viewport paths as the regular editor.',
       review: 'Review checklist',
       multiOn: 'Turn Multi-select on.',
@@ -368,7 +368,7 @@ export const en = {
       moveAutoPan: 'Drag a single Key, multi-selection, and Group toward each Canvas edge: the viewport reveals that World direction.',
       autoPanHold: 'Hold the pointer still in an edge zone: auto-pan and the Move preview continue.',
       autoPanStop: 'Move the pointer away from the edge zone: auto-pan stops.',
-      placementAutoPan: 'Drag a Palette Key into a Canvas edge: auto-pan continues while the lifted preview follows the live viewport.',
+      placementNoAutoPan: 'Drag a Palette Key from outside toward a Canvas edge: the viewport stays still, and the touch preview has a 32 CSS px gap before drop.',
       oneFingerMarquee: 'Drag the background with one finger: it remains Marquee selection.',
       twoFingerPan: 'Move two fingers in the same direction: the viewport pans.',
       pinch: 'Change the distance between two fingers: the viewport zooms.',
@@ -381,14 +381,14 @@ export const en = {
       resizeTouch: 'Use touch on Resize handles, including a small or low-zoom Key.',
       rotateTouch: 'Use touch on a Rotation handle and confirm the nearest overlapping control wins.',
       anchorTouch: 'Operate all nine Anchor picker buttons.',
-      narrow390: 'At 390 CSS px, review all primary controls, the dynamic Canvas height, Inspector, Settings, and Export.',
+      narrow390: 'At 390 CSS px, scroll the page and change Selection: Canvas height and the Inspector frame stay stable while Inspector content remains scrollable.',
       narrow360: 'At 360 CSS px, smoke-test the same paths for blocking overflow.',
       exportSafeArea: 'Open Export and reach every action by vertical scrolling; its footer keeps bottom safe-area padding.',
       noOverflow: 'Confirm the page itself has no horizontal overflow; the Palette alone scrolls horizontally.',
       placement: 'Touch placement, horizontal native palette scrolling, and tap-to-place remain exclusive; an additional touch does not transfer Placement to Viewport.',
       returnToMarquee: 'After all touches end, start a new one-finger background drag: it is Marquee again.',
       boundary: 'Touch viewport navigation changes only the Editor viewport. It does not change the document, selection, revision, or history.',
-      editorLabel: 'Phase 14C mobile and touch review editor',
+      editorLabel: 'Phase 14D mobile and touch review editor',
     },
     imageExport: {
       title: 'Phase 13B · SVG and PNG image export',
@@ -443,7 +443,7 @@ export const en = {
 export const ja = {
   app: {
     language: { label: '表示言語', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14C Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
+    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
     editor: { title: 'レイアウトエディター', intro: 'サンプルレイアウトを編集できます。設定ではグリッド、表示、印字フォントを変更できます。' },
   },
   common: {
@@ -743,7 +743,7 @@ export const ja = {
   },
   showcase: {
     touch: {
-      eyebrow: 'indiviJewel Studio・レイアウトエディター', title: 'Phase 14C・Mobile / Touch編集', status: 'implementation complete / user review pending',
+      eyebrow: 'indiviJewel Studio・レイアウトエディター', title: 'Phase 14D・Mobile / Touch再確認', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: '通常Editorと同じproduction EditorViewport、およびSelection・Move・Marquee・Control・Placement・Viewport経路を使用します。',
       review: '確認項目',
       multiOn: '複数選択をONにします。',
@@ -759,7 +759,7 @@ export const ja = {
       moveAutoPan: '単一Key・複数Selection・GroupをCanvas各edgeへDragし、そのWorld方向が表示されることを確認します。',
       autoPanHold: 'edge zoneでPointerを静止し、auto-panとMove Previewが継続することを確認します。',
       autoPanStop: 'Pointerをedge zoneから離し、auto-panが停止することを確認します。',
-      placementAutoPan: 'Palette KeyをCanvas edgeへDragし、liftされたPreviewがlive Viewportへ追従しながらauto-panすることを確認します。',
+      placementNoAutoPan: 'Palette KeyをCanvas外からedgeへDragしてもViewportが動かず、Touch Previewの32 CSS px gapで配置できることを確認します。',
       oneFingerMarquee: '背景を1本指でDragすると、引き続きMarquee選択になります。',
       twoFingerPan: '2本指を同じ方向へ動かすと、ViewportがPanします。',
       pinch: '2本指の間隔を変えると、ViewportがZoomします。',
@@ -772,14 +772,14 @@ export const ja = {
       resizeTouch: '小さいKeyやlow zoomを含め、Resize handleをTouch操作します。',
       rotateTouch: 'Rotation handleをTouch操作し、重なる候補では最寄りControlが選ばれることを確認します。',
       anchorTouch: '3×3の9個のAnchor buttonを操作します。',
-      narrow390: '390 CSS pxで主要Control、dynamic Canvas height、Inspector、Settings、Exportを確認します。',
+      narrow390: '390 CSS pxでpage scrollとSelection変更を行い、Canvas高さとInspector外枠が安定し、Inspector内部をscrollできることを確認します。',
       narrow360: '360 CSS pxで同じ経路にblocking overflowがないことをsmoke確認します。',
       exportSafeArea: 'Exportを開き、縦scrollですべてのactionへ到達でき、footerにbottom safe-area余白があることを確認します。',
       noOverflow: 'page自体に横overflowがなく、Paletteだけが横scrollすることを確認します。',
       placement: 'Touch配置、Palette横native scroll、Tap to placeは排他的なままです。追加touchでViewportへ所有権を移しません。',
       returnToMarquee: 'すべてのtouchを離した後、新しい背景1本指DragはMarqueeへ戻ります。',
       boundary: 'Touch Viewport操作はEditor Viewportだけを変更し、Document・Selection・revision・Historyを変更しません。',
-      editorLabel: 'Phase 14C Mobile / Touch確認Editor',
+      editorLabel: 'Phase 14D Mobile / Touch再確認Editor',
     },
     imageExport: {
       title: 'Phase 13B · SVG / PNG画像Export',

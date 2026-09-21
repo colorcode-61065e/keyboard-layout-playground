@@ -2,7 +2,7 @@ import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { Point } from '../../../core/model/geometry'
 
 export const TOUCH_PALETTE_DIRECTION_RATIO = 1.5
-export const TOUCH_PLACEMENT_GAP_CSS_PX = 24
+export const TOUCH_PLACEMENT_GAP_CSS_PX = 32
 export type TouchPaletteIntent = 'pending' | 'scroll' | 'drag'
 
 /** Direction is fixed at pointerdown; diagonal ambiguity never eagerly becomes a drag. */

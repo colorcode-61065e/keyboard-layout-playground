@@ -24,14 +24,14 @@ describe('touch palette intent', () => {
 })
 
 describe('touch placement client correction', () => {
-  it.each([.84, 1, 2])('lifts the Primary height %s so its bottom is 24 CSS pixels above the finger before snap', height => {
+  it.each([.84, 1, 2])('lifts the Primary height %s so its bottom is 32 CSS pixels above the finger before snap', height => {
     const point = liftedTouchClientPoint({ x: 150, y: 300 }, height, { x: 0, y: 80 })!
     expect(point.x).toBe(150)
-    expect(point.y + height * 80 / 2).toBe(276)
+    expect(point.y + height * 80 / 2).toBe(268)
   })
   it('uses an actual transformed Y-axis vector and never a fixed zoom or device scale', () => {
-    expect(liftedTouchClientPoint({ x: -10, y: 100 }, 2, { x: 30, y: 40 })).toEqual({ x: -10, y: 26 })
-    expect(liftedTouchClientPoint({ x: -10, y: 100 }, 2, { x: 0, y: 128 })).toEqual({ x: -10, y: -52 })
+    expect(liftedTouchClientPoint({ x: -10, y: 100 }, 2, { x: 30, y: 40 })).toEqual({ x: -10, y: 18 })
+    expect(liftedTouchClientPoint({ x: -10, y: 100 }, 2, { x: 0, y: 128 })).toEqual({ x: -10, y: -60 })
   })
   it.each([NaN, Infinity, 0, -1])('rejects invalid Primary height %s', height => {
     expect(liftedTouchClientPoint({ x: 0, y: 100 }, height, { x: 0, y: 64 })).toBeUndefined()

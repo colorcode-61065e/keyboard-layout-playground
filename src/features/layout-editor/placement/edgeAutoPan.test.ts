@@ -8,13 +8,6 @@ import { matrix, testSvg } from '../viewport/testSvg'
 let frames: Map<number, FrameRequestCallback>
 let nextFrameId: number
 
-function runFrame(timestamp: number) {
-  const entry = frames.entries().next().value as [number, FrameRequestCallback] | undefined
-  if (!entry) throw new Error('Expected placement auto-pan frame')
-  frames.delete(entry[0])
-  entry[1](timestamp)
-}
-
 beforeEach(() => {
   frames = new Map()
   nextFrameId = 1
@@ -41,12 +34,12 @@ function setup() {
     hasPointerCapture: (id: number) => captures.has(id),
     releasePointerCapture: vi.fn((id: number) => captures.delete(id)),
   }) as unknown as HTMLButtonElement
-  const layout = createDefaultLayout({ name: 'Placement auto-pan' })
+  const layout = createDefaultLayout({ name: 'Placement without auto-pan' })
   layout.editor.snapMode = 'free'
   let viewport = createDefaultViewport()
   const size = { width: 800, height: 480 }
   const commit = vi.fn(() => true)
-  const statuses = vi.fn()
+  const setState = vi.fn((next: typeof viewport) => { viewport = next })
   const controller = attachPlacementInteractions({
     svg, keyboard: keyboard as unknown as Window,
     getSettings: () => layout.editor,
@@ -57,11 +50,10 @@ function setup() {
     viewport: {
       getState: () => viewport,
       getSize: () => size,
-      setState: next => { viewport = next },
+      setState,
       clientToViewportLocal: client => ({ ...client }),
       clientToWorld: client => viewportPointToWorld(viewport, size, client),
     },
-    onEdgeAutoPanChange: statuses,
   })
   const event = (type: string, x: number, y: number, extras: Record<string, unknown> = {}) => {
     const value = new Event(type, { cancelable: true })
@@ -74,48 +66,51 @@ function setup() {
   const pointer = (type: string, x: number, y: number, extras: Record<string, unknown> = {}) => {
     keyboard.dispatchEvent(event(type, x, y, extras))
   }
-  return { controller, commit, statuses, begin, pointer, viewport: () => viewport }
+  return { controller, commit, setState, begin, pointer, viewport: () => viewport }
 }
 
-describe('Palette Drag Placement edge auto-pan', () => {
-  it('uses actual pointer edges, live Viewport preview, and commits one placement after stationary pan', async () => {
+describe('Palette Drag Placement never auto-pans', () => {
+  it.each([[796, 200], [4, 200], [400, 4], [400, 476], [796, 476]])(
+    'keeps Viewport still at Canvas edge (%s, %s) and commits drop', async (x, y) => {
     const h = setup()
-    h.begin(796)
-    h.pointer('pointermove', 796, 200)
+    h.begin(x)
+    h.pointer('pointermove', x, y)
     expect(h.controller.getAppearance().phase).toBe('drag')
-    expect(frames.size).toBe(1)
-    const before = h.controller.getAppearance().previewKey!.position
-    runFrame(0)
-    runFrame(100)
-    expect(h.viewport().centerWorld.x).toBeGreaterThan(0)
-    expect(h.controller.getAppearance().previewKey!.position.x).toBeGreaterThan(before.x)
-    h.pointer('pointerup', 796, 200)
+    expect(frames.size).toBe(0)
+    expect(h.viewport().centerWorld).toEqual({ x: 0, y: 0 })
+    h.pointer('pointerup', x, y)
     await Promise.resolve()
     expect(frames.size).toBe(0)
     expect(h.commit).toHaveBeenCalledTimes(1)
+    expect(h.setState).not.toHaveBeenCalled()
     h.controller.detach()
   })
 
-  it('does not use the 24px lifted preview for edge activation', () => {
+  it('does not pan while approaching from outside, then previews inside', () => {
     const h = setup()
-    h.begin()
-    h.pointer('pointermove', 400, 100)
+    h.begin(796)
+    h.pointer('pointermove', 796, 500)
+    expect(h.controller.getAppearance().previewKey).toBeUndefined()
+    expect(frames.size).toBe(0)
+    h.pointer('pointermove', 796, 100)
     expect(h.controller.getAppearance().phase).toBe('drag')
     expect(h.controller.getAppearance().previewKey).toBeDefined()
     expect(frames.size).toBe(0)
+    expect(h.setState).not.toHaveBeenCalled()
     h.controller.cancel()
   })
 
-  it('excludes pending and tap-to-place, keeps the placement driver during an additional touch, and cleans up cancel', () => {
+  it('keeps pending and tap-to-place without frames; additional touch cannot take placement', () => {
     const h = setup()
     h.controller.arm(KEY_PALETTE_PRESETS[0])
     expect(frames.size).toBe(0)
     h.controller.cancel()
     h.begin(796)
     h.pointer('pointermove', 796, 200)
-    expect(frames.size).toBe(1)
+    expect(frames.size).toBe(0)
     h.pointer('pointerdown', 300, 200, { pointerId: 6, isPrimary: false })
-    expect(frames.size).toBe(1)
+    expect(h.controller.getAppearance().phase).toBe('drag')
+    expect(frames.size).toBe(0)
     h.pointer('pointercancel', 796, 200)
     expect(frames.size).toBe(0)
     expect(h.commit).not.toHaveBeenCalled()

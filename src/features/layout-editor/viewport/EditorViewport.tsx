@@ -171,7 +171,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const lifecycle = useKeyLifecycle(sessionLayout, editor, () => setDraftRevision(value => value + 1), session)
   const placement = useKeyPlacement({ svgRef, documentSession: session, getSettings: () => editor.getLayout().editor,
     isBlocked: () => !!modalLive.current || editor.isOwnInteractionActive() || viewportInteractionIsActive(), commit: lifecycle.add,
-    viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
+    viewport: viewportBridge,
     onOwnershipChange: owned => {
       if (owned) ownershipBridge.claim('placement')
       else ownershipBridge.release('placement')

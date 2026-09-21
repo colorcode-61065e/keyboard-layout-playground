@@ -9,8 +9,7 @@ import { createPlacementSnapshot, placementPosition } from './placement'
 import type { PlacementSnapshot } from './placement'
 import { liftedTouchClientPoint, touchPaletteIntent } from './touchPlacement'
 import type { TouchPaletteIntent } from './touchPlacement'
-import { createEdgeAutoPanDriver } from '../viewport/edgeAutoPan'
-import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
+import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 export interface PlacementAppearance {
   readonly phase: 'idle' | 'armed' | 'pending-drag' | 'drag' | 'placing'
@@ -44,7 +43,6 @@ export interface PlacementInteractionOptions {
   readonly onCancel?: () => void
   readonly onOwnershipChange?: (owned: boolean) => void
   readonly viewport?: LiveViewportBridge
-  readonly onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
 }
 
 /** Rect is used only for the viewport's input surface, never for Formal geometry. */
@@ -87,7 +85,6 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     if (current.origin === 'palette') suppressedClick = { pointerId: current.pointerId, presetId: current.candidate.preset.id }
   }
   const clear = () => {
-    autoPan?.stop()
     const current = pointer
     pointer = undefined
     snapshot = undefined
@@ -129,15 +126,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     show({ phase, preset: snapshot.preset,
       ...(position ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', position) } : {}) })
   }
-  const autoPan = options.viewport ? createEdgeAutoPanDriver({
-    viewport: options.viewport,
-    onFrame: actual => {
-      if (pointer?.origin === 'palette' && pointer.dragged) previewAt(actual)
-    },
-    onStatusChange: options.onEdgeAutoPanChange,
-  }) : undefined
   const discardTouchIntent = () => {
-    autoPan?.stop()
     const current = pointer
     if (!current) return
     pointer = undefined
@@ -227,7 +216,6 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     if (!pointer) return
     if (pointer.origin === 'palette' && pointer.pointerType === 'touch' && !pointer.dragged) return
     if (pointer.origin === 'canvas' || pointer.dragged) previewAt(pointer.currentClient)
-    if (pointer.origin === 'palette' && pointer.dragged) autoPan?.updatePointer(pointer.currentClient)
     consume(event)
   }
   const up = (event: PointerEvent) => {
@@ -237,7 +225,6 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     updatePaletteIntent(event)
     if (!pointer) return
     const current = pointer
-    autoPan?.stop()
     if (current.origin === 'palette' && current.pointerType === 'touch' && !current.dragged) {
       if (current.thresholdExceeded) { discardTouchIntent(); return }
       generation++
@@ -303,7 +290,6 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     detach: () => {
       detached = true
       cancel()
-      autoPan?.stop()
       keyboard.removeEventListener('pointerdown', down, true)
       keyboard.removeEventListener('pointermove', move, true)
       keyboard.removeEventListener('pointerup', up, true)

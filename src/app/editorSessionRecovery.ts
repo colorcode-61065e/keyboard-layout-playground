@@ -1,0 +1,49 @@
+import type { KeyboardLayout } from '../core/model/layout'
+import { hasValidationErrors, validateKeyboardLayout } from '../core/validation/layout'
+
+const STORAGE_KEY = 'indivijewel-studio:editor-session-recovery'
+const PAYLOAD_VERSION = 1
+
+type RecoveryPayload = { version: number; layout: KeyboardLayout }
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isRecoverableLayout(value: unknown): value is KeyboardLayout {
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.metadata)
+    || !isRecord(value.appearance) || !isRecord(value.editor)
+    || !Array.isArray(value.keys) || !Array.isArray(value.groups) || !Array.isArray(value.tags)) return false
+  if (typeof value.metadata.name !== 'string' || typeof value.appearance.backgroundColor !== 'string'
+    || !isRecord(value.editor.gridSpacing) || !['free', 'grid', 'relative-grid'].includes(String(value.editor.snapMode))
+    || !['u', 'mm'].includes(String(value.editor.measurementUnit)) || typeof value.editor.showGrid !== 'boolean'
+    || typeof value.editor.showGroups !== 'boolean' || typeof value.editor.groupOpacity !== 'number') return false
+  if (!value.keys.every(key => isRecord(key) && typeof key.id === 'string' && isRecord(key.position)
+    && isRecord(key.shape) && isRecord(key.shape.primary) && isRecord(key.keycapStyle)
+    && typeof key.keycapStyle.profile === 'string'
+    && isRecord(key.legend) && isRecord(key.legend.text) && isRecord(key.legend.colors)
+    && isRecord(key.legend.sizes) && Array.isArray(key.tagIds)
+    && key.tagIds.every((id: unknown) => typeof id === 'string'))) return false
+  if (![...value.groups, ...value.tags].every(item => isRecord(item) && typeof item.id === 'string'
+    && typeof item.name === 'string' && typeof item.color === 'string')) return false
+  try { return !hasValidationErrors(validateKeyboardLayout(value as unknown as KeyboardLayout)) }
+  catch { return false }
+}
+
+/** This is a same-tab committed Document checkpoint, not a long-term autosave or History format. */
+export function readEditorSessionRecovery(storage?: Storage): KeyboardLayout | undefined {
+  try {
+    const raw = (storage ?? window.sessionStorage).getItem(STORAGE_KEY)
+    if (!raw) return undefined
+    const payload: unknown = JSON.parse(raw)
+    if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecoverableLayout(payload.layout)) return undefined
+    return payload.layout
+  } catch { return undefined }
+}
+
+export function writeEditorSessionRecovery(layout: KeyboardLayout, storage?: Storage): void {
+  try {
+    const payload: RecoveryPayload = { version: PAYLOAD_VERSION, layout }
+    ;(storage ?? window.sessionStorage).setItem(STORAGE_KEY, JSON.stringify(payload))
+  } catch { /* Storage may be disabled or full; editing must continue. */ }
+}

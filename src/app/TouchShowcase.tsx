@@ -29,7 +29,7 @@ export function TouchShowcase() {
         <li>{t('showcase.touch.moveAutoPan')}</li>
         <li>{t('showcase.touch.autoPanHold')}</li>
         <li>{t('showcase.touch.autoPanStop')}</li>
-        <li>{t('showcase.touch.placementAutoPan')}</li>
+        <li>{t('showcase.touch.placementNoAutoPan')}</li>
         <li>{t('showcase.touch.oneFingerMarquee')}</li>
         <li>{t('showcase.touch.twoFingerPan')}</li>
         <li>{t('showcase.touch.pinch')}</li>

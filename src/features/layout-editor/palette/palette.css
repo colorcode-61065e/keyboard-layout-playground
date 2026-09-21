@@ -19,7 +19,7 @@
 .palette-cancel { min-height: 44px; padding: 6px 10px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #294eae; font: inherit; font-size: 12px; cursor: pointer; }
 .palette-cancel:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
 @media (max-width: 720px) { .key-palette-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 600px) {
+@media (max-width: 600px), (orientation: landscape) and (max-height: 600px) {
   .key-palette-presets { display: flex; flex-wrap: nowrap; gap: 8px; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pinch-zoom; padding: 3px 3px 8px; scroll-padding-inline: 3px; }
   .key-palette-preset { flex: 0 0 104px; }
   .key-palette-instruction { min-height: 48px; }

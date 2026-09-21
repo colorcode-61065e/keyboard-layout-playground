@@ -149,13 +149,13 @@ describe('native touch scroll versus placement intent', () => {
 })
 
 describe('touch palette drag finger visibility', () => {
-  it.each(['16mm-square', '1u', '7u', 'iso-enter'])('%s places the Primary bottom 24 CSS pixels above actual touch in free mode', async id => {
+  it.each(['16mm-square', '1u', '7u', 'iso-enter'])('%s places the Primary bottom 32 CSS pixels above actual touch in free mode', async id => {
     const h = setup()
     const value = preset(id)
     h.down(value)
     h.pointer('pointermove', 250, 250)
     const preview = h.controller.getAppearance().previewKey!
-    expect((preview.position.y + value.shape.primary.height) * 64 + 100).toBeCloseTo(250 - 24)
+    expect((preview.position.y + value.shape.primary.height) * 64 + 100).toBeCloseTo(250 - 32)
     h.pointer('pointerup', 250, 250)
     await flush()
     expect(h.commit).toHaveBeenCalledWith(value, preview.position)
@@ -164,7 +164,7 @@ describe('touch palette drag finger visibility', () => {
     const h = setup({ ctm: matrix(120, 0, 0, 80, 30, -20), mode })
     h.down(preset('iso-enter'))
     h.pointer('pointermove', 287, 250)
-    const raw = { x: (287 - 30) / 120 - 1.25 / 2, y: (250 + 20) / 80 - 2 - 24 / 80 }
+    const raw = { x: (287 - 30) / 120 - 1.25 / 2, y: (250 + 20) / 80 - 2 - 32 / 80 }
     const expected = mode === 'free' ? raw : snapPoint(raw, { x: .125, y: .5 })
     const preview = h.controller.getAppearance().previewKey!
     expect(preview.position.x).toBeCloseTo(expected.x)
@@ -181,7 +181,7 @@ describe('touch palette drag finger visibility', () => {
     for (let i = 0; i < 20; i++) h.pointer('pointermove', 250, 300 - i)
     h.pointer('pointerup', 250, 220)
     await flush()
-    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .5, y: (220 - 100 - 24) / 64 - 1 })
+    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .5, y: (220 - 100 - 32) / 64 - 1 })
     expect(h.commit.mock.calls[0][1]).not.toEqual(before)
   })
   it('calculates lift even when the first qualifying drag event is pointerup', async () => {
@@ -189,7 +189,7 @@ describe('touch palette drag finger visibility', () => {
     h.down(preset('iso-enter'))
     h.pointer('pointerup', 250, 250)
     await flush()
-    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .625, y: (250 - 100 - 24) / 64 - 2 })
+    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .625, y: (250 - 100 - 32) / 64 - 2 })
   })
   it('uses actual touch for drop validity, cancelling even if the lifted ghost is within canvas', async () => {
     const h = setup()
@@ -235,7 +235,7 @@ describe('touch palette drag finger visibility', () => {
     expect(h.commit).not.toHaveBeenCalled()
     h.pointer('pointerup', 250, 250, { pointerType: 'mouse' })
     await flush()
-    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .625, y: (250 - 100 - 24) / 64 - 2 })
+    expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: (250 - 100) / 64 - .625, y: (250 - 100 - 32) / 64 - 2 })
   })
   it.each(['pointercancel', 'lostpointercapture', 'blur', 'Escape', 'detach', 'singular'])('%s cancels touch drag with no addition', async reason => {
     const h = setup()
