@@ -1,5 +1,5 @@
 export type StudioIconName = 'zoom-in' | 'zoom-out' | 'fit' | 'undo' | 'redo'
-  | 'duplicate' | 'copy' | 'paste' | 'delete' | 'menu' | 'info'
+  | 'duplicate' | 'copy' | 'paste' | 'delete' | 'menu' | 'info' | 'close'
 
 /** Decorative Studio chrome icon; the containing control supplies its accessible name. */
 export function StudioIcon({ name }: { name: StudioIconName }) {
@@ -15,5 +15,6 @@ export function StudioIcon({ name }: { name: StudioIconName }) {
     {name === 'delete' && <><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></>}
     {name === 'menu' && <path d="M4 6h16M4 12h16M4 18h16"/>}
     {name === 'info' && <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></>}
+    {name === 'close' && <path d="M6 6l12 12M18 6 6 18"/>}
   </svg>
 }

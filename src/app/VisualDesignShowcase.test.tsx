@@ -33,18 +33,38 @@ describe('Phase 15D-A visual design route', () => {
     expect(nav?.getAttribute('aria-current')).toBe('page')
     expect(host.querySelector('a[href="/"]')?.hasAttribute('aria-current')).toBe(false)
     const sections = host.querySelectorAll('.visual-design-showcase > section')
-    expect(sections).toHaveLength(16)
+    expect(sections).toHaveLength(17)
     expect(sections[0].querySelector('h2')?.textContent).toBe(first)
-    expect(sections[15].querySelector('h2')?.textContent).toBe(last)
-    expect(sections[3].querySelector('h2')?.textContent).toBe(locale === 'ja' ? 'アクセントカラー比較' : 'Accent color comparison')
+    expect(sections[1].querySelector('h2')?.textContent).toBe(locale === 'ja' ? '変形モードのボタン比較' : 'Transform mode control comparison')
+    expect(sections[16].querySelector('h2')?.textContent).toBe(last)
+    expect(sections[4].querySelector('h2')?.textContent).toBe(locale === 'ja' ? 'アクセントカラー比較' : 'Accent color comparison')
+    const current = host.querySelector('.vds-transform-card[data-variant="current"]')!
+    const joined = host.querySelector('.vds-transform-card[data-variant="joined"]')!
+    expect(current.querySelector('h3')?.textContent).toContain('Current 15D-C')
+    expect(joined.querySelector('h3')?.textContent).toContain('Joined segmented')
+    expect(current.querySelector('.vds-transform-decision')?.textContent).toBe(locale === 'ja' ? '比較履歴' : 'Previous')
+    expect(joined.querySelector('.vds-transform-adopted')?.textContent).toBe(locale === 'ja' ? '採用' : 'Adopted')
+    for (const variant of [current, joined]) {
+      const buttons = variant.querySelectorAll<HTMLButtonElement>('.vds-transform-mode button')
+      expect([...buttons].map(button => button.textContent)).toEqual(locale === 'ja' ? ['サイズ変更', '回転'] : ['Resize', 'Rotate'])
+      expect([...buttons].map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
+      expect(variant.querySelector('.vds-transform-fine-toggle')?.textContent).toBe(locale === 'ja' ? '詳細調整' : 'Fine controls')
+    }
     expect(host.querySelectorAll('.vds-swatch')).toHaveLength(23)
     expect(host.querySelectorAll('.vds-icon-item')).toHaveLength(12)
     expect(host.querySelectorAll('.vds-card')).toHaveLength(4)
     expect(host.querySelectorAll('.vds-alert')).toHaveLength(2)
     expect(host.querySelector('.vds-dialog-shell header')).not.toBeNull()
     expect(host.querySelector('.vds-hud .vds-fine')).not.toBeNull()
+    expect(host.querySelectorAll('.vds-hud .vds-segmented button')).toHaveLength(2)
     expect(host.querySelectorAll('details')).toHaveLength(3)
     expect(host.querySelectorAll('details[open]')).toHaveLength(1)
+    const status = host.querySelector('.vds-status')?.textContent
+    expect(status).toContain(locale === 'ja' ? '15D-A / B 承認済み' : '15D-A / B approved')
+    expect(status).toContain(locale === 'ja' ? '15D-C 最終調整' : '15D-C final polish')
+    expect(status).toContain(locale === 'ja' ? 'Joined segmented 採用' : 'Joined segmented adopted')
+    expect(status).toContain(locale === 'ja' ? 'ユーザー確認待ち' : 'awaiting user review')
+    expect(host.querySelector('.visual-design-showcase')?.textContent).not.toContain(locale === 'ja' ? '15D-Bはユーザー確認待ち' : '15D-B awaits user review')
     expect(host.querySelector('.vds-tooltip[role="tooltip"]')).not.toBeNull()
     expect(host.querySelector('.vds-current-blue')).not.toBeNull()
     expect(host.querySelector('.vds-candidate-selected')).not.toBeNull()
@@ -111,8 +131,14 @@ describe('Phase 15D-A visual design route', () => {
         select.value = 'en'
         select.dispatchEvent(new Event('change', { bubbles: true }))
       })
-      expect(host.querySelectorAll('.visual-design-showcase > section')).toHaveLength(16)
+      expect(host.querySelectorAll('.visual-design-showcase > section')).toHaveLength(17)
       expect(host.querySelector('.vds-form-grid input')?.getAttribute('value')).toBe('Keyboard layout')
+      const joinedRotate = host.querySelector<HTMLButtonElement>('.vds-transform-joined button:last-child')!
+      await act(async () => joinedRotate.click())
+      for (const variant of host.querySelectorAll('.vds-transform-mode')) {
+        expect(variant.querySelector('button:first-child')?.getAttribute('aria-pressed')).toBe('false')
+        expect(variant.querySelector('button:last-child')?.getAttribute('aria-pressed')).toBe('true')
+      }
       const first = host.querySelector<HTMLButtonElement>('#vds-tab-0')!
       await act(async () => first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
       expect(host.querySelector('#vds-tab-1')?.getAttribute('aria-selected')).toBe('true')

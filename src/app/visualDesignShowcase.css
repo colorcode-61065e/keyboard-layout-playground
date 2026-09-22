@@ -17,6 +17,22 @@
 .vds-section > p:first-of-type { margin-top: 0; }
 .vds-grid { display: grid; gap: var(--ij-space-4); }
 .vds-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vds-transform-card { min-width: 0; padding: 16px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-page); }
+.vds-transform-card h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.vds-transform-decision { padding: 3px 7px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-pill); color: var(--ij-color-text-muted); font-size: 11px; font-weight: 600; }
+.vds-transform-adopted { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.vds-transform-card .vds-helper { margin: 12px 0 0; }
+.vds-transform-stack { display: grid; grid-template-rows: 50px 44px; align-items: center; justify-items: center; gap: 6px; }
+.vds-transform-mode { display: flex; width: fit-content; max-width: 100%; }
+.vds-transform-current { gap: 3px; padding: 2px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: rgba(255,255,255,.88); }
+.vds-transform-mode button, .vds-transform-fine-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 84px; min-height: var(--ij-control-height-touch); padding: 5px 8px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: rgba(255,255,255,.92); color: var(--ij-color-text); font: inherit; font-size: 12px; cursor: pointer; }
+.vds-transform-mode button:hover:not([aria-pressed="true"]), .vds-transform-fine-toggle:hover { background: var(--ij-color-accent-soft); }
+.vds-transform-mode button[aria-pressed="true"] { position: relative; z-index: 1; border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.vds-transform-mode button:focus-visible { z-index: 2; }
+.vds-transform-joined { gap: 0; }
+.vds-transform-joined button:not([aria-pressed="true"]) { background: var(--ij-color-surface); }
+.vds-transform-joined button:first-child { border-radius: var(--ij-radius-control) 0 0 var(--ij-radius-control); }
+.vds-transform-joined button:last-child { margin-left: -1px; border-radius: 0 var(--ij-radius-control) var(--ij-radius-control) 0; }
 .vds-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .vds-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .vds-helper { color: var(--ij-color-text-muted); font-size: 13px; }
@@ -63,7 +79,19 @@
 .vds-section details { padding: 10px 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); font-size: 13px; }.vds-section summary { cursor: pointer; font-weight: 600; }.vds-section details p { margin-bottom: 0; }
 .vds-tooltip { display: inline-block; padding: 6px 9px; color: var(--ij-color-inverse-text); background: var(--ij-color-inverse); border-radius: var(--ij-radius-tooltip); font-size: 12px; }
 .vds-alert { padding: 12px; border: 1px solid; border-radius: var(--ij-radius-panel); font-size: 13px; line-height: 1.5; }.vds-warning { color: var(--ij-color-warning); background: var(--ij-color-warning-soft); border-color: var(--ij-color-warning-border); }.vds-error { color: var(--ij-color-danger); background: var(--ij-color-danger-soft); border-color: var(--ij-color-danger-border); }
-.vds-dialog-shell { max-width: 580px; margin: 16px auto; overflow: hidden; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-dialog); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-dialog); }.vds-dialog-shell header, .vds-dialog-shell footer { padding: 16px 20px; }.vds-dialog-shell header { border-bottom: 1px solid var(--ij-color-border); }.vds-dialog-shell h3 { margin: 0; font-size: 18px; }.vds-dialog-body { padding: 16px 20px; }.vds-dialog-body p { margin-top: 0; }.vds-dialog-body label { display: grid; gap: 5px; margin-bottom: 12px; font-size: 12px; }.vds-dialog-shell footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--ij-color-border); }
-.vds-hud-scene { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 245px; padding: 16px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-page); }.vds-hud-scene > p { max-width: 32ch; color: var(--ij-color-text-muted); font-size: 13px; }.vds-hud { max-width: 100%; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); font-size: 13px; }.vds-hud-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }.vds-segmented { gap: 0; }.vds-segmented button:first-child { border-radius: var(--ij-radius-control) 0 0 var(--ij-radius-control); }.vds-segmented button:last-child { border-radius: 0 var(--ij-radius-control) var(--ij-radius-control) 0; margin-left: -1px; }.vds-fine { display: grid; gap: 8px; max-width: 230px; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }.vds-fine label { display: grid; gap: 4px; }
+.vds-dialog-shell { max-width: 580px; margin: 16px auto; overflow: hidden; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-dialog); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-dialog); }.vds-dialog-shell header, .vds-dialog-shell footer { padding: 14px 18px; }.vds-dialog-shell header { border-bottom: 1px solid var(--ij-color-border); }.vds-dialog-shell h3 { margin: 0; font-size: 18px; }.vds-dialog-body { padding: 14px 18px 18px; }.vds-dialog-body p { margin-top: 0; }.vds-dialog-body label { display: grid; gap: 5px; margin-bottom: 12px; font-size: 12px; }.vds-dialog-shell footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--ij-color-border); }
+.vds-hud-scene { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; min-height: 245px; padding: 16px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-page); }
+.vds-hud-scene > p { max-width: 32ch; color: var(--ij-color-text-muted); font-size: 13px; }
+.vds-hud { max-width: 100%; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); font-size: 13px; }
+.vds-hud-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.vds-segmented { width: fit-content; max-width: 100%; gap: 0; }
+.vds-segmented button { position: relative; min-width: 84px; min-height: var(--ij-control-height-touch); padding: 5px 8px; font-size: 12px; }
+.vds-segmented button:first-child { border-radius: var(--ij-radius-control) 0 0 var(--ij-radius-control); }
+.vds-segmented button:last-child { margin-left: -1px; border-radius: 0 var(--ij-radius-control) var(--ij-radius-control) 0; }
+.vds-segmented button:hover:not([aria-pressed="true"]) { background: var(--ij-color-accent-soft); }
+.vds-segmented button[aria-pressed="true"] { position: relative; z-index: 1; }
+.vds-segmented button:focus-visible { z-index: 2; }
+.vds-fine { display: grid; gap: 8px; max-width: 320px; padding: 8px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
+.vds-fine label { display: grid; gap: 4px; }
 @media (max-width: 900px) { .vds-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }.vds-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }.vds-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .visual-design-showcase { padding: 16px 16px 48px; }.vds-hero { align-items: start; flex-direction: column; }.vds-section { padding: 16px; }.vds-two, .vds-three, .vds-four { grid-template-columns: minmax(0, 1fr); }.vds-icon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }.vds-button, .vds-form-grid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { min-height: var(--ij-control-height-touch); } }

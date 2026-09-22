@@ -15,7 +15,7 @@
 .document-menu-trigger-slot:hover .document-menu-tooltip, .document-menu-trigger-slot:focus-within .document-menu-tooltip { visibility: visible; }
 .document-menu-panel { position: absolute; z-index: 11; top: calc(100% + 4px); left: 0; display: grid; width: max-content; max-width: min(280px, calc(100vw - 48px)); padding: 5px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
 .document-menu-panel[hidden] { display: none; }
-.document-menu-panel button { display: block; min-width: 200px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--ij-radius-tooltip); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.document-menu-panel button { display: block; min-width: 200px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .document-menu-panel button:hover, .document-menu-panel button:focus-visible { background: var(--ij-color-accent-soft); }
 .document-dialog { width: min(760px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); box-sizing: border-box; padding: 0; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-dialog); color: var(--ij-color-text); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-dialog); }
 .document-dialog::backdrop { background: rgb(26 18 38 / 55%); }

@@ -51,4 +51,18 @@ it('assigns selected, focus, warning, and danger tokens to their Production cont
   expect(rule(viewport, '.key-inspector .inspector-tabs button[aria-selected="true"]')).toContain('background: transparent')
   expect(rule(viewport, '.canvas-hud button:focus-visible')).toContain('outline: 3px solid var(--ij-color-focus)')
   expect(rule(io, '.document-dialog :focus-visible')).toContain('outline: 3px solid var(--ij-color-focus)')
+  expect(rule(palette, '.key-palette-preset:hover:not(:disabled):not([aria-pressed="true"])')).toContain('var(--ij-color-surface-subtle)')
+  expect(rule(palette, '.key-palette-preset[aria-pressed="true"]')).toContain('var(--ij-color-accent-soft)')
+})
+
+it('uses a joined Transform segment and Canvas-width top-row fallback without changing HUD ownership', () => {
+  const viewport = css('../features/layout-editor/viewport/viewport.css')
+  expect(rule(viewport, '.canvas-region')).toContain('container-type: inline-size')
+  expect(viewport).toMatch(/@container \(min-width: 520px\)\s*\{\s*\.hud-transform \{ top: 10px;/)
+  expect(viewport).toContain('.hud-transform { top: 60px;')
+  expect(rule(viewport, '.transform-mode-controls')).toContain('gap: 0')
+  expect(rule(viewport, '.transform-mode-controls button:last-child')).toContain('margin-left: -1px')
+  expect(rule(viewport, '.transform-mode-controls button:focus-visible')).toContain('z-index: 2')
+  expect(rule(viewport, '.canvas-hud')).toContain('pointer-events: none')
+  expect(rule(viewport, '.hud-transform > *')).toContain('pointer-events: auto')
 })

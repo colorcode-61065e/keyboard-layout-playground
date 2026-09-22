@@ -7,6 +7,7 @@ import type { TransformMode } from './types'
 import { useTranslation } from 'react-i18next'
 import '../../../app/i18n/i18n'
 import { HudIconButton } from '../viewport/HudIcon'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 
 const ANCHORS: readonly Anchor[] = [
   'top-left', 'top-center', 'top-right',
@@ -70,7 +71,7 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
     <div id={panelId} className="hud-fine-panel" role="group" aria-label={t('transform.fineControls')} hidden={!fineOpen}>
     {fineOpen && <>
       <button type="button" className="hud-fine-close" aria-label={t('transform.closeFineControls')}
-        onClick={() => { setFineState({ selectionKey, open: false }); toggleRef.current?.focus() }}>×</button>
+        onClick={() => { setFineState({ selectionKey, open: false }); toggleRef.current?.focus() }}><StudioIcon name="close" /></button>
     {rotationMode && <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
       <span>{t('transform.pivot')}</span>
       <div className="anchor-picker">{ANCHORS.map(item => <button key={item} type="button"
@@ -113,11 +114,13 @@ function NumericRotationControls({ interactionActive, applyNumericRotation }: {
   }
   const invalid = delta === undefined
   return <div className="numeric-rotation-controls" role="group" aria-label={t('transform.relative')}>
-    <label>{t('transform.rotateBy')} <input aria-label={t('transform.rotateByAria')} inputMode="decimal" value={value}
-      aria-invalid={invalid || undefined} disabled={interactionActive}
-      onChange={event => setValue(event.target.value)} onKeyDown={keydown} /></label>
-    <span aria-hidden="true">deg</span>
-    <button type="button" disabled={interactionActive || invalid} onClick={apply}>{t('transform.apply')}</button>
+    <div className="numeric-rotation-row">
+      <label>{t('transform.rotateBy')} <input aria-label={t('transform.rotateByAria')} inputMode="decimal" value={value}
+        aria-invalid={invalid || undefined} disabled={interactionActive}
+        onChange={event => setValue(event.target.value)} onKeyDown={keydown} /></label>
+      <span aria-hidden="true">deg</span>
+      <button type="button" disabled={interactionActive || invalid} onClick={apply}>{t('transform.apply')}</button>
+    </div>
     {invalid && <output className="numeric-rotation-error">{t('transform.rotationError')}</output>}
   </div>
 }

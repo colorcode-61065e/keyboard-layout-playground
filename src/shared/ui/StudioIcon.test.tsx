@@ -4,7 +4,7 @@ import { StudioIcon } from './StudioIcon'
 import { HudIconButton } from '../../features/layout-editor/viewport/HudIcon'
 
 it('uses one decorative outline grammar while the button retains its accessible name', () => {
-  for (const name of ['menu', 'info', 'zoom-in', 'fit', 'undo', 'redo', 'copy', 'paste', 'delete'] as const) {
+  for (const name of ['menu', 'info', 'zoom-in', 'fit', 'undo', 'redo', 'copy', 'paste', 'delete', 'close'] as const) {
     const icon = renderToStaticMarkup(<StudioIcon name={name} />)
     expect(icon).toContain('aria-hidden="true"')
     expect(icon).toContain('viewBox="0 0 24 24"')

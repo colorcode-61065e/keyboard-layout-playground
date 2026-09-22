@@ -10,15 +10,15 @@ const colorTokens = [
   'danger', 'danger-soft', 'danger-border', 'warning', 'warning-soft', 'warning-border', 'inverse', 'inverse-text',
 ] as const
 
-const icons = ['menu', 'help', 'info', 'zoom-in', 'zoom-out', 'fit', 'undo', 'redo', 'copy', 'paste', 'duplicate', 'delete'] as const
+const icons = ['menu', 'close', 'info', 'zoom-in', 'zoom-out', 'fit', 'undo', 'redo', 'copy', 'paste', 'duplicate', 'delete'] as const
 type IconName = typeof icons[number]
 
 const copy = {
   en: {
-    title: 'Phase 15D · Visual Design', status: 'Phase 15D-A approved · G adopted · Production applied in 15D-B · review pending',
+    title: 'Phase 15D · Visual Design', status: 'Phase 15D-A / B approved · 15D-C final polish · Joined segmented adopted · awaiting user review',
     intro: 'Quiet Utility + Purple Accent. A restrained visual language for editing controls while the keyboard artwork remains the visual focus.',
-    review: 'The visual foundation is approved and its tokens now style the Core Editor. Phase 15D-B awaits user review.', editor: 'Open Production Editor',
-    sections: ['Concept', 'Color tokens', 'Before / after Accent', 'Surface hierarchy', 'Spacing / radius / shadow', 'Buttons', 'Icons', 'Forms', 'Tabs', 'Cards', 'Details / disclosure', 'Tooltip', 'Warning / Error', 'Dialog specimen', 'Canvas HUD specimen', 'Accent color comparison'],
+    review: 'The Joined segmented Transform control is adopted in Production. Phase 15D-C remains awaiting final user review.', editor: 'Open Production Editor',
+    sections: ['Concept', 'Color tokens', 'Before / after Accent', 'Surface hierarchy', 'Spacing / radius / shadow', 'Buttons', 'Icons', 'Forms', 'Tabs', 'Cards', 'Details / disclosure', 'Tooltip', 'Warning / Error', 'Dialog specimen', 'Canvas HUD specimen', 'Accent color comparison', 'Transform mode control comparison'],
     concept: 'Neutral chrome carries the layout. Purple marks interaction, selection, and primary actions. Red and amber keep their safety meaning.',
     current: 'Before 15D-B', candidate: 'Production 15D-B', blueSelected: 'Blue selected', purpleFocus: 'Purple focus / primary', purpleSelected: 'Purple selected', purplePrimary: 'Purple primary',
     page: 'Page · workspace background', surface: 'Surface · Inspector, Palette, regular panel', subtle: 'Subtle · secondary section', floating: 'Floating · menu, fine controls, dialog',
@@ -27,7 +27,7 @@ const copy = {
     primary: 'Primary', secondary: 'Secondary', ghost: 'Ghost / icon', destructive: 'Destructive', pressed: 'Pressed',
     buttonNote: 'Selected and pressed controls pair visual state with aria-pressed or selection semantics.',
     iconNote: 'Outline · 24×24 viewBox · ~20px · currentColor · 1.75 stroke',
-    iconLabels: ['Menu', 'Help / Controls', 'Info', 'Zoom in', 'Zoom out', 'Fit', 'Undo', 'Redo', 'Copy', 'Paste', 'Duplicate', 'Delete'],
+    iconLabels: ['Menu', 'Close', 'Info', 'Zoom in', 'Zoom out', 'Fit', 'Undo', 'Redo', 'Copy', 'Paste', 'Duplicate', 'Delete'],
     input: 'Input', select: 'Select', textarea: 'Textarea', checkbox: 'Checkbox', radio: 'Radio', invalid: 'Invalid', readonly: 'Read-only',
     formValue: 'Keyboard layout', formHint: 'Helper text remains neutral.', invalidHint: 'Enter a valid name.',
     tabOne: 'Overview', tabTwo: 'Details', tabThree: 'Settings', tabsNote: 'The selected tab uses a purple underline on a neutral surface.',
@@ -36,13 +36,16 @@ const copy = {
     tooltip: 'Fit to layout', warning: 'Warning · KLE information may be lost.', error: 'Error · Export is blocked until the issue is fixed.',
     dialogTitle: 'Export layout', dialogBody: 'Choose a format and review the generated output.', dialogForm: 'Filename', dialogDetails: 'Export details', dialogDetailBody: 'Warnings and snapshot information.', cancel: 'Cancel', export: 'Export',
     hudTitle: 'Canvas controls', fine: 'Fine controls', resize: 'Resize', rotate: 'Rotate', angle: 'Angle', hudNote: 'A quiet floating control surface stays secondary to artwork.',
+    transformCurrent: 'A · Current 15D-C', transformJoined: 'B · Joined segmented', transformPrevious: 'Previous', transformAdopted: 'Adopted',
+    transformCurrentNote: 'Previous comparison: a subtle outer frame and separated buttons.',
+    transformJoinedNote: 'Adopted in Production: the initial 15D-A Showcase treatment joins two buttons into one control.',
     specimen: 'Specimen',
   },
   ja: {
-    title: 'Phase 15D · ビジュアルデザイン', status: 'Phase 15D-A承認済み · G採用 · 15D-BでProduction適用済み · ユーザー確認待ち',
+    title: 'Phase 15D · ビジュアルデザイン', status: 'Phase 15D-A / B 承認済み · 15D-C 最終調整 · Joined segmented 採用 · ユーザー確認待ち',
     intro: 'Quiet Utility + Purple Accent。キーボードArtworkを主役に保つ、静かな編集UIの共通言語です。',
-    review: 'Visual foundationは承認済みで、Core Editorへtokenを適用しました。Phase 15D-Bはユーザー確認待ちです。', editor: '通常Editorを開く',
-    sections: ['コンセプト', 'カラートークン', 'Accent移行前後', 'Surface階層', '間隔・角丸・影', 'ボタン', 'アイコン', 'フォーム', 'タブ', 'カード', '詳細・開閉', 'ツールチップ', '警告・エラー', 'ダイアログ見本', 'Canvas HUD見本', 'アクセントカラー比較'],
+    review: '変形モードのJoined segmentedをProductionへ採用しました。Phase 15D-C全体は最終ユーザー確認待ちです。', editor: '通常Editorを開く',
+    sections: ['コンセプト', 'カラートークン', 'Accent移行前後', 'Surface階層', '間隔・角丸・影', 'ボタン', 'アイコン', 'フォーム', 'タブ', 'カード', '詳細・開閉', 'ツールチップ', '警告・エラー', 'ダイアログ見本', 'Canvas HUD見本', 'アクセントカラー比較', '変形モードのボタン比較'],
     concept: 'NeutralなUIを基調とし、Purpleは操作・選択・Primary actionに使います。RedとAmberは安全上の意味を保ちます。',
     current: '15D-B適用前', candidate: 'Production 15D-B', blueSelected: 'Blueの選択状態', purpleFocus: 'PurpleのFocus / Primary', purpleSelected: 'Purpleの選択状態', purplePrimary: 'PurpleのPrimary',
     page: 'Page · 作業領域の背景', surface: 'Surface · Inspector、Palette、通常Panel', subtle: 'Subtle · 補助Section', floating: 'Floating · Menu、Fine controls、Dialog',
@@ -51,7 +54,7 @@ const copy = {
     primary: 'Primary', secondary: 'Secondary', ghost: 'Ghost / Icon', destructive: '削除系', pressed: '押下中',
     buttonNote: '選択・押下は色に加え、aria-pressedや選択状態でも表します。',
     iconNote: 'Outline · 24×24 viewBox · 約20px · currentColor · 1.75 stroke',
-    iconLabels: ['メニュー', 'ヘルプ / 操作', '情報', '拡大', '縮小', '全体表示', '元に戻す', 'やり直す', 'コピー', '貼り付け', '複製', '削除'],
+    iconLabels: ['メニュー', '閉じる', '情報', '拡大', '縮小', '全体表示', '元に戻す', 'やり直す', 'コピー', '貼り付け', '複製', '削除'],
     input: '入力', select: '選択', textarea: '複数行入力', checkbox: 'チェックボックス', radio: 'ラジオ', invalid: '不正', readonly: '読み取り専用',
     formValue: 'キーボードレイアウト', formHint: '補助文はNeutralを維持します。', invalidHint: '有効な名前を入力してください。',
     tabOne: '概要', tabTwo: '詳細', tabThree: '設定', tabsNote: '選択タブはNeutralな面にPurpleの下線を使います。',
@@ -60,19 +63,15 @@ const copy = {
     tooltip: '全体を表示', warning: '警告 · KLEで情報が失われる可能性があります。', error: 'エラー · 修正するまでExportできません。',
     dialogTitle: 'レイアウトをExport', dialogBody: '形式を選び、生成した出力を確認します。', dialogForm: 'ファイル名', dialogDetails: 'Export details', dialogDetailBody: '警告とSnapshot情報。', cancel: 'キャンセル', export: 'Export',
     hudTitle: 'Canvas操作', fine: '詳細調整', resize: 'サイズ変更', rotate: '回転', angle: '角度', hudNote: '控えめなFloating操作面はArtworkより目立たせません。',
+    transformCurrent: 'A · Current 15D-C', transformJoined: 'B · Joined segmented', transformPrevious: '比較履歴', transformAdopted: '採用',
+    transformCurrentNote: '以前の比較案。控えめな外枠の中に、離れた2つのボタンを配置。',
+    transformJoinedNote: 'Productionへ採用。初期15D-A Showcaseの一体型で、2つのボタンを1つのcontrolにまとめます。',
     specimen: '見本',
   },
 } as const
 
-function ReferenceIcon({ name }: { name: IconName }) {
-  if (name !== 'help') return <StudioIcon name={name} />
-  return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.2-1.6 2.6M12 17h.01" />
-  </svg>
-}
-
 function IconButton({ name, label, pressed, disabled }: { name: IconName; label: string; pressed?: boolean; disabled?: boolean }) {
-  return <button className="vds-icon-button" type="button" aria-label={label} aria-pressed={pressed} disabled={disabled}><ReferenceIcon name={name} /></button>
+  return <button className="vds-icon-button" type="button" aria-label={label} aria-pressed={pressed} disabled={disabled}><StudioIcon name={name} /></button>
 }
 
 export function VisualDesignShowcase() {
@@ -81,12 +80,24 @@ export function VisualDesignShowcase() {
   const [tab, setTab] = useState(0)
   const [card, setCard] = useState(2)
   const [mode, setMode] = useState<'resize' | 'rotate'>('rotate')
+  const [comparisonMode, setComparisonMode] = useState<'resize' | 'rotate'>('resize')
   const section = (index: number, content: React.ReactNode) => <section className="vds-section" aria-labelledby={`vds-section-${index}`} key={index}>
     <h2 id={`vds-section-${index}`}>{c.sections[index]}</h2>{content}</section>
   const stateLabels = [c.normal, c.hover, c.selected, c.disabled]
   return <main className="visual-design-showcase">
     <header className="vds-hero"><div><p className="vds-eyebrow">indiviJewel Studio · Layout Editor</p><h1>{c.title}</h1><p className="vds-lead">{c.intro}</p><p className="vds-status">{c.status}</p></div><a className="vds-editor-link" href="/?editor">{c.editor}</a></header>
     {section(0, <><p>{c.concept}</p><p>{c.review}</p><div className="vds-type-scale"><strong>Page heading</strong><strong>Dialog / major heading</strong><strong>Section heading</strong><span>Control / body</span><small>Helper / metadata</small></div></>)}
+    {section(16, <div className="vds-grid vds-two vds-transform-comparison">{(['current', 'joined'] as const).map(variant => <article className="vds-transform-card" data-variant={variant} key={variant}>
+      <h3>{variant === 'current' ? c.transformCurrent : c.transformJoined}<span className={`vds-transform-decision ${variant === 'joined' ? 'vds-transform-adopted' : ''}`}>{variant === 'current' ? c.transformPrevious : c.transformAdopted}</span></h3>
+      <div className="vds-transform-stack">
+        <div className={`vds-transform-mode vds-transform-${variant}`} role="group" aria-label={variant === 'current' ? c.transformCurrent : c.transformJoined}>
+          <button type="button" aria-pressed={comparisonMode === 'resize'} onClick={() => setComparisonMode('resize')}>{c.resize}</button>
+          <button type="button" aria-pressed={comparisonMode === 'rotate'} onClick={() => setComparisonMode('rotate')}>{c.rotate}</button>
+        </div>
+        <button type="button" className="vds-transform-fine-toggle">{c.fine}</button>
+      </div>
+      <p className="vds-helper">{variant === 'current' ? c.transformCurrentNote : c.transformJoinedNote}</p>
+    </article>)}</div>)}
     {section(1, <div className="vds-swatches">{colorTokens.map(token => <div className="vds-swatch" key={token}>
       <span className="vds-swatch-color" style={{ backgroundColor: `var(--ij-color-${token})` }} aria-hidden="true" /><code>--ij-color-{token}</code><span className="vds-swatch-value">{getComputedTokenValue(token)}</span>
     </div>)}</div>)}
