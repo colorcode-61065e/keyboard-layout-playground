@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppLanguage } from './i18n/languageContext'
-import { HudIcon } from '../features/layout-editor/viewport/HudIcon'
+import { StudioIcon } from '../shared/ui/StudioIcon'
 import { AccentPaletteComparison } from './AccentPaletteComparison'
 import './visualDesignShowcase.css'
 
@@ -15,12 +15,12 @@ type IconName = typeof icons[number]
 
 const copy = {
   en: {
-    title: 'Phase 15D · Visual Design', status: 'Phase 15D-A approved · G adopted · Production Editor unchanged',
+    title: 'Phase 15D · Visual Design', status: 'Phase 15D-A approved · G adopted · Production applied in 15D-B · review pending',
     intro: 'Quiet Utility + Purple Accent. A restrained visual language for editing controls while the keyboard artwork remains the visual focus.',
-    review: 'The visual foundation is approved. Core Editor application follows in Phase 15D-B.', editor: 'Open Production Editor',
-    sections: ['Concept', 'Color tokens', 'Current vs Candidate Accent', 'Surface hierarchy', 'Spacing / radius / shadow', 'Buttons', 'Icons', 'Forms', 'Tabs', 'Cards', 'Details / disclosure', 'Tooltip', 'Warning / Error', 'Dialog specimen', 'Canvas HUD specimen', 'Accent color comparison'],
+    review: 'The visual foundation is approved and its tokens now style the Core Editor. Phase 15D-B awaits user review.', editor: 'Open Production Editor',
+    sections: ['Concept', 'Color tokens', 'Before / after Accent', 'Surface hierarchy', 'Spacing / radius / shadow', 'Buttons', 'Icons', 'Forms', 'Tabs', 'Cards', 'Details / disclosure', 'Tooltip', 'Warning / Error', 'Dialog specimen', 'Canvas HUD specimen', 'Accent color comparison'],
     concept: 'Neutral chrome carries the layout. Purple marks interaction, selection, and primary actions. Red and amber keep their safety meaning.',
-    current: 'Current mix', candidate: 'Candidate', blueSelected: 'Blue selected', purpleFocus: 'Purple focus / primary', purpleSelected: 'Purple selected', purplePrimary: 'Purple primary',
+    current: 'Before 15D-B', candidate: 'Production 15D-B', blueSelected: 'Blue selected', purpleFocus: 'Purple focus / primary', purpleSelected: 'Purple selected', purplePrimary: 'Purple primary',
     page: 'Page · workspace background', surface: 'Surface · Inspector, Palette, regular panel', subtle: 'Subtle · secondary section', floating: 'Floating · menu, fine controls, dialog',
     spacing: '4px rhythm', radius: 'Radius', shadow: 'Shadow', compact: 'Desktop compact 36px', touch: 'Touch / HUD 44px',
     normal: 'Normal', hover: 'Hover reference', active: 'Active', selected: 'Selected', focused: 'Focus reference', disabled: 'Disabled',
@@ -39,12 +39,12 @@ const copy = {
     specimen: 'Specimen',
   },
   ja: {
-    title: 'Phase 15D · ビジュアルデザイン', status: 'Phase 15D-A承認済み · G採用 · Production Editorは現状維持',
+    title: 'Phase 15D · ビジュアルデザイン', status: 'Phase 15D-A承認済み · G採用 · 15D-BでProduction適用済み · ユーザー確認待ち',
     intro: 'Quiet Utility + Purple Accent。キーボードArtworkを主役に保つ、静かな編集UIの共通言語です。',
-    review: 'Visual foundationは承認済みです。Production Editorへの適用はPhase 15D-Bで行います。', editor: '通常Editorを開く',
-    sections: ['コンセプト', 'カラートークン', '現行と候補のAccent', 'Surface階層', '間隔・角丸・影', 'ボタン', 'アイコン', 'フォーム', 'タブ', 'カード', '詳細・開閉', 'ツールチップ', '警告・エラー', 'ダイアログ見本', 'Canvas HUD見本', 'アクセントカラー比較'],
+    review: 'Visual foundationは承認済みで、Core Editorへtokenを適用しました。Phase 15D-Bはユーザー確認待ちです。', editor: '通常Editorを開く',
+    sections: ['コンセプト', 'カラートークン', 'Accent移行前後', 'Surface階層', '間隔・角丸・影', 'ボタン', 'アイコン', 'フォーム', 'タブ', 'カード', '詳細・開閉', 'ツールチップ', '警告・エラー', 'ダイアログ見本', 'Canvas HUD見本', 'アクセントカラー比較'],
     concept: 'NeutralなUIを基調とし、Purpleは操作・選択・Primary actionに使います。RedとAmberは安全上の意味を保ちます。',
-    current: '現行の混在', candidate: '新候補', blueSelected: 'Blueの選択状態', purpleFocus: 'PurpleのFocus / Primary', purpleSelected: 'Purpleの選択状態', purplePrimary: 'PurpleのPrimary',
+    current: '15D-B適用前', candidate: 'Production 15D-B', blueSelected: 'Blueの選択状態', purpleFocus: 'PurpleのFocus / Primary', purpleSelected: 'Purpleの選択状態', purplePrimary: 'PurpleのPrimary',
     page: 'Page · 作業領域の背景', surface: 'Surface · Inspector、Palette、通常Panel', subtle: 'Subtle · 補助Section', floating: 'Floating · Menu、Fine controls、Dialog',
     spacing: '4px間隔のリズム', radius: '角丸', shadow: '影', compact: 'Desktop compact 36px', touch: 'Touch / HUD 44px',
     normal: '通常', hover: 'Hover見本', active: 'Active', selected: '選択中', focused: 'Focus見本', disabled: '無効',
@@ -65,11 +65,9 @@ const copy = {
 } as const
 
 function ReferenceIcon({ name }: { name: IconName }) {
-  if (name !== 'menu' && name !== 'help' && name !== 'info') return <HudIcon name={name} />
+  if (name !== 'help') return <StudioIcon name={name} />
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-    {name === 'menu' && <path d="M4 6h16M4 12h16M4 18h16" />}
-    {name === 'help' && <><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.2-1.6 2.6M12 17h.01" /></>}
-    {name === 'info' && <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7h.01" /></>}
+    <circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.2-1.6 2.6M12 17h.01" />
   </svg>
 }
 

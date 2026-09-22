@@ -66,10 +66,10 @@ describe('pure Editor overlay visual', () => {
   })
   it('keeps Editor tokens independent from Phase 8A render tokens', () => {
     expect(DEFAULT_EDITOR_OVERLAY_TOKENS).toEqual({
-      hover: { color: '#6B7280', widthPx: 1.5, opacity: .85 },
-      selection: { color: '#4F7FFF', widthPx: 2, opacity: 1 },
-      active: { color: '#4F7FFF', widthPx: 3, opacity: 1 },
-      bounds: { color: '#4F7FFF', widthPx: 1, dashPx: [5, 4], opacity: 1 },
+      hover: { color: 'var(--ij-color-text-subtle)', widthPx: 1.5, opacity: .85 },
+      selection: { color: 'var(--ij-color-accent)', widthPx: 2, opacity: 1 },
+      active: { color: 'var(--ij-color-accent)', widthPx: 3, opacity: 1 },
+      bounds: { color: 'var(--ij-color-accent)', widthPx: 1, dashPx: [5, 4], opacity: 1 },
     })
     expect(DEFAULT_EDITOR_OVERLAY_TOKENS).not.toBe(DEFAULT_RENDER_TOKENS)
   })

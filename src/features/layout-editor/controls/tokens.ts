@@ -1,7 +1,8 @@
 export const DEFAULT_EDITOR_CONTROL_TOKENS = Object.freeze({
-  color: '#4F7FFF',
-  fill: '#FFFFFF',
-  invalidColor: '#D14343',
+  // These values flow only into SVG presentation attributes in the editor overlay.
+  color: 'var(--ij-color-accent)',
+  fill: 'var(--ij-color-surface)',
+  invalidColor: 'var(--ij-color-danger)',
   handleSizePx: 8,
   handleHitSizePx: 18,
   touchHandleHitSizePx: 36,

@@ -86,6 +86,8 @@ describe('Production Export dialog', () => {
     const panel = host.querySelector<HTMLElement>('.export-format-info')!
     expect(info.getAttribute('aria-expanded')).toBe('false')
     expect(info.getAttribute('aria-controls')).toBe(panel.id)
+    expect(info.getAttribute('aria-label')).toBe('About output formats')
+    expect(info.querySelector('svg[aria-hidden="true"]')?.getAttribute('viewBox')).toBe('0 0 24 24')
     expect(panel.hidden).toBe(true)
     expect(host.querySelector('.export-format-field')?.nextElementSibling).toBe(panel)
     await click('About output formats')
@@ -139,6 +141,7 @@ describe('Production Export dialog', () => {
     expect(host.textContent).toContain('Legend Font: Pixel (BestTen-CRT)')
     await changeFormat('png')
     expect(host.textContent).toContain('Legend Font: Pixel (BestTen-CRT)')
+    expect(host.querySelector('.image-export-limit-warning')?.textContent).toContain('PNG')
     await act(async () => { await appI18n.changeLanguage('ja') })
     expect(host.textContent).toContain('印字（Legend）フォント: Pixel（ベストテンCRT）')
     expect(host.textContent).not.toContain('BestTen-CRT')

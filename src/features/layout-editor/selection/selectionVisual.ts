@@ -13,10 +13,10 @@ export interface EditorOverlayTokens {
 }
 
 export const DEFAULT_EDITOR_OVERLAY_TOKENS: EditorOverlayTokens = Object.freeze({
-  hover: Object.freeze({ color: '#6B7280', widthPx: 1.5, opacity: 0.85 }),
-  selection: Object.freeze({ color: '#4F7FFF', widthPx: 2, opacity: 1 }),
-  active: Object.freeze({ color: '#4F7FFF', widthPx: 3, opacity: 1 }),
-  bounds: Object.freeze({ color: '#4F7FFF', widthPx: 1, dashPx: Object.freeze([5, 4]), opacity: 1 }),
+  hover: Object.freeze({ color: 'var(--ij-color-text-subtle)', widthPx: 1.5, opacity: 0.85 }),
+  selection: Object.freeze({ color: 'var(--ij-color-accent)', widthPx: 2, opacity: 1 }),
+  active: Object.freeze({ color: 'var(--ij-color-accent)', widthPx: 3, opacity: 1 }),
+  bounds: Object.freeze({ color: 'var(--ij-color-accent)', widthPx: 1, dashPx: Object.freeze([5, 4]), opacity: 1 }),
 })
 
 export type KeyOutlineMode = 'hover' | 'selected' | 'active'

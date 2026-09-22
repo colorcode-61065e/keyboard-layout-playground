@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import './io.css'
 
 export type DocumentAction = 'new' | 'template' | 'import' | 'export'
@@ -32,9 +33,7 @@ export function DocumentMenu({ disabled, triggerRef, onChoose, onOpen, closeWhen
     <span className="document-menu-trigger-slot"><button ref={triggerRef} type="button" className="document-menu-trigger"
       data-inspector-navigation data-lifecycle-intent aria-label={t('document.menu')} aria-expanded={open} aria-controls={id}
       disabled={disabled} onClick={() => { if (!open) onOpen?.(); setOpen(value => !value) }}>
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M4 6h16M4 12h16M4 18h16" />
-      </svg></button><span className="document-menu-tooltip" aria-hidden="true">{t('document.menu')}</span></span>
+      <StudioIcon name="menu" /></button><span className="document-menu-tooltip" aria-hidden="true">{t('document.menu')}</span></span>
     <div id={id} className="document-menu-panel" hidden={!open}>
       {(['new', 'template', 'import', 'export'] as const).map(action => <button key={action} type="button"
         data-inspector-navigation data-lifecycle-intent disabled={disabled} onClick={() => { setOpen(false); onChoose(action) }}>

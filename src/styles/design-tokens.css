@@ -1,5 +1,5 @@
 :root {
-  /* Phase 15D-A adopted Studio chrome tokens; Production migration follows in 15D-B. */
+  /* Studio chrome tokens shared by the Production Editor and Visual Design Showcase. */
   --ij-color-page: #f5f4f7;
   --ij-color-surface: #ffffff;
   --ij-color-surface-subtle: #fbfafc;

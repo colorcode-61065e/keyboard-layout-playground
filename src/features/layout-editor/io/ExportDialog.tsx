@@ -17,6 +17,7 @@ import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
 import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
@@ -231,7 +232,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         <label htmlFor={id + '-format'}>{t('document.dialog.outputFormat')}</label>
         <button type="button" className="export-format-info-trigger" aria-label={t('document.dialog.formatInfoLabel')}
           aria-expanded={formatInfoOpen} aria-controls={id + '-format-info'} onClick={() => setFormatInfoOpen(value => !value)}>
-          <span aria-hidden="true">i</span></button></div><select id={id + '-format'} value={format}
+          <StudioIcon name="info" /></button></div><select id={id + '-format'} value={format}
         onChange={event => changeFormat(event.target.value as OutputFormat)}>
         <option value="toml">{t('document.dialog.tomlOption')}</option>
         <option value="kle">{t('document.dialog.kleOption')}</option>
@@ -290,7 +291,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
                   : t('imageExport.resolutionValue', { resolution })}
               </option>)}
             </select></label>
-            <p className="image-export-help">{t('imageExport.pngLimit')}</p>
+            <p className="image-export-help image-export-limit-warning">{t('imageExport.pngLimit')}</p>
             <p className="image-export-help">{t('imageExport.backgroundSettingsHelp')}</p>
           </>}
           <button type="button" disabled={!paddingValid || imageState.phase === 'generating'} onClick={generateImage}>

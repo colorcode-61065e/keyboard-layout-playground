@@ -1,25 +1,26 @@
 [data-legend-position] { font-synthesis: none; }
-.settings-panel section + section { border-top: 1px solid #e8e5ec; }
-.settings-help { font-size: 12px; line-height: 1.5; color: #65616c; margin: 9px 0 0; }
+.settings-panel section + section { border-top: 1px solid var(--ij-color-border); }
+.settings-help { font-size: 12px; line-height: 1.5; color: var(--ij-color-text-muted); margin: 9px 0 0; }
 .settings-panel input:not([type="radio"]):not([type="checkbox"]), .settings-panel select { min-height: 44px; }
 .settings-checkbox { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 13px; }
-.settings-checkbox input, .legend-font-choice input { margin: 0; width: 16px; height: 16px; flex-shrink: 0; accent-color: #5261a8; }
+.settings-checkbox input, .legend-font-choice input { margin: 0; width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--ij-color-accent); }
 .legend-font-picker { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; border: 0; min-width: 0; }
-.legend-font-choice { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 9px 10px; border: 1px solid #dedbe4; border-radius: 8px; cursor: pointer; }
-.legend-font-choice:has(input:checked) { background: #edf2ff; border-color: #647fc5; }
-.legend-font-choice:has(input:focus-visible) { outline: 2px solid #315db9; outline-offset: 2px; }
+.legend-font-choice { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 9px 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); cursor: pointer; }
+.legend-font-choice:hover:not(:has(input:checked)) { border-color: var(--ij-color-border-strong); }
+.legend-font-choice:has(input:checked) { background: var(--ij-color-accent-soft); border-color: var(--ij-color-accent); color: var(--ij-color-accent-text); }
+.legend-font-choice:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .legend-font-choice > span:not(.font-choice-check) { min-width: 0; flex: 1; }
 .legend-font-choice strong, .legend-font-choice small { display: block; overflow-wrap: anywhere; }
 .legend-font-choice strong { font-size: 12px; }
-.legend-font-choice small { margin-top: 3px; color: #65616c; font-size: 11px; }
-.font-choice-check { color: #315db9; }
+.legend-font-choice small { margin-top: 3px; color: var(--ij-color-text-muted); font-size: 11px; }
+.font-choice-check { color: var(--ij-color-accent-text); }
 .settings-showcase, .layout-editor-page { max-width: 1440px; padding: 28px; margin: 0 auto; }
 .settings-showcase > header, .layout-editor-page > header { margin-bottom: 24px; }
 .settings-showcase h1, .layout-editor-page h1 { margin: 6px 0 12px; font-size: 28px; }
-.settings-showcase header p, .layout-editor-page header p { color: #65616c; line-height: 1.55; }
+.settings-showcase header p, .layout-editor-page header p { color: var(--ij-color-text-muted); line-height: 1.55; }
 .i18n-notification-fixtures { display: grid; gap: 8px; padding: 0; list-style: none; }
 .i18n-notification-fixtures > li, .i18n-notification-fixtures details { min-width: 0; overflow-wrap: anywhere; }
-.settings-review-status { display: inline-block; padding: 5px 9px; border: 1px solid #d8c988; border-radius: 6px; background: #fff9e8; font-size: 12px; color: #73570d; }
+.settings-review-status { display: inline-block; padding: 5px 9px; border: 1px solid var(--ij-color-warning-border); border-radius: var(--ij-radius-control); background: var(--ij-color-warning-soft); font-size: 12px; color: var(--ij-color-warning); }
 .font-comparison-section { margin-top: 40px; }
 .font-comparison-section > p { color: #65616c; line-height: 1.55; }
 .font-comparison-index { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
@@ -31,7 +32,7 @@
 .font-comparison-scroll { overflow-x: auto; border-radius: 8px; }
 .font-comparison-scroll svg { display: block; width: 640px; height: 576px; }
 .font-comparison-caption { margin-top: 12px; font-size: 11px; color: #77717f; line-height: 1.7; }
-.settings-panel :is(input, select, a):focus-visible, .font-comparison-index a:focus-visible { outline: 2px solid #315db9; outline-offset: 2px; }
+.settings-panel :is(input, select, textarea, a):focus-visible, .font-comparison-index a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 @media (max-width: 1000px) { .font-comparison-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .settings-showcase, .layout-editor-page { padding: 16px; } .font-comparison-card { padding: 12px; } }
 
@@ -57,5 +58,5 @@
 .creation-default-review { margin-top: 18px; }
 .creation-default-review button { display: block; min-height: 44px; padding: 10px 14px; margin: 12px 0;
   border: 1px solid #dedbe4; border-radius: 8px; background: white; color: #49435f; cursor: pointer; }
-.creation-default-review button:focus-visible { outline: 2px solid #315db9; outline-offset: 2px; }
+.creation-default-review button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .creation-default-review svg { display: block; }

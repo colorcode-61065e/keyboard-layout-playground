@@ -44,7 +44,7 @@ it('renders an unselected hover outline', () => {
   const { overlay } = render({ selectedKeyIds: [] }, { type: 'key', keyId: 'other' })
   expect(overlay.match(/data-overlay-key-id=/g)).toHaveLength(1)
   expect(overlay).toContain('data-overlay-state="hover"')
-  expect(overlay).toContain('stroke="#6B7280"')
+  expect(overlay).toContain('stroke="var(--ij-color-text-subtle)"')
 })
 it('renders Group hover from GroupVisual bounds without adding it to Artwork geometry', () => {
   const layout = createDefaultLayout({ name: 'Group hover' })

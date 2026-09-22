@@ -1,6 +1,7 @@
-.placement-notice button, .key-inspector .lifecycle-group-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid #c8c4d0; border-radius: 6px; background: #fff; color: #292630; font: inherit; font-size: 13px; cursor: pointer; }
-.placement-notice button:focus-visible { outline: 2px solid #4f7fff; outline-offset: 2px; }
-.placement-notice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border: 1px solid #a5b7e3; border-radius: 6px; color: #294eae; background: #edf2ff; font-size: 13px; }
+.placement-notice button, .key-inspector .lifecycle-group-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; cursor: pointer; }
+.placement-notice button:hover:not(:disabled), .key-inspector .lifecycle-group-actions button:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
+.placement-notice button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.placement-notice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); color: var(--ij-color-text-muted); background: var(--ij-color-surface-subtle); font-size: 13px; }
 .editor-viewport-svg[data-placement-active="true"] { cursor: crosshair; }
 .editor-viewport-svg[data-placement-active="true"][data-pan-active="true"] { cursor: grabbing; }
 .lifecycle-diagnostics { display: grid; gap: 5px; margin: 12px 0; padding: 10px; border: 1px solid #dedbe4; border-radius: 6px; font-size: 12px; overflow-wrap: anywhere; }
