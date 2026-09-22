@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import App from '../App'
+import App from '../DevelopmentApp'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import { appI18n } from './i18n/i18n'
 

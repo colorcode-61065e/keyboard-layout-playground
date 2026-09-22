@@ -10,8 +10,16 @@ const initialLocale = readLanguagePreference()
 void appI18n.changeLanguage(initialLocale)
 document.documentElement.lang = initialLocale
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <LanguageProvider initialLocale={initialLocale}><App /></LanguageProvider>
-  </StrictMode>,
-)
+function renderApplication(Application: typeof App) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <LanguageProvider initialLocale={initialLocale}><Application /></LanguageProvider>
+    </StrictMode>,
+  )
+}
+
+if (import.meta.env.DEV) {
+  void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(DevelopmentApp))
+} else {
+  renderApplication(App)
+}
