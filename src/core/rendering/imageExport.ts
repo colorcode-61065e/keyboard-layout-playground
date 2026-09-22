@@ -81,7 +81,7 @@ export const IMAGE_METADATA_TOKENS = Object.freeze({
   lineHeight: 1.2,
   artworkGap: 0.25,
 })
-export const IMAGE_AUTHOR_PREFIX = 'Created by '
+export const IMAGE_AUTHOR_PREFIX = 'Designed by '
 
 export interface ImageOutputBounds {
   readonly artwork: Bounds

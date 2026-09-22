@@ -2,7 +2,14 @@ export const en = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
     nav: { showcases: 'Showcases', editor: 'Layout Editor', visualDesign: 'Phase 15D Visual Design', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
-    editor: { title: 'Layout Editor', intro: 'Edit the example layout. Open Settings to adjust the grid, display, and legend font.' },
+    editor: { brand: 'indiviJewel Studio', title: 'Keyboard Layout Sandbox', authorLink: 'kiyu on X', intro: {
+      lead1: 'Experiment with, create, and edit keyboard layouts freely.',
+      lead2: 'You can use this page on both desktop computers and smartphones.',
+      template: 'Open the menu at the top left to create a new layout from a template.',
+      edit: 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
+      export: 'Export (save) your layout as KLE JSON, Sandbox TOML, a PNG image, or an SVG image.',
+      settings: 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
+    } },
   },
   common: {
     backTo: 'Back to {{target}}',
@@ -20,6 +27,11 @@ export const en = {
     tagCount_other: '{{count}} tags',
     memberCount_one: '{{count}} member',
     memberCount_other: '{{count}} members',
+  },
+  colorPicker: {
+    title: 'Choose color', close: 'Close color picker', current: 'Current', new: 'New', hue: 'Hue',
+    saturation: 'Saturation', value: 'Value', svArea: 'Saturation and value area; use the numeric controls below for keyboard input',
+    hex: 'HEX', r: 'R', g: 'G', b: 'B', rName: 'Red', gName: 'Green', bName: 'Blue', invalid: 'Enter a six-digit HEX color or RGB values from 0 to 255.',
   },
   document: {
     controls: 'Document controls',
@@ -136,7 +148,7 @@ export const en = {
     colorPresets: 'Group color presets', setColorPreset: 'Set group color {{name}} {{color}}', currentCustomColor: 'Current custom color', currentInvalidColor: 'Current invalid color · preserved with warning', colorPicker: '{{kind}} color picker',
     colors: { coral: 'Coral', orange: 'Orange', yellow: 'Yellow', lime: 'Lime', green: 'Green', teal: 'Teal', cyan: 'Cyan', blue: 'Blue', violet: 'Violet', pink: 'Pink' },
   },
-  palette: { title: 'Key Palette', disclosure: 'Key Palette disclosure', instruction: 'Drag to canvas, or select then click / tap.', placement: 'Place {{preset}} · Escape to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}' },
+  palette: { title: 'Add keys from the Key Palette', disclosure: 'Toggle key palette for adding keys', instruction: 'Drag to canvas, or select then click / tap.', placement: 'Place {{preset}} · Escape to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}' },
   lifecycle: { controls: 'Key lifecycle controls', duplicate: 'Duplicate keys', copy: 'Copy keys', paste: 'Paste', delete: 'Delete keys', clipboard: 'Internal clipboard', clipboardEmpty: 'Empty', clipboardSummary: '{{kind}} · {{keys}} keys · {{pastes}} pastes', clipboardKeys: 'Keys', clipboardGroup: 'Group' },
   selectionMode: { controls: 'Selection mode', multiSelect: 'Multi-select', help: 'Turn off to move the selected keys.', toggleAria: 'Multi-select: {{state}}' },
   notification: {
@@ -172,7 +184,7 @@ export const en = {
     export: { generationFailed: 'Output generation could not be completed.', outputSelected: 'Output selected. Use Ctrl/Cmd+C or the operating system menu to copy it.' },
   },
   transform: {
-    controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateSelection: 'Rotate selection', fineControls: 'Fine controls', closeFineControls: 'Close fine controls', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
+    controls: 'Editor transform controls', history: 'History controls', undo: 'Undo', redo: 'Redo', mode: 'Transform mode', resize: 'Resize', rotate: 'Rotate', rotateIndividual: 'Rotate individual', rotateIndividualAria: 'Rotate keys individually', rotateSelection: 'Rotate selection', rotateIndividualCompactLine1: 'Rotate keys', rotateIndividualCompactLine2: 'individually', rotateSelectionCompactLine1: 'Rotate', rotateSelectionCompactLine2: 'selection', fineControls: 'Fine controls', closeFineControls: 'Close fine controls', anchor: 'Rotation anchor', pivot: 'Pivot', anchorValue: 'Rotation anchor {{anchor}}', relative: 'Relative rotation in degrees', rotateBy: 'Rotate by', rotateByAria: 'Rotate by degrees', primarySize: 'Primary size in u', primaryWidth: 'Primary width in u', primaryHeight: 'Primary height in u', apply: 'Apply', rotationError: 'Use -360 to 360.', resizeError: 'Use values greater than 0.',
   },
   viewport: { label: 'Layout Editor', canvas: '{{label}} canvas', controls: 'Viewport controls', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit layout', zoomScale: 'Zoom scale',
     cheatSheet: { open: 'Controls', title: 'Controls cheat sheet', items: {
@@ -223,7 +235,12 @@ export const en = {
     },
     snap: {
       mode: 'Snap mode',
-      help: 'Choose how keys snap to the grid when moved.',
+      description: {
+        grid: 'New keys and moved keys snap their reference position to the grid. Switching modes does not move keys already on the canvas; the next move snaps the anchor key to the nearest grid point. Multi-selections and groups keep their relative arrangement and move together.',
+        relativeGrid: 'Existing keys keep their current offset from the grid; only the movement distance snaps to the grid spacing. Switching modes does not move existing keys. New keys snap to the grid just like Grid mode.',
+        free: 'No grid snapping is applied. Keys move and are placed freely. Switching modes does not move keys already on the canvas.',
+      },
+      positionOnlyHelp: 'Snap mode affects position moves and new placement only. It does not snap rotation, resize, or direct numeric edits in Details.',
       grid: 'Grid — align to grid',
       relativeGrid: 'Relative grid — keep offset',
       free: 'Free — no snapping',
@@ -462,7 +479,14 @@ export const ja = {
   app: {
     language: { label: '表示言語', ja: '日本語', en: 'English' },
     nav: { showcases: 'Showcase', editor: 'レイアウトエディター', visualDesign: 'Phase 15D ビジュアル', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
-    editor: { title: 'レイアウトエディター', intro: 'サンプルレイアウトを編集できます。設定ではグリッド、表示、印字フォントを変更できます。' },
+    editor: { brand: 'indiviJewel Studio', title: 'Keyboard Layout Sandbox', authorLink: 'kiyuのXプロフィール', intro: {
+      lead1: 'キーボードレイアウトを自由に試しながら、作成・編集できるページです。',
+      lead2: 'PC・スマートフォンのどちらからでも操作できます。',
+      template: '左上のメニューから、テンプレートを使って新しいレイアウトを作成できます。',
+      edit: 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
+      export: '作成したレイアウトは、KLE JSONをはじめ、Sandbox独自TOML、PNG画像、SVG画像としてエクスポート（保存）できます。',
+      settings: '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+    } },
   },
   common: {
     backTo: '{{target}}に戻る',
@@ -471,6 +495,11 @@ export const ja = {
     actions: { apply: '適用', cancel: 'キャンセル', clear: 'クリア', close: '閉じる', remove: '削除', create: '作成' },
     states: { unset: '未指定', mixed: '複数の値', none: 'なし', empty: '空', notApplicable: '対象外', unnamed: '（名前なし）' },
     warningCount_other: '警告 {{count}}件', keyCount_other: 'キー{{count}}個', groupCount_other: 'グループ{{count}}個', tagCount_other: 'タグ{{count}}個', memberCount_other: 'メンバー{{count}}個',
+  },
+  colorPicker: {
+    title: '色を選択', close: 'カラーピッカーを閉じる', current: '現在の色', new: '新しい色', hue: '色相',
+    saturation: '彩度', value: '明度', svArea: '彩度と明度。キーボードでは下の数値入力を使用できます',
+    hex: 'HEX', r: 'R', g: 'G', b: 'B', rName: '赤', gName: '緑', bName: '青', invalid: '6桁のHEX色か0〜255のRGB値を入力してください。',
   },
   document: {
     controls: 'ドキュメント操作',
@@ -545,13 +574,13 @@ export const ja = {
     title: '詳細',
     target: '詳細の対象',
     gestureActive: '操作中',
-    tabs: { selection: '選択中のキー', entities: 'グループ・タグ', settings: '設定' },
+    tabs: { selection: '選択中のキー', entities: 'グループ＆\nタグ', settings: '設定' },
     selection: { title: '選択中のキー', empty: 'キーを選択すると、ここで設定を変更できます。', key: 'キー', selectedCount_other: 'キー{{count}}個を選択中', open: '{{section}}を開く', back: '選択中のキーの概要に戻る', warningTotal: '{{count}}・sectionを開いて確認', sections: { geometry: '形状と位置', rotation: '回転', style: 'スタイル', switch: 'スイッチ', legend: '印字（Legend）', membership: '所属グループ・タグ' }, summaries: { width: '幅', height: '高さ', profile: 'プロファイル', color: '色', baseColor: 'ベース色', stoneColor: 'ストーン色', switchMount: 'Switch Mount', defaultSize: '既定サイズ', defaultColor: '既定色', tagCount_other: '{{group}}／タグ{{count}}個', positionCount_other: '{{count}}箇所' } },
     fields: { positionX: '位置 X', positionY: '位置 Y', width: '幅', height: '高さ', secondary: 'Secondary', addSecondary: 'Secondaryを追加', removeSecondary: 'Secondaryを削除', offsetX: 'オフセット X', offsetY: 'オフセット Y', secondaryWidth: 'Secondaryの幅', secondaryHeight: 'Secondaryの高さ', stepped: '段差付き', rotation: '回転', rotationAbsolute: '回転角度', rotationHelp: 'deg・0〜359.999…へ正規化', style: 'スタイル', profile: 'プロファイル', profileRow: 'プロファイル行', baseColor: 'ベース色', stoneColor: 'ストーン色', color: '色', switch: 'スイッチ', switchMount: 'Switch Mount', unspecified: '未指定', other: 'その他', notApplicable: '対象外', applyField: '{{field}}を適用', colorPicker: '{{field}}のカラーピッカー', colorPickerTitle: '{{state}} — 新しい色を選択', colorStateHelp: '{{state}}・色を選択できます。Pickerの開始色は一時値です。', multiTitle: '{{section}}・キー{{count}}個', multiHelp: '編集したフィールドだけを選択中の全キーへ適用します。', primarySizeHelp: 'Primaryのサイズだけを変更し、位置、回転、Secondary geometryは保持します。', mixedProfilesHelp: '複数のProfile種別があります。色を編集する前にプロファイルを統一してください。', legendOverridesHelp: '位置ごとの色とサイズのoverrideは保持します。' },
     legend: { title: '印字（Legend）', defaults: '既定値', position: '位置', front: '前面', selected: '選択中: {{position}}', text: '印字テキスト', multilineHelp: '複数行の印字はKLEで表現できない場合があります。', defaultColor: '既定の印字色', positionColor: '位置別の印字色', defaultSize: '既定の印字サイズ', positionSize: '位置別の印字サイズ', colorMode: '{{scope}}の印字色モード', builtInColor: '組み込み（#000000）', useDefault: '既定値を使用', custom: 'カスタム', override: '上書き', builtInSize: '組み込み（3）', customValue: '現在のカスタム値: {{value}}', topPositions: '上面の印字位置', frontPositions: '前面の印字位置', positionAria: '印字位置 {{position}}', hasData: '{{position}}にdataあり', effectiveColor: '実効色', effectiveSize: '実効サイズ', klePreserved: 'KLE HTMLを保持', clearPosition: 'この位置をクリア', moveTitle: '印字を移動', from: '移動元', to: '移動先', moveAria: '印字移動の{{field}}', move: '移動', moveHelp: 'テキスト、位置別の色・サイズ、保持済みKLE HTMLをまとめて移動します。キーの既定値は変更しません。', moveCollision_other: '選択中のキー{{count}}個は{{position}}にdataがあります。移動しません。', moveStatus: { rejected: 'この移動は適用できません。', noop: '変更はありません。', moved: '印字slotを移動しました。' }, positions: { topLeft: '左上', topCenter: '上中央', topRight: '右上', centerLeft: '左中央', center: '中央', centerRight: '右中央', bottomLeft: '左下', bottomCenter: '下中央', bottomRight: '右下', frontLeft: '前面左', frontCenter: '前面中央', frontRight: '前面右' } },
   },
   entities: { title: 'グループ・タグ', groups: 'グループ', tags: 'タグ', group: 'グループ', tag: 'タグ', groupNoun: 'グループ', tagNoun: 'タグ', membership: '所属グループ・タグ', noKey: 'キーが選択されていません', appliesOne: '選択中のキーへ適用します。', appliesMany: '選択中のキー{{count}}個すべてへ適用します。', groupMembership: 'グループ所属', tagMemberships: 'タグ所属', noTags: 'タグはありません', missingGroup: '不明なグループ（{{id}}）', missingGroupSummary: '不明なグループ', missingTags: '不明なタグ', duplicateTag: '{{keyId}}に{{tagId}}が重複', remove: '削除', state: { checked: '選択済み', mixed: '複数の値', unchecked: '未選択' }, id: 'ID', name: '名前', color: '色', newGroup: '新しいグループ', newTag: '新しいタグ', newId: '新しい{{kind}}のID', newName: '新しい{{kind}}の名前', newColor: '新しい{{kind}}の色', newColorPicker: '新しい{{kind}}のカラーピッカー', invalidColor: '不正な色は警告付きで保持されます。', entityId: 'Entity ID', members: 'メンバー', selectMembers: 'メンバーを選択', duplicateGroup: 'グループを複製', copyGroup: 'グループをコピー', deleteGroup: 'グループを削除', deleteTag: 'タグを削除', deleteConfirm: '{{kind}}削除の確認', groupDeletePrompt: 'このグループには所属キーが{{count}}個あります。', tagDeletePrompt: '所属キー{{count}}個からこのタグを外しますか？', deleteGroupOnly: 'グループだけを削除', deleteGroupKeys: 'グループと所属キーを削除', open: '{{target}}を開く', newEntity: '+ 新しい{{kind}}', groupSelected: '選択中のキーをグループ化', search: '{{target}}を検索', searchPlaceholder: '{{target}}を検索…', showingAll: 'すべて表示', matches: '{{count}}件一致', noMatches: '一致する{{target}}はありません', colorPresets: 'グループ色のプリセット', setColorPreset: 'グループ色を{{name}} {{color}}に設定', currentCustomColor: '現在のカスタム色', currentInvalidColor: '現在の不正な色・警告付きで保持', colorPicker: '{{kind}}のカラーピッカー', colors: { coral: 'コーラル', orange: 'オレンジ', yellow: 'イエロー', lime: 'ライム', green: 'グリーン', teal: 'ティール', cyan: 'シアン', blue: 'ブルー', violet: 'バイオレット', pink: 'ピンク' } },
-  palette: { title: 'キーパレット', disclosure: 'キーパレットの開閉', instruction: 'Canvasへドラッグするか、選択してからCanvasをクリック／タップします。', placement: '{{preset}}を配置・Escapeでキャンセル', cancel: '配置をキャンセル', place: '{{preset}}を配置' },
+  palette: { title: 'キーパレットからキーを追加', disclosure: 'キー追加パレットを開閉', instruction: 'Canvasへドラッグするか、選択してからCanvasをクリック／タップします。', placement: '{{preset}}を配置・Escapeでキャンセル', cancel: '配置をキャンセル', place: '{{preset}}を配置' },
   lifecycle: { controls: 'キー操作', duplicate: 'キーを複製', copy: 'キーをコピー', paste: '貼り付け', delete: 'キーを削除', clipboard: '内部Clipboard', clipboardEmpty: '空', clipboardSummary: '{{kind}}・キー{{keys}}個・貼り付け{{pastes}}回', clipboardKeys: 'キー', clipboardGroup: 'グループ' },
   selectionMode: { controls: '選択モード', multiSelect: '複数選択', help: '選択中のキーを移動するときはOFFにします。', toggleAria: '複数選択: {{state}}' },
   notification: {
@@ -586,7 +615,7 @@ export const ja = {
     import: { fileReadFailed: 'ファイルを読み込めませんでした。', validationException: '入力の検証を完了できませんでした。', applyFailed: 'レイアウトをインポートできませんでした。' },
     export: { generationFailed: '出力の生成を完了できませんでした。', outputSelected: '出力を選択しました。Ctrl/Cmd+CまたはOSのメニューでコピーしてください。' },
   },
-  transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: '個別に回転', rotateSelection: '選択範囲を回転', fineControls: '詳細調整', closeFineControls: '詳細調整を閉じる', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
+  transform: { controls: 'Editor変形操作', history: '履歴操作', undo: '元に戻す', redo: 'やり直す', mode: '変形モード', resize: 'サイズ変更', rotate: '回転', rotateIndividual: 'キーを個別に回転', rotateIndividualAria: 'キーを個別に回転', rotateSelection: '選択範囲を回転', rotateIndividualCompactLine1: 'キーを個別に', rotateIndividualCompactLine2: '回転', rotateSelectionCompactLine1: '選択範囲を', rotateSelectionCompactLine2: '回転', fineControls: '詳細調整', closeFineControls: '詳細調整を閉じる', anchor: '回転アンカー', pivot: '基準点', anchorValue: '回転アンカー {{anchor}}', relative: '回転量（度）', rotateBy: '回転量', rotateByAria: '回転量（度）', primarySize: 'Primaryサイズ（u）', primaryWidth: 'Primaryの幅（u）', primaryHeight: 'Primaryの高さ（u）', apply: '適用', rotationError: '-360〜360を入力してください。', resizeError: '0より大きい値を入力してください。' },
   viewport: { label: 'レイアウトエディター', canvas: '{{label}}のCanvas', controls: 'Viewport操作', zoomIn: '拡大', zoomOut: '縮小', fit: '全体を表示', zoomScale: 'ズーム倍率',
     cheatSheet: { open: '操作方法', title: '操作チートシート', items: {
       select: { input: 'クリック／Tap', action: '選択' }, multi: { input: '複数選択またはShift', action: '追加／解除' },
@@ -636,7 +665,12 @@ export const ja = {
     },
     snap: {
       mode: 'スナップモード',
-      help: 'キーを移動するときの、グリッドへの合わせ方を選びます。',
+      description: {
+        grid: '新規配置と移動後の基準位置をグリッドに合わせます。モードを切り替えただけでは配置済みのキーは動かず、次に移動すると基準キーが最寄りのグリッドへ吸着します。複数選択やグループは相対配置を保ったまま一緒に移動します。',
+        relativeGrid: '配置済みのキーがグリッドからずれていても、そのずれを保ったまま移動量だけをグリッド刻みに合わせます。モードを切り替えただけではキーは動きません。新規配置はグリッドモードと同じくグリッドへ吸着します。',
+        free: 'グリッドに吸着せず、ポインターに合わせて自由に移動・配置します。モードを切り替えただけでは配置済みのキーは動きません。',
+      },
+      positionOnlyHelp: 'スナップモードは位置の移動と新規配置にだけ適用されます。回転・サイズ変更・「詳細」の数値入力には適用されません。',
       grid: 'グリッド — グリッドに合わせる',
       relativeGrid: '相対グリッド — オフセットを保持',
       free: 'フリー — スナップなし',

@@ -38,7 +38,7 @@ describe('Production Editor lifecycle entrances', () => {
   it('provides Add/Copy/Paste/Duplicate/Delete in an independent Canvas toolbar with empty-state guards', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
     expect(html).not.toContain('aria-label="Key lifecycle controls"')
-    expect(button(html, 'Key Palette')).not.toContain('disabled')
+    expect(button(html, 'Toggle key palette for adding keys')).not.toContain('disabled')
     for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(html).not.toContain(`aria-label="${name}"`)
     expect(html).not.toContain('Internal clipboard: Empty')
     expect(html.match(/role="tab"/g)).toHaveLength(3)
@@ -50,7 +50,7 @@ describe('Production Editor lifecycle entrances', () => {
     const layout = fixture()
     const html = renderToStaticMarkup(<EditorViewport layout={layout} showInspector
       initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
-    for (const name of ['Key Palette', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
+    for (const name of ['Toggle key palette for adding keys', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
       const tag = button(html, name)
       expect(tag).not.toContain('disabled')
       expect(tag).toContain('data-inspector-navigation')

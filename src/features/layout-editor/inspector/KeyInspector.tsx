@@ -210,6 +210,7 @@ export function KeyInspector(props: KeyInspectorProps) {
     <div className="inspector-tabs" role="tablist" aria-label={t('inspector.target')}>{(['selection', 'entities', 'settings'] as const).map(item =>
       <button type="button" role="tab" data-inspector-navigation key={item} id={`${id}-${item}-tab`}
         aria-controls={`${id}-${item}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
+        aria-label={item === 'entities' ? String(t(`inspector.tabs.${item}`)).replace('\n', '') : undefined}
         onClick={() => switchTab(item)} onKeyDown={event => {
           if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
             event.preventDefault()

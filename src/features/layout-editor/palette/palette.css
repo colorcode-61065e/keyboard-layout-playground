@@ -13,6 +13,7 @@
 .palette-disclosure-toggle:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
 .palette-disclosure-toggle:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .palette-disclosure-toggle:disabled { opacity: .5; cursor: default; }
+.palette-disclosure-label { min-width: 0; overflow-wrap: anywhere; }
 .palette-chevron { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 150ms ease; flex: 0 0 auto; }
 .palette-disclosure-toggle[aria-expanded="true"] .palette-chevron { transform: rotate(45deg); }
 .key-palette-instruction { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; }

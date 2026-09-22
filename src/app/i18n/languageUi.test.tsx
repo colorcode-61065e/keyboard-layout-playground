@@ -241,7 +241,7 @@ describe('production language selector and editor state boundary', () => {
     await act(async () => settingsButton.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })))
     expect(language.value).toBe('en')
 
-    await click('Key Palette')
+    await click('Toggle key palette for adding keys')
     const preset = button('Place 1.00u')
     vi.spyOn(preset, 'focus').mockImplementation(() => undefined)
     Object.assign(preset, { setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn() })
@@ -264,7 +264,7 @@ describe('production language selector and editor state boundary', () => {
 
   it('allows switching while Palette placement is armed without cancelling it', async () => {
     await mount()
-    await click('Key Palette')
+    await click('Toggle key palette for adding keys')
     await click('Place 1.00u')
     expect(diagnostics()).toContain('Placement: armed')
     const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!

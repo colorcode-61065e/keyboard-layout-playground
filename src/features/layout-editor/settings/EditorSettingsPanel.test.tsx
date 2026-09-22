@@ -91,10 +91,10 @@ it('shows raw multiline layout metadata in the independent localized overview an
     expect(detail).toContain(' Author \\n literal ')
   }
 })
-it('renders the agreed Snap mode title, overview accessible name, help, and unchanged enum values in both locales', () => {
+it('renders the selected Snap behavior, common position-only note, and unchanged enum values in both locales', () => {
   for (const [locale, title, open, help] of [
-    ['en', 'Snap mode', 'Open Settings Snap mode', 'Choose how keys snap to the grid when moved.'],
-    ['ja', 'スナップモード', '設定「スナップモード」を開く', 'キーを移動するときの、グリッドへの合わせ方を選びます。'],
+    ['en', 'Snap mode', 'Open Settings Snap mode', 'New keys and moved keys snap their reference position to the grid.'],
+    ['ja', 'スナップモード', '設定「スナップモード」を開く', '新規配置と移動後の基準位置をグリッドに合わせます。'],
   ] as const) {
     const layout = createSettingsShowcaseLayout()
     const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
@@ -106,9 +106,27 @@ it('renders the agreed Snap mode title, overview accessible name, help, and unch
     expect(detail).toContain(`<h3>${title}</h3>`)
     expect(detail).toContain(`<span>${title}</span><select`)
     expect(detail).toContain(help)
+    expect(detail).toContain('aria-describedby=')
+    expect(detail).toContain('settings-snap-note')
     expect(detail).toContain('value="grid"')
     expect(detail).toContain('value="relative-grid"')
     expect(detail).toContain('value="free"')
+  }
+})
+it.each([
+  ['grid', 'the next move snaps the anchor key', '次に移動すると基準キーが最寄りのグリッドへ吸着'],
+  ['relative-grid', 'only the movement distance snaps', '移動量だけをグリッド刻みに合わせます'],
+  ['free', 'Keys move and are placed freely', '自由に移動・配置します'],
+] as const)('describes %s without changing its selected value', (mode, english, japanese) => {
+  for (const [locale, phrase] of [['en', english], ['ja', japanese]] as const) {
+    const layout = createSettingsShowcaseLayout()
+    layout.editor.snapMode = mode
+    const before = structuredClone(layout)
+    const html = renderInLocale(locale, <EditorSettingsContent view="snap" navigate={vi.fn()} layout={layout}
+      disabled={false} commit={() => 'noop'} />)
+    expect(html).toContain(phrase)
+    expect(html).toContain(`value="${mode}" selected=""`)
+    expect(layout).toEqual(before)
   }
 })
 it('formats every Display visibility combination in both locales and only shows strength for shown groups', () => {

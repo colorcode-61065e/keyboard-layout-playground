@@ -62,16 +62,18 @@ function MoveLegend({ keys, disabled, commit }: { keys: readonly Key[]; disabled
   const plan = planLegendMove(keys, from, to)
   const positionLabel = (position: LegendPosition) => t(`inspector.legend.positions.${POSITION_KEYS[position]}`)
   return <section className="inspector-subsection"><h4>{t('inspector.legend.moveTitle')}</h4>
-    {(['from', 'to'] as const).map(field => <label className="inspector-field" key={field}><span>{t(`inspector.legend.${field}`)}</span>
-      <select aria-label={t('inspector.legend.moveAria', { field: t(`inspector.legend.${field}`) })} value={field === 'from' ? from : to} disabled={disabled}
-        onChange={event => { (field === 'from' ? setFrom : setTo)(event.target.value as LegendPosition); setMessage(undefined) }}>
-        {LEGEND_POSITIONS.map(position => <option value={position} key={position}>{positionLabel(position)}</option>)}
-      </select></label>)}
+    <div className="legend-move-controls">
+      {(['from', 'to'] as const).map(field => <label className="inspector-field" key={field}><span>{t(`inspector.legend.${field}`)}</span>
+        <select aria-label={t('inspector.legend.moveAria', { field: t(`inspector.legend.${field}`) })} value={field === 'from' ? from : to} disabled={disabled}
+          onChange={event => { (field === 'from' ? setFrom : setTo)(event.target.value as LegendPosition); setMessage(undefined) }}>
+          {LEGEND_POSITIONS.map(position => <option value={position} key={position}>{positionLabel(position)}</option>)}
+        </select></label>)}
+      <button type="button" disabled={disabled || plan.collisionKeyIds.length > 0} onClick={() => {
+        const status = commit(plan.operations)
+        setMessage(status === 'rejected' ? 'rejected' : status === 'noop' ? 'noop' : 'moved')
+      }}>{t('inspector.legend.move')}</button>
+    </div>
     {plan.collisionKeyIds.length > 0 && <p role="alert">{t('inspector.legend.moveCollision', { count: plan.collisionKeyIds.length, position: positionLabel(to) })}</p>}
-    <button type="button" disabled={disabled || plan.collisionKeyIds.length > 0} onClick={() => {
-      const status = commit(plan.operations)
-      setMessage(status === 'rejected' ? 'rejected' : status === 'noop' ? 'noop' : 'moved')
-    }}>{t('inspector.legend.move')}</button>
     <p className="settings-help">{t('inspector.legend.moveHelp')}</p>
     {message && <p role={message === 'rejected' ? 'alert' : 'status'}>{t(`inspector.legend.moveStatus.${message}`)}</p>}
   </section>

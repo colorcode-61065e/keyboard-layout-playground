@@ -63,7 +63,7 @@ it('renders Active / Selected / Bounds above all Artwork, including Legends, wit
   expect(markup).toContain('data-overlay-selection-bounds=""')
   expect(markup.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(markup.indexOf('data-layer="editor-control-overlay"'))
   expect(markup).toContain('data-control-rotation-handle=""')
-  expect(markup).toContain('aria-pressed="true">Rotate selection</button>')
+  expect(markup).toMatch(/<button[^>]*aria-label="Rotate selection"[^>]*aria-pressed="true"[^>]*><span class="transform-mode-label-full">Rotate selection<\/span>/)
 })
 
 it('shows single-key Primary resize handles and a closed precision toggle outside Artwork', () => {

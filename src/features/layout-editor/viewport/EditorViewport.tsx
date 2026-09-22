@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KeyPalette } from '../palette/KeyPalette'
 import { PaletteDisclosure } from '../palette/PaletteDisclosure'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
@@ -55,7 +55,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
-  onLayoutChange, importSamples = [], documentSession }: {
+  onLayoutChange, importSamples = [], documentSession, utilityTrailing }: {
   documentSession?: object
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
@@ -77,6 +77,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showLifecycleStatus?: boolean
   showTouchStatus?: boolean
   onLayoutChange?: (layout: KeyboardLayout) => void
+  utilityTrailing?: ReactNode
 }) {
   const { t } = useTranslation()
   const effectiveLabel = label ?? t('viewport.label')
@@ -277,7 +278,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
       close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
     <div className="editor-pre-canvas" inert={!!modal}>
-    <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} />
+    <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} trailing={utilityTrailing} />
     <UiMessage message={notification} className="io-notification" />
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || viewportInteractionActive}

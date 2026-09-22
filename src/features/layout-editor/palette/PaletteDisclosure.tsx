@@ -28,10 +28,10 @@ export function PaletteDisclosure({ documentSession, initiallyOpen, disabled, on
     }
     setState({ session: documentSession, open: !open })
   }
-  return <section className="palette-disclosure" aria-label={t('palette.disclosure')}>
+  return <section className="palette-disclosure" aria-label={t('palette.title')}>
     <button ref={button} type="button" className="palette-disclosure-toggle" data-inspector-navigation data-lifecycle-intent
-      aria-expanded={open} aria-controls={id} disabled={disabled} onClick={toggle}>
-      <span className="palette-chevron" aria-hidden="true" />{t('palette.title')}
+      aria-label={t('palette.disclosure')} aria-expanded={open} aria-controls={id} disabled={disabled} onClick={toggle}>
+      <span className="palette-chevron" aria-hidden="true" /><span className="palette-disclosure-label">{t('palette.title')}</span>
     </button>
     <div id={id} ref={content} hidden={!open}>{open ? children : null}</div>
   </section>

@@ -70,6 +70,8 @@
 .vds-form-grid :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea), .vds-dialog-shell input, .vds-fine input { width: 100%; min-height: var(--ij-control-height-compact); padding: 7px 10px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; }
 .vds-form-grid textarea { min-height: 72px; resize: vertical; }.vds-form-grid input[aria-invalid="true"] { border-color: var(--ij-color-danger); }.vds-form-grid .vds-danger-text { color: var(--ij-color-danger); }.vds-form-grid input:disabled { background: var(--ij-color-surface-subtle); }.vds-form-grid input:read-only { background: var(--ij-color-surface-subtle); }
 .vds-form-grid label.vds-check { display: flex; align-items: center; gap: 8px; color: var(--ij-color-text); font-size: 13px; }.vds-check input { width: 16px; height: 16px; accent-color: var(--ij-color-accent); }
+.vds-color-picker-specimen { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; color: var(--ij-color-text-muted); font-size: 12px; }
+.vds-color-picker-specimen .color-picker-control { display: inline-flex; }
 .vds-form-grid fieldset { border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); }.vds-form-grid legend { font-size: 12px; }
 .vds-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--ij-color-border); }.vds-tabs button { min-height: var(--ij-control-height-touch); padding: 10px 16px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--ij-color-text-muted); font: inherit; cursor: pointer; }
 .vds-tabs button:hover, .vds-tabs .vds-tab-hover-reference { color: var(--ij-color-accent-text); background: var(--ij-color-surface-subtle); }.vds-tabs button[aria-selected="true"] { color: var(--ij-color-accent-text); border-bottom-color: var(--ij-color-accent); background: transparent; font-weight: 700; }
@@ -91,6 +93,11 @@
 .vds-segmented button:hover:not([aria-pressed="true"]) { background: var(--ij-color-accent-soft); }
 .vds-segmented button[aria-pressed="true"] { position: relative; z-index: 1; }
 .vds-segmented button:focus-visible { z-index: 2; }
+.vds-hud-mobile-reference { align-self: center; font-size: 12px; }
+.vds-mobile-multi { display: grid; grid-template-columns: repeat(2, 70px); }
+.vds-mobile-multi button { box-sizing: border-box; width: 70px; min-width: 70px; min-height: 40px; height: 40px; padding: 5px 1px; font-size: 11px; line-height: 1.1; }
+.vds-mobile-multi button > span { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vds-mobile-multi button > span > span { white-space: nowrap; }
 .vds-fine { display: grid; gap: 8px; max-width: 320px; padding: 8px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
 .vds-fine label { display: grid; gap: 4px; }
 @media (max-width: 900px) { .vds-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }.vds-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }.vds-icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

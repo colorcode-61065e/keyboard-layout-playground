@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DocumentMenu, type DocumentAction } from '../io/DocumentMenu'
 
@@ -13,10 +13,11 @@ export function CanvasControlDescription({ id }: { id: string }) {
   ).join(' · ')}</p>
 }
 
-export function EditorUtilities({ disabled, triggerRef, onChoose }: {
+export function EditorUtilities({ disabled, triggerRef, onChoose, trailing }: {
   disabled: boolean
   triggerRef: RefObject<HTMLButtonElement | null>
   onChoose: (action: DocumentAction) => void
+  trailing?: ReactNode
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -37,11 +38,14 @@ export function EditorUtilities({ disabled, triggerRef, onChoose }: {
     }
   }}>
     <div className="editor-utility-row">
+      <div className="editor-utility-primary">
       <DocumentMenu disabled={disabled} triggerRef={triggerRef} onChoose={onChoose}
         onOpen={() => setOpen(false)} closeWhen={open} />
       <button ref={trigger} type="button" className="controls-cheat-trigger" data-inspector-draft-preserve
         aria-label={t('viewport.cheatSheet.open')} aria-expanded={open} aria-controls={id + '-panel'}
         onClick={() => setOpen(value => !value)}>{t('viewport.cheatSheet.open')}</button>
+      </div>
+      {trailing && <div className="editor-utility-trailing">{trailing}</div>}
     </div>
     <section id={id + '-panel'} className="controls-cheat-panel" aria-labelledby={id + '-title'} hidden={!open}>
       <h3 id={id + '-title'}>{t('viewport.cheatSheet.title')}</h3>

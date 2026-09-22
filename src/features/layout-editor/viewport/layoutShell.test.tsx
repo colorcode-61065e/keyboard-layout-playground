@@ -28,9 +28,15 @@ function staticShell(selection: SelectionState, showInspector: boolean) {
 describe('Phase 15A production Editor layout shell', () => {
   it('places the Pre-canvas in a full-width Grid row and aligns Canvas / Inspector in the next row', () => {
     const css = readFileSync('src/features/layout-editor/viewport/viewport.css', 'utf8')
+    const lifecycle = readFileSync('src/features/layout-editor/lifecycle/lifecycle.css', 'utf8')
     expect(css).toContain('grid-template-areas: "pre pre" "main inspector" "secondary inspector"')
     expect(css).toContain('> .editor-pre-canvas { grid-area: pre; }')
-    expect(css).toContain('grid-template-areas: "pre" "main" "inspector" "secondary"')
+    expect(css).toMatch(/@media \(max-width: 800px\)\s*\{\s*\.editor-viewport-svg \{ height: clamp\(300px, 52svh, 520px\); \}\s*\.editor-viewport-with-inspector \{ grid-template-areas: "pre" "main" "inspector" "secondary"/)
+    expect(css.match(/\.editor-viewport-svg \{ height: clamp\(300px, 52svh, 520px\); \}/g)).toHaveLength(1)
+    expect(css).toContain('@media (max-width: 600px)')
+    expect(css).toContain('.editor-viewport-with-inspector .key-inspector { width: 100%; max-height: none; }')
+    expect(lifecycle).toContain('@media (min-width: 801px)')
+    expect(lifecycle).not.toContain('@media (min-width: 601px)')
     expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))')
     expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
     expect(css).toContain('.controls-cheat-panel dl { grid-template-columns: minmax(0, 1fr); }')
@@ -179,7 +185,7 @@ it('opens the cheat sheet without touching Palette or Editor and mutually closes
   const palette = host.querySelector<HTMLElement>('.palette-disclosure')!
   expect(panel().hidden).toBe(true)
   expect(trigger().getAttribute('aria-expanded')).toBe('false')
-  await click('Key Palette')
+  await click('Toggle key palette for adding keys')
   const paletteExpanded = palette.querySelector('button')!.getAttribute('aria-expanded')
   await click('Controls')
   expect(panel().hidden).toBe(false)

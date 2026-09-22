@@ -4,6 +4,7 @@ import { exportKle } from '../../core/io/kle/export'
 import { importKle } from '../../core/io/kle/import'
 import type { KeyboardLayout } from '../../core/model/layout'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
+import { prepareImageExport } from '../../core/rendering/imageExport'
 import { createSettingsShowcaseLayout } from '../../features/layout-editor/settings/showcaseFixtures'
 import { createExportSession, type ExportFormat, type ExportState } from '../../features/layout-editor/io/exportSession'
 import { createImportSession, type ImportFormat } from '../../features/layout-editor/io/importSession'
@@ -15,6 +16,23 @@ import { appI18n, createAppI18n } from './i18n'
 import { legendFontDisplayName } from './legendFontDisplayName'
 
 describe('locale-independent document, output candidate, and Artwork boundaries', () => {
+  it('uses the same fixed image-author text in Japanese and English without changing raw metadata', async () => {
+    const layout = createSettingsShowcaseLayout()
+    layout.metadata.author = 'Alice\nBob'
+    const settings = { padding: .5, background: 'document' as const, showGroups: true, showLegends: false,
+      groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: true }
+    const font = legendFontRenderSpec(resolveLegendFontPreset('neutral'))
+    await appI18n.changeLanguage('en')
+    const en = prepareImageExport(layout, settings, font)
+    await appI18n.changeLanguage('ja')
+    const ja = prepareImageExport(layout, settings, font)
+    if (!('visual' in en) || !('visual' in ja)) throw new Error('unexpected image preparation error')
+    expect(en.authorText).toBe('Designed by Alice\nBob')
+    expect(ja.authorText).toBe(en.authorText)
+    expect(layout.metadata.author).toBe('Alice\nBob')
+    await appI18n.changeLanguage('en')
+  })
+
   it('localizes only the preset display name while keeping the selected preset and both render specs unchanged', async () => {
     const preset = resolveLegendFontPreset('gothic')
     const preference = { presetId: preset.id }

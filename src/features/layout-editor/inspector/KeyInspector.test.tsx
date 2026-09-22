@@ -133,6 +133,11 @@ describe('Key Inspector selection contract', () => {
         const relation = html.match(/role="tab"[^>]+id="([^"]+-selection-tab)"[^>]+aria-controls="([^"]+-selection-panel)"[^>]*>([^<]+)</)
         expect(relation?.[3]).toBe(selectionLabel)
         expect(html).toContain(`id="${relation?.[2]}" aria-labelledby="${relation?.[1]}"`)
+        if (locale === 'ja') {
+          expect(html).toMatch(/aria-label="グループ＆タグ"[^>]*>グループ＆\nタグ<\/button>/)
+        } else {
+          expect(html).toMatch(/aria-label="Groups &amp; tags"[^>]*>Groups &amp; tags<\/button>/)
+        }
         if (selectedKeyIds.length === 0) expect(html).toContain(empty)
       }
     })

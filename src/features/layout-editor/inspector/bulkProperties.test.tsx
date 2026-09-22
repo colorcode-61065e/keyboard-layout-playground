@@ -166,6 +166,13 @@ it.each(['geometry','style','switch','legend'] as const)('renders multi %s detai
   expect(html.includes('Position X')).toBe(false); expect(html.includes('Profile Row')).toBe(false)
   expect(html.includes('3 keys')).toBe(true)
 })
+it('keeps Legend Move source, destination, and action in one visual control row', () => {
+  const html = renderToStaticMarkup(<MultiKeyPropertyEditor keys={fixture().keys} view="legend" unit="u" disabled={false} commit={() => 'noop'} />)
+  expect(html).toContain('class="legend-move-controls"')
+  expect(html).toContain('aria-label="Move Legend From"')
+  expect(html).toContain('aria-label="Move Legend To"')
+  expect(html).toContain('>Move</button>')
+})
 it('disables mixed-profile Color, enabling the correct controls after Profile unification', () => {
   const layout = createMultiPropertyFixture('jewel')
   const render = (keys: Key[]) => renderToStaticMarkup(<MultiKeyPropertyEditor keys={keys} view="style" unit="u" disabled={false} commit={()=>'noop'} />)

@@ -53,7 +53,7 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
   if (count === 0) return null
-  return <div className="hud-transform hud-cluster" role="group" aria-label={t('transform.controls')}>
+  return <div className="hud-transform hud-cluster" data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
     {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'resize'} disabled={interactionActive}
         onClick={() => setMode('resize')}>{t('transform.resize')}</button>
@@ -61,10 +61,16 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
         onClick={() => setMode('rotate-individual')}>{t('transform.rotate')}</button>
     </div>}
     {count > 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
-      <button type="button" aria-pressed={mode === 'rotate-individual'} disabled={interactionActive}
-        onClick={() => setMode('rotate-individual')}>{t('transform.rotateIndividual')}</button>
-      <button type="button" aria-pressed={mode === 'rotate-selection'} disabled={interactionActive}
-        onClick={() => setMode('rotate-selection')}>{t('transform.rotateSelection')}</button>
+      <button type="button" aria-label={t('transform.rotateIndividualAria')} aria-pressed={mode === 'rotate-individual'} disabled={interactionActive}
+        onClick={() => setMode('rotate-individual')}>
+        <span className="transform-mode-label-full">{t('transform.rotateIndividual')}</span>
+        <span className="transform-mode-label-compact" aria-hidden="true"><span>{t('transform.rotateIndividualCompactLine1')}</span><span>{t('transform.rotateIndividualCompactLine2')}</span></span>
+      </button>
+      <button type="button" aria-label={t('transform.rotateSelection')} aria-pressed={mode === 'rotate-selection'} disabled={interactionActive}
+        onClick={() => setMode('rotate-selection')}>
+        <span className="transform-mode-label-full">{t('transform.rotateSelection')}</span>
+        <span className="transform-mode-label-compact" aria-hidden="true"><span>{t('transform.rotateSelectionCompactLine1')}</span><span>{t('transform.rotateSelectionCompactLine2')}</span></span>
+      </button>
     </div>}
     <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-expanded={fineOpen} aria-controls={panelId}
       disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>

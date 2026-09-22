@@ -4,10 +4,24 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { EditorViewport } from '../viewport/EditorViewport'
 import { PaletteDisclosure } from './PaletteDisclosure'
 import { revealPalettePreset } from './paletteFocus'
+import { appI18n } from '../../../app/i18n/i18n'
 
 const noop = () => undefined
 
 describe('Key Palette disclosure', () => {
+  it.each([
+    ['ja', 'キーパレットからキーを追加', 'キー追加パレットを開閉'],
+    ['en', 'Add keys from the Key Palette', 'Toggle key palette for adding keys'],
+  ] as const)('names the visible action and disclosure accessibly in %s', async (locale, title, disclosure) => {
+    await appI18n.changeLanguage(locale)
+    try {
+      const html = renderToStaticMarkup(<PaletteDisclosure documentSession={{}} initiallyOpen={false} disabled={false}
+        onNavigate={noop} onCancel={noop}><span>Presets</span></PaletteDisclosure>)
+      expect(html).toContain(`aria-label="${title}"`)
+      expect(html).toContain(`aria-label="${disclosure}"`)
+      expect(html).toContain(`class="palette-disclosure-label">${title}</span>`)
+    } finally { await appI18n.changeLanguage('en') }
+  })
   it.each([true, false])('exposes matching expanded state and isolated controlled region (%s)', open => {
     const html = renderToStaticMarkup(<PaletteDisclosure documentSession={{}} initiallyOpen={open} disabled={false}
       onNavigate={noop} onCancel={noop}><button type="button">Preset</button></PaletteDisclosure>)

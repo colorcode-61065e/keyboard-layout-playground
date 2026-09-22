@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import type { SettingsView } from './settingsNavigation'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
@@ -28,6 +28,8 @@ export function EditorSettingsPanel(props: EditorSettingsPanelProps) {
 export function EditorSettingsContent({ layout, disabled, commit, fontPreference, view, navigate }:
   EditorSettingsPanelProps & { view: SettingsView; navigate: (view: SettingsView) => void }) {
   const { t } = useTranslation()
+  const snapDescriptionId = useId()
+  const snapNoteId = useId()
   const settings = layout.editor
   if (view === 'root') return <section className="settings-root"><h3>{t('settings.title')}</h3>
     <div className="selection-overview-rows">{SETTINGS_SECTIONS.map(item =>
@@ -70,12 +72,15 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
       <p className="settings-help">{t('settings.gridUnits.help')}</p>
     </section>}
     {view === 'snap' && <section><h3>{t('settings.sections.snap')}</h3><label className="inspector-field"><span>{t('settings.snap.mode')}</span>
-      <select value={settings.snapMode} disabled={disabled}
+      <select value={settings.snapMode} disabled={disabled} aria-describedby={`${snapDescriptionId} ${snapNoteId}`}
         onChange={event => commit(setEditorSetting('snapMode', event.target.value as typeof settings.snapMode))}>
         <option value="grid">{t('settings.snap.grid')}</option>
         <option value="relative-grid">{t('settings.snap.relativeGrid')}</option>
         <option value="free">{t('settings.snap.free')}</option>
-      </select></label><p className="settings-help">{t('settings.snap.help')}</p></section>}
+      </select></label><p id={snapDescriptionId} className="settings-snap-description" aria-live="polite">{t({
+        grid: 'settings.snap.description.grid', 'relative-grid': 'settings.snap.description.relativeGrid',
+        free: 'settings.snap.description.free',
+      }[settings.snapMode])}</p><p id={snapNoteId} className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
     {view === 'display' && <section><h3>{t('settings.sections.display')}</h3>
       <ColorField label={t('settings.display.backgroundColor')} value={layout.appearance.backgroundColor}
         disabled={disabled} commit={value => commit(setLayoutBackgroundColor(value))}

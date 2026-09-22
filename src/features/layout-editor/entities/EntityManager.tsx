@@ -4,6 +4,7 @@ import type { DocumentOperation, DocumentTransactionStatus } from '../../../core
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyboardLayout, KeyGroup, KeyTag } from '../../../core/model/layout'
 import { isCanonicalColor } from '../../../core/validation/layout'
+import { ColorPickerTrigger } from '../inspector/StudioColorPicker'
 import type { ValidationIssue } from '../../../core/validation/layout'
 import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } from '../inspector/draft'
 import { assignGroup, createGroup, createTag, deleteGroup, deleteTag, memberKeyIds, nextGroupDraft,
@@ -67,8 +68,8 @@ function EntityColorField({ kind, id, value, disabled, discardBlur, commit }: {
         {isCanonicalColor(value) ? t('entities.currentCustomColor') : t('entities.currentInvalidColor')}</small>}</>}
     <div className="inspector-color-field"><EntityDraftField key={`${kind}:${id}:${value}`} label={t('entities.color')} value={value}
       disabled={disabled} discardBlur={discardBlur} commit={run} />
-      {isCanonicalColor(value) && <input className="inspector-color-picker" type="color" aria-label={t('entities.colorPicker', { kind: t(`entities.${kind}`) })}
-        value={value.toLowerCase()} disabled={disabled} onChange={event => run(event.target.value.toUpperCase())} />}</div>
+      {isCanonicalColor(value) && <ColorPickerTrigger value={value} disabled={disabled}
+        ariaLabel={t('entities.colorPicker', { kind: t(`entities.${kind}`) })} commit={run} />}</div>
   </div>
 }
 
@@ -157,8 +158,8 @@ function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, comm
       onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') close() }} /></label>
     <div className="inspector-color-field"><label className="inspector-field"><span>{t('entities.color')}</span>
       <input aria-label={t('entities.newColor', { kind: kindLabel })} value={color} disabled={disabled} onChange={event => setColor(event.target.value)} /></label>
-      {isCanonicalColor(color) && <input className="inspector-color-picker" type="color" aria-label={t('entities.newColorPicker', { kind: kindLabel })}
-        value={color.toLowerCase()} disabled={disabled} onChange={event => setColor(event.target.value.toUpperCase())} />}</div>
+      {isCanonicalColor(color) && <ColorPickerTrigger value={color} disabled={disabled}
+        ariaLabel={t('entities.newColorPicker', { kind: kindLabel })} commit={setColor} />}</div>
     {!isCanonicalColor(color) && <small className="entity-custom-color">{t('entities.invalidColor')}</small>}
     <div className="entity-create-actions"><button type="button" disabled={disabled} onClick={create}>{t('common.actions.create')}</button>
       <button type="button" onClick={close}>{t('common.actions.cancel')}</button></div></div>
@@ -194,14 +195,14 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
     <EntityColorField kind={focus.kind} id={entity.id} value={entity.color} disabled={disabled}
       discardBlur={discardBlur} commit={commit} />
     <div className="entity-members"><span>{t('entities.members')}</span><strong>{t('common.keyCount', { count: members.length })}</strong></div>
-    <button type="button" disabled={disabled} onClick={selectMembers}>{t('entities.selectMembers')}</button>
+    <button type="button" className="entity-select-members-button" disabled={disabled} onClick={selectMembers}>{t('entities.selectMembers')}</button>
     {focus.kind === 'group' && lifecycleGroups && <div className="lifecycle-group-actions">
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={disabled}
         onClick={() => lifecycleGroups.duplicateGroup(entity.id)}>{t('entities.duplicateGroup')}</button>
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={disabled}
         onClick={() => lifecycleGroups.copyGroup(entity.id)}>{t('entities.copyGroup')}</button>
     </div>}
-    <button className="entity-delete-button" type="button" disabled={disabled} onClick={() => setConfirming(true)}>
+    <button className={`entity-delete-button${focus.kind === 'group' ? ' entity-group-delete-button' : ''}`} type="button" disabled={disabled} onClick={() => setConfirming(true)}>
       {t(focus.kind === 'group' ? 'entities.deleteGroup' : 'entities.deleteTag')}</button>
     {confirming && <div className="entity-delete-confirm" role="alertdialog" aria-label={t('entities.deleteConfirm', { kind: t(`entities.${focus.kind}`) })}>
       <p>{t(focus.kind === 'group' ? 'entities.groupDeletePrompt' : 'entities.tagDeletePrompt', { count: members.length })}</p>
