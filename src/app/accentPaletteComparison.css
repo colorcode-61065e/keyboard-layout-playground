@@ -1,0 +1,48 @@
+.vds-accent-comparison { min-width: 0; }
+.vds-accent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ij-space-4); }
+.vds-accent-card { min-width: 0; padding: var(--ij-space-4); border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); }
+.vds-accent-heading { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: var(--ij-space-2); min-height: 56px; margin-bottom: var(--ij-space-3); }
+.vds-accent-heading > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--ij-space-2); }
+.vds-accent-heading h3 { margin: 0; font-size: 16px; }.vds-accent-heading small { color: var(--ij-color-text-muted); }
+.vds-accent-adopted { display: inline-flex; max-width: 100%; padding: 4px 8px; border: 1px solid var(--vds-review-main); border-radius: var(--ij-radius-control); background: var(--vds-review-soft); color: var(--vds-review-text); font-size: 12px; overflow-wrap: anywhere; }
+.vds-accent-card-new .vds-accent-heading { min-height: 0; margin-bottom: var(--ij-space-2); }
+.vds-accent-impression { margin: 0 0 var(--ij-space-3); color: var(--ij-color-text-muted); font-size: 12px; }
+.vds-accent-id { color: var(--vds-review-text); font-weight: 700; }
+.vds-accent-main-swatch { display: flex; justify-content: space-between; align-items: end; gap: 8px; min-height: 66px; padding: var(--ij-space-3); border-radius: var(--ij-radius-control); background: var(--vds-review-main); color: var(--ij-color-inverse-text); }
+.vds-accent-main-swatch strong { font-size: 17px; }.vds-accent-main-swatch span { font-size: 12px; }
+.vds-accent-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ij-space-2); margin: var(--ij-space-3) 0 var(--ij-space-4); }
+.vds-accent-swatches > div { min-width: 0; }.vds-accent-swatches dt { color: var(--ij-color-text-muted); font-size: 11px; }
+.vds-accent-swatches dd { display: flex; align-items: center; gap: 5px; margin: 3px 0 0; font-size: 11px; }.vds-accent-swatches code { overflow-wrap: anywhere; }
+.vds-accent-chip { flex: 0 0 20px; width: 20px; height: 20px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-tooltip); }
+.vds-accent-specimen { display: grid; gap: var(--ij-space-3); padding: var(--ij-space-3); border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); }
+.vds-accent-actions, .vds-accent-utility { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ij-space-2); }
+.vds-accent-comparison button { min-height: var(--ij-control-height-compact); padding: 7px 12px; border-radius: var(--ij-radius-control); font: inherit; font-size: 13px; cursor: pointer; }
+.vds-review-primary { border: 1px solid var(--vds-review-main); background: var(--vds-review-main); color: var(--ij-color-inverse-text); }
+.vds-review-primary:hover { background: var(--vds-review-hover); border-color: var(--vds-review-hover); }.vds-review-primary:active { background: var(--vds-review-active); border-color: var(--vds-review-active); }
+.vds-review-secondary { border: 1px solid var(--ij-color-border-strong); background: var(--vds-review-soft-hover); color: var(--vds-review-text); }
+.vds-review-secondary:hover { background: var(--vds-review-soft); }
+.vds-accent-selections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ij-space-2); }
+.vds-review-tabs { display: flex; align-items: end; min-width: 0; border-bottom: 1px solid var(--ij-color-border); background: var(--ij-color-surface); }
+.vds-review-selected-tab { display: inline-block; max-width: 100%; padding: 8px 10px 7px; border-bottom: 3px solid var(--vds-review-main); color: var(--vds-review-text); font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+.vds-review-selected-card { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 8px; border: 1px solid var(--vds-review-main); border-radius: var(--ij-radius-panel); background: var(--vds-review-soft); color: var(--vds-review-text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.vds-review-selected-card input { flex: 0 0 auto; width: 16px; height: 16px; margin: 0; accent-color: var(--vds-review-main); }.vds-review-selected-card span { overflow-wrap: anywhere; }
+.vds-accent-focus-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ij-space-2); }
+.vds-accent-focus-pair > div { display: grid; align-content: center; justify-items: start; gap: var(--ij-space-2); min-height: 90px; padding: 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); font-size: 11px; }
+.vds-accent-focus-white { background: var(--ij-color-surface); }.vds-accent-focus-page { background: var(--ij-color-page); }
+.vds-accent-focus-pair button { max-width: 100%; padding: 6px 8px; border: 1px solid var(--ij-color-border-strong); background: var(--ij-color-surface); color: var(--ij-color-text); font-size: 12px; white-space: nowrap; outline: 3px solid var(--vds-review-focus); outline-offset: 2px; }
+.vds-accent-utility { font-size: 12px; }.vds-accent-utility a { margin-left: auto; color: var(--vds-review-text); overflow-wrap: anywhere; }
+.vds-accent-comparison .vds-review-hud { display: grid; place-items: center; width: var(--ij-control-height-touch); height: var(--ij-control-height-touch); padding: 0; border: 1px solid var(--vds-review-main); background: var(--vds-review-soft); color: var(--vds-review-text); }
+.vds-review-hud svg { display: block; width: 20px; height: 20px; stroke-width: 1.75; }
+.vds-accent-reference { display: grid; gap: var(--ij-space-2); margin-top: var(--ij-space-3); font-size: 11px; }.vds-accent-safety, .vds-accent-artwork { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vds-accent-safety span, .vds-accent-artwork span:not(:first-child) { display: inline-block; padding: 5px 7px; border: 1px solid; border-radius: var(--ij-radius-tooltip); }
+.vds-accent-safety .vds-review-warning { color: var(--ij-color-warning); background: var(--ij-color-warning-soft); border-color: var(--ij-color-warning-border); }
+.vds-accent-safety .vds-review-danger { color: var(--ij-color-danger); background: var(--ij-color-danger-soft); border-color: var(--ij-color-danger-border); }
+.vds-accent-artwork .vds-review-key { color: var(--ij-color-text); background: #f5f3ed; border-color: #c8c4b9; }
+.vds-accent-artwork .vds-review-group { display: inline-flex; align-items: center; gap: 5px; color: var(--ij-color-text); background: var(--ij-color-surface); border-color: var(--ij-color-border); }
+.vds-review-group::before { content: ''; width: 12px; height: 12px; flex: 0 0 12px; border-radius: 2px; background: #8b5cf6; }
+.vds-accent-contrast { margin-top: var(--ij-space-3); padding-top: var(--ij-space-3); border-top: 1px solid var(--ij-color-border); }.vds-accent-contrast h4 { margin: 0 0 var(--ij-space-2); font-size: 12px; }
+.vds-accent-contrast dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin: 0; }.vds-accent-contrast dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 8px; min-width: 0; font-size: 11px; }
+.vds-accent-contrast dt { color: var(--ij-color-text-muted); overflow-wrap: anywhere; }.vds-accent-contrast dd { margin: 0; color: var(--ij-color-text); font-weight: 700; white-space: nowrap; }
+.vds-accent-comparison :is(button, a, input):focus-visible { outline: 3px solid var(--vds-review-focus); outline-offset: 2px; }
+@media (max-width: 1000px) { .vds-accent-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .vds-accent-grid { grid-template-columns: minmax(0, 1fr); }.vds-accent-comparison button { min-height: var(--ij-control-height-touch); } }

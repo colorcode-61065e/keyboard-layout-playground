@@ -1,0 +1,145 @@
+// @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import App from '../App'
+import { LanguageProvider } from './i18n/LanguageProvider'
+import { appI18n } from './i18n/i18n'
+
+function renderRoute(locale: 'en' | 'ja') {
+  window.history.replaceState(null, '', '/?showcase=visual-design')
+  const host = document.createElement('div')
+  host.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale={locale}><App /></LanguageProvider>)
+  return host
+}
+
+afterEach(async () => {
+  window.history.replaceState(null, '', '/')
+  await appI18n.changeLanguage('en')
+})
+
+describe('Phase 15D-A visual design route', () => {
+  it.each([
+    ['en', 'Phase 15D Visual Design', 'Concept', 'Canvas HUD specimen'],
+    ['ja', 'Phase 15D ビジュアル', 'コンセプト', 'Canvas HUD見本'],
+  ] as const)('renders all specimens and navigation in %s', async (locale, navLabel, first, last) => {
+    await appI18n.changeLanguage(locale)
+    const host = renderRoute(locale)
+    const nav = host.querySelector<HTMLAnchorElement>('a[href="/?showcase=visual-design"]')
+    expect(nav?.textContent).toBe(navLabel)
+    expect(nav?.getAttribute('aria-current')).toBe('page')
+    expect(host.querySelector('a[href="/"]')?.hasAttribute('aria-current')).toBe(false)
+    const sections = host.querySelectorAll('.visual-design-showcase > section')
+    expect(sections).toHaveLength(16)
+    expect(sections[0].querySelector('h2')?.textContent).toBe(first)
+    expect(sections[15].querySelector('h2')?.textContent).toBe(last)
+    expect(sections[3].querySelector('h2')?.textContent).toBe(locale === 'ja' ? 'アクセントカラー比較' : 'Accent color comparison')
+    expect(host.querySelectorAll('.vds-swatch')).toHaveLength(23)
+    expect(host.querySelectorAll('.vds-icon-item')).toHaveLength(12)
+    expect(host.querySelectorAll('.vds-card')).toHaveLength(4)
+    expect(host.querySelectorAll('.vds-alert')).toHaveLength(2)
+    expect(host.querySelector('.vds-dialog-shell header')).not.toBeNull()
+    expect(host.querySelector('.vds-hud .vds-fine')).not.toBeNull()
+    expect(host.querySelectorAll('details')).toHaveLength(3)
+    expect(host.querySelectorAll('details[open]')).toHaveLength(1)
+    expect(host.querySelector('.vds-tooltip[role="tooltip"]')).not.toBeNull()
+    expect(host.querySelector('.vds-current-blue')).not.toBeNull()
+    expect(host.querySelector('.vds-candidate-selected')).not.toBeNull()
+    const candidates = host.querySelectorAll<HTMLElement>('.vds-accent-card')
+    expect([...candidates].map(item => item.dataset.accentId)).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g'])
+    const adopted = host.querySelectorAll<HTMLElement>('.vds-accent-card[data-adopted="true"]')
+    expect(adopted).toHaveLength(1)
+    expect(adopted[0].dataset.accentId).toBe('g')
+    expect(adopted[0].querySelector('.vds-accent-adopted')?.textContent).toBe(locale === 'ja' ? '採用: G ベリー寄り／中間' : 'Selected: G Berry Middle')
+    for (const candidate of [...candidates].slice(4)) {
+      expect(candidate.querySelector('.vds-accent-impression')?.textContent).toBeTruthy()
+    }
+    for (const candidate of candidates) {
+      expect(candidate.querySelectorAll('.vds-accent-swatches > div')).toHaveLength(6)
+      expect(candidate.querySelector('.vds-review-primary')).not.toBeNull()
+      expect(candidate.querySelector('.vds-review-secondary')).not.toBeNull()
+      expect(candidate.querySelector('.vds-review-selected-tab')).not.toBeNull()
+      expect(candidate.querySelector('.vds-review-selected-card input:checked')).not.toBeNull()
+      expect(candidate.querySelectorAll('.vds-review-focus')).toHaveLength(2)
+      expect(candidate.querySelector('.vds-review-hud[aria-pressed="true"]')).not.toBeNull()
+      expect(candidate.querySelector('.vds-accent-utility a')).not.toBeNull()
+      expect(candidate.querySelector('.vds-review-warning')).not.toBeNull()
+      expect(candidate.querySelector('.vds-review-danger')).not.toBeNull()
+      expect(candidate.querySelectorAll('.vds-accent-contrast dd')).toHaveLength(5)
+      for (const property of ['main', 'hover', 'active', 'soft', 'soft-hover', 'text', 'focus']) {
+        expect(candidate.style.getPropertyValue(`--vds-review-${property}`)).toMatch(/^#[\dA-F]{6}$/)
+      }
+    }
+  })
+
+  it('uses native controls, named icon buttons, and selected semantics', async () => {
+    await appI18n.changeLanguage('en')
+    const host = renderRoute('en')
+    expect(host.querySelectorAll('.vds-button.vds-primary')).toHaveLength(5)
+    expect(host.querySelector('.vds-button.vds-danger')).not.toBeNull()
+    expect(host.querySelector('.vds-button[aria-pressed="true"]')).not.toBeNull()
+    expect(host.querySelectorAll('.vds-form-grid input[aria-invalid="true"]')).toHaveLength(1)
+    expect(host.querySelector('.vds-form-grid input[readonly]')).not.toBeNull()
+    expect(host.querySelector('.vds-form-grid input[disabled]')).not.toBeNull()
+    expect(host.querySelector('.vds-form-grid select')).not.toBeNull()
+    expect(host.querySelector('.vds-form-grid textarea')).not.toBeNull()
+    expect(host.querySelector('.vds-form-grid input[type="checkbox"]')).not.toBeNull()
+    expect(host.querySelector('.vds-form-grid input[type="radio"]')).not.toBeNull()
+    expect(host.querySelectorAll('[role="tablist"] [role="tab"]')).toHaveLength(3)
+    expect(host.querySelectorAll('[role="tab"][aria-selected="true"]')).toHaveLength(1)
+    expect(host.querySelector('[role="tab"].vds-tab-focus-reference')).not.toBeNull()
+    expect(host.querySelector('[role="tabpanel"][aria-labelledby]')).not.toBeNull()
+    for (const button of host.querySelectorAll<HTMLButtonElement>('.vds-icon-button')) {
+      expect(button.getAttribute('aria-label')).toBeTruthy()
+      expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    }
+  })
+
+  it('preserves the review structure on locale switch and supports tab keyboard navigation', async () => {
+    await appI18n.changeLanguage('ja')
+    window.history.replaceState(null, '', '/?showcase=visual-design')
+    const host = document.createElement('div')
+    document.body.append(host)
+    const root = createRoot(host)
+    try {
+      await act(async () => root.render(<LanguageProvider initialLocale="ja"><App /></LanguageProvider>))
+      const select = host.querySelector<HTMLSelectElement>('.app-language-select select')!
+      await act(async () => {
+        select.value = 'en'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(host.querySelectorAll('.visual-design-showcase > section')).toHaveLength(16)
+      expect(host.querySelector('.vds-form-grid input')?.getAttribute('value')).toBe('Keyboard layout')
+      const first = host.querySelector<HTMLButtonElement>('#vds-tab-0')!
+      await act(async () => first.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
+      expect(host.querySelector('#vds-tab-1')?.getAttribute('aria-selected')).toBe('true')
+      expect(document.activeElement?.id).toBe('vds-tab-1')
+    } finally {
+      await act(async () => root.unmount())
+      host.remove()
+    }
+  })
+
+  it('adopts G globally while keeping A–F alternatives inside the review route', async () => {
+    const tokenCss = readFileSync(resolve('src/styles/design-tokens.css'), 'utf8')
+    for (const [token, hex] of Object.entries({
+      accent: '#9958BD', 'accent-hover': '#864AA9', 'accent-active': '#744095',
+      'accent-soft': '#F6EEF9', 'accent-soft-hover': '#EDE0F4', 'accent-text': '#693982', focus: '#9958BD',
+    })) {
+      const property = token === 'focus' ? '--ij-color-focus' : `--ij-color-${token}`
+      expect(tokenCss).toMatch(new RegExp(`${property}:\\s*${hex};`, 'i'))
+    }
+    expect(tokenCss).not.toMatch(/#67449a|#8e4585|#8062a2|#8f5e91|#8c57c8|#9f56b8/i)
+    await appI18n.changeLanguage('en')
+    window.history.replaceState(null, '', '/?editor')
+    const editor = document.createElement('div')
+    editor.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale="en"><App /></LanguageProvider>)
+    expect(editor.querySelector('.vds-accent-comparison')).toBeNull()
+    expect(editor.querySelector('[data-accent-id]')).toBeNull()
+    expect(editor.querySelector('[data-adopted]')).toBeNull()
+    expect(editor.querySelector('[style*="--vds-review-"]')).toBeNull()
+  })
+})

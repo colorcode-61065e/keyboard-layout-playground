@@ -1,7 +1,7 @@
 export const en = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcases', editor: 'Layout Editor', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
+    nav: { showcases: 'Showcases', editor: 'Layout Editor', visualDesign: 'Phase 15D Visual Design', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
     editor: { title: 'Layout Editor', intro: 'Edit the example layout. Open Settings to adjust the grid, display, and legend font.' },
   },
   common: {
@@ -461,7 +461,7 @@ export const en = {
 export const ja = {
   app: {
     language: { label: '表示言語', ja: '日本語', en: 'English' },
-    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
+    nav: { showcases: 'Showcase', editor: 'レイアウトエディター', visualDesign: 'Phase 15D ビジュアル', i18n: 'Phase 13.5B 多言語化', imageExport: 'Phase 13B 画像Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E キー操作', settings: 'Phase 11D 設定', baseline: 'Phase 8A 最終Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A 選択中のキー', move: 'Phase 9B 移動', transform: 'Phase 10 変形', details: 'Phase 11A 詳細', legend: 'Phase 11B 印字（Legend）', entities: 'Phase 11C グループ・タグ' },
     editor: { title: 'レイアウトエディター', intro: 'サンプルレイアウトを編集できます。設定ではグリッド、表示、印字フォントを変更できます。' },
   },
   common: {

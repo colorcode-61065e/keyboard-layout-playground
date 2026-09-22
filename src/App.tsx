@@ -15,6 +15,7 @@ import { I18nShowcase } from './app/I18nShowcase'
 import { ImageExportShowcase } from './app/ImageExportShowcase'
 import { LanguageSelect } from './app/i18n/LanguageSelect'
 import { TouchShowcase } from './app/TouchShowcase'
+import { VisualDesignShowcase } from './app/VisualDesignShowcase'
 import { useTranslation } from 'react-i18next'
 import './App.css'
 
@@ -35,6 +36,7 @@ export default function App() {
   const i18n = showcase === 'i18n'
   const imageExport = showcase === 'image-export'
   const touch = showcase === 'touch'
+  const visualDesign = showcase === 'visual-design'
   return <>
     <style>{LEGEND_FONT_FACE_CSS}</style>
     <header className="app-common-header"><nav className="showcase-nav" aria-label={t('app.nav.showcases')}>
@@ -42,10 +44,11 @@ export default function App() {
       <a href="/?showcase=i18n" aria-current={i18n ? 'page' : undefined}>{t('app.nav.i18n')}</a>
       <a href="/?showcase=image-export" aria-current={imageExport ? 'page' : undefined}>{t('app.nav.imageExport')}</a>
       <a href="/?showcase=touch" aria-current={touch ? 'page' : undefined}>{t('app.nav.touch')}</a>
+      <a href="/?showcase=visual-design" aria-current={visualDesign ? 'page' : undefined}>{t('app.nav.visualDesign')}</a>
       <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>{t('app.nav.io')}</a>
       <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>{t('app.nav.lifecycle')}</a>
       <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>{t('app.nav.settings')}</a>
-      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport && !touch ? 'page' : undefined}>{t('app.nav.baseline')}</a>
+      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport && !touch && !visualDesign ? 'page' : undefined}>{t('app.nav.baseline')}</a>
       <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>{t('app.nav.viewport')}</a>
       <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>{t('app.nav.selection')}</a>
       <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>{t('app.nav.move')}</a>
@@ -54,6 +57,6 @@ export default function App() {
       <a href="/?showcase=legend" aria-current={legend ? 'page' : undefined}>{t('app.nav.legend')}</a>
       <a href="/?showcase=entities" aria-current={entities ? 'page' : undefined}>{t('app.nav.entities')}</a>
     </nav><LanguageSelect /></header>
-    {editor ? <LayoutEditorPage /> : touch ? <TouchShowcase /> : imageExport ? <ImageExportShowcase /> : i18n ? <I18nShowcase /> : io ? <IoShowcase /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
+    {editor ? <LayoutEditorPage /> : visualDesign ? <VisualDesignShowcase /> : touch ? <TouchShowcase /> : imageExport ? <ImageExportShowcase /> : i18n ? <I18nShowcase /> : io ? <IoShowcase /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
   </>
 }
