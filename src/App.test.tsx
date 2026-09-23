@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { LanguageProvider } from './app/i18n/LanguageProvider'
 import { appI18n } from './app/i18n/i18n'
+import { normalizeProductionLocation } from './app/productionRouting'
 
 function renderRoute(route: string) {
   window.history.replaceState(null, '', route)
+  normalizeProductionLocation(window.location, window.history)
   const host = document.createElement('div')
   host.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale="en"><App /></LanguageProvider>)
   return host
@@ -18,8 +20,9 @@ afterEach(async () => {
 })
 
 describe('production entry', () => {
-  it.each(['/', '/?editor', '/?showcase=visual-design', '/?showcase=io'])('renders only the Production Editor for %s', route => {
+  it.each(['/layout-sandbox', '/', '/?editor', '/?showcase=visual-design', '/?showcase=io', '/unknown'])('renders only the Production Editor at the canonical URL for %s', route => {
     const host = renderRoute(route)
+    expect(window.location.pathname + window.location.search).toBe('/layout-sandbox')
     expect(host.querySelector('.layout-editor-page')).not.toBeNull()
     expect(host.querySelector('.editor-page-title')?.textContent).toContain('indiviJewel Studio')
     expect(host.querySelector('.showcase-nav')).toBeNull()

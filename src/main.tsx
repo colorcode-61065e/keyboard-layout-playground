@@ -5,6 +5,7 @@ import App from './App.tsx'
 import { LanguageProvider } from './app/i18n/LanguageProvider'
 import { appI18n } from './app/i18n/i18n'
 import { readLanguagePreference } from './app/i18n/languagePreference'
+import { normalizeProductionLocation } from './app/productionRouting'
 
 const initialLocale = readLanguagePreference()
 void appI18n.changeLanguage(initialLocale)
@@ -21,5 +22,6 @@ function renderApplication(Application: typeof App) {
 if (import.meta.env.DEV) {
   void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(DevelopmentApp))
 } else {
+  normalizeProductionLocation(window.location, window.history)
   renderApplication(App)
 }
