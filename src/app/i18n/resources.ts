@@ -261,6 +261,7 @@ export const en = {
     legendFont: {
       help: 'Saved on this device. Applies to key legends; separate from layout undo and redo.',
       preset: 'Legend font preset',
+      deploymentRequired: 'Neo Retro is currently unavailable. Neutral will be used instead.',
       unavailable: 'Open Layout Editor to choose a display font. This earlier Showcase uses the legacy font.',
       openEditor: 'Open Layout Editor',
       legacySummary: 'Legacy font · this Showcase',
@@ -691,6 +692,7 @@ export const ja = {
     legendFont: {
       help: 'この端末に保存されます。キーの印字（Legend）に適用され、レイアウトのUndo / Redoとは独立しています。',
       preset: '印字（Legend）フォントのプリセット',
+      deploymentRequired: 'Neo Retroは現在利用できません。代わりにNeutralを使用します。',
       unavailable: '表示フォントを選ぶにはレイアウトエディターを開いてください。この旧Showcaseは従来のフォントを使用します。',
       openEditor: 'レイアウトエディターを開く',
       legacySummary: '従来フォント · このShowcase',

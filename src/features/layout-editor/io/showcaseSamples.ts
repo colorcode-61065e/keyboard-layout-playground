@@ -1,6 +1,10 @@
 import type { ImportSample } from './importSession'
-import tomlSample from '../../../../public/io-fixtures/layout.toml?raw'
-import kleSample from '../../../../public/io-fixtures/layout.json?raw'
+import tomlSample from './fixtures/layout.toml?raw'
+import tomlFixtureUrl from './fixtures/layout.toml?url'
+import kleSample from './fixtures/layout.json?raw'
+import kleFixtureUrl from './fixtures/layout.json?url'
+
+export const IO_FIXTURE_URLS = Object.freeze({ toml: tomlFixtureUrl, kle: kleFixtureUrl })
 
 export const IO_SAMPLES: readonly ImportSample[] = [
   { name: 'TOML · Run / Entities / mm / omitted IDs', format: 'toml', text: tomlSample },

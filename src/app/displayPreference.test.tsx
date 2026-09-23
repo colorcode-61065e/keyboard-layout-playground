@@ -15,6 +15,11 @@ describe('Display Preference storage and document boundary', () => {
     expect(readLegendFontPreference(() => ({ getItem, setItem: vi.fn() }))).toBe('pixel')
     expect(getItem).toHaveBeenCalledWith(LEGEND_FONT_STORAGE_KEY)
   })
+  it('does not rewrite a stored Neo Retro preference while resolving it for the current deployment', () => {
+    const setItem = vi.fn()
+    readLegendFontPreference(() => ({ getItem: () => 'neo-retro', setItem }))
+    expect(setItem).not.toHaveBeenCalled()
+  })
   it('handles both storage access and method errors', () => {
     const denied = () => { throw Error('SecurityError') }
     expect(readLegendFontPreference(denied)).toBe('neutral')

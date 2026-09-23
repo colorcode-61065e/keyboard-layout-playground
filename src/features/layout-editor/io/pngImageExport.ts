@@ -39,6 +39,8 @@ function checkAbort(signal?: AbortSignal) {
 }
 
 async function fetchFont(font: LegendFontPreset, timeoutMs: number, signal?: AbortSignal): Promise<ArrayBuffer> {
+  if (!font.assetUrl) throw new ImageExportFailure([issue('image.font_fetch_failed',
+    'The selected font is not configured for this deployment.', 'font')])
   const timeout = new AbortController()
   const relay = () => timeout.abort()
   signal?.addEventListener('abort', relay, { once: true })

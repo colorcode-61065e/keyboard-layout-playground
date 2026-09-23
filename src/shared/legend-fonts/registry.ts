@@ -15,24 +15,63 @@ export interface LegendFontPreset {
   readonly verticalOffsetEm: number
   readonly fallbackFamilies: readonly string[]
   readonly externalFallbackFamilies: readonly string[]
-  readonly assetUrl: string
+  readonly assetUrl: string | null
   readonly license: 'OFL-1.1' | 'MODI-MPLUS' | 'MPLUS' | 'MOJI-WAKU-TERMS' | '851-TERMS'
   readonly licenseAssetUrl: string
-  readonly assetProvision: 'bundled' | 'official-local'
+  readonly assetProvision: 'bundled' | 'official-local' | 'external' | 'external-unconfigured'
+  readonly isAvailable: boolean
   readonly canBundle: boolean
   readonly canSubset: boolean
   readonly canEmbedInSvg: boolean
 }
 const base = import.meta.env.BASE_URL + 'fonts/legend/'
 const noto = 'Legend Noto Sans JP'
+
+export interface NeoRetroFontDeployment {
+  readonly assetUrl: string | null
+  readonly assetProvision: 'official-local' | 'external' | 'external-unconfigured'
+  readonly isAvailable: boolean
+}
+
+export function resolveNeoRetroFontDeployment({ baseUrl, development, productionUrl }: {
+  readonly baseUrl: string
+  readonly development: boolean
+  readonly productionUrl?: string
+}): NeoRetroFontDeployment {
+  if (development) return {
+    assetUrl: baseUrl + 'fonts/legend/kaisotai-next-up-b-600.woff2',
+    assetProvision: 'official-local',
+    isAvailable: true,
+  }
+  const candidate = productionUrl?.trim()
+  if (candidate) {
+    try {
+      const url = new URL(candidate)
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.hash &&
+        url.pathname.toLowerCase().endsWith('.woff2')) {
+        return { assetUrl: url.href, assetProvision: 'external', isAvailable: true }
+      }
+    } catch { /* An invalid deployment value is handled as unavailable below. */ }
+  }
+  return { assetUrl: null, assetProvision: 'external-unconfigured', isAvailable: false }
+}
+
+const neoRetroDeployment = resolveNeoRetroFontDeployment({
+  baseUrl: import.meta.env.BASE_URL,
+  development: import.meta.env.DEV,
+  productionUrl: import.meta.env.VITE_NEO_RETRO_FONT_URL,
+})
+
 function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
-  asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1', verticalOffsetEm = 0): LegendFontPreset {
+  asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1',
+  verticalOffsetEm = 0, deployment?: NeoRetroFontDeployment): LegendFontPreset {
   return Object.freeze({ id, label, fontName, cssFamily, externalFamily: fontName, fontWeight, fontStyle: 'normal', verticalOffsetEm,
     fallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : [noto, 'sans-serif']),
     externalFallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : ['Noto Sans JP', 'sans-serif']),
-    assetUrl: base + asset + '-' + fontWeight + '.woff2', license,
+    assetUrl: deployment ? deployment.assetUrl : base + asset + '-' + fontWeight + '.woff2', license,
     licenseAssetUrl: base + 'licenses/' + asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'),
-    assetProvision: id === 'neo-retro' ? 'official-local' : 'bundled',
+    assetProvision: deployment?.assetProvision ?? 'bundled',
+    isAvailable: deployment?.isAvailable ?? true,
     canBundle: id !== 'neo-retro', canSubset: true, canEmbedInSvg: id !== 'neo-retro' })
 }
 
@@ -48,11 +87,12 @@ export const LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze([
   preset('gothic', 'Gothic', '黒薔薇シンデレラ', 'Legend Kurobara Cinderella', 'kurobara-cinderella', 400, 'MODI-MPLUS'),
   preset('starlight', 'Starlight', '白光明朝', 'Legend Hakkou Mincho', 'hakkou-mincho', 600),
   preset('pixel', 'Pixel', 'BestTen CRT', 'Legend BestTen CRT', 'bestten-crt', 700, 'MPLUS', -.10),
-  preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', 600, 'MOJI-WAKU-TERMS'),
+  preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', 600, 'MOJI-WAKU-TERMS', 0, neoRetroDeployment),
   preset('electric', 'Electric', '851ゴチカクット', 'Legend 851 Gochikakutto', '851-gochikakutto', 400, '851-TERMS'),
 ])
 export function resolveLegendFontPreset(value: unknown): LegendFontPreset {
-  return LEGEND_FONT_PRESETS.find(item => item.id === value) ?? LEGEND_FONT_PRESETS[0]
+  const preset = LEGEND_FONT_PRESETS.find(item => item.id === value)
+  return preset?.isAvailable ? preset : LEGEND_FONT_PRESETS[0]
 }
 export function legendFontRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
   return { fontFamily: [preset.cssFamily, ...preset.fallbackFamilies]
@@ -65,9 +105,10 @@ export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFo
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
 }
 // Definitions do not fetch fonts. The browser requests only faces used by rendered text.
-export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.map(font =>
-  '@font-face{font-family:"' + font.cssFamily + '";src:url("' + font.assetUrl +
-  '") format("woff2");font-weight:' + font.fontWeight + ';font-style:normal;font-display:swap;}').join('\n')
+export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.map(font => font.assetUrl
+  ? '@font-face{font-family:"' + font.cssFamily + '";src:url("' + font.assetUrl +
+    '") format("woff2");font-weight:' + font.fontWeight + ';font-style:normal;font-display:swap;}'
+  : '').filter(Boolean).join('\n')
 
 export interface LegendFontPreferenceControl {
   readonly presetId: LegendFontPresetId

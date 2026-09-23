@@ -96,10 +96,11 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
     {view === 'legend-font' && <section><h3>{t('settings.sections.legendFont')}</h3>
       <p className="settings-help">{t('settings.legendFont.help')}</p>
       {fontPreference ? <fieldset className="legend-font-picker"><legend className="visually-hidden">{t('settings.legendFont.preset')}</legend>
-        {LEGEND_FONT_PRESETS.map(font => <label key={font.id} className="legend-font-choice">
+        {LEGEND_FONT_PRESETS.map(font => <label key={font.id} className="legend-font-choice" data-unavailable={!font.isAvailable || undefined}>
           <input type="radio" name="legend-font-preset" value={font.id} checked={fontPreference.presetId === font.id}
-            onChange={() => fontPreference.onChange(font.id)} />
-          <span><strong>{font.label}</strong><small>{legendFontDisplayName(font.id, t)}</small></span>
+            disabled={!font.isAvailable} onChange={() => fontPreference.onChange(font.id)} />
+          <span><strong>{font.label}</strong><small>{legendFontDisplayName(font.id, t)}</small>
+            {!font.isAvailable && <small className="legend-font-deployment-note">{t('settings.legendFont.deploymentRequired')}</small>}</span>
           {fontPreference.presetId === font.id && <span className="font-choice-check" aria-hidden="true">✓</span>}
         </label>)}
       </fieldset> : <p className="settings-help"><a href="/?editor">{t('settings.legendFont.openEditor')}</a> · {t('settings.legendFont.unavailable')}</p>}

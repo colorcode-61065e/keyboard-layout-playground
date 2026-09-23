@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from './registry'
+import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontExternalRenderSpec,
+  legendFontRenderSpec, resolveLegendFontPreset, resolveNeoRetroFontDeployment } from './registry'
 
 describe('Legend font registry', () => {
   const assets = ['noto-sans-jp-400', 'm-plus-1p-400', 'nikumaru-font-800',
@@ -17,12 +18,16 @@ describe('Legend font registry', () => {
       expect(font.fontStyle).toBe('normal')
       expect(font.license).toBe(licenses[i])
       expect(font.licenseAssetUrl).toBe('/fonts/legend/licenses/' + assets[i].replace(/-(400|600|700|800)$/, '') + (licenses[i] === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'))
-      if (font.id !== 'neo-retro') expect(existsSync('public' + font.assetUrl)).toBe(true)
+      if (font.id !== 'neo-retro') {
+        expect(font.assetUrl).not.toBeNull()
+        expect(existsSync('public' + font.assetUrl)).toBe(true)
+      }
       expect(existsSync('public' + font.licenseAssetUrl)).toBe(true)
       expect(font.canSubset).toBe(true)
       expect(font.canBundle).toBe(font.id !== 'neo-retro')
       expect(font.canEmbedInSvg).toBe(font.id !== 'neo-retro')
       expect(font.assetProvision).toBe(font.id === 'neo-retro' ? 'official-local' : 'bundled')
+      expect(font.isAvailable).toBe(true)
     })
     expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Rounded|DotGothic|Mochiy|Hachi|Hangyaku|Magical/)
   })
@@ -37,6 +42,25 @@ describe('Legend font registry', () => {
     expect(LEGEND_FONT_PRESETS.map(font => legendFontRenderSpec(font).fontFamily)).toEqual(
       LEGEND_FONT_PRESETS.map((font, i) => '"' + font.cssFamily + '", ' + (i ? '"Legend Noto Sans JP", ' : '') + 'sans-serif'))
     expect(readFileSync('index.html', 'utf8')).not.toMatch(/rel=["']preload/)
+  })
+  it('uses the local official Neo Retro Web Font only in development', () => {
+    expect(resolveNeoRetroFontDeployment({ baseUrl: '/studio/', development: true }))
+      .toEqual({ assetUrl: '/studio/fonts/legend/kaisotai-next-up-b-600.woff2',
+        assetProvision: 'official-local', isAvailable: true })
+    expect(resolveNeoRetroFontDeployment({ baseUrl: '/', development: true,
+      productionUrl: 'https://fonts.example.test/ignored.woff2' }).assetProvision).toBe('official-local')
+  })
+  it.each([undefined, '', '  ', '/fonts/legend/kaisotai.woff2', 'http://fonts.example.test/kaisotai.woff2',
+    'https://user:secret@fonts.example.test/kaisotai.woff2', 'https://fonts.example.test/kaisotai.woff2#face',
+    'https://fonts.example.test/not-a-font.css'])('makes an invalid or missing production Neo Retro URL explicitly unavailable: %s', productionUrl => {
+    expect(resolveNeoRetroFontDeployment({ baseUrl: '/', development: false, productionUrl }))
+      .toEqual({ assetUrl: null, assetProvision: 'external-unconfigured', isAvailable: false })
+  })
+  it('accepts an absolute HTTPS WOFF2 URL for the production Neo Retro face', () => {
+    expect(resolveNeoRetroFontDeployment({ baseUrl: '/', development: false,
+      productionUrl: ' https://fonts.example.test/legend/kaisotai-next-up-b-600.woff2?v=1 ' }))
+      .toEqual({ assetUrl: 'https://fonts.example.test/legend/kaisotai-next-up-b-600.woff2?v=1',
+        assetProvision: 'external', isAvailable: true })
   })
   it('separates App-only aliases from standalone SVG family references', () => {
     for (const font of LEGEND_FONT_PRESETS) {

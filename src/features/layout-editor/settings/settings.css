@@ -9,12 +9,15 @@
 .legend-font-picker { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; border: 0; min-width: 0; }
 .legend-font-choice { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 9px 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); cursor: pointer; }
 .legend-font-choice:hover:not(:has(input:checked)) { border-color: var(--ij-color-border-strong); }
+.legend-font-choice[data-unavailable] { cursor: not-allowed; opacity: .68; }
+.legend-font-choice[data-unavailable]:hover { border-color: var(--ij-color-border); }
 .legend-font-choice:has(input:checked) { background: var(--ij-color-accent-soft); border-color: var(--ij-color-accent); color: var(--ij-color-accent-text); }
 .legend-font-choice:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .legend-font-choice > span:not(.font-choice-check) { min-width: 0; flex: 1; }
 .legend-font-choice strong, .legend-font-choice small { display: block; overflow-wrap: anywhere; }
 .legend-font-choice strong { font-size: 12px; }
 .legend-font-choice small { margin-top: 3px; color: var(--ij-color-text-muted); font-size: 11px; }
+.legend-font-choice .legend-font-deployment-note { color: var(--ij-color-warning); }
 .font-choice-check { color: var(--ij-color-accent-text); }
 .settings-showcase, .layout-editor-page { max-width: 1440px; padding: 28px; margin: 0 auto; }
 .settings-showcase > header, .layout-editor-page > header { margin-bottom: 24px; }

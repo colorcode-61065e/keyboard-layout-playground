@@ -23,6 +23,13 @@ describe('bundled translation resources', () => {
     expect(i18n.t('issue.errorCount', { count: 2 })).toBe('2 errors')
     expect(i18n.t('issue.warningCount', { lng: 'ja', count: 2 })).toBe('警告 2件')
   })
+  it('describes an unavailable Neo Retro preset without exposing deployment configuration', () => {
+    const i18n = createAppI18n('en')
+    expect(i18n.t('settings.legendFont.deploymentRequired'))
+      .toBe('Neo Retro is currently unavailable. Neutral will be used instead.')
+    expect(i18n.t('settings.legendFont.deploymentRequired', { lng: 'ja' }))
+      .toBe('Neo Retroは現在利用できません。代わりにNeutralを使用します。')
+  })
   it('falls back to the English baseline for an unsupported locale and interpolates whole messages', () => {
     const i18n = createAppI18n('en')
     expect(i18n.t('document.newOpened', { lng: 'fr', keys: 2, groups: 1, tags: 0 }))

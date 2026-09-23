@@ -33,6 +33,7 @@ except ImportError as exc:
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = ROOT / "assets/fonts-source"
 OUTPUT_ROOT = ROOT / "public/fonts/legend"
+PRIVATE_BUILD_MANIFEST = ROOT / "docs/research/legend-font-build-manifest.txt"
 AUDIT = ROOT / "docs/research/legend-font-source-audit.md"
 PINNED_TOOLS = {"fonttools": "4.65.0", "brotli": "1.2.0"}
 QA_STRINGS = r"""A B C X Y Z
@@ -76,6 +77,10 @@ MANIFEST = (
     FontSpec('bestten-crt', 'BestTen CRT', 'pixel', 'assets/fonts-source/bestten-crt/BestTen-CRT.otf', 'public/fonts/legend/bestten-crt-700.woff2', 700, ('BestTen-CRT', 'ベストテン-CRT'), 10196, '5a86d03ea2345e95ebe79174a62122300525b141b6c5db9d564270bad7b3621a', 8),
     FontSpec('851-gochikakutto', '851ゴチカクット', 'electric', 'assets/fonts-source/851-gochikakutto/851Gkktt_005.ttf', 'public/fonts/legend/851-gochikakutto-400.woff2', 400, ('851Gkktt', '851ゴチカクット'), 15036, 'c30194deb421feb7d187d1a4197d8afbf7f3a77b2d6ed6b85018e28e78390ff8', 8, (0x2661,)),
 )
+ACTIVE_RUNTIME_IDS = frozenset({
+    "noto-sans-jp", "m-plus-1p", "kurobara-cinderella", "hakkou-mincho",
+    "nikumaru-font", "bestten-crt", "851-gochikakutto",
+})
 
 OFFICIAL_WEB_SOURCE = SOURCE_ROOT / "kaisotai-next-up-b/kaiso_up_web/Kaisotai-Next-UP-B.woff2"
 OFFICIAL_WEB_OUTPUT = OUTPUT_ROOT / "kaisotai-next-up-b-600.woff2"
@@ -246,9 +251,15 @@ def validate(spec: FontSpec, source_bytes: bytes, output_bytes: bytes) -> dict:
 
 
 def license_files() -> dict[str, Path]:
-    files = {f"licenses/{s.id}-" + ("SOURCE.txt" if s.id == "kurobara-cinderella" else "OFL.txt"):
-        SOURCE_ROOT / s.id / ("SOURCE.txt" if s.id == "kurobara-cinderella" else "OFL.txt")
-        for s in MANIFEST[:8]}
+    files = {
+        f"licenses/{family}-{name}": SOURCE_ROOT / family / name
+        for family, name in (
+            ("noto-sans-jp", "OFL.txt"),
+            ("m-plus-1p", "OFL.txt"),
+            ("kurobara-cinderella", "SOURCE.txt"),
+            ("hakkou-mincho", "OFL.txt"),
+        )
+    }
     for family, subdir, readme_name in [
         ("nikumaru-font", "mplus-TESTFLIGHT-058", "ReadMe_Windows.txt"),
         ("bestten-crt", "mplus_bitmap_fonts", "ReadMe.txt")]:
@@ -285,7 +296,7 @@ def official_webfont(check: bool) -> dict:
 
 def readme() -> bytes:
     text = [
-        "indiviJewel Studio - Legend Web Fonts", "",
+        "indiviJewel Studio - private Legend Web Font build/provenance manifest", "",
         "These web fonts are derived by format conversion from the original",
         "font files stored under assets/fonts-source/.", "",
         "For source provenance, copyright notices, upstream URLs, and license",
@@ -297,12 +308,14 @@ def readme() -> bytes:
         "Regenerate: .venv/Scripts/python.exe -B tools/fonts/build_legend_fonts.py",
         "Verify only: add --check; verify regeneration: add --check --reproducible",
         "Toolchain: fontTools 4.65.0, Brotli 1.2.0; WOFF2 preprocessing disabled.",
-        "", "Output WOFF2 -> source TTF/OTF -> license provenance",
+        "", "Validated WOFF2 candidate -> source TTF/OTF -> license provenance",
     ]
     for s in MANIFEST:
         license_name = s.id + ("-SOURCE.txt" if s.id in ("kurobara-cinderella", "nikumaru-font", "bestten-crt", "851-gochikakutto") else "-OFL.txt")
-        text.extend(["", f"{Path(s.output).name} (internal weight {s.weight})",
-                     f"  -> {s.source}", f"  -> licenses/{license_name}",
+        publication = "public runtime" if s.id in ACTIVE_RUNTIME_IDS else "private reproducibility check; no public runtime asset"
+        license_reference = f"licenses/{license_name}" if s.id in ACTIVE_RUNTIME_IDS else f"assets/fonts-source/{s.id}/OFL.txt"
+        text.extend(["", f"{Path(s.output).name} (internal weight {s.weight}; {publication})",
+                     f"  -> {s.source}", f"  -> {license_reference}",
                      f"  -> assets/fonts-source/{s.id}/SOURCE.txt"])
     text.extend([
         "", "License / provenance notes",
@@ -330,7 +343,8 @@ def readme() -> bytes:
     ])
     text.extend([
         "Visual candidate set (2026-09-18; not final): neutral, modern, kawaii, gothic,",
-        "starlight, pixel, neo-retro, electric. Old assets are retained, not loaded.",
+        "starlight, pixel, neo-retro, electric. Retired sources/provenance are retained",
+        "privately; their generated WOFF2 and license copies are not published.",
         "Nikumaru (800) / BestTen CRT (700): M+ license + README copies in licenses/.",
         "851 (400): custom terms, not OFL; see licenses/851-gochikakutto-SOURCE.txt.",
         "851 U+2661 is mapped but has an empty outline; native fallback may not occur.",
@@ -340,8 +354,9 @@ def readme() -> bytes:
         "Then run the build script with --copy-official-webfont (or add --check to verify).",
         "It copies unchanged to public/fonts/legend/kaisotai-next-up-b-600.woff2.",
         "This optional file is ignored by Git. Never commit the official binary.",
-        "npm run build does not require it. Missing runtime file uses fallback.",
-        "Deployment must place the official file separately; private injection is not implemented.",
+        "npm run build excludes this local copy from dist. Development may use it locally.",
+        "Production requires VITE_NEO_RETRO_FONT_URL to point to the own-site R2 asset.",
+        "Missing/invalid production configuration makes Neo Retro explicitly unavailable.",
         "Web use is allowed; general redistribution/conversion remains unconfirmed.",
         "See licenses/kaisotai-next-up-b-SOURCE.txt. U+2661 is missing (Noto fallback).",
         "Historical audit HOLD for public binary redistribution is not rescinded.",
@@ -369,17 +384,23 @@ def run(args: argparse.Namespace) -> dict:
                 (s.source not in historical or historical[s.source] == s.source_sha256),
                 f"{s.id}: source differs from audit")
     artifacts = {rel: path.read_bytes() for rel, path in license_files().items()}
-    artifacts["README.txt"] = readme()
+    private_manifest = readme()
+    if args.check:
+        require(PRIVATE_BUILD_MANIFEST.read_bytes() == private_manifest,
+                "Private build manifest differs")
+    else:
+        PRIVATE_BUILD_MANIFEST.write_bytes(private_manifest)
     fonts = []
     try:
         for s in MANIFEST:
             print(f'{"Checking" if args.check else "Building"} {s.id}', file=sys.stderr, flush=True)
             source, output = ROOT / s.source, ROOT / s.output
-            data = output.read_bytes() if args.check else convert(source)
+            data = output.read_bytes() if args.check and s.id in ACTIVE_RUNTIME_IDS else convert(source)
             fonts.append(validate(s, source.read_bytes(), data))
             if args.reproducible:
                 require(convert(source) == data, f"{s.id}: regeneration differs")
-            artifacts[output.name] = data
+            if s.id in ACTIVE_RUNTIME_IDS:
+                artifacts[output.name] = data
         official = official_webfont(args.check) if args.copy_official_webfont else None
         require(before == source_snapshot(), "Source changed during conversion")
         # Do not publish partially validated font sets.

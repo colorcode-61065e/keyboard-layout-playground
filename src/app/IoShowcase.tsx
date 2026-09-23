@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
 import { createLifecycleFixture } from '../features/layout-editor/lifecycle/showcaseFixtures'
-import { IO_SAMPLES } from '../features/layout-editor/io/showcaseSamples'
+import { IO_FIXTURE_URLS, IO_SAMPLES } from '../features/layout-editor/io/showcaseSamples'
 import { EXPORT_SHOWCASE_LAYOUTS } from '../features/layout-editor/io/exportShowcaseFixtures'
 
 export function IoShowcase() {
@@ -28,7 +28,7 @@ export function IoShowcase() {
     <li>GeometryでWidthを入力し未確定のままImportをclick。draftだけ破棄され、Cancel / Error / 検証で確定Document・History・Clipboardを維持する。</li>
     <li>Warning sampleを検証しraw値を保持して読み込む。session番号が進み、Selection / Clipboard / Paste / Historyが空になる。</li>
     <li>TOML → KLE → TOML、同sample再Import、正規empty、Entityのみ、New → Add → Undoを比較する。FontとInspector top-level tabは維持する。</li>
-    <li><a href="/io-fixtures/layout.toml" download>正常TOML fixture</a> / <a href="/io-fixtures/layout.json" download>正常KLE JSON fixture</a>をローカルへ保存し、file選択、取消、同file再選択を試す。textarea修正後は再検証が必要。</li>
+    <li><a href={IO_FIXTURE_URLS.toml} download="layout.toml">正常TOML fixture</a> / <a href={IO_FIXTURE_URLS.kle} download="layout.json">正常KLE JSON fixture</a>をローカルへ保存し、file選択、取消、同file再選択を試す。textarea修正後は再検証が必要。</li>
     <li>Modal内のtextarea・buttonでDelete / Ctrl+C / V / Z、Enter改行、IME、Escape、Tab / Shift+Tabとfocus復帰を確認する。</li>
     <li>Exportを開く。TOML previewをCopy / Downloadし、形式切替でKLE Issue、loss未了承/了承、代表ErrorとTOML切替を確認する。</li>
     <li>同じ候補を再Copy / 再Downloadし、filenameだけ変更して本文・了承が変わらないこと、Close→再openで了承がresetすることを確認する。</li>
