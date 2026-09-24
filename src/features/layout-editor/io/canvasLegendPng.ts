@@ -23,7 +23,7 @@ export interface CanvasLegendPngOptions {
   readonly createCanvas?: () => HTMLCanvasElement
   readonly createObjectUrl?: (blob: Blob) => string
   readonly revokeObjectUrl?: (url: string) => void
-  readonly fontSet?: Pick<FontFaceSet, 'load' | 'check'>
+  readonly fontSet?: Pick<FontFaceSet, 'load'>
 }
 
 function failure(code: ImageExportIssue['code'], message: string, path = 'canvas-legend'): ImageExportFailure {
@@ -124,30 +124,30 @@ export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: La
 }
 
 async function loadCanvasFace(preset: LegendFontPreset, visual: LayoutVisualModel, timeoutMs: number,
-  fontSet: Pick<FontFaceSet, 'load' | 'check'> | undefined, signal?: AbortSignal): Promise<string> {
+  fontSet: Pick<FontFaceSet, 'load'> | undefined, signal?: AbortSignal): Promise<string> {
   checkAbort(signal)
   if (!fontSet || typeof fontSet.load !== 'function') {
     throw failure('image.font_load_failed', 'CSS Font Loading API is unavailable.', 'font')
   }
   const text = visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))).join('')
-  const spec = legendFontRenderSpec(preset)
-  const descriptor = fontCss(32, spec.fontFamily, preset.fontWeight, preset.fontStyle)
+  // Load only the CSS-connected target face. The Canvas font retains its fallback stack below.
+  const descriptor = fontCss(32, `"${preset.cssFamily}"`, preset.fontWeight, preset.fontStyle)
   let faces: FontFace[]
   try {
     faces = await waitWithTimeout(fontSet.load(descriptor, text), timeoutMs,
       failure('image.font_load_timeout', 'Legend Font loading timed out before PNG generation.', 'font'), signal)
   } catch (error) {
-    if (error instanceof ImageExportFailure || error instanceof DOMException) throw error
+    if (error instanceof ImageExportFailure || (error instanceof DOMException && error.name === 'AbortError')) throw error
     throw failure('image.font_load_failed',
       `The Legend Font needed for PNG generation could not be loaded: ${error instanceof Error ? error.message : String(error)}`, 'font')
   }
   checkAbort(signal)
-  const matching = faces.find(face => face.family === preset.cssFamily && face.weight === String(preset.fontWeight))
-    ?? faces.find(face => face.family === preset.cssFamily)
-  if (!matching || matching.status !== 'loaded' || !fontSet.check(descriptor, text)) {
+  // A successful non-empty load of the primary-only descriptor proves that a matching
+  // CSS face exists and is ready; family/weight CSSOM serialization varies by engine.
+  if (faces.length === 0 || faces.some(face => face.status !== 'loaded')) {
     throw failure('image.font_load_failed', `The requested ${preset.label} face was not confirmed as loaded.`, 'font')
   }
-  return `${matching.family} ${matching.weight} ${matching.style}`
+  return `${preset.cssFamily} ${preset.fontWeight} ${preset.fontStyle}`
 }
 
 async function decode(url: string, timeoutMs: number, createImage: () => HTMLImageElement, signal?: AbortSignal) {
