@@ -9,6 +9,9 @@ export const en = {
       edit: 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
       export: 'Export (save) your layout as KLE JSON, Sandbox TOML, a PNG image, or an SVG image.',
       settings: 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
+      feedbackPrefix: 'Have feedback or suggestions for Keyboard Layout Sandbox? Let us know through the ',
+      feedbackLink: 'feedback form',
+      feedbackSuffix: '.',
     } },
   },
   common: {
@@ -487,6 +490,9 @@ export const ja = {
       edit: 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
       export: '作成したレイアウトは、KLE JSONをはじめ、Sandbox独自TOML、PNG画像、SVG画像としてエクスポート（保存）できます。',
       settings: '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+      feedbackPrefix: 'Keyboard Layout Sandboxへのご意見・ご要望がありましたら、',
+      feedbackLink: 'フィードバックフォーム',
+      feedbackSuffix: 'からお知らせください。',
     } },
   },
   common: {
