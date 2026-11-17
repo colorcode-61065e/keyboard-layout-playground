@@ -1,6 +1,6 @@
 import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout, Key } from '../../../core/model/layout'
-import { createInitialLayout } from '../../../app/initialLayout'
+import { createInitialLayout } from '../editor/initialLayout'
 
 export interface ImageExportShowcaseFixture {
   readonly name: string

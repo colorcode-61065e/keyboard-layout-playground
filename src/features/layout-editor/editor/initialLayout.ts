@@ -1,4 +1,4 @@
-import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 
 // The Editor starts with an editable example; New opens an empty document.
 export function createInitialLayout() {

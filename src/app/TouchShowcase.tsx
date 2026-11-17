@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EditorViewport } from '../features/layout-editor/viewport/EditorViewport'
-import { createInitialLayout } from './initialLayout'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 
 export function TouchShowcase() {
   const { t } = useTranslation()

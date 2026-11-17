@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useDisplayPreference } from './useDisplayPreference'
-import { createInitialLayout } from './initialLayout'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { EditorViewport } from '../features/layout-editor/viewport/EditorViewport'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../shared/legend-fonts/registry'
 import type { LegendFontPresetId } from '../shared/legend-fonts/registry'

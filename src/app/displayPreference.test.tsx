@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { LEGEND_FONT_STORAGE_KEY, readLegendFontPreference, writeLegendFontPreference } from './displayPreference'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
-import { createInitialLayout } from './initialLayout'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { useDisplayPreference } from './useDisplayPreference'
 vi.mock('./useDisplayPreference', () => ({ useDisplayPreference: vi.fn() }))
 

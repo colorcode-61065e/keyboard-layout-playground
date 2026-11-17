@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
-import { createInitialLayout } from './initialLayout'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
 import { LanguageSelect } from '../shared/i18n/LanguageSelect'
 

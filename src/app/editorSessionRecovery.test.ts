@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createInitialLayout } from './initialLayout'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
 
 function memoryStorage(): Storage {
