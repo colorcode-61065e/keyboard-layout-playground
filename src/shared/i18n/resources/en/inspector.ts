@@ -1,0 +1,34 @@
+export const inspector = {
+  inspector: {
+    title: 'Details',
+    target: 'Details target',
+    gestureActive: 'Gesture active',
+    tabs: { selection: 'Selected keys', entities: 'Groups & tags', settings: 'Settings' },
+    selection: {
+      title: 'Selected keys', empty: 'Select keys to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected',
+      open: 'Open {{section}}', back: 'Back to selected keys overview', warningTotal: '{{count}} · open a section to review',
+      sections: { geometry: 'Geometry', rotation: 'Rotation', style: 'Style', switch: 'Switch', legend: 'Legend', membership: 'Membership' },
+      summaries: { width: 'Width', height: 'Height', profile: 'Profile', color: 'Color', baseColor: 'Base color', stoneColor: 'Stone color', switchMount: 'Switch mount', defaultSize: 'Default size', defaultColor: 'Default color', tagCount_one: '{{group}} / {{count}} tag', tagCount_other: '{{group}} / {{count}} tags', positionCount_one: '{{count}} position', positionCount_other: '{{count}} positions' },
+    },
+    fields: {
+      positionX: 'Position X', positionY: 'Position Y', width: 'Width', height: 'Height', secondary: 'Secondary', addSecondary: 'Add Secondary', removeSecondary: 'Remove Secondary', offsetX: 'Offset X', offsetY: 'Offset Y', secondaryWidth: 'Secondary width', secondaryHeight: 'Secondary height', stepped: 'Stepped',
+      rotation: 'Rotation', rotationAbsolute: 'Rotation', rotationHelp: 'deg · normalized to 0–359.999…', style: 'Style', profile: 'Profile', profileRow: 'Profile row', baseColor: 'Base color', stoneColor: 'Stone color', color: 'Color', switch: 'Switch', switchMount: 'Switch mount', unspecified: 'Unspecified', other: 'Other',
+      notApplicable: 'Not applicable', applyField: 'Apply {{field}}', colorPicker: '{{field}} picker', colorPickerTitle: '{{state}} — choose a new color', colorStateHelp: '{{state}} · Choose a color; picker start color is temporary.',
+      multiTitle: '{{section}} · {{count}} keys', multiHelp: 'Only the field you edit is applied to all selected keys.', primarySizeHelp: 'Primary size only. Position, rotation and Secondary geometry are kept.', mixedProfilesHelp: 'Mixed profile types. Unify Profile before editing colors.', legendOverridesHelp: 'Position color and size overrides are kept.',
+    },
+    legend: {
+      title: 'Legend', defaults: 'Defaults', position: 'Position', front: 'Front', selected: 'Selected: {{position}}', text: 'Legend text', multilineHelp: 'Multiline legend may not be representable in KLE.', defaultColor: 'Default legend color', positionColor: 'Position legend color', defaultSize: 'Default legend size', positionSize: 'Position legend size', colorMode: '{{scope}} legend color mode', builtInColor: 'Built-in (#000000)', useDefault: 'Use default', custom: 'Custom', override: 'Override', builtInSize: 'Built-in (3)', customValue: 'Current custom value: {{value}}', topPositions: 'Top legend positions', frontPositions: 'Front legend positions', positionAria: 'Legend position {{position}}', hasData: '{{position}} has data', effectiveColor: 'Effective color', effectiveSize: 'Effective size', klePreserved: 'KLE HTML preserved', clearPosition: 'Clear position',
+      moveTitle: 'Move Legend', from: 'From', to: 'To', moveAria: 'Move Legend {{field}}', move: 'Move', moveHelp: 'Moves text, position color, size and preserved KLE HTML together. Key defaults stay unchanged.', moveCollision_one: '{{count}} selected key already contains data at {{position}}. Nothing will be moved.', moveCollision_other: '{{count}} selected keys already contain data at {{position}}. Nothing will be moved.', moveStatus: { rejected: 'This move cannot be committed.', noop: 'No changes.', moved: 'Legend slots moved.' },
+      positions: { topLeft: 'Top left', topCenter: 'Top center', topRight: 'Top right', centerLeft: 'Center left', center: 'Center', centerRight: 'Center right', bottomLeft: 'Bottom left', bottomCenter: 'Bottom center', bottomRight: 'Bottom right', frontLeft: 'Front left', frontCenter: 'Front center', frontRight: 'Front right' },
+    },
+  },
+  entities: {
+    title: 'Groups & tags', groups: 'Groups', tags: 'Tags', group: 'Group', tag: 'Tag', membership: 'Membership', noKey: 'No key selected', appliesOne: 'Applies to the selected key.', appliesMany: 'Applies to all {{count}} selected keys.', groupMembership: 'Group membership', tagMemberships: 'Tag memberships', noTags: 'No tags', missingGroup: 'Missing group ({{id}})', missingGroupSummary: 'Missing group', missingTags: 'Missing tags', duplicateTag: 'Duplicate {{tagId}} on {{keyId}}', remove: 'Remove',
+    state: { checked: 'Selected', mixed: 'Mixed values', unchecked: 'Not selected' },
+    id: 'ID', name: 'Name', color: 'Color', groupNoun: 'group', tagNoun: 'tag', newGroup: 'New group', newTag: 'New tag', newId: 'New {{kind}} ID', newName: 'New {{kind}} name', newColor: 'New {{kind}} color', newColorPicker: 'New {{kind}} color picker', invalidColor: 'Invalid color will be preserved with a warning.',
+    entityId: 'Entity ID', members: 'Members', selectMembers: 'Select members', duplicateGroup: 'Duplicate group', copyGroup: 'Copy group', deleteGroup: 'Delete group', deleteTag: 'Delete tag', deleteConfirm: 'Delete {{kind}} confirmation', groupDeletePrompt: 'This group has {{count}} member keys.', tagDeletePrompt: 'Remove this tag from {{count}} member keys?', deleteGroupOnly: 'Delete group only', deleteGroupKeys: 'Delete group and member keys',
+    open: 'Open {{target}}', newEntity: '+ New {{kind}}', groupSelected: 'Group selected', search: 'Search {{target}}', searchPlaceholder: 'Search {{target}}…', showingAll: 'Showing all', matches: '{{count}} matches', noMatches: 'No matching {{target}}',
+    colorPresets: 'Group color presets', setColorPreset: 'Set group color {{name}} {{color}}', currentCustomColor: 'Current custom color', currentInvalidColor: 'Current invalid color · preserved with warning', colorPicker: '{{kind}} color picker',
+    colors: { coral: 'Coral', orange: 'Orange', yellow: 'Yellow', lime: 'Lime', green: 'Green', teal: 'Teal', cyan: 'Cyan', blue: 'Blue', violet: 'Violet', pink: 'Pink' },
+  },
+} as const
