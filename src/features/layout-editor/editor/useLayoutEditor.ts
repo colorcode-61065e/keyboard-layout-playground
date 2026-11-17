@@ -4,8 +4,6 @@ import type { DocumentOperation, DocumentTransactionStatus } from '../../../core
 import type { GestureCommitResult } from '../../../core/editor/gesture'
 import { commitKeyProperty, commitKeyProperties } from '../../../core/editor/propertyTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
-import { createHistory } from '../../../core/editor/history'
-import type { HistoryState } from '../../../core/editor/history'
 import { reconcileSelection, selectKeys } from '../../../core/editor/selectionState'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Bounds } from '../../../core/geometry/rect'
@@ -24,15 +22,16 @@ import { canCommitKeyProperty } from '../inspector/commitGuard'
 import type { EditorControlTarget, EditorControlVisualModel, TransformMode } from '../controls/types'
 import type { HoverTarget } from '../selection/interactions'
 import { useEditorSelection } from '../selection/useEditorSelection'
-import { applyGeometryCommit, redoGeometry, undoGeometry } from './document'
-import { attachEditorMoveInteractions } from './interactions'
-import type { MoveInteractionState } from './interactions'
-import { projectGeometryPreview } from './previewProjection'
+import { applyGeometryCommit, redoGeometry, undoGeometry } from '../move/document'
+import { attachEditorMoveInteractions } from '../move/interactions'
+import type { MoveInteractionState } from '../move/interactions'
+import { projectGeometryPreview } from '../move/previewProjection'
 import type { InteractionCancelReason } from '../pointer/cancelReason'
 import type { PointerOwnershipController } from '../pointer/ownership'
 import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
+import { useEditorDocument } from './useEditorDocument'
 
-interface EditorGestureOptions {
+interface LayoutEditorOptions {
   readonly documentSession?: object
   readonly isExternallyBlocked?: () => boolean
   readonly legendFont?: LegendFontRenderSpec
@@ -47,36 +46,40 @@ interface EditorGestureOptions {
 
 const IDLE_CONTROL: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
 
-export function useMoveGesture(
+/**
+ * Runtime of one Layout Editor canvas: the committed Document (useEditorDocument), Selection,
+ * gesture preview, transform mode, and the Control / Move pointer interactions on the SVG.
+ */
+export function useLayoutEditor(
   svgRef: React.RefObject<SVGSVGElement | null>,
   sourceLayout: KeyboardLayout,
   initialSelection?: SelectionState,
   initialHover?: HoverTarget,
   onLayoutChange?: (layout: KeyboardLayout) => void,
-  gestureOptions: EditorGestureOptions = {},
+  editorOptions: LayoutEditorOptions = {},
 ) {
-  const documentSession = gestureOptions.documentSession ?? sourceLayout
+  const documentSession = editorOptions.documentSession ?? sourceLayout
   const liveSession = useRef(documentSession)
   useLayoutEffect(() => { liveSession.current = documentSession }, [documentSession])
-  const externalBlocked = useRef(gestureOptions.isExternallyBlocked)
-  useEffect(() => { externalBlocked.current = gestureOptions.isExternallyBlocked }, [gestureOptions.isExternallyBlocked])
-  const pixelsPerU = gestureOptions.pixelsPerU ?? 64
+  const externalBlocked = useRef(editorOptions.isExternallyBlocked)
+  useEffect(() => { externalBlocked.current = editorOptions.isExternallyBlocked }, [editorOptions.isExternallyBlocked])
+  const pixelsPerU = editorOptions.pixelsPerU ?? 64
   const initialCount = initialSelection?.selectedKeyIds.length ?? 0
-  const [formalLayout, setFormalLayout] = useState(sourceLayout)
+  const editorDocument = useEditorDocument(sourceLayout, onLayoutChange)
+  const { formalLayout, history, documentRevision, getLayout, getHistory, getDocumentRevision,
+    commit, reset: resetDocument, notifyLayoutChange } = editorDocument
   const [formalSession, setFormalSession] = useState(documentSession)
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
-  const [history, setHistory] = useState<HistoryState>(() => createHistory())
-  const [documentRevision, setDocumentRevision] = useState(0)
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
   const [controlGesture, setStoredControlGesture] = useState<ControlGestureAppearance>(IDLE_CONTROL)
   const [transformMode, setStoredTransformMode] = useState<TransformMode>(() =>
-    normalizeTransformMode(gestureOptions.initialTransformMode ?? defaultTransformMode(initialCount), initialCount))
-  const [anchor, setStoredAnchor] = useState<Anchor>(gestureOptions.initialAnchor ?? 'center')
+    normalizeTransformMode(editorOptions.initialTransformMode ?? defaultTransformMode(initialCount), initialCount))
+  const [anchor, setStoredAnchor] = useState<Anchor>(editorOptions.initialAnchor ?? 'center')
   const [frozenControls, setFrozenControls] = useState<EditorControlVisualModel>()
   const [controlHover, setControlHover] = useState<EditorControlTarget>()
   const effectiveLayout = useMemo(() => projectGeometryPreview(formalLayout, preview), [formalLayout, preview])
-  const legendFont = gestureOptions.legendFont
+  const legendFont = editorOptions.legendFont
   const visual = useMemo(() => computeLayoutVisual(effectiveLayout, { legendFont }), [effectiveLayout, legendFont])
   const issues = useMemo(() => validateKeyboardLayout(formalLayout), [formalLayout])
   const { selection, hover, setSelection, setHover } = useEditorSelection(
@@ -85,11 +88,8 @@ export function useMoveGesture(
     transformMode, anchor, pixelsPerU), [anchor, effectiveLayout, pixelsPerU, selection, transformMode])
   const controls = frozenControls ?? computedControls
 
-  const liveFormalLayout = useRef(formalLayout)
-  const liveDocumentRevision = useRef(0)
   const liveGroups = useRef(visual.groups)
   const liveSelection = useRef(selection)
-  const liveHistory = useRef(history)
   const liveControls = useRef(computedControls)
   const liveAnchor = useRef(anchor)
   const liveMovePhase = useRef<MoveInteractionState['kind']>('idle')
@@ -98,7 +98,6 @@ export function useMoveGesture(
   const moveController = useRef<ReturnType<typeof attachEditorMoveInteractions> | undefined>(undefined)
   const controlController = useRef<ReturnType<typeof attachEditorControlInteractions> | undefined>(undefined)
   const source = useRef(documentSession)
-  const layoutChange = useRef(onLayoutChange)
   const selectionSignature = selection.selectedKeyIds.join('\u0000')
   const previousSelectionSignature = useRef(selectionSignature)
 
@@ -120,20 +119,13 @@ export function useMoveGesture(
     setStoredAnchor(next)
     setControlHover(undefined)
   }, [])
-  const advanceDocumentRevision = useCallback(() => {
-    liveDocumentRevision.current++
-    setDocumentRevision(liveDocumentRevision.current)
-  }, [])
 
-  useEffect(() => { layoutChange.current = onLayoutChange }, [onLayoutChange])
   useEffect(() => {
-    liveFormalLayout.current = formalLayout
     liveGroups.current = visual.groups
     liveSelection.current = selection
-    liveHistory.current = history
     liveControls.current = computedControls
     liveAnchor.current = anchor
-  }, [anchor, computedControls, formalLayout, history, selection, visual.groups])
+  }, [anchor, computedControls, selection, visual.groups])
   useEffect(() => {
     if (previousSelectionSignature.current === selectionSignature) return
     previousSelectionSignature.current = selectionSignature
@@ -144,12 +136,7 @@ export function useMoveGesture(
   }, [selection.selectedKeyIds.length, selectionSignature])
   const replaceDocument = useCallback((nextLayout: KeyboardLayout) => {
     setFormalSession(liveSession.current)
-    liveFormalLayout.current = nextLayout
-    const emptyHistory = createHistory()
-    liveHistory.current = emptyHistory
-    setFormalLayout(nextLayout)
-    advanceDocumentRevision()
-    setHistory(emptyHistory)
+    resetDocument(nextLayout)
     setPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
@@ -163,7 +150,7 @@ export function useMoveGesture(
     setStoredTransformMode(defaultTransformMode(0))
     liveAnchor.current = 'center'
     setStoredAnchor('center')
-  }, [advanceDocumentRevision, setControlGesture, setMovePhase, setSelection, setHover])
+  }, [resetDocument, setControlGesture, setMovePhase, setSelection, setHover])
   useEffect(() => {
     if (source.current === documentSession) return
     source.current = documentSession
@@ -172,52 +159,38 @@ export function useMoveGesture(
 
   const finishGesture = useCallback((result: GestureCommitResult) => {
     if (liveSession.current !== documentSession) return
-    const next = applyGeometryCommit(liveFormalLayout.current, liveHistory.current, result)
-    if (next.layout !== liveFormalLayout.current) {
-      liveFormalLayout.current = next.layout
-      setFormalLayout(next.layout)
-      advanceDocumentRevision()
-      layoutChange.current?.(next.layout)
-    }
-    if (next.history !== liveHistory.current) {
-      liveHistory.current = next.history
-      setHistory(next.history)
-    }
-  }, [advanceDocumentRevision, documentSession])
+    commit(applyGeometryCommit(getLayout(), getHistory(), result))
+  }, [commit, documentSession, getHistory, getLayout])
 
   const isInteractionActive = useCallback(() => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle'
     || liveControlGesture.current.kind !== 'idle' || !!externalBlocked.current?.(), [])
 
-  const applyDocument = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
+  const applyHistoryStep = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
     if (isInteractionActive()) return
-    const next = operation(liveFormalLayout.current, liveHistory.current)
-    const layoutChanged = next.layout !== liveFormalLayout.current
+    const next = operation(getLayout(), getHistory())
     const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
-    liveFormalLayout.current = next.layout
-    liveHistory.current = next.history
+    const layoutChanged = commit(next)
     liveSelection.current = nextSelection
-    setFormalLayout(next.layout)
-    if (layoutChanged) advanceDocumentRevision()
-    setHistory(next.history)
     setSelection(nextSelection, next.layout.keys)
     setPreview(undefined)
-    layoutChange.current?.(next.layout)
+    // Undo / Redo reports the resulting layout even when the History had nothing to apply.
+    if (!layoutChanged) notifyLayoutChange()
     setHover(undefined)
     setControlHover(undefined)
-  }, [advanceDocumentRevision, isInteractionActive, setHover, setSelection])
-  const undoDocument = useCallback(() => applyDocument(undoGeometry), [applyDocument])
-  const redoDocument = useCallback(() => applyDocument(redoGeometry), [applyDocument])
+  }, [commit, getHistory, getLayout, isInteractionActive, notifyLayoutChange, setHover, setSelection])
+  const undoDocument = useCallback(() => applyHistoryStep(undoGeometry), [applyHistoryStep])
+  const redoDocument = useCallback(() => applyHistoryStep(redoGeometry), [applyHistoryStep])
 
   // Effect order is ownership order after the viewport listener: Control, then Key/Group/Background.
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
     const controller = attachEditorControlInteractions({ svg, keyboard: window,
-      getLayout: () => liveFormalLayout.current,
+      getLayout,
       getSelection: () => liveSelection.current,
       getAnchor: () => liveAnchor.current,
       getControls: () => liveControls.current,
-      getHistory: () => liveHistory.current,
+      getHistory,
       isMoveBlocked: () => liveMovePhase.current !== 'idle' || !!externalBlocked.current?.(),
       setHover,
       setPreview,
@@ -228,8 +201,8 @@ export function useMoveGesture(
       undo: undoDocument,
       redo: redoDocument,
       onOwnershipChange: (pointerId, owned) => {
-        if (owned) gestureOptions.pointerOwnership?.claim('control', pointerId)
-        else gestureOptions.pointerOwnership?.release('control', pointerId)
+        if (owned) editorOptions.pointerOwnership?.claim('control', pointerId)
+        else editorOptions.pointerOwnership?.release('control', pointerId)
       },
       isEditorFocused: () => {
         if (externalBlocked.current?.()) return false
@@ -242,13 +215,14 @@ export function useMoveGesture(
       controller.detach()
       if (controlController.current === controller) controlController.current = undefined
     }
-  }, [documentSession, finishGesture, gestureOptions.pointerOwnership, redoDocument, setControlGesture, setHover, svgRef, undoDocument])
+  }, [documentSession, editorOptions.pointerOwnership, finishGesture, getHistory, getLayout, redoDocument,
+    setControlGesture, setHover, svgRef, undoDocument])
 
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
     const controller = attachEditorMoveInteractions({ svg, keyboard: window,
-      getLayout: () => liveFormalLayout.current,
+      getLayout,
       getGroupAreas: () => liveGroups.current,
       getSelection: () => liveSelection.current,
       setSelection: next => { liveSelection.current = next; setSelection(next) },
@@ -258,14 +232,14 @@ export function useMoveGesture(
       setMovePhase,
       setMarqueeBounds,
       canStartPointer: (pointerId, pointerType, isPrimary) => pointerType === 'touch'
-        ? gestureOptions.pointerOwnership?.canStartDocumentPointer(pointerId, pointerType) ?? isPrimary !== false
+        ? editorOptions.pointerOwnership?.canStartDocumentPointer(pointerId, pointerType) ?? isPrimary !== false
         : isPrimary !== false,
-      getMultiSelectMode: gestureOptions.getMultiSelectMode,
-      viewport: gestureOptions.viewport,
-      onEdgeAutoPanChange: gestureOptions.onEdgeAutoPanChange,
+      getMultiSelectMode: editorOptions.getMultiSelectMode,
+      viewport: editorOptions.viewport,
+      onEdgeAutoPanChange: editorOptions.onEdgeAutoPanChange,
       onOwnershipChange: (kind, pointerId, owned) => {
-        if (owned) gestureOptions.pointerOwnership?.claim(kind, pointerId)
-        else gestureOptions.pointerOwnership?.release(kind, pointerId)
+        if (owned) editorOptions.pointerOwnership?.claim(kind, pointerId)
+        else editorOptions.pointerOwnership?.release(kind, pointerId)
       },
       isEditorFocused: () => !externalBlocked.current?.() && document.activeElement === svg })
     moveController.current = controller
@@ -274,47 +248,39 @@ export function useMoveGesture(
       controller.detach()
       if (moveController.current === controller) moveController.current = undefined
     }
-  }, [documentSession, finishGesture, gestureOptions.getMultiSelectMode, gestureOptions.onEdgeAutoPanChange,
-    gestureOptions.pointerOwnership, gestureOptions.viewport, setHover, setMovePhase, setSelection, svgRef])
+  }, [documentSession, editorOptions.getMultiSelectMode, editorOptions.onEdgeAutoPanChange,
+    editorOptions.pointerOwnership, editorOptions.viewport, finishGesture, getLayout, setHover, setMovePhase,
+    setSelection, svgRef])
 
   const applyNumericResize = useCallback((values: { readonly width?: number; readonly height?: number }) => {
     if (isInteractionActive()) return false
     const keyId = liveSelection.current.selectedKeyIds.length === 1
       ? liveSelection.current.selectedKeyIds[0] : undefined
     if (!keyId) return false
-    const result = createNumericResizeCommit(liveFormalLayout.current, keyId, values)
+    const result = createNumericResizeCommit(getLayout(), keyId, values)
     finishGesture(result)
     return result.status === 'committed'
-  }, [finishGesture, isInteractionActive])
+  }, [finishGesture, getLayout, isInteractionActive])
 
   const applyNumericRotation = useCallback((deltaDegrees: number) => {
     if (isInteractionActive()) return false
     const targetKeyIds = liveSelection.current.selectedKeyIds
     if (targetKeyIds.length === 0 || transformMode === 'resize') return false
-    const result = createNumericRotationCommit(liveFormalLayout.current, targetKeyIds,
+    const result = createNumericRotationCommit(getLayout(), targetKeyIds,
       transformMode, liveAnchor.current, deltaDegrees)
     finishGesture(result)
     return result.status !== 'cancelled'
-  }, [finishGesture, isInteractionActive, transformMode])
+  }, [finishGesture, getLayout, isInteractionActive, transformMode])
 
   const applyKeyProperty = useCallback((operation: KeyPropertyOperation): PropertyTransactionStatus => {
     if (externalBlocked.current?.()) return 'rejected'
     if (!canCommitKeyProperty({ canvasPointerDown: liveCanvasPointerDown.current,
       moveIdle: liveMovePhase.current === 'idle', controlIdle: liveControlGesture.current.kind === 'idle',
       selection: liveSelection.current, keyId: operation.keyId })) return 'rejected'
-    const next = commitKeyProperty(liveFormalLayout.current, liveHistory.current, operation)
-    if (next.layout !== liveFormalLayout.current) {
-      liveFormalLayout.current = next.layout
-      setFormalLayout(next.layout)
-      advanceDocumentRevision()
-      layoutChange.current?.(next.layout)
-    }
-    if (next.history !== liveHistory.current) {
-      liveHistory.current = next.history
-      setHistory(next.history)
-    }
+    const next = commitKeyProperty(getLayout(), getHistory(), operation)
+    commit(next)
     return next.status
-  }, [advanceDocumentRevision])
+  }, [commit, getHistory, getLayout])
 
   const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
     const ids = liveSelection.current.selectedKeyIds
@@ -322,46 +288,29 @@ export function useMoveGesture(
       || ids.length < 2 || operations.length !== ids.length
       || new Set(operations.map(operation => operation.keyId)).size !== ids.length
       || operations.some(operation => !ids.includes(operation.keyId))) return 'rejected'
-    const next = commitKeyProperties(liveFormalLayout.current, liveHistory.current, operations)
-    if (next.layout !== liveFormalLayout.current) {
-      liveFormalLayout.current = next.layout
-      setFormalLayout(next.layout)
-      advanceDocumentRevision()
-      layoutChange.current?.(next.layout)
-    }
-    if (next.history !== liveHistory.current) {
-      liveHistory.current = next.history
-      setHistory(next.history)
-    }
+    const next = commitKeyProperties(getLayout(), getHistory(), operations)
+    commit(next)
     return next.status
-  }, [advanceDocumentRevision, isInteractionActive])
+  }, [commit, getHistory, getLayout, isInteractionActive])
 
   const applyDocumentOperation = useCallback((operation: DocumentOperation): DocumentTransactionStatus => {
     if (isInteractionActive()) return 'rejected'
-    const next = commitDocument(liveFormalLayout.current, liveHistory.current, operation)
-    if (next.layout !== liveFormalLayout.current) {
+    const next = commitDocument(getLayout(), getHistory(), operation)
+    if (commit(next)) {
       const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
-      liveFormalLayout.current = next.layout
       liveSelection.current = nextSelection
-      setFormalLayout(next.layout)
-      advanceDocumentRevision()
       setSelection(nextSelection, next.layout.keys)
-      layoutChange.current?.(next.layout)
-    }
-    if (next.history !== liveHistory.current) {
-      liveHistory.current = next.history
-      setHistory(next.history)
     }
     setHover(undefined)
     setControlHover(undefined)
     return next.status
-  }, [advanceDocumentRevision, isInteractionActive, setHover, setSelection])
+  }, [commit, getHistory, getLayout, isInteractionActive, setHover, setSelection])
 
   const selectKeyIds = useCallback((keyIds: readonly string[]) => {
-    const next = selectKeys(liveFormalLayout.current.keys, keyIds)
+    const next = selectKeys(getLayout().keys, keyIds)
     liveSelection.current = next
-    setSelection(next, liveFormalLayout.current.keys)
-  }, [setSelection])
+    setSelection(next, getLayout().keys)
+  }, [getLayout, setSelection])
 
   // SVG focus occurs before the move controller updates Selection. Guard that blur window so an old field cannot commit.
   useEffect(() => {
@@ -392,8 +341,8 @@ export function useMoveGesture(
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
     replaceDocument,
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',
-    getLayout: () => liveFormalLayout.current, getSelection: () => liveSelection.current,
-    getDocumentRevision: () => liveDocumentRevision.current,
+    getLayout, getSelection: () => liveSelection.current,
+    getDocumentRevision,
     getMoveController: () => moveController.current,
     getControlController: () => controlController.current,
     cancelMove: (reason: InteractionCancelReason) => moveController.current?.cancel(reason) ?? false,

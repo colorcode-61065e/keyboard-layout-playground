@@ -21,7 +21,7 @@ import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
 import type { HoverTarget } from '../selection/interactions'
-import { useMoveGesture } from '../move/useMoveGesture'
+import { useLayoutEditor } from '../editor/useLayoutEditor'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
 import { CanvasHud } from './CanvasHud'
 import { KeyInspector } from '../inspector/KeyInspector'
@@ -164,7 +164,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (ownershipController.current === controller) ownershipController.current = undefined
     }
   }, [session, svgRef, viewport.getTouchNavigationController])
-  const editor = useMoveGesture(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
+  const editor = useLayoutEditor(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
       pointerOwnership: ownershipBridge,
       getMultiSelectMode, viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
