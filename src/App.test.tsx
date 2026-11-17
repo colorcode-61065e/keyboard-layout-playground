@@ -8,9 +8,9 @@ import { normalizeProductionLocation } from './app/productionRouting'
 
 function renderRoute(route: string) {
   window.history.replaceState(null, '', route)
-  normalizeProductionLocation(window.location, window.history)
+  const page = normalizeProductionLocation(window.location, window.history)
   const host = document.createElement('div')
-  host.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale="en"><App /></LanguageProvider>)
+  host.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale="en"><App page={page} /></LanguageProvider>)
   return host
 }
 

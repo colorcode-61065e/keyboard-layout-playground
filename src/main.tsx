@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
@@ -12,18 +12,18 @@ const initialLocale = readLanguagePreference()
 void appI18n.changeLanguage(initialLocale)
 document.documentElement.lang = initialLocale
 
-function renderApplication(Application: typeof App) {
+function renderApplication(application: ReactNode) {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <LanguageProvider initialLocale={initialLocale}><Application /></LanguageProvider>
+      <LanguageProvider initialLocale={initialLocale}>{application}</LanguageProvider>
     </StrictMode>,
   )
 }
 
 if (import.meta.env.DEV) {
-  void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(DevelopmentApp))
+  void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(<DevelopmentApp />))
 } else {
-  normalizeProductionLocation(window.location, window.history)
+  const page = normalizeProductionLocation(window.location, window.history)
   initializeGoogleAnalytics()
-  renderApplication(App)
+  renderApplication(<App page={page} />)
 }

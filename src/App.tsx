@@ -1,10 +1,18 @@
+import type { ComponentType } from 'react'
 import { LayoutEditorPage } from './app/LayoutEditorPage'
+import type { ProductionPage } from './app/productionRouting'
 import { LEGEND_FONT_FACE_CSS } from './shared/legend-fonts/registry'
 
-export function ProductionApp() {
+// Record keeps this in step with PRODUCTION_PAGES: a page without a component fails the build.
+const PAGE_COMPONENTS: Readonly<Record<ProductionPage, ComponentType>> = {
+  'layout-sandbox': LayoutEditorPage,
+}
+
+export function ProductionApp({ page }: { page: ProductionPage }) {
+  const Page = PAGE_COMPONENTS[page]
   return <>
     <style>{LEGEND_FONT_FACE_CSS}</style>
-    <LayoutEditorPage />
+    <Page />
   </>
 }
 

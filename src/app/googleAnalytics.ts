@@ -1,9 +1,6 @@
-const PRODUCTION_ORIGIN = 'https://studio.indivijewel-keys.com'
+import { PRODUCTION_PAGES, findProductionPage } from './productionRouting'
 
-// Only implemented pages may be measured. Extend this when routing gains a new page.
-const PAGE_TITLES: Readonly<Record<string, string>> = {
-  '/layout-sandbox': 'indiviJewel Studio — Keyboard Layout Sandbox',
-}
+const PRODUCTION_ORIGIN = 'https://studio.indivijewel-keys.com'
 
 type GoogleTag = (...command: unknown[]) => void
 type AnalyticsWindow = Window & {
@@ -30,8 +27,10 @@ export function initializeGoogleAnalytics(): void {
     || !/^G-[A-Z0-9]+$/.test(measurementId)
     || window.location.origin !== PRODUCTION_ORIGIN) return
 
-  const pageTitle = PAGE_TITLES[window.location.pathname]
-  if (typeof pageTitle !== 'string') return
+  // Only implemented pages at their canonical pathname may be measured.
+  const page = findProductionPage(window.location.pathname)
+  if (page === undefined) return
+  const pageTitle = PRODUCTION_PAGES[page].title
 
   initialized = true
   try {
