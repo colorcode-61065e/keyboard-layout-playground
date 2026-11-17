@@ -10,7 +10,7 @@ import type { KeyPalettePreset } from './presets'
 import './palette.css'
 import { revealPalettePreset } from './paletteFocus'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 function PresetThumbnail({ preset, namespace, legendFont }: {
   preset: KeyPalettePreset; namespace: string; legendFont?: LegendFontRenderSpec

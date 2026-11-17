@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import { IssueList } from './IssueList'
 import { ImportSummary } from './DocumentDialog'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 
 it('shows unknown codes, original order and exact supplied diagnostics without invented locations', () => {
   const html = renderToStaticMarkup(<IssueList issues={[

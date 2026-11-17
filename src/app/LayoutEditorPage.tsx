@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
 import { createInitialLayout } from './initialLayout'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
-import { LanguageSelect } from './i18n/LanguageSelect'
+import { LanguageSelect } from '../shared/i18n/LanguageSelect'
 
 const JAPANESE_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'
 const ENGLISH_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'

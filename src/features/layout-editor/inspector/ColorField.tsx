@@ -5,7 +5,7 @@ import type { TextCommit } from './DraftFields'
 import { DraftTextField } from './DraftFields'
 import { ColorPickerTrigger } from './StudioColorPicker'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 export function ColorField({ label, value, stateLabel, disabled, commit, children, applyLabel, ariaLabel = label }: {
   label: string; value?: string; stateLabel?: string

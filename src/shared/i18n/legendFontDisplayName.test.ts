@@ -4,7 +4,7 @@ import {
   LEGEND_FONT_PRESETS,
   legendFontExternalRenderSpec,
   legendFontRenderSpec,
-} from '../../shared/legend-fonts/registry'
+} from '../legend-fonts/registry'
 import { createAppI18n } from './i18n'
 import { LEGEND_FONT_DISPLAY_NAME_KEYS, legendFontDisplayName } from './legendFontDisplayName'
 

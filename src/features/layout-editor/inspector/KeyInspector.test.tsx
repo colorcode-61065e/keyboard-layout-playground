@@ -5,7 +5,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { KeyInspector, SelectionInspectorContent } from './KeyInspector'
 import type { SelectionInspectorView } from './inspectorNavigation'
-import { createAppI18n } from '../../../app/i18n/i18n'
+import { createAppI18n } from '../../../shared/i18n/i18n'
 
 const entityProps = { commitDocument: () => 'noop' as const, setSelection: () => undefined }
 

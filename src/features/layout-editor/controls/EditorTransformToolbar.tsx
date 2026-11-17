@@ -5,7 +5,7 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { parseNumericRotationInput } from './numericRotation'
 import type { TransformMode } from './types'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 import { HudIconButton } from '../viewport/HudIcon'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 

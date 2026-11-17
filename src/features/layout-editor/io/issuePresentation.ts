@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 import type { DiagnosticValue } from '../../../core/diagnostic'
 import type { ImageExportIssueCode } from '../../../core/rendering/imageExport'
 import type { ValidationCode } from '../../../core/validation/layout'
-import type { TranslationKey } from '../../../app/i18n/resources'
+import type { TranslationKey } from '../../../shared/i18n/resources'
 
 export interface PresentableIssue {
   readonly code: string

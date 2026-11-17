@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import type { LegendFontPresetId } from '../../shared/legend-fonts/registry'
+import type { LegendFontPresetId } from '../legend-fonts/registry'
 
 export const LEGEND_FONT_DISPLAY_NAME_KEYS = {
   neutral: 'settings.legendFont.fontNames.neutral',

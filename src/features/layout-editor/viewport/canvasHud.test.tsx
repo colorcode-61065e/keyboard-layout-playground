@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'

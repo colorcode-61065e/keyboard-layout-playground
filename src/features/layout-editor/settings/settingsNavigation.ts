@@ -3,8 +3,8 @@ import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
 import { formatInspectorNumber, formatMeasurement } from '../inspector/measurement'
 import type { TFunction } from 'i18next'
-import { appI18n } from '../../../app/i18n/i18n'
-import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
+import { appI18n } from '../../../shared/i18n/i18n'
+import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 
 export const SETTINGS_SECTIONS = [
   { id: 'layout-info', labelKey: 'settings.sections.layoutInfo' },

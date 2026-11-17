@@ -8,7 +8,7 @@ import { DisplayPreferenceEditor } from '../../../app/DisplayPreferenceEditor'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { IO_SAMPLES } from './showcaseSamples'
 import { matrix } from '../viewport/testSvg'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 
 let host: HTMLDivElement
 let root: Root

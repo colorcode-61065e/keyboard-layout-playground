@@ -7,7 +7,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { LAYOUT_TEMPLATES } from '../templates/layoutTemplates'
 import { readFileSync } from 'node:fs'

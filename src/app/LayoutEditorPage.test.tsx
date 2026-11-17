@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it } from 'vitest'
-import { appI18n } from './i18n/i18n'
+import { appI18n } from '../shared/i18n/i18n'
 import { LayoutEditorPage } from './LayoutEditorPage'
 
 afterEach(async () => { await appI18n.changeLanguage('en') })

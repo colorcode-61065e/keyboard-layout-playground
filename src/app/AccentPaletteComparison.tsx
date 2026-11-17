@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { HudIcon } from '../features/layout-editor/viewport/HudIcon'
-import type { AppLocale } from './i18n/languagePreference'
+import type { AppLocale } from '../shared/i18n/languagePreference'
 import { ACCENT_CANDIDATES, contrastRatio } from './accentCandidates'
 import type { AccentCandidate } from './accentCandidates'
 import './accentPaletteComparison.css'

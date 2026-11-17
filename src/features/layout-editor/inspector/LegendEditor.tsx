@@ -10,7 +10,7 @@ import { FRONT_LEGEND_POSITIONS, effectiveLegendValues, hasLegendPositionData,
 import { clearLegendPosition, setLegendDefaultColor, setLegendDefaultSize, setLegendPositionColor,
   setLegendPositionSize, setLegendText } from './legendOperations'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 type Commit = (operation: KeyPropertyOperation) => PropertyTransactionStatus
 

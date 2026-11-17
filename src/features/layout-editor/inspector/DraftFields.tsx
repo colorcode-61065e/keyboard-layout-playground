@@ -3,7 +3,7 @@ import type { PropertyTransactionStatus } from '../../../core/editor/propertyTra
 import { acceptDraft, cancelDraft, createFieldDraft, draftIntent, failDraft, typeInDraft } from './draft'
 import { formatInspectorNumber, formatMeasurement, parseFiniteDraft, parseMeasurement } from './measurement'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 export type TextCommit = (value: string) => PropertyTransactionStatus
 

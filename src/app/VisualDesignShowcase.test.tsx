@@ -6,8 +6,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import App from '../DevelopmentApp'
-import { LanguageProvider } from './i18n/LanguageProvider'
-import { appI18n } from './i18n/i18n'
+import { LanguageProvider } from '../shared/i18n/LanguageProvider'
+import { appI18n } from '../shared/i18n/i18n'
 
 function renderRoute(locale: 'en' | 'ja') {
   window.history.replaceState(null, '', '/?showcase=visual-design')

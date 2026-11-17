@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { SelectionState } from '../../../core/editor/selectionState'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 import { EditorViewport } from './EditorViewport'
 import { readFileSync } from 'node:fs'
 

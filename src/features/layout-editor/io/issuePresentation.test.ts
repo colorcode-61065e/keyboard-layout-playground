@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 import { importKle } from '../../../core/io/kle/import'
 import { importToml } from '../../../core/io/toml/import'
 import { createDefaultLayout } from '../../../core/model/defaults'

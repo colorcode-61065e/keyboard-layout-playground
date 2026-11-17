@@ -21,7 +21,7 @@ import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as se
 import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
 import { IssueMessage } from '../io/IssueList'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',

@@ -15,7 +15,7 @@ import { entityDetailView, entityFocusFromView, entityListView, entityWarnings, 
 import { GROUP_COLOR_PRESETS } from './tokens'
 import { groupMembershipLabel, missingGroupMembershipLabel } from './membershipPresentation'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 type Commit = (operation: DocumentOperation) => DocumentTransactionStatus
 

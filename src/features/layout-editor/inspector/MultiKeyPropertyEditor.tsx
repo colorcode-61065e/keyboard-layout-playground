@@ -10,7 +10,7 @@ import type { BulkValue } from './bulkProperties'
 import { setJewelColor, setPrimarySize, setProfile, setStandardColor, setSwitchMount } from './keyPropertyOperations'
 import { setLegendDefaultColor } from './legendOperations'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = ['SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL']
 const MOUNTS: readonly SwitchMount[] = ['mx', 'choc-v1', 'choc-v2', 'alps', 'other']

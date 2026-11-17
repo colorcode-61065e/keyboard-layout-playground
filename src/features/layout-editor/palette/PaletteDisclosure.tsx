@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 
 /** Open state belongs to a Document session, never its evolving key count. */
 export function PaletteDisclosure({ documentSession, initiallyOpen, disabled, onNavigate, onCancel, children }: {

@@ -1,7 +1,7 @@
 import type { TomlImportIssue } from '../../../core/io/toml/types'
 import { issueCounts } from './importSession'
 import { useTranslation } from 'react-i18next'
-import '../../../app/i18n/i18n'
+import '../../../shared/i18n/i18n'
 import type { DiagnosticValue } from '../../../core/diagnostic'
 import { presentIssue } from './issuePresentation'
 

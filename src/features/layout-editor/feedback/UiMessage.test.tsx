@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 import { UiMessage } from './UiMessage'
 import { UI_MESSAGE_DEFINITIONS, uiMessageText } from './uiMessageDescriptor'
 import type { UiMessageCode, UiMessageDescriptor } from './uiMessageDescriptor'

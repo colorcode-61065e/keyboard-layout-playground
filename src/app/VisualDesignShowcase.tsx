@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAppLanguage } from './i18n/languageContext'
+import { useAppLanguage } from '../shared/i18n/languageContext'
 import { StudioIcon } from '../shared/ui/StudioIcon'
 import { AccentPaletteComparison } from './AccentPaletteComparison'
 import { ColorPickerTrigger } from '../features/layout-editor/inspector/StudioColorPicker'

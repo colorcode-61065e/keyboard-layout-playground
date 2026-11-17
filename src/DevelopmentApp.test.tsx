@@ -2,8 +2,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
 import DevelopmentApp from './DevelopmentApp'
-import { LanguageProvider } from './app/i18n/LanguageProvider'
-import { appI18n } from './app/i18n/i18n'
+import { LanguageProvider } from './shared/i18n/LanguageProvider'
+import { appI18n } from './shared/i18n/i18n'
 
 function renderRoute(route: string) {
   window.history.replaceState(null, '', route)

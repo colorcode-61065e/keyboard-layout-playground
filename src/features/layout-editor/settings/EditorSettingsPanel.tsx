@@ -12,7 +12,7 @@ import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
 import { MetadataField } from './MetadataField'
-import { legendFontDisplayName } from '../../../app/i18n/legendFontDisplayName'
+import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 
 export interface EditorSettingsPanelProps {
   layout: KeyboardLayout

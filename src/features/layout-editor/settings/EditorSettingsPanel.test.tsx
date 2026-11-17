@@ -9,7 +9,7 @@ import { EditorSettingsContent } from './EditorSettingsPanel'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import { MultiKeyPropertyEditor } from '../inspector/MultiKeyPropertyEditor'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
-import { appI18n, createAppI18n } from '../../../app/i18n/i18n'
+import { appI18n, createAppI18n } from '../../../shared/i18n/i18n'
 import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 
 const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStaticMarkup(

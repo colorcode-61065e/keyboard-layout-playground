@@ -10,7 +10,7 @@ import { undoGeometry, redoGeometry } from '../move/document'
 import { forSelectedKeys } from './bulkProperties'
 import { setJewelColor, setStandardColor, setProfile } from './keyPropertyOperations'
 import { setLegendDefaultColor } from './legendOperations'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 
 let host: HTMLDivElement, root: Root
 beforeEach(() => {

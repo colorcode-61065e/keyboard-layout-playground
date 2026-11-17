@@ -4,7 +4,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { EditorViewport } from '../viewport/EditorViewport'
 import { PaletteDisclosure } from './PaletteDisclosure'
 import { revealPalettePreset } from './paletteFocus'
-import { appI18n } from '../../../app/i18n/i18n'
+import { appI18n } from '../../../shared/i18n/i18n'
 
 const noop = () => undefined
 

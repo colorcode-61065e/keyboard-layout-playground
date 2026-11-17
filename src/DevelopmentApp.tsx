@@ -13,7 +13,7 @@ import { LegendShowcase } from './features/layout-editor/inspector/LegendShowcas
 import { EntityShowcase } from './features/layout-editor/entities/EntityShowcase'
 import { I18nShowcase } from './app/I18nShowcase'
 import { ImageExportShowcase } from './app/ImageExportShowcase'
-import { LanguageSelect } from './app/i18n/LanguageSelect'
+import { LanguageSelect } from './shared/i18n/LanguageSelect'
 import { TouchShowcase } from './app/TouchShowcase'
 import { VisualDesignShowcase } from './app/VisualDesignShowcase'
 import { useTranslation } from 'react-i18next'

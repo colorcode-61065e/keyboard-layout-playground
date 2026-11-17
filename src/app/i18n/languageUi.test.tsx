@@ -2,13 +2,13 @@
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LanguageProvider } from './LanguageProvider'
-import { LanguageSelect } from './LanguageSelect'
+import { LanguageProvider } from '../../shared/i18n/LanguageProvider'
+import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { DisplayPreferenceEditor } from '../DisplayPreferenceEditor'
 import { createSettingsShowcaseLayout } from '../../features/layout-editor/settings/showcaseFixtures'
 import { matrix } from '../../features/layout-editor/viewport/testSvg'
-import { appI18n } from './i18n'
-import { LANGUAGE_STORAGE_KEY } from './languagePreference'
+import { appI18n } from '../../shared/i18n/i18n'
+import { LANGUAGE_STORAGE_KEY } from '../../shared/i18n/languagePreference'
 import { LEGEND_FONT_STORAGE_KEY } from '../displayPreference'
 
 let host: HTMLDivElement

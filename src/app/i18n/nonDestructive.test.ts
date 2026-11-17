@@ -12,8 +12,8 @@ import { createImageExportSession, type ImageExportState } from '../../features/
 import { uiMessageText, type UiMessageDescriptor } from '../../features/layout-editor/feedback/uiMessageDescriptor'
 import type { SvgImageExportResult } from '../../features/layout-editor/io/svgImageExport'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../shared/legend-fonts/registry'
-import { appI18n, createAppI18n } from './i18n'
-import { legendFontDisplayName } from './legendFontDisplayName'
+import { appI18n, createAppI18n } from '../../shared/i18n/i18n'
+import { legendFontDisplayName } from '../../shared/i18n/legendFontDisplayName'
 
 describe('locale-independent document, output candidate, and Artwork boundaries', () => {
   it('uses the same fixed image-author text in Japanese and English without changing raw metadata', async () => {

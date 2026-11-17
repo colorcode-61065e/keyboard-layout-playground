@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vitest'
-import { appI18n } from './i18n/i18n'
+import { appI18n } from '../shared/i18n/i18n'
 import { I18nShowcase } from './I18nShowcase'
 
 afterEach(async () => { await appI18n.changeLanguage('en') })

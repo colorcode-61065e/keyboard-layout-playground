@@ -6,7 +6,7 @@ import { createSettingsShowcaseLayout } from '../features/layout-editor/settings
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec } from '../shared/legend-fonts/registry'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
 import { useTranslation } from 'react-i18next'
-import { legendFontDisplayName } from './i18n/legendFontDisplayName'
+import { legendFontDisplayName } from '../shared/i18n/legendFontDisplayName'
 
 const fixture = createSettingsShowcaseLayout()
 export function SettingsShowcase() {
