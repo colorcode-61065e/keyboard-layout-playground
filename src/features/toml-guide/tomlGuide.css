@@ -38,12 +38,16 @@
   background: var(--ij-color-surface);
 }
 .toml-guide-contents h2 { margin: 0 0 6px; font-size: 15px; }
-.toml-guide-contents ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 20px; margin: 0; padding-left: 22px; }
+.toml-guide-contents > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 20px; margin: 0; padding-left: 22px; }
+.toml-guide-contents ol ol { margin: 0; padding-left: 18px; list-style: disc; font-size: 14px; }
 .toml-guide-contents a { color: var(--ij-color-accent-text); }
 
 .toml-guide-section { padding-top: 8px; margin-bottom: 36px; scroll-margin-top: 16px; }
 .toml-guide-section h2 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--ij-color-border); font-size: 21px; line-height: 1.35; }
 .toml-guide-section p { margin: 0 0 10px; }
+.toml-guide-subsection { margin-top: 24px; scroll-margin-top: 16px; }
+.toml-guide-subsection h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.4; }
+.toml-guide-note { color: var(--ij-color-text-muted); font-size: 14px; }
 
 /* Syntax colours. The Studio has only a light theme today; every colour meets WCAG AA on the code background. */
 .toml-guide-page {
@@ -59,18 +63,18 @@
 .toml-guide-example {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "preview toml" "kle kle" "attributes attributes";
+  grid-template-areas: "preview toml" "kle kle" "definitions definitions";
   gap: 12px 16px;
   margin: 14px 0 16px;
 }
 .toml-guide-preview-figure { grid-area: preview; }
 .toml-guide-toml { grid-area: toml; }
 .toml-guide-kle { grid-area: kle; }
-.toml-guide-attributes { grid-area: attributes; }
+.toml-guide-example > .toml-guide-definitions { grid-area: definitions; }
 .toml-guide-example figure { min-width: 0; margin: 0; }
 .toml-guide-example figcaption, .toml-guide-kle summary { color: var(--ij-color-text-muted); font-size: 12px; font-weight: 600; }
 .toml-guide-preview-figure figcaption { margin-bottom: 4px; }
-.toml-guide-example pre {
+.toml-guide-example pre, .toml-guide-fragment {
   margin: 0;
   padding: 12px 14px;
   overflow-x: auto;
@@ -80,7 +84,8 @@
   font-size: 13px;
   line-height: 1.55;
 }
-.toml-guide-example pre:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.toml-guide-fragment { margin: 4px 0 14px; }
+.toml-guide-example pre:focus-visible, .toml-guide-fragment:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; }
 .toml-guide-snippet pre { flex: 1; }
 .toml-guide-snippet-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 4px; }
@@ -121,6 +126,7 @@
   background: var(--ij-color-surface);
 }
 
+.toml-guide-unrotated { fill: none; stroke: var(--ij-color-text-muted); stroke-width: .025; stroke-dasharray: .08 .06; }
 .toml-guide-pivot { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: .03; }
 
 .toml-guide-token-table { color: var(--toml-guide-code-table); font-weight: 700; }
@@ -137,12 +143,28 @@
 .toml-guide-skip a { color: var(--ij-color-accent-text); }
 .toml-guide-basics > summary { margin-bottom: 8px; color: var(--ij-color-text-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 
-.toml-guide-attributes { display: grid; gap: 6px; margin: 4px 0 0; font-size: 14px; }
-.toml-guide-attributes > div { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 2px 14px; }
-.toml-guide-attributes dt { min-width: 0; overflow-wrap: anywhere; }
-.toml-guide-attributes dd { margin: 0; color: var(--ij-color-text-muted); }
+/* Definition lists: the term as boxed inline code, the description indented below it, or beside it on wide screens. */
+.toml-guide-definitions { display: grid; gap: 12px; margin: 4px 0 14px; font-size: 14px; }
+.toml-guide-definitions > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.toml-guide-definitions dt { min-width: 0; }
+.toml-guide-definitions dt code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 1px 7px;
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-tooltip);
+  background: var(--ij-color-surface-subtle);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.toml-guide-definitions dd { margin: 0; padding-left: 14px; color: var(--ij-color-text-muted); }
 .toml-guide-page code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
-.toml-guide-attributes code { font-size: 13px; }
+
+@media (min-width: 768px) {
+  .toml-guide-definitions > div { grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 16px; align-items: baseline; }
+  .toml-guide-definitions dd { padding-left: 0; }
+}
 
 .toml-guide-steps, .toml-guide-features { margin: 0 0 12px; padding-left: 22px; }
 .toml-guide-steps li, .toml-guide-features li { margin-bottom: 4px; }
@@ -153,9 +175,8 @@
 @media (max-width: 640px) {
   .toml-guide-page { padding: 16px 16px 40px; }
   .toml-guide-page h1 { font-size: 24px; }
-  .toml-guide-attributes > div { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 767.98px) {
-  .toml-guide-example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "toml" "kle" "attributes"; }
+  .toml-guide-example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "toml" "kle" "definitions"; }
 }

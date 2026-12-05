@@ -1,6 +1,6 @@
 import { ParseError } from 'toml-eslint-parser'
 import { parseTomlValues } from './parser'
-import { validateKeyboardLayout } from '../../validation/layout'
+import { summarizeMissingSwitchMounts, validateKeyboardLayout } from '../../validation/layout'
 import { validateTomlSchema } from './schema'
 import { normalizeToml } from './normalize'
 import type { TomlImportResult } from './types'
@@ -24,7 +24,7 @@ export function importToml(text: string): TomlImportResult {
   if (schema.document === undefined) return { ok: false, issues: schema.issues }
   const normalized = normalizeToml(schema.document)
   if (normalized.issues.length) return { ok: false, issues: normalized.issues }
-  const issues = validateKeyboardLayout(normalized.layout)
+  const issues = summarizeMissingSwitchMounts(normalized.layout, validateKeyboardLayout(normalized.layout))
   if (issues.some(issue => issue.severity === 'error')) return { ok: false, issues }
   return { ok: true, layout: normalized.layout, issues }
 }

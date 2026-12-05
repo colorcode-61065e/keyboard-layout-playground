@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appI18n } from '../shared/i18n/i18n'
 import { tomlHandoffUrl } from '../shared/tomlHandoff'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
@@ -84,6 +86,52 @@ describe('TOML handed over from the guide', () => {
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
     expect(page.querySelector('dialog.document-dialog')).not.toBeNull()
     expect(page.querySelector('.io-confirm')?.textContent).toBe(appI18n.t('document.dialog.replaceImport'))
+    expect(readEditorSessionRecovery()).toEqual(work)
+  })
+})
+
+describe('TOML handed over to a Sandbox tab that is already open', () => {
+  const toml = 'version = 1\n\n[[run]]\nstart = [0, 0]\nswitch_mount = "mx"\nkeys = ["Guide"]\n'
+  let container: HTMLDivElement
+  let root: ReturnType<typeof createRoot>
+  beforeEach(async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+    Object.assign(HTMLDialogElement.prototype, { showModal: function(this: HTMLDialogElement) { this.open = true } })
+    window.history.replaceState(null, '', '/layout-sandbox')
+  })
+  afterEach(async () => {
+    await act(async () => { root.unmount() })
+    container.remove()
+    window.sessionStorage.clear()
+    window.history.replaceState(null, '', '/')
+    vi.unstubAllGlobals()
+  })
+  async function mountAndNavigate() {
+    container = document.createElement('div')
+    document.body.append(container)
+    root = createRoot(container)
+    await act(async () => { root.render(<LayoutEditorPage />) })
+    expect(container.querySelector('dialog.document-dialog')).toBeNull()
+    await act(async () => {
+      window.history.pushState(null, '', tomlHandoffUrl('/layout-sandbox', toml))
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+  }
+
+  it('loads straight away when the tab has no work to lose, as a fresh tab does', async () => {
+    await mountAndNavigate()
+    expect(window.location.hash).toBe('')
+    expect(container.querySelector('dialog.document-dialog')).toBeNull()
+    expect(readEditorSessionRecovery()?.keys.map(key => key.legend.text.center)).toEqual(['Guide'])
+  })
+
+  it('opens the Import dialog over the work in progress, as a fresh tab does', async () => {
+    const work = createInitialLayout()
+    writeEditorSessionRecovery(work)
+    await mountAndNavigate()
+    expect(window.location.hash).toBe('')
+    expect(container.querySelector('dialog.document-dialog .io-confirm')?.textContent).toBe(appI18n.t('document.dialog.replaceImport'))
     expect(readEditorSessionRecovery()).toEqual(work)
   })
 })

@@ -33,8 +33,24 @@ function resolveStartingDocument(hash: string, source: string): StartingDocument
 export function LayoutEditorPage() {
   const { t, i18n } = useTranslation()
   const feedbackUrl = feedbackFormUrl(i18n.resolvedLanguage)
-  const [start] = useState(() => resolveStartingDocument(window.location.hash, t('app.editor.guideSource')))
-  useEffect(() => { clearTomlHandoff(window.location, window.history) }, [])
+  const [start, setStart] = useState(() => ({ ...resolveStartingDocument(window.location.hash, t('app.editor.guideSource')), generation: 0 }))
+  const guideSource = t('app.editor.guideSource')
+  useEffect(() => {
+    clearTomlHandoff(window.location, window.history)
+    // A handoff URL opened in a tab that already shows the Sandbox only changes the fragment.
+    // It is received exactly as on a fresh load: straight in when this tab has no work to lose,
+    // otherwise through the Import dialog over the current layout and its history.
+    const receive = () => {
+      if (readTomlHandoff(window.location.hash) === undefined) return
+      const next = resolveStartingDocument(window.location.hash, guideSource)
+      clearTomlHandoff(window.location, window.history)
+      setStart(current => next.pendingImport === undefined
+        ? { ...next, generation: current.generation + 1 }
+        : { ...current, pendingImport: next.pendingImport })
+    }
+    window.addEventListener('hashchange', receive)
+    return () => window.removeEventListener('hashchange', receive)
+  }, [guideSource])
   return <main className="layout-editor-page"><header>
     <h1 className="editor-page-title" aria-label="indiviJewel Studio by kiyu Keyboard Layout Sandbox"><span className="editor-page-brand-line"><span className="editor-page-brand">{t('app.editor.brand')}</span>
       <span className="editor-page-credit">by <a href="https://x.com/CC_61065E" target="_blank" rel="noopener noreferrer"
@@ -55,6 +71,6 @@ export function LayoutEditorPage() {
         </a>{t('app.editor.intro.feedbackSuffix')}</li>
       </ul>
     </div>
-  </header><DisplayPreferenceEditor layout={start.layout} initialImport={start.pendingImport} onLayoutChange={writeEditorSessionRecovery}
+  </header><DisplayPreferenceEditor key={start.generation} layout={start.layout} initialImport={start.pendingImport} onLayoutChange={writeEditorSessionRecovery}
     utilityTrailing={<LanguageSelect />} /></main>
 }

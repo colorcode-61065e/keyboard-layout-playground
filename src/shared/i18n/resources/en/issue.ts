@@ -16,6 +16,7 @@ export const issue = {
     line: 'Line: {{line}}',
     column: 'Column: {{column}}',
     severity: { error: 'Error', parseError: 'Parse error', warning: 'Warning', info: 'Info' },
+    listSeparator: ', ',
     known: {
       duplicateKey: 'Duplicate Key ID: {{id}}.',
       duplicateGroup: 'Duplicate Group ID: {{id}}.',
@@ -28,6 +29,10 @@ export const issue = {
       missingTag: 'Referenced Tag {{id}} does not exist.',
       duplicateTagReference: 'Tag {{id}} is referenced more than once by this Key.',
       switchMissing: 'Switch Mount is unspecified.',
+      switchMissingKeys_one: '{{count}} Key has no Switch Mount ({{keys}}).',
+      switchMissingKeys_other: '{{count}} Keys have no Switch Mount ({{keys}}).',
+      switchMissingMore_one: ' and {{count}} more',
+      switchMissingMore_other: ' and {{count}} more',
       switchIncompatibleWidth: 'Key {{entityId}} has width {{width}}u and Switch Mount {{mount}}; a sub-unit width requires choc-v1 or choc-v2.',
       steppedWithoutSecondary: 'The stepped Key has no Secondary rectangle.',
       nonCanonicalColor: 'The color is not canonical #RRGGBB.',

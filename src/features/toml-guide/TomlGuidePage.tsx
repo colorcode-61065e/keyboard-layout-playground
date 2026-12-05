@@ -7,7 +7,8 @@ import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
 import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { feedbackFormUrl } from '../../shared/feedbackForm'
 import { tomlHandoffUrl } from '../../shared/tomlHandoff'
-import { TOML_GUIDE_EXAMPLES, type TomlGuideExample, type TomlGuideExampleId } from './tomlGuideExamples'
+import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type TomlGuideExampleId,
+  type TomlGuideFragmentId } from './tomlGuideExamples'
 import { highlightCode, type CodeLanguage } from './highlight'
 import './tomlGuide.css'
 
@@ -33,9 +34,10 @@ const KleVisibility = createContext({ show: true, revision: 0 })
 // Attribute names, snippets, format names and section anchors are Format data: never translated.
 type Attribute = readonly [term: string, description: string]
 
+/** Every definition list on the page: the term as highlighted inline code, its description beside or below it. */
 function Definitions({ items, label }: { items: readonly Attribute[]; label: string }) {
-  return <dl className="toml-guide-attributes" aria-label={label}>
-    {items.map(([term, description]) => <div key={term}><dt><code>{term}</code></dt><dd>{description}</dd></div>)}
+  return <dl className="toml-guide-definitions" aria-label={label}>
+    {items.map(([term, description]) => <div key={term}><dt><Code text={term} language="toml" /></dt><dd>{description}</dd></div>)}
   </dl>
 }
 
@@ -43,8 +45,14 @@ function ExamplePreview({ id, instance }: { id: TomlGuideExampleId; instance: st
   const preview = useMemo(() => {
     const result = importToml(TOML_GUIDE_EXAMPLES[id].toml)
     if (!result.ok) return undefined
-    const bounds = computeSelectionBounds(result.layout.keys)
-    return bounds && { visual: computeLayoutVisual(result.layout), bounds }
+    const keys = computeSelectionBounds(result.layout.keys)
+    if (keys === undefined) return undefined
+    // The dashed outlines of keys before rotation must fit in the preview too.
+    const example: TomlGuideExample = TOML_GUIDE_EXAMPLES[id]
+    const unrotated = example.unrotated ?? []
+    const bounds = unrotated.reduce((box, [x, y, width, height]) => ({ minX: Math.min(box.minX, x), minY: Math.min(box.minY, y),
+      maxX: Math.max(box.maxX, x + width), maxY: Math.max(box.maxY, y + height) }), keys)
+    return { visual: computeLayoutVisual(result.layout), bounds }
   }, [id])
   if (preview === undefined) return null
   const { visual, bounds } = preview
@@ -53,6 +61,8 @@ function ExamplePreview({ id, instance }: { id: TomlGuideExampleId; instance: st
   return <svg className="toml-guide-preview" aria-hidden="true" focusable="false"
     viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${bounds.maxX - bounds.minX + padding * 2} ${bounds.maxY - bounds.minY + padding * 2}`}>
     <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
+    {example.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
+      x={x} y={y} width={width} height={height} rx={.06} />)}
     {example.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}
   </svg>
 }
@@ -112,6 +122,15 @@ function TomlSnippet({ text }: { text: string }) {
   </figure>
 }
 
+/** A short piece of TOML for one rule: no preview and no actions, with an Error explained in a comment. */
+function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
+  const { t } = useTranslation()
+  const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n')
+    + TOML_GUIDE_FRAGMENTS[id].toml
+  return <pre className="toml-guide-fragment" data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
+    aria-label="Sandbox TOML"><Code text={text} language="toml" /></pre>
+}
+
 function KleSnippet({ text, note }: { text: string; note?: string }) {
   const visibility = useContext(KleVisibility)
   // Each example can be opened or closed on its own until the page-wide switch changes again.
@@ -155,6 +174,13 @@ function Section({ id, title, children }: { id: string; title: string; children:
   </section>
 }
 
+function Subsection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return <section id={id} className="toml-guide-subsection" aria-labelledby={id + '-title'}>
+    <h3 id={id + '-title'}>{title}</h3>
+    {children}
+  </section>
+}
+
 export function TomlGuidePage() {
   const { t, i18n } = useTranslation()
   const [kle, setKle] = useState(() => ({ show: readShowKle(), revision: 0 }))
@@ -164,7 +190,7 @@ export function TomlGuidePage() {
   }
   // Section order here is the order of the table of contents.
   const title = {
-    about: t('tomlGuide.about.title'),
+    purpose: t('tomlGuide.purpose.title'),
     toml: t('tomlGuide.toml.title'),
     minimal: t('tomlGuide.minimal.title'),
     units: t('tomlGuide.units.title'),
@@ -178,6 +204,10 @@ export function TomlGuidePage() {
     issues: t('tomlGuide.issues.title'),
   }
   const sections = Object.entries(title)
+  const subsections: Partial<Record<keyof typeof title, readonly (readonly [id: string, text: string])[]>> = {
+    offset: [['rotation-offset', t('tomlGuide.offset.rotationOffsetTitle')]],
+    rotation: [['rotation-origin', t('tomlGuide.rotation.rotationOriginTitle')]],
+  }
 
   return <KleVisibility.Provider value={kle}><main className="toml-guide-page">
     <header className="toml-guide-header">
@@ -199,22 +229,23 @@ export function TomlGuidePage() {
 
     <nav className="toml-guide-contents" aria-label={t('tomlGuide.contents')}>
       <h2>{t('tomlGuide.contents')}</h2>
-      <ol>{sections.map(([id, text]) => <li key={id}><a href={'#' + id}>{text}</a></li>)}</ol>
+      <ol>{sections.map(([id, text]) => <li key={id}><a href={'#' + id}>{text}</a>
+        {subsections[id as keyof typeof title] && <ol>{subsections[id as keyof typeof title]!.map(([child, childText]) =>
+          <li key={child}><a href={'#' + child}>{childText}</a></li>)}</ol>}
+      </li>)}</ol>
     </nav>
 
-    <Section id="about" title={title.about}>
-      <p>{t('tomlGuide.about.example')}</p>
-      <Example id="columns" instance="about-columns" />
-      <p>{t('tomlGuide.about.p1')}</p>
-      <p>{t('tomlGuide.about.features')}</p>
+    <Section id="purpose" title={title.purpose}>
+      <p>{t('tomlGuide.purpose.p1')}</p>
+      <p>{t('tomlGuide.purpose.p2')}</p>
+      <p>{t('tomlGuide.purpose.example')}</p>
+      <Example id="split" />
       <ul className="toml-guide-features">
-        <li>{t('tomlGuide.about.f1')}</li>
-        <li>{t('tomlGuide.about.f2')}</li>
-        <li>{t('tomlGuide.about.f3')}</li>
-        <li>{t('tomlGuide.about.f4')}</li>
+        <li>{t('tomlGuide.purpose.scope')}</li>
+        <li>{t('tomlGuide.purpose.adjust')}</li>
+        <li>{t('tomlGuide.purpose.formats')}</li>
       </ul>
-      <p>{t('tomlGuide.about.p2')}</p>
-      <p>{t('tomlGuide.about.p3')}</p>
+      <p>{t('tomlGuide.purpose.switchMount')}</p>
     </Section>
 
     <Section id="toml" title={title.toml}>
@@ -265,18 +296,37 @@ export function TomlGuidePage() {
     </Section>
 
     <Section id="columns" title={title.columns}>
-      <p>{t('tomlGuide.columns.p1')}</p>
-      <Example id="columns" kleNote={t('tomlGuide.columns.kle')} attributes={[['direction', t('tomlGuide.columns.direction')]]} />
+      <p className="toml-guide-note">{t('tomlGuide.columns.fragments')}</p>
+      <p>{t('tomlGuide.columns.direction')}</p>
+      <Fragment id="columnDirection" />
+      <p>{t('tomlGuide.columns.values')}</p>
+      <Definitions label={t('tomlGuide.columns.values')} items={[
+        ['direction = "row"', t('tomlGuide.columns.row')],
+        ['direction = "-row"', t('tomlGuide.columns.reverseRow')],
+        ['direction = "column"', t('tomlGuide.columns.column')],
+        ['direction = "-column"', t('tomlGuide.columns.reverseColumn')],
+      ]} />
+      <p>{t('tomlGuide.columns.stagger')}</p>
+      <Fragment id="columnStagger" />
+      <p>{t('tomlGuide.columns.upwards')}</p>
+      <Fragment id="columnUpwards" />
+      <p>{t('tomlGuide.columns.errors')}</p>
+      <Fragment id="columnUnknownDirection" error={t('tomlGuide.columns.unknownDirection')} />
+      <Fragment id="columnWithoutStart" error={t('tomlGuide.columns.withoutStart')} />
+      <p>{t('tomlGuide.columns.complete')}</p>
+      <Example id="columns" kleNote={t('tomlGuide.columns.kle')} />
     </Section>
 
     <Section id="offset" title={title.offset}>
       <p>{t('tomlGuide.offset.p1')}</p>
       <p>{t('tomlGuide.offset.p2')}</p>
       <Example id="offset" kleNote={t('tomlGuide.offset.kle')} attributes={[['offset', t('tomlGuide.offset.offset')]]} />
-      <p>{t('tomlGuide.offset.p3')}</p>
-      <Example id="rotationOffset" kleNote={t('tomlGuide.offset.kleRotation')} attributes={[
-        ['rotation_offset', t('tomlGuide.offset.rotationOffset')],
-      ]} />
+      <Subsection id="rotation-offset" title={t('tomlGuide.offset.rotationOffsetTitle')}>
+        <p>{t('tomlGuide.offset.p3')}</p>
+        <Example id="rotationOffset" kleNote={t('tomlGuide.offset.kleRotation')} attributes={[
+          ['rotation_offset', t('tomlGuide.offset.rotationOffset')],
+        ]} />
+      </Subsection>
     </Section>
 
     <Section id="rotation" title={title.rotation}>
@@ -287,10 +337,12 @@ export function TomlGuidePage() {
         ['[[key]]', t('tomlGuide.rotation.key')],
         ['position', t('tomlGuide.rotation.position')],
       ]} />
-      <p>{t('tomlGuide.rotation.p3')}</p>
-      <Example id="rotationOrigin" kleNote={t('tomlGuide.rotation.kleOrigin')} attributes={[
-        ['rotation_origin', t('tomlGuide.rotation.rotationOrigin')],
-      ]} />
+      <Subsection id="rotation-origin" title={t('tomlGuide.rotation.rotationOriginTitle')}>
+        <p>{t('tomlGuide.rotation.p3')}</p>
+        <Example id="rotationOrigin" kleNote={t('tomlGuide.rotation.kleOrigin')} attributes={[
+          ['rotation_origin', t('tomlGuide.rotation.rotationOrigin')],
+        ]} />
+      </Subsection>
     </Section>
 
     <Section id="legend" title={title.legend}>

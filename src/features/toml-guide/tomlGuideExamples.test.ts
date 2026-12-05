@@ -3,7 +3,8 @@ import { importToml } from '../../core/io/toml/import'
 import { importKle } from '../../core/io/kle/import'
 import { keyWorldVertices } from '../../core/geometry/selection'
 import type { Key } from '../../core/model/layout'
-import { TOML_GUIDE_EXAMPLES, type TomlGuideExampleId } from './tomlGuideExamples'
+import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type TomlGuideExampleId,
+  type TomlGuideFragment } from './tomlGuideExamples'
 
 const IDS = Object.keys(TOML_GUIDE_EXAMPLES) as TomlGuideExampleId[]
 
@@ -30,10 +31,13 @@ function placedKeys(keys: readonly Key[]) {
 }
 
 describe('Sandbox TOML guide examples', () => {
-  // The guide tells readers that omitting switch_mount is the only source of Warnings.
-  it.each(IDS)('%s TOML imports with no issue other than an omitted switch_mount', id => {
-    expect(imported(id).issues.filter(issue => issue.code !== 'switch.missing')).toEqual([])
-  })
+  // The guide tells readers that omitting switch_mount gives one Warning and nothing else.
+  it.each(IDS.filter(id => !TOML_GUIDE_EXAMPLES[id].toml.includes('switch_mount')))(
+    '%s TOML imports with a single Warning for the omitted switch_mount', id => {
+      const { layout, issues } = imported(id)
+      expect(issues).toHaveLength(1)
+      expect(issues[0]).toMatchObject({ severity: 'warning', code: 'switch.missing', values: { count: layout.keys.length } })
+    })
 
   it('keeps switch_mount only where it is the topic of the example', () => {
     const withSwitch = IDS.filter(id => TOML_GUIDE_EXAMPLES[id].toml.includes('switch_mount'))
@@ -95,6 +99,46 @@ describe('Sandbox TOML guide examples', () => {
   it('marks pivots that are real rotation centres of the example', () => {
     expect(TOML_GUIDE_EXAMPLES.rotationOffset.pivots).toEqual([[2, 0]])
     expect(TOML_GUIDE_EXAMPLES.rotationOrigin.pivots).toEqual([[0, 0], [1, 2.5]])
+  })
+
+  it('opens the guide with a split half whose KLE JSON needs far more rows than the TOML has runs', () => {
+    const runs = TOML_GUIDE_EXAMPLES.split.toml.match(/^\[\[run\]\]$/gm)!.length
+    const rows = (JSON.parse(TOML_GUIDE_EXAMPLES.split.kle) as unknown[]).length
+    expect(imported('split').layout.keys).toHaveLength(18)
+    expect([runs, rows]).toEqual([6, 13])
+    expect(position('split', 'Alt')).toMatchObject({ x: 2.75, y: 3.625, rotation: 15 })
+  })
+
+  it.each(IDS.filter(id => (TOML_GUIDE_EXAMPLES[id] as TomlGuideExample).unrotated))(
+    '%s outlines its turned keys where they are with every rotation set to 0', id => {
+      const flat = importToml(TOML_GUIDE_EXAMPLES[id].toml.replace(/\b(rotation(?:_offset)?) = \d+/g, (_, name: string) => name + ' = 0'))
+      if (!flat.ok) throw new Error(JSON.stringify(flat.issues))
+      const turned = imported(id).layout.keys.filter(key => key.rotation !== 0).map(key => key.id)
+      const outlines = flat.layout.keys.filter(key => turned.includes(key.id))
+        .map(key => [key.position.x, key.position.y, key.shape.primary.width, key.shape.primary.height])
+      expect(outlines).toEqual((TOML_GUIDE_EXAMPLES[id] as TomlGuideExample).unrotated)
+    })
+
+  it.each(Object.entries(TOML_GUIDE_FRAGMENTS) as [string, TomlGuideFragment][])('%s piece gives the result the guide states', (_, fragment) => {
+    const result = importToml('version = 1\n\n' + fragment.toml)
+    if (fragment.error !== undefined) {
+      expect(result.ok).toBe(false)
+      expect(result.issues.map(issue => issue.code)).toContain(fragment.error)
+    } else {
+      expect(result.ok).toBe(true)
+      expect(result.issues.map(issue => issue.code)).toEqual(['switch.missing'])
+    }
+  })
+
+  it('places the column pieces as the text says', () => {
+    const keys = (fragment: keyof typeof TOML_GUIDE_FRAGMENTS) => {
+      const result = importToml('version = 1\n\n' + TOML_GUIDE_FRAGMENTS[fragment].toml)
+      if (!result.ok) throw new Error(fragment)
+      return Object.fromEntries(result.layout.keys.map(key => [key.legend.text.center, [key.position.x, key.position.y]]))
+    }
+    expect(keys('columnDirection')).toEqual({ Q: [0, 0], A: [0, 1], Z: [0, 2] })
+    expect(keys('columnUpwards')).toEqual(keys('columnDirection'))
+    expect(keys('columnStagger')).toMatchObject({ Q: [0, 0.5], W: [1, 0] })
   })
 
   it('resolves defaults, run and key attributes from the least to the most specific', () => {

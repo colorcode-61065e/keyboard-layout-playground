@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { appI18n } from '../../shared/i18n/i18n'
 import { readTomlHandoff } from '../../shared/tomlHandoff'
 import { TomlGuidePage } from './TomlGuidePage'
-import { TOML_GUIDE_EXAMPLES } from './tomlGuideExamples'
+import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS } from './tomlGuideExamples'
 
 afterEach(async () => { await appI18n.changeLanguage('en') })
 
@@ -25,21 +25,23 @@ it.each([
   expect(page.querySelector('h1')?.textContent).toBe(title)
   expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(contents)
   const anchors = [...page.querySelectorAll('nav a')].map(link => link.getAttribute('href'))
-  expect(anchors).toHaveLength(12)
+  expect(anchors).toHaveLength(14)
+  expect([...page.querySelectorAll('nav ol ol a')].map(link => link.getAttribute('href'))).toEqual(['#rotation-offset', '#rotation-origin'])
+  expect(page.querySelector('#rotation-offset')?.closest('.toml-guide-section')?.id).toBe('offset')
+  expect(page.querySelector('#rotation-origin')?.closest('.toml-guide-section')?.id).toBe('rotation')
   expect(page.querySelector('#toml a[target="_blank"]')?.getAttribute('href'))
     .toBe(locale === 'ja' ? 'https://toml.io/ja/v1.0.0' : 'https://toml.io/en/v1.0.0')
   for (const anchor of anchors) {
     const section = page.querySelector(anchor!)
     expect(section?.tagName).toBe('SECTION')
-    expect(section?.querySelector('h2')?.textContent).toBe(page.querySelector(`nav a[href="${anchor}"]`)?.textContent)
+    expect(section?.querySelector('h2, h3')?.textContent).toBe(page.querySelector(`nav a[href="${anchor}"]`)?.textContent)
   }
   expect(page.querySelector('.toml-guide-footer a[target="_blank"]')?.getAttribute('href')).toBe(feedbackUrl)
   expect([...page.querySelectorAll('.toml-guide-sandbox-link')].map(link => link.getAttribute('href')))
     .toEqual(['/layout-sandbox', '/layout-sandbox'])
 })
 
-// The column stagger opens the guide, then every example appears once in its own section.
-const PAGE_ORDER = ['columns', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
+const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
   'rotation', 'rotationOrigin', 'legend', 'defaults'] as const
 
 it('shows every example verbatim in both languages, each with a rendered preview', async () => {
@@ -55,9 +57,52 @@ it('shows every example verbatim in both languages, each with a rendered preview
     expect(previews).toHaveLength(PAGE_ORDER.length)
     for (const preview of previews) expect(preview.querySelector('[data-key-id]')).not.toBeNull()
     expect(page.querySelectorAll('svg.toml-guide-preview circle.toml-guide-pivot')).toHaveLength(3)
-    expect(page.querySelector('#about .toml-guide-example')?.nextElementSibling?.tagName).toBe('P')
-    expect(page.querySelector('#about')?.children[1].textContent).toBe(appI18n.t('tomlGuide.about.example'))
+    expect(page.querySelectorAll('#rotation-offset rect.toml-guide-unrotated')).toHaveLength(1)
+    expect(page.querySelectorAll('#rotation-origin rect.toml-guide-unrotated')).toHaveLength(6)
   }
+})
+
+it.each([['en', 'Purpose'], ['ja', '目的']] as const)('opens the %s guide with its purpose, then an example unlike the column section', async (locale, heading) => {
+  await appI18n.changeLanguage(locale)
+  const page = render()
+  const purpose = page.querySelector('#purpose')!
+  expect(page.querySelector('.toml-guide-section')).toBe(purpose)
+  expect(purpose.querySelector('h2')?.textContent).toBe(heading)
+  expect([...purpose.children].map(child => child.tagName + (child.className ? '.' + child.className : ''))).toEqual(
+    ['H2', 'P', 'P', 'P', 'DIV.toml-guide-example', 'UL.toml-guide-features', 'P'])
+  expect(purpose.children[1].textContent).toBe(appI18n.t('tomlGuide.purpose.p1'))
+  expect([...purpose.querySelectorAll('li')].map(item => item.textContent)).toEqual(
+    ['scope', 'adjust', 'formats'].map(key => appI18n.t(`tomlGuide.purpose.${key}`)))
+  expect(TOML_GUIDE_EXAMPLES.split.toml).not.toBe(TOML_GUIDE_EXAMPLES.columns.toml)
+})
+
+it.each(['en', 'ja'] as const)('teaches the %s column rules with short pieces before the complete example', async locale => {
+  await appI18n.changeLanguage(locale)
+  const columns = render().querySelector('#columns')!
+  const fragments = [...columns.querySelectorAll('[data-format="Sandbox TOML fragment"]')]
+  expect(fragments.map(fragment => fragment.getAttribute('data-fragment'))).toEqual(Object.keys(TOML_GUIDE_FRAGMENTS))
+  for (const fragment of fragments) {
+    const id = fragment.getAttribute('data-fragment') as keyof typeof TOML_GUIDE_FRAGMENTS
+    const text = fragment.textContent!
+    expect(text.endsWith(TOML_GUIDE_FRAGMENTS[id].toml)).toBe(true)
+    expect(text.startsWith('# ' + appI18n.t('tomlGuide.errorComment', { message: '' }))).toBe('error' in TOML_GUIDE_FRAGMENTS[id])
+    expect(fragment.querySelector('button, a')).toBeNull()
+  }
+  // Only the complete example at the end can be copied or opened in the Sandbox.
+  expect(columns.querySelectorAll('.toml-guide-snippet-actions')).toHaveLength(1)
+  expect(columns.lastElementChild?.classList.contains('toml-guide-example')).toBe(true)
+  expect(columns.querySelector('.toml-guide-example .toml-guide-definitions')).toBeNull()
+})
+
+it('shows every definition list the same way, with each term as highlighted code', () => {
+  const page = render()
+  const lists = [...page.querySelectorAll('dl')]
+  expect(lists.length).toBeGreaterThan(5)
+  for (const list of lists) {
+    expect(list.classList.contains('toml-guide-definitions')).toBe(true)
+    for (const term of list.querySelectorAll('dt')) expect(term.firstElementChild?.tagName).toBe('CODE')
+  }
+  expect(page.querySelector('#columns dt code .toml-guide-token-string')?.textContent).toBe('"row"')
 })
 
 it('puts the preview first and colours code without changing its text', () => {

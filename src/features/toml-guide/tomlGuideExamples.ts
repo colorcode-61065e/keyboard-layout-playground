@@ -3,19 +3,130 @@
  * so both locales show the same text.
  *
  * - `toml` must import without Errors. Examples leave out `switch_mount` unless it is the topic,
- *   so their only Warnings are the spec's "switch_mount unspecified" ones; the guide says so.
+ *   so their only Warning is the single "switch_mount unspecified" one; the guide says so.
  * - `kle` is the same layout written the way people usually write KLE by hand (row by row),
  *   not the Sandbox's own KLE export. It is standard JSON so the Sandbox KLE import accepts it,
  *   and tests check that it places every key exactly where the TOML does.
  * - `pivots` are world points the preview marks, such as run rotation origins.
+ * - `unrotated` are the outlines [x, y, width, height] of the turned keys before rotation, drawn
+ *   dashed under the preview; tests check them against the TOML with every rotation set to 0.
  */
 export interface TomlGuideExample {
   readonly toml: string
   readonly kle: string
   readonly pivots?: readonly (readonly [x: number, y: number])[]
+  readonly unrotated?: readonly (readonly [x: number, y: number, width: number, height: number])[]
 }
 
+/**
+ * Short pieces of TOML that show one rule each. The page leaves out the `version = 1` line, and
+ * tests import each piece with it: `error` is the Error code the piece must give; otherwise it
+ * must import with nothing but the omitted switch_mount Warning.
+ */
+export interface TomlGuideFragment {
+  readonly toml: string
+  readonly error?: string
+}
+
+export const TOML_GUIDE_FRAGMENTS = {
+  columnDirection: {
+    toml: `[[run]]
+start = [0, 0]
+direction = "column"
+keys = ["Q", "A", "Z"]
+`,
+  },
+  columnStagger: {
+    toml: `[[run]]
+start = [0, 0.5]
+direction = "column"
+keys = ["Q", "A", "Z"]
+
+[[run]]
+start = [1, 0]
+direction = "column"
+keys = ["W", "S", "X"]
+`,
+  },
+  columnUpwards: {
+    toml: `[[run]]
+start = [0, 2]
+direction = "-column"
+keys = ["Z", "A", "Q"]
+`,
+  },
+  columnUnknownDirection: {
+    toml: `[[run]]
+start = [0, 0]
+direction = "down"
+keys = ["Q", "A", "Z"]
+`,
+    error: 'toml.enum',
+  },
+  columnWithoutStart: {
+    toml: `[[run]]
+direction = "column"
+keys = ["Q", "A", "Z"]
+`,
+    error: 'toml.required',
+  },
+} as const satisfies Record<string, TomlGuideFragment>
+
+export type TomlGuideFragmentId = keyof typeof TOML_GUIDE_FRAGMENTS
+
 export const TOML_GUIDE_EXAMPLES = {
+  // Opens the guide: one hand of a column-staggered split keyboard. KLE JSON needs a row per height.
+  split: {
+    toml: `version = 1
+
+[[run]]
+start = [0, 0.75]
+direction = "column"
+keys = ["Q", "A", "Z"]
+
+[[run]]
+start = [1, 0.25]
+direction = "column"
+keys = ["W", "S", "X"]
+
+[[run]]
+start = [2, 0]
+direction = "column"
+keys = ["E", "D", "C"]
+
+[[run]]
+start = [3, 0.25]
+direction = "column"
+keys = ["R", "F", "V"]
+
+[[run]]
+start = [4, 0.375]
+direction = "column"
+keys = ["T", "G", "B"]
+
+# Thumb keys
+[[run]]
+start = [2.75, 3.625]
+rotation = 15
+keys = ["Alt", "Space", "Enter"]
+`,
+    kle: `[
+  [{"a": 7, "x": 2}, "E"],
+  [{"y": -0.75, "x": 1}, "W", {"x": 1}, "R"],
+  [{"y": -0.875, "x": 4}, "T"],
+  [{"y": -0.625}, "Q"],
+  [{"y": -0.75, "x": 2}, "D"],
+  [{"y": -0.75, "x": 1}, "S", {"x": 1}, "F"],
+  [{"y": -0.875, "x": 4}, "G"],
+  [{"y": -0.625}, "A"],
+  [{"y": -0.75, "x": 2}, "C"],
+  [{"y": -0.75, "x": 1}, "X", {"x": 1}, "V"],
+  [{"y": -0.875, "x": 4}, "B"],
+  [{"y": -0.625}, "Z"],
+  [{"r": 15, "rx": 2.75, "ry": 3.625}, "Alt", "Space", "Enter"]
+]
+`,
+  },
   minimal: {
     toml: `version = 1
 
@@ -137,6 +248,7 @@ keys = [
 ]
 `,
     pivots: [[2, 0]],
+    unrotated: [[2, 0, 1, 1]],
   },
   rotation: {
     toml: `version = 1
@@ -182,6 +294,7 @@ keys = ["4", "5", "6"]
 ]
 `,
     pivots: [[0, 0], [1, 2.5]],
+    unrotated: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1], [0, 2.5, 1, 1], [1, 2.5, 1, 1], [2, 2.5, 1, 1]],
   },
   legend: {
     toml: `version = 1

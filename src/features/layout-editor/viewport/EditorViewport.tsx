@@ -57,7 +57,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
   onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport }: {
   documentSession?: object
-  /** Opens the Import dialog on mount with this input already validated, so replacing still needs confirmation. */
+  /**
+   * Opens the Import dialog with this input already validated, so replacing still needs confirmation:
+   * on mount, and again whenever a new input object arrives while no dialog is open.
+   */
   initialImport?: ImportInput
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
@@ -94,6 +97,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   useLayoutEffect(() => { liveSession.current = session }, [session])
   const [modal, setModal] = useState<DocumentModal | undefined>(() => initialImport
     && { kind: 'import', session: document.token, token: {}, input: initialImport })
+  const [receivedImport, setReceivedImport] = useState(initialImport)
+  if (receivedImport !== initialImport) {
+    setReceivedImport(initialImport)
+    if (initialImport && !modal) setModal({ kind: 'import', session, token: {}, input: initialImport })
+  }
   const [clipboardWriter] = useState(createClipboardWriter)
   const modalLive = useRef(modal)
   if (modal && modal.session !== session) setModal(undefined)
