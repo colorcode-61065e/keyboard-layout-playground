@@ -6,6 +6,7 @@ interface ProductionPageDefinition {
 /** Every implemented Studio page. Adding a page here requires a component in App.tsx. */
 export const PRODUCTION_PAGES = {
   'layout-sandbox': { path: '/layout-sandbox', title: 'indiviJewel Studio — Keyboard Layout Sandbox' },
+  'toml-guide': { path: '/toml-guide', title: 'indiviJewel Studio — Sandbox TOML Guide' },
 } as const satisfies Record<string, ProductionPageDefinition>
 
 export type ProductionPage = keyof typeof PRODUCTION_PAGES

@@ -2,13 +2,16 @@ export const common = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
     nav: { showcases: 'Showcases', editor: 'Layout Editor', visualDesign: 'Phase 15D Visual Design', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
-    editor: { brand: 'indiviJewel Studio', title: 'Keyboard Layout Sandbox', authorLink: 'kiyu on X', intro: {
+    editor: { brand: 'indiviJewel Studio', title: 'Keyboard Layout Sandbox', authorLink: 'kiyu on X', guideSource: 'Example from the TOML guide', intro: {
       lead1: 'Experiment with, create, and edit keyboard layouts freely.',
       lead2: 'You can use this page on both desktop computers and smartphones.',
       template: 'Open the menu at the top left to create a new layout from a template.',
       edit: 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
       export: 'Export (save) your layout as KLE JSON, Sandbox TOML, a PNG image, or an SVG image.',
       settings: 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
+      tomlGuidePrefix: 'To write layouts as text, see the ',
+      tomlGuideLink: 'Sandbox TOML guide',
+      tomlGuideSuffix: '.',
       feedbackPrefix: 'Have feedback or suggestions for Keyboard Layout Sandbox? Let us know through the ',
       feedbackLink: 'feedback form',
       feedbackSuffix: '.',

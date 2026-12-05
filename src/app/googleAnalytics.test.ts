@@ -80,6 +80,15 @@ describe('direct GA4 initialization', () => {
     expect(browserWindow.location.hash).toBe('#legend')
   })
 
+  it('measures the TOML guide with its own canonical location and fixed title', async () => {
+    browserWindow.history.replaceState(null, '', '/toml-guide#rotation')
+    await initialize()
+    expect(commands()[2]).toEqual(['config', 'G-AB12CD34EF', expect.objectContaining({
+      page_location: 'https://studio.indivijewel-keys.com/toml-guide',
+      page_title: 'indiviJewel Studio — Sandbox TOML Guide',
+    })])
+  })
+
   it.each([undefined, '', ' ', 'G-', 'UA-123456-1', 'GTM-AB123', 'g-AB12CD34EF',
     'G-lowercase', 'G-AB12_CD34EF', 'G-AB12CD34EF&extra=1', ' G-AB12CD34EF', 'G-AB12CD34EF\n'])(
     'does not load the tag or touch globals for missing/invalid ID %s', async id => {

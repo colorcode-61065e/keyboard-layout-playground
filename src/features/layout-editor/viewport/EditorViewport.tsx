@@ -30,7 +30,7 @@ import { GridLayer } from './GridLayer'
 import { useViewport } from './useViewport'
 import './viewport.css'
 import { DocumentDialog } from '../io/DocumentDialog'
-import type { ImportSample } from '../io/importSession'
+import type { ImportInput, ImportSample } from '../io/importSession'
 import { ExportDialog } from '../io/ExportDialog'
 import type { DocumentAction } from '../io/DocumentMenu'
 import { CanvasControlDescription, EditorUtilities } from './EditorUtilities'
@@ -47,7 +47,7 @@ import type { CancelablePointerInteractionController } from '../pointer/cancelRe
 import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
 
 type DocumentModal =
-  | { kind: 'new' | 'import' | 'template'; session: object; token: object }
+  | { kind: 'new' | 'import' | 'template'; session: object; token: object; input?: ImportInput }
   | { kind: 'export'; session: object; token: object; snapshot: ExportSnapshot }
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
@@ -55,8 +55,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
-  onLayoutChange, importSamples = [], documentSession, utilityTrailing }: {
+  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport }: {
   documentSession?: object
+  /** Opens the Import dialog on mount with this input already validated, so replacing still needs confirmation. */
+  initialImport?: ImportInput
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
   exportLegendFont?: LegendFontRenderSpec
@@ -90,7 +92,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const sessionLayout = document.layout
   const liveSession = useRef(session)
   useLayoutEffect(() => { liveSession.current = session }, [session])
-  const [modal, setModal] = useState<DocumentModal>()
+  const [modal, setModal] = useState<DocumentModal | undefined>(() => initialImport
+    && { kind: 'import', session: document.token, token: {}, input: initialImport })
   const [clipboardWriter] = useState(createClipboardWriter)
   const modalLive = useRef(modal)
   if (modal && modal.session !== session) setModal(undefined)
@@ -266,7 +269,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onPointerCancelCapture={() => { lifecycleIntent.current = false }}
     onBlurCapture={event => { if (lifecycleIntent.current) event.stopPropagation() }}>
 
-    {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples}
+    {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples} initialInput={modal.input}
       isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
     {modal && modal.session === session && modal.kind === 'template' && <TemplateDialog legendFont={legendFont}
       isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}

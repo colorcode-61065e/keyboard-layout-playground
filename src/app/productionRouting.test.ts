@@ -23,6 +23,16 @@ describe('Production routing', () => {
     expect(route).toEqual({ page: 'layout-sandbox', canonicalUrl })
   })
 
+  it.each([
+    ['/toml-guide', null],
+    ['/toml-guide?editor#rows', '/toml-guide#rows'],
+    ['/toml-guide/', '/layout-sandbox'],
+  ] as const)('resolves %s with canonical URL %s', (path, canonicalUrl) => {
+    const route = resolveProductionRoute(new URL(path, 'http://localhost:4173'))
+    expect(route.canonicalUrl).toBe(canonicalUrl)
+    expect(route.page).toBe(canonicalUrl === '/layout-sandbox' ? 'layout-sandbox' : 'toml-guide')
+  })
+
   it('replaces the URL once without adding history or causing a canonicalization loop', () => {
     window.history.replaceState({ marker: true }, '', '/?editor')
     const replace = vi.spyOn(window.history, 'replaceState')

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appI18n } from '../shared/i18n/i18n'
+import { tomlHandoffUrl } from '../shared/tomlHandoff'
+import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
+import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
 import { LayoutEditorPage } from './LayoutEditorPage'
 
 afterEach(async () => { await appI18n.changeLanguage('en') })
@@ -11,6 +14,7 @@ it.each([
     ['キーボードレイアウトを自由に試しながら、作成・編集できるページです。', 'PC・スマートフォンのどちらからでも操作できます。'],
     ['左上のメニューから、テンプレートを使って新しいレイアウトを作成できます。', 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
       '作成したレイアウトは、KLE JSONをはじめ、Sandbox独自TOML、PNG画像、SVG画像としてエクスポート（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+      'Sandbox独自TOMLの書き方はTOMLガイドで紹介しています。',
       'Keyboard Layout Sandboxへのご意見・ご要望がありましたら、フィードバックフォームからお知らせください。'],
     '新規作成', 'テンプレートから新規作成…', 'フィードバックフォーム',
     'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'],
@@ -18,6 +22,7 @@ it.each([
     ['Experiment with, create, and edit keyboard layouts freely.', 'You can use this page on both desktop computers and smartphones.'],
     ['Open the menu at the top left to create a new layout from a template.', 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
       'Export (save) your layout as KLE JSON, Sandbox TOML, a PNG image, or an SVG image.', 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
+      'To write layouts as text, see the Sandbox TOML guide.',
       'Have feedback or suggestions for Keyboard Layout Sandbox? Let us know through the feedback form.'],
     'New', 'New from template…', 'feedback form',
     'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'],
@@ -49,7 +54,36 @@ it.each([
   expect(feedbackLinks[0].getAttribute('href')).toBe(feedbackUrl)
   expect(feedbackLinks[0].getAttribute('target')).toBe('_blank')
   expect(feedbackLinks[0].getAttribute('rel')).toBe('noopener noreferrer')
+  const guideLink = intro.querySelector('ul > li:nth-last-child(2) a')!
+  expect(guideLink.getAttribute('href')).toBe('/toml-guide')
+  expect(guideLink.getAttribute('target')).toBe('_blank')
   expect(page.querySelector('.document-menu-trigger')).not.toBeNull()
   expect(page.querySelector('.document-menu-panel')?.textContent).toContain(newLabel)
   expect(page.querySelector('.document-menu-panel')?.textContent).toContain(templateLabel)
+})
+
+describe('TOML handed over from the guide', () => {
+  const toml = 'version = 1\n\n[[run]]\nstart = [0, 0]\nswitch_mount = "mx"\nkeys = ["Guide"]\n'
+  beforeEach(() => { window.history.replaceState(null, '', tomlHandoffUrl('/layout-sandbox', toml)) })
+  afterEach(() => {
+    window.sessionStorage.clear()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('loads straight away when this tab has no work to lose', () => {
+    const page = document.createElement('div')
+    page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
+    expect(page.querySelector('.document-dialog')).toBeNull()
+    expect(readEditorSessionRecovery()?.keys.map(key => key.legend.text.center)).toEqual(['Guide'])
+  })
+
+  it('asks before replacing a layout this tab is working on', () => {
+    const work = createInitialLayout()
+    writeEditorSessionRecovery(work)
+    const page = document.createElement('div')
+    page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
+    expect(page.querySelector('dialog.document-dialog')).not.toBeNull()
+    expect(page.querySelector('.io-confirm')?.textContent).toBe(appI18n.t('document.dialog.replaceImport'))
+    expect(readEditorSessionRecovery()).toEqual(work)
+  })
 })

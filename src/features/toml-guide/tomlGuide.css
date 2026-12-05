@@ -1,0 +1,161 @@
+.toml-guide-page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 28px 28px 48px;
+  color: var(--ij-color-text);
+  line-height: 1.7;
+}
+
+.toml-guide-header { margin-bottom: 28px; }
+.toml-guide-header-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.toml-guide-brand { margin: 0; color: var(--ij-color-text-muted); font-size: 14px; }
+.toml-guide-brand span { font-size: 12px; }
+.toml-guide-brand a, .toml-guide-brand a:visited { color: inherit; text-decoration-color: var(--ij-color-border-strong); text-underline-offset: 2px; }
+.toml-guide-page h1 { margin: 12px 0 8px; font-size: 30px; line-height: 1.25; }
+.toml-guide-lead { margin: 0 0 16px; color: var(--ij-color-text-muted); }
+
+.toml-guide-sandbox-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-accent);
+  color: var(--ij-color-inverse-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.toml-guide-sandbox-link:visited { color: var(--ij-color-inverse-text); }
+.toml-guide-sandbox-link:hover { background: var(--ij-color-accent-hover); }
+
+.toml-guide-page a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
+
+.toml-guide-contents {
+  margin-bottom: 32px;
+  padding: 16px 20px;
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+}
+.toml-guide-contents h2 { margin: 0 0 6px; font-size: 15px; }
+.toml-guide-contents ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 2px 20px; margin: 0; padding-left: 22px; }
+.toml-guide-contents a { color: var(--ij-color-accent-text); }
+
+.toml-guide-section { padding-top: 8px; margin-bottom: 36px; scroll-margin-top: 16px; }
+.toml-guide-section h2 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--ij-color-border); font-size: 21px; line-height: 1.35; }
+.toml-guide-section p { margin: 0 0 10px; }
+
+/* Syntax colours. The Studio has only a light theme today; every colour meets WCAG AA on the code background. */
+.toml-guide-page {
+  --toml-guide-code-table: #693982;
+  --toml-guide-code-key: #1f5fa8;
+  --toml-guide-code-string: #0b6b47;
+  --toml-guide-code-number: #9a4d00;
+  --toml-guide-code-punctuation: #65616c;
+  --toml-guide-code-comment: #77717f;
+}
+
+/* Wide screens: preview beside the TOML, KLE JSON below. Narrow: preview, TOML, KLE JSON. */
+.toml-guide-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "preview toml" "kle kle" "attributes attributes";
+  gap: 12px 16px;
+  margin: 14px 0 16px;
+}
+.toml-guide-preview-figure { grid-area: preview; }
+.toml-guide-toml { grid-area: toml; }
+.toml-guide-kle { grid-area: kle; }
+.toml-guide-attributes { grid-area: attributes; }
+.toml-guide-example figure { min-width: 0; margin: 0; }
+.toml-guide-example figcaption, .toml-guide-kle summary { color: var(--ij-color-text-muted); font-size: 12px; font-weight: 600; }
+.toml-guide-preview-figure figcaption { margin-bottom: 4px; }
+.toml-guide-example pre {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.toml-guide-example pre:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; }
+.toml-guide-snippet pre { flex: 1; }
+.toml-guide-snippet-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 4px; }
+.toml-guide-snippet-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.toml-guide-snippet-actions button, .toml-guide-snippet-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+  color: var(--ij-color-accent-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.toml-guide-snippet-actions button:hover, .toml-guide-snippet-actions a:hover { background: var(--ij-color-accent-soft); }
+.toml-guide-snippet-actions button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.toml-guide-copy-status { color: var(--ij-color-text-muted); font-size: 12px; }
+.toml-guide-copy-status:empty { display: none; }
+.toml-guide-kle summary { margin-bottom: 4px; cursor: pointer; }
+.toml-guide-kle:not([open]) summary { margin-bottom: 0; }
+.toml-guide-kle summary:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
+.toml-guide-kle pre { background: var(--ij-color-surface); }
+.toml-guide-kle-note { margin: 6px 0 0; color: var(--ij-color-text-muted); font-size: 14px; }
+.toml-guide-preview-figure { display: flex; flex-direction: column; min-width: 0; }
+.toml-guide-preview {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 120px;
+  max-height: 260px;
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+}
+
+.toml-guide-pivot { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: .03; }
+
+.toml-guide-token-table { color: var(--toml-guide-code-table); font-weight: 700; }
+.toml-guide-token-key { color: var(--toml-guide-code-key); }
+.toml-guide-token-string { color: var(--toml-guide-code-string); }
+.toml-guide-token-number, .toml-guide-token-literal { color: var(--toml-guide-code-number); }
+.toml-guide-token-punctuation { color: var(--toml-guide-code-punctuation); }
+.toml-guide-token-comment { color: var(--toml-guide-code-comment); font-style: italic; }
+
+.toml-guide-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.toml-guide-kle-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ij-color-text-muted); font-size: 14px; cursor: pointer; }
+.toml-guide-kle-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--ij-color-accent); }
+.toml-guide-skip { padding: 8px 12px; border-left: 3px solid var(--ij-color-border-strong); background: var(--ij-color-surface-subtle); color: var(--ij-color-text-muted); }
+.toml-guide-skip a { color: var(--ij-color-accent-text); }
+.toml-guide-basics > summary { margin-bottom: 8px; color: var(--ij-color-text-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+.toml-guide-attributes { display: grid; gap: 6px; margin: 4px 0 0; font-size: 14px; }
+.toml-guide-attributes > div { display: grid; grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 2px 14px; }
+.toml-guide-attributes dt { min-width: 0; overflow-wrap: anywhere; }
+.toml-guide-attributes dd { margin: 0; color: var(--ij-color-text-muted); }
+.toml-guide-page code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
+.toml-guide-attributes code { font-size: 13px; }
+
+.toml-guide-steps, .toml-guide-features { margin: 0 0 12px; padding-left: 22px; }
+.toml-guide-steps li, .toml-guide-features li { margin-bottom: 4px; }
+
+.toml-guide-footer { display: grid; justify-items: start; gap: 12px; padding-top: 20px; border-top: 1px solid var(--ij-color-border); }
+.toml-guide-footer p { margin: 0; }
+
+@media (max-width: 640px) {
+  .toml-guide-page { padding: 16px 16px 40px; }
+  .toml-guide-page h1 { font-size: 24px; }
+  .toml-guide-attributes > div { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 767.98px) {
+  .toml-guide-example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "toml" "kle" "attributes"; }
+}

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { createImportSession, issueCounts } from './importSession'
-import type { ImportFormat, ImportSample, ImportState } from './importSession'
+import type { ImportFormat, ImportInput, ImportSample, ImportState } from './importSession'
 import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
@@ -23,9 +23,10 @@ export function ImportSummary({ layout, format }: { layout: KeyboardLayout; form
   </section>
 }
 
-export function DocumentDialog({ kind, session, isCurrent, replace, close, samples = [] }: {
+export function DocumentDialog({ kind, session, isCurrent, replace, close, samples = [], initialInput }: {
   kind: 'new' | 'import'; session: object; isCurrent: () => boolean
   replace: (layout: KeyboardLayout) => boolean; close: () => void; samples?: readonly ImportSample[]
+  initialInput?: ImportInput
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -38,10 +39,14 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
   const [controller] = useState(() => createImportSession(session, isCurrent, setState))
   useEffect(() => {
     controller.activate()
+    if (kind === 'import' && initialInput) {
+      controller.edit(initialInput.format, initialInput.text, initialInput.source)
+      controller.validate()
+    }
     if (!dialog.current?.open) dialog.current?.showModal()
     initialFocus.current?.focus()
     return () => { controller.close() }
-  }, [controller])
+  }, [controller, initialInput, kind])
   const cancel = () => { controller.close(); close() }
   const confirm = () => {
     if (applied.current || !isCurrent()) return

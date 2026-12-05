@@ -6,6 +6,7 @@ import { canvas as enCanvas } from './resources/en/canvas'
 import { settings as enSettings } from './resources/en/settings'
 import { issue as enIssue } from './resources/en/issue'
 import { showcase as enShowcase } from './resources/en/showcase'
+import { tomlGuide as enTomlGuide } from './resources/en/tomlGuide'
 import { common as jaCommon } from './resources/ja/common'
 import { document as jaDocument } from './resources/ja/document'
 import { imageExport as jaImageExport } from './resources/ja/imageExport'
@@ -14,10 +15,11 @@ import { canvas as jaCanvas } from './resources/ja/canvas'
 import { settings as jaSettings } from './resources/ja/settings'
 import { issue as jaIssue } from './resources/ja/issue'
 import { showcase as jaShowcase } from './resources/ja/showcase'
+import { tomlGuide as jaTomlGuide } from './resources/ja/tomlGuide'
 
 // One file per responsibility and locale; keys and the single namespace are unchanged.
-export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enShowcase } as const
-export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaShowcase } as const
+export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enShowcase, ...enTomlGuide } as const
+export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaShowcase, ...jaTomlGuide } as const
 
 export const resources = { en: { translation: en }, ja: { translation: ja } } as const
 type LeafKeys<T, Prefix extends string = ''> = {

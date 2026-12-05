@@ -17,10 +17,16 @@ import { LanguageSelect } from './shared/i18n/LanguageSelect'
 import { TouchShowcase } from './app/TouchShowcase'
 import { VisualDesignShowcase } from './app/VisualDesignShowcase'
 import { useTranslation } from 'react-i18next'
+import { ProductionApp } from './App'
+import { findProductionPage } from './app/productionRouting'
 import './App.css'
 
 export default function DevelopmentApp() {
   const { t } = useTranslation()
+  // Production pages also open at their own path so links between them work in development.
+  const productionPage = findProductionPage(window.location.pathname)
+  if (productionPage !== undefined) return <ProductionApp page={productionPage} />
+
   const showcase = new URLSearchParams(window.location.search).get('showcase')
   const editor = new URLSearchParams(window.location.search).has('editor')
   const lifecycle = showcase === 'lifecycle'
