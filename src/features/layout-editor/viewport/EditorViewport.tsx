@@ -66,7 +66,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   initialImport?: ImportInput
   /**
    * Issues of a layout that was imported before mount without the Import dialog. The mount then
-   * announces the import as the dialog would, with these Warnings, until the next message replaces it.
+   * announces the import as the dialog would, with these Warnings, until the next message replaces it,
+   * and fits the layout into the canvas once the canvas has its first size, as an import through
+   * the dialog does.
    */
   initialImportIssues?: readonly TomlImportIssue[]
   importSamples?: readonly ImportSample[]
@@ -121,7 +123,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [notification, setNotification] = useState<UiMessageDescriptor | undefined>(initialNotice?.message)
   const [imeComposing, setImeComposing] = useState(false)
   const imeComposingLive = useRef(false)
-  const fittedSession = useRef(session)
+  // The session whose layout has been fitted. A new session from the dialogs is fitted once; the first
+  // session is fitted only when it was imported before mount, not when it was restored or given.
+  const fittedSession = useRef<object | undefined>(initialImportIssues === undefined ? session : undefined)
   const [draftRevision, setDraftRevision] = useState(0)
   const lifecycleIntent = useRef(false)
   const placementActive = useRef<() => boolean>(() => false)
@@ -255,13 +259,16 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       window.removeEventListener('blur', clear)
     }
   }, [])
+  // World bounds of every key, rotated keys included. Fit layout and the fit after an import share this.
   const bounds = useMemo(() => computeSelectionBounds(formalLayout.keys), [formalLayout.keys])
+  const fitLayout = useCallback(() => update(fitViewportToBounds(bounds, size)), [bounds, size, update])
   useEffect(() => {
+    // Waits for the canvas's measured size: fitting the placeholder size would centre on the wrong point.
     if (fittedSession.current === session || !measured || size.width <= 0 || size.height <= 0
       || editor.formalSession !== session) return
     fittedSession.current = session
-    update(fitViewportToBounds(bounds, size))
-  }, [bounds, editor.formalSession, measured, session, size, update])
+    fitLayout()
+  }, [editor.formalSession, fitLayout, measured, session, size])
   const box = deriveViewBox(state, size)
   const zoom = (factor: number) => update(zoomViewportAtWorldPoint(state, state.pixelsPerU * factor, state.centerWorld))
   const controlHoverType = controlHover?.type ?? 'none'
@@ -352,7 +359,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       undo={editor.undo} redo={editor.redo} measured={measured}
       zoomInDisabled={state.pixelsPerU >= T.maxPixelsPerU} zoomOutDisabled={state.pixelsPerU <= T.minPixelsPerU}
       zoomIn={() => zoom(T.zoomFactor)} zoomOut={() => zoom(1 / T.zoomFactor)}
-      fit={() => update(fitViewportToBounds(bounds, size))}
+      fit={fitLayout}
       canPaste={lifecycle.canPaste} duplicate={lifecycle.duplicate} copy={lifecycle.copy}
       paste={lifecycle.paste} remove={lifecycle.remove} message={lifecycle.message}
       mode={editor.transformMode} anchor={editor.anchor} setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
