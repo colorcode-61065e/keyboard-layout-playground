@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe('development entry', () => {
   it.each([
-    ['/', '.showcase', '/'],
+    ['/?showcase=baseline', '.showcase', '/?showcase=baseline'],
     ['/?editor', '.layout-editor-page', '/?editor'],
     ['/?showcase=viewport', '.viewport-showcase', '/?showcase=viewport'],
     ['/?showcase=visual-design', '.visual-design-showcase', '/?showcase=visual-design'],
@@ -31,8 +31,14 @@ describe('development entry', () => {
     expect(navigation?.querySelector(`a[href="${currentHref}"]`)?.getAttribute('aria-current')).toBe('page')
   })
 
+  it.each(['/', '/keys', '/apps/klp/guide'])('shows the Production page at %s without the Showcase navigation', route => {
+    const host = renderRoute(route)
+    expect(host.querySelector('.site-nav')).not.toBeNull()
+    expect(host.querySelector('.showcase-nav')).toBeNull()
+  })
+
   it('keeps every established Showcase navigation target', () => {
-    const host = renderRoute('/')
+    const host = renderRoute('/?editor')
     expect([...host.querySelectorAll<HTMLAnchorElement>('.showcase-nav a')].map(link => link.getAttribute('href'))).toEqual([
       '/?editor',
       '/?showcase=i18n',
@@ -42,7 +48,7 @@ describe('development entry', () => {
       '/?showcase=io',
       '/?showcase=lifecycle',
       '/?showcase=settings',
-      '/',
+      '/?showcase=baseline',
       '/?showcase=viewport',
       '/?showcase=selection',
       '/?showcase=move',

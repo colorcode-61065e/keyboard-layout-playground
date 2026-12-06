@@ -54,7 +54,7 @@ async function initialize() {
 
 describe('direct GA4 initialization', () => {
   it('queues one automatic page view with safe metadata and advertising disabled', async () => {
-    browserWindow.history.replaceState(null, '', '/layout-playground?layout=secret&search=typed#legend')
+    browserWindow.history.replaceState(null, '', '/apps/klp?layout=secret&search=typed#legend')
     document.title = 'User supplied layout title'
     vi.spyOn(document, 'referrer', 'get').mockReturnValue('https://example.com/private-layout?legend=secret#text')
     await initialize()
@@ -63,7 +63,7 @@ describe('direct GA4 initialization', () => {
       ['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
       ['js', expect.any(Date)],
       ['config', 'G-AB12CD34EF', {
-        page_location: 'https://studio.indivijewel-keys.com/layout-playground',
+        page_location: 'https://studio.indivijewel-keys.com/apps/klp',
         page_title: 'indiviJewel Box — Keyboard Layout Playground',
         page_referrer: 'https://example.com',
         allow_google_signals: false,
@@ -81,10 +81,10 @@ describe('direct GA4 initialization', () => {
   })
 
   it('measures the TOML guide with its own canonical location and fixed title', async () => {
-    browserWindow.history.replaceState(null, '', '/toml-guide#rotation')
+    browserWindow.history.replaceState(null, '', '/apps/klp/guide#rotation')
     await initialize()
     expect(commands()[2]).toEqual(['config', 'G-AB12CD34EF', expect.objectContaining({
-      page_location: 'https://studio.indivijewel-keys.com/toml-guide',
+      page_location: 'https://studio.indivijewel-keys.com/apps/klp/guide',
       page_title: 'indiviJewel Box — KLP TOML Guide',
     })])
   })
@@ -92,7 +92,7 @@ describe('direct GA4 initialization', () => {
   it.each([undefined, '', ' ', 'G-', 'UA-123456-1', 'GTM-AB123', 'g-AB12CD34EF',
     'G-lowercase', 'G-AB12_CD34EF', 'G-AB12CD34EF&extra=1', ' G-AB12CD34EF', 'G-AB12CD34EF\n'])(
     'does not load the tag or touch globals for missing/invalid ID %s', async id => {
-    browserWindow.history.replaceState(null, '', '/layout-playground')
+    browserWindow.history.replaceState(null, '', '/apps/klp')
     vi.stubEnv('VITE_GA_MEASUREMENT_ID', id)
     await initialize()
     expect(scripts).toHaveLength(0)
@@ -101,16 +101,16 @@ describe('direct GA4 initialization', () => {
   })
 
   it.each([
-    'http://localhost:5173/layout-playground',
-    'http://localhost:4173/layout-playground',
-    'https://127.0.0.1/layout-playground',
-    'https://indivijewel-studio.pages.dev/layout-playground',
-    'https://abc123.indivijewel-studio.pages.dev/layout-playground',
-    'https://main.indivijewel-studio.pages.dev/layout-playground',
-    'https://preview.indivijewel-keys.com/layout-playground',
-    'https://studio.indivijewel-keys.com.example.com/layout-playground',
-    'http://studio.indivijewel-keys.com/layout-playground',
-    'https://studio.indivijewel-keys.com:8443/layout-playground',
+    'http://localhost:5173/apps/klp',
+    'http://localhost:4173/apps/klp',
+    'https://127.0.0.1/apps/klp',
+    'https://indivijewel-studio.pages.dev/apps/klp',
+    'https://abc123.indivijewel-studio.pages.dev/apps/klp',
+    'https://main.indivijewel-studio.pages.dev/apps/klp',
+    'https://preview.indivijewel-keys.com/apps/klp',
+    'https://studio.indivijewel-keys.com.example.com/apps/klp',
+    'http://studio.indivijewel-keys.com/apps/klp',
+    'https://studio.indivijewel-keys.com:8443/apps/klp',
   ])('does not measure non-production origin %s, even in a production build', async href => {
     vi.stubGlobal('window', { location: new URL(href) })
     await initialize()
@@ -120,7 +120,7 @@ describe('direct GA4 initialization', () => {
   })
 
   it('does not measure Development, even on the official domain', async () => {
-    browserWindow.history.replaceState(null, '', '/layout-playground')
+    browserWindow.history.replaceState(null, '', '/apps/klp')
     vi.stubEnv('PROD', false)
     vi.stubEnv('DEV', true)
     await initialize()
@@ -128,14 +128,14 @@ describe('direct GA4 initialization', () => {
     expect(browserWindow.dataLayer).toBeUndefined()
   })
 
-  it.each(['/', '/toml-editor', '/unknown'])('does not initialize before routing resolves %s to an implemented page', async path => {
+  it.each(['/toml-editor', '/unknown', '/layout-playground', '/toml-guide', '/apps/klp/viewer', '/apps/klp/'])('does not initialize before routing resolves %s to an implemented page', async path => {
     browserWindow.history.replaceState(null, '', path)
     await initialize()
     expect(scripts).toHaveLength(0)
   })
 
   it('initializes only once across repeated calls, normalization, and subsequent history changes', async () => {
-    browserWindow.history.replaceState(null, '', '/?editor')
+    browserWindow.history.replaceState(null, '', '/layout-playground?editor')
     const init = await initialize()
     expect(scripts).toHaveLength(0)
     normalizeProductionLocation(browserWindow.location, browserWindow.history)
@@ -143,7 +143,7 @@ describe('direct GA4 initialization', () => {
     init()
     normalizeProductionLocation(browserWindow.location, browserWindow.history)
     init()
-    browserWindow.history.replaceState(null, '', '/layout-playground?layout=changed#text')
+    browserWindow.history.replaceState(null, '', '/apps/klp?layout=changed#text')
     init()
     expect(scripts).toHaveLength(1)
     expect(commands().filter(command => command[0] === 'config')).toHaveLength(1)
@@ -151,14 +151,14 @@ describe('direct GA4 initialization', () => {
   })
 
   it.each(['', 'not a URL', 'data:text/plain,secret'])('does not send an unusable referrer %s', async referrer => {
-    browserWindow.history.replaceState(null, '', '/layout-playground')
+    browserWindow.history.replaceState(null, '', '/apps/klp')
     vi.spyOn(document, 'referrer', 'get').mockReturnValue(referrer)
     await initialize()
     expect(commands()[2][2]).toHaveProperty('page_referrer', '')
   })
 
   it('preserves existing dataLayer entries', async () => {
-    browserWindow.history.replaceState(null, '', '/layout-playground')
+    browserWindow.history.replaceState(null, '', '/apps/klp')
     const existing = [['existing']]
     browserWindow.dataLayer = existing
     await initialize()
@@ -168,22 +168,37 @@ describe('direct GA4 initialization', () => {
 })
 
 describe('application startup', () => {
-  it.each(['/layout-playground', '/', '/?editor', '/?showcase=visual-design',
-    '/?showcase=io&layout=private#legend', '/layout-playground?layout=private#legend'])(
-    'normalizes %s before config and renders without waiting for tag load', async path => {
+  it.each([
+    ['/apps/klp', '/apps/klp', 'indiviJewel Box — Keyboard Layout Playground'],
+    ['/apps/klp?layout=private#legend', '/apps/klp', 'indiviJewel Box — Keyboard Layout Playground'],
+    ['/layout-playground?layout=private#legend', '/apps/klp', 'indiviJewel Box — Keyboard Layout Playground'],
+    ['/layout-sandbox', '/apps/klp', 'indiviJewel Box — Keyboard Layout Playground'],
+    ['/toml-guide#rows', '/apps/klp/guide', 'indiviJewel Box — KLP TOML Guide'],
+    ['/', '/', 'indiviJewel Box'],
+    ['/?editor', '/', 'indiviJewel Box'],
+    ['/?showcase=io&layout=private#legend', '/', 'indiviJewel Box'],
+    ['/apps/klp/viewer', '/', 'indiviJewel Box'],
+    ['/keys/models', '/keys/models', 'indiviJewel Box — 3D Models'],
+    ['/keys/models/', '/keys/models', 'indiviJewel Box — 3D Models'],
+    ['/apps/klp/guide/#rows', '/apps/klp/guide', 'indiviJewel Box — KLP TOML Guide'],
+  ] as const)(
+    'normalizes %s to %s before config and renders without waiting for tag load', async (path, canonicalPath, title) => {
     browserWindow.history.replaceState({ marker: true }, '', path)
     const replace = vi.spyOn(browserWindow.history, 'replaceState')
     const append = vi.mocked(document.head.appendChild)
     append.mockImplementation(node => {
-      expect(browserWindow.location.pathname).toBe('/layout-playground')
+      expect(browserWindow.location.pathname).toBe(canonicalPath)
       expect(commands().filter(command => command[0] === 'config')).toHaveLength(1)
       if (node instanceof HTMLScriptElement) scripts.push(node)
       return node
     })
     await import('../main')
     expect(scripts).toHaveLength(1)
-    expect(commands()[2][2]).toHaveProperty('page_location', 'https://studio.indivijewel-keys.com/layout-playground')
-    expect(replace).toHaveBeenCalledTimes(path.startsWith('/layout-playground') ? 0 : 1)
+    expect(commands()[2][2]).toHaveProperty('page_location', 'https://studio.indivijewel-keys.com' + canonicalPath)
+    expect(commands()[2][2]).toHaveProperty('page_title', title)
+    expect(document.title).toBe(title)
+    // Only a path, query or hash that changes is rewritten; a kept query and hash are not.
+    expect(replace).toHaveBeenCalledTimes(path.split(/[?#]/)[0] === canonicalPath && !/editor|showcase/.test(path) ? 0 : 1)
     expect(browserWindow.history.state).toEqual({ marker: true })
     expect(createRoot).toHaveBeenCalledTimes(1)
     expect(render).toHaveBeenCalledTimes(1)
@@ -196,7 +211,7 @@ describe('application startup', () => {
   it.each([undefined, 'invalid'])('renders normally without Measurement ID %s', async id => {
     vi.stubEnv('VITE_GA_MEASUREMENT_ID', id)
     await import('../main')
-    expect(browserWindow.location.pathname).toBe('/layout-playground')
+    expect(browserWindow.location.pathname).toBe('/')
     expect(scripts).toHaveLength(0)
     expect(render).toHaveBeenCalledTimes(1)
   })

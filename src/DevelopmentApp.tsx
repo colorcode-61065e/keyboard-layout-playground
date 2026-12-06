@@ -23,12 +23,13 @@ import './App.css'
 
 export default function DevelopmentApp() {
   const { t } = useTranslation()
-  // Production pages also open at their own path so links between them work in development.
-  const productionPage = findProductionPage(window.location.pathname)
-  if (productionPage !== undefined) return <ProductionApp page={productionPage} />
-
   const showcase = new URLSearchParams(window.location.search).get('showcase')
   const editor = new URLSearchParams(window.location.search).has('editor')
+  // Production pages also open at their own path so links between them work in development.
+  // The Showcase entries share the top page's path and are told apart by their query.
+  const productionPage = findProductionPage(window.location.pathname)
+  if (productionPage !== undefined && showcase === null && !editor) return <ProductionApp page={productionPage} />
+
   const lifecycle = showcase === 'lifecycle'
   const io = showcase === 'io'
   const settings = showcase === 'settings'
@@ -54,7 +55,7 @@ export default function DevelopmentApp() {
       <a href="/?showcase=io" aria-current={io ? 'page' : undefined}>{t('app.nav.io')}</a>
       <a href="/?showcase=lifecycle" aria-current={lifecycle ? 'page' : undefined}>{t('app.nav.lifecycle')}</a>
       <a href="/?showcase=settings" aria-current={settings ? 'page' : undefined}>{t('app.nav.settings')}</a>
-      <a href="/" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport && !touch && !visualDesign ? 'page' : undefined}>{t('app.nav.baseline')}</a>
+      <a href="/?showcase=baseline" aria-current={!io && !editor && !lifecycle && !settings && !viewport && !selection && !move && !transform && !property && !legend && !entities && !i18n && !imageExport && !touch && !visualDesign ? 'page' : undefined}>{t('app.nav.baseline')}</a>
       <a href="/?showcase=viewport" aria-current={viewport ? 'page' : undefined}>{t('app.nav.viewport')}</a>
       <a href="/?showcase=selection" aria-current={selection ? 'page' : undefined}>{t('app.nav.selection')}</a>
       <a href="/?showcase=move" aria-current={move ? 'page' : undefined}>{t('app.nav.move')}</a>

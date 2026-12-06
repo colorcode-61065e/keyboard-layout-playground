@@ -14,7 +14,7 @@ import { InlineCode, RichText } from './RichText'
 import { CoordinateFigure } from './CoordinateFigure'
 import './tomlGuide.css'
 
-const SANDBOX_PATH = '/layout-playground'
+const SANDBOX_PATH = '/apps/klp'
 
 // Official TOML 1.0 documentation in the reader's language; English is the fallback.
 const TOML_DOCUMENTATION = { ja: 'https://toml.io/ja/v1.0.0', en: 'https://toml.io/en/v1.0.0' } as const
@@ -121,7 +121,7 @@ function TomlActions({ toml }: { toml: string }) {
 }
 
 function TomlSnippet({ text }: { text: string }) {
-  return <figure className="toml-guide-snippet toml-guide-toml toml-guide-dark" data-format="Sandbox TOML">
+  return <figure className="toml-guide-snippet toml-guide-toml toml-guide-dark" data-format="KLP TOML">
     <div className="toml-guide-snippet-header">
       <figcaption>KLP TOML</figcaption>
       <TomlActions toml={text} />
@@ -139,7 +139,7 @@ function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
   const fragment: TomlGuideFragment = TOML_GUIDE_FRAGMENTS[id]
   const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n') + fragment.toml
   const code = <pre className={'toml-guide-fragment toml-guide-dark' + (error === undefined ? '' : ' toml-guide-fragment-error')}
-    data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
+    data-format="KLP TOML fragment" data-fragment={id} tabIndex={0}
     aria-label="KLP TOML"><Code text={text} language="toml" /></pre>
   if (error !== undefined) return <div className="toml-guide-fragment-block">
     <p className="toml-guide-fragment-label">{t('tomlGuide.errorLabel')}</p>

@@ -4,8 +4,8 @@ import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from './tomlHandoff
 
 it('round-trips TOML through the URL fragment', () => {
   const toml = 'version = 1\n# comment & "quotes"\nkeys = ["#", "%", "日本語"]\n'
-  const url = new URL(tomlHandoffUrl('/layout-playground', toml), 'https://studio.example')
-  expect(url.pathname).toBe('/layout-playground')
+  const url = new URL(tomlHandoffUrl('/apps/klp', toml), 'https://studio.example')
+  expect(url.pathname).toBe('/apps/klp')
   expect(url.search).toBe('')
   expect(readTomlHandoff(url.hash)).toBe(toml)
 })
@@ -17,10 +17,10 @@ it('ignores fragments that are not a TOML handoff or cannot be decoded', () => {
 })
 
 it('clears only a TOML handoff from the address, keeping the path and query', () => {
-  window.history.replaceState(null, '', '/layout-playground?x=1' + tomlHandoffUrl('', 'version = 1\n'))
+  window.history.replaceState(null, '', '/apps/klp?x=1' + tomlHandoffUrl('', 'version = 1\n'))
   clearTomlHandoff(window.location, window.history)
-  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/layout-playground?x=1')
-  window.history.replaceState(null, '', '/toml-guide#rows')
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/apps/klp?x=1')
+  window.history.replaceState(null, '', '/apps/klp/guide#rows')
   clearTomlHandoff(window.location, window.history)
   expect(window.location.hash).toBe('#rows')
 })
