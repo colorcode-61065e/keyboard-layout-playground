@@ -1,6 +1,6 @@
 import { PRODUCTION_PAGES, findProductionPage } from './productionRouting'
 
-const PRODUCTION_ORIGIN = 'https://studio.indivijewel-keys.com'
+const PRODUCTION_ORIGIN = 'https://indivijewel.app'
 
 type GoogleTag = (...command: unknown[]) => void
 type AnalyticsWindow = Window & {

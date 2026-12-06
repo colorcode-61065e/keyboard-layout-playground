@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// @vitest-environment-options {"url":"https://studio.indivijewel-keys.com/"}
+// @vitest-environment-options {"url":"https://indivijewel.app/"}
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { normalizeProductionLocation } from './productionRouting'
 
@@ -63,7 +63,7 @@ describe('direct GA4 initialization', () => {
       ['consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }],
       ['js', expect.any(Date)],
       ['config', 'G-AB12CD34EF', {
-        page_location: 'https://studio.indivijewel-keys.com/apps/klp',
+        page_location: 'https://indivijewel.app/apps/klp',
         page_title: 'indiviJewel Box — Keyboard Layout Playground',
         page_referrer: 'https://example.com',
         allow_google_signals: false,
@@ -84,7 +84,7 @@ describe('direct GA4 initialization', () => {
     browserWindow.history.replaceState(null, '', '/apps/klp/guide#rotation')
     await initialize()
     expect(commands()[2]).toEqual(['config', 'G-AB12CD34EF', expect.objectContaining({
-      page_location: 'https://studio.indivijewel-keys.com/apps/klp/guide',
+      page_location: 'https://indivijewel.app/apps/klp/guide',
       page_title: 'indiviJewel Box — KLP TOML Guide',
     })])
   })
@@ -107,10 +107,13 @@ describe('direct GA4 initialization', () => {
     'https://indivijewel-studio.pages.dev/apps/klp',
     'https://abc123.indivijewel-studio.pages.dev/apps/klp',
     'https://main.indivijewel-studio.pages.dev/apps/klp',
+    'https://studio.indivijewel-keys.com/apps/klp',
     'https://preview.indivijewel-keys.com/apps/klp',
-    'https://studio.indivijewel-keys.com.example.com/apps/klp',
-    'http://studio.indivijewel-keys.com/apps/klp',
-    'https://studio.indivijewel-keys.com:8443/apps/klp',
+    'https://www.indivijewel.app/apps/klp',
+    'https://preview.indivijewel.app/apps/klp',
+    'https://indivijewel.app.example.com/apps/klp',
+    'http://indivijewel.app/apps/klp',
+    'https://indivijewel.app:8443/apps/klp',
   ])('does not measure non-production origin %s, even in a production build', async href => {
     vi.stubGlobal('window', { location: new URL(href) })
     await initialize()
@@ -194,7 +197,7 @@ describe('application startup', () => {
     })
     await import('../main')
     expect(scripts).toHaveLength(1)
-    expect(commands()[2][2]).toHaveProperty('page_location', 'https://studio.indivijewel-keys.com' + canonicalPath)
+    expect(commands()[2][2]).toHaveProperty('page_location', 'https://indivijewel.app' + canonicalPath)
     expect(commands()[2][2]).toHaveProperty('page_title', title)
     expect(document.title).toBe(title)
     // Only a path, query or hash that changes is rewritten; a kept query and hash are not.
