@@ -54,6 +54,8 @@
 .document-dialog button.io-confirm:active:not(:disabled) { border-color: var(--ij-color-accent-active); background: var(--ij-color-accent-active); }
 .io-confirm:disabled { opacity: .45; }
 .io-notification { overflow-wrap: anywhere; }
+.io-import-warnings { margin: 4px 0 0; padding: 0; list-style: none; color: var(--ij-color-text-muted); font-size: 13px; }
+.io-import-warnings details { display: inline; margin-left: 6px; }
 .export-dialog { width: min(900px, calc(100vw - 32px)); }
 .io-export-state, .io-loss-confirmation { margin: 14px 0; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); }
 .io-export-state strong { display: block; }

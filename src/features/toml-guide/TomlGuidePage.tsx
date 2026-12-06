@@ -8,8 +8,10 @@ import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { feedbackFormUrl } from '../../shared/feedbackForm'
 import { tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type TomlGuideExampleId,
-  type TomlGuideFragmentId } from './tomlGuideExamples'
+  type TomlGuideFragment, type TomlGuideFragmentId } from './tomlGuideExamples'
 import { highlightCode, type CodeLanguage } from './highlight'
+import { InlineCode, RichText } from './RichText'
+import { CoordinateFigure } from './CoordinateFigure'
 import './tomlGuide.css'
 
 const SANDBOX_PATH = '/layout-sandbox'
@@ -37,33 +39,33 @@ type Attribute = readonly [term: string, description: string]
 /** Every definition list on the page: the term as highlighted inline code, its description beside or below it. */
 function Definitions({ items, label }: { items: readonly Attribute[]; label: string }) {
   return <dl className="toml-guide-definitions" aria-label={label}>
-    {items.map(([term, description]) => <div key={term}><dt><Code text={term} language="toml" /></dt><dd>{description}</dd></div>)}
+    {items.map(([term, description]) => <div key={term}><dt><InlineCode text={term} /></dt><dd><RichText text={description} /></dd></div>)}
   </dl>
 }
 
-function ExamplePreview({ id, instance }: { id: TomlGuideExampleId; instance: string }) {
+type PreviewMarks = Pick<TomlGuideExample, 'pivots' | 'unrotated'>
+
+/** Draws TOML as the Sandbox would, with the given pivots and pre-rotation outlines on top. */
+function LayoutPreview({ toml, marks, instance, className }: { toml: string; marks: PreviewMarks; instance: string; className: string }) {
   const preview = useMemo(() => {
-    const result = importToml(TOML_GUIDE_EXAMPLES[id].toml)
+    const result = importToml(toml)
     if (!result.ok) return undefined
     const keys = computeSelectionBounds(result.layout.keys)
     if (keys === undefined) return undefined
     // The dashed outlines of keys before rotation must fit in the preview too.
-    const example: TomlGuideExample = TOML_GUIDE_EXAMPLES[id]
-    const unrotated = example.unrotated ?? []
-    const bounds = unrotated.reduce((box, [x, y, width, height]) => ({ minX: Math.min(box.minX, x), minY: Math.min(box.minY, y),
+    const bounds = (marks.unrotated ?? []).reduce((box, [x, y, width, height]) => ({ minX: Math.min(box.minX, x), minY: Math.min(box.minY, y),
       maxX: Math.max(box.maxX, x + width), maxY: Math.max(box.maxY, y + height) }), keys)
     return { visual: computeLayoutVisual(result.layout), bounds }
-  }, [id])
+  }, [toml, marks])
   if (preview === undefined) return null
   const { visual, bounds } = preview
-  const example: TomlGuideExample = TOML_GUIDE_EXAMPLES[id]
   const padding = .3
-  return <svg className="toml-guide-preview" aria-hidden="true" focusable="false"
+  return <svg className={className} aria-hidden="true" focusable="false"
     viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${bounds.maxX - bounds.minX + padding * 2} ${bounds.maxY - bounds.minY + padding * 2}`}>
     <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
-    {example.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
+    {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
       x={x} y={y} width={width} height={height} rx={.06} />)}
-    {example.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}
+    {marks.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}
   </svg>
 }
 
@@ -122,13 +124,22 @@ function TomlSnippet({ text }: { text: string }) {
   </figure>
 }
 
-/** A short piece of TOML for one rule: no preview and no actions, with an Error explained in a comment. */
+/**
+ * A short piece of TOML for one rule: no actions, with an Error explained in a comment. Pieces about
+ * where keys end up get a small preview beside them (below them on narrow screens).
+ */
 function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
   const { t } = useTranslation()
-  const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n')
-    + TOML_GUIDE_FRAGMENTS[id].toml
-  return <pre className="toml-guide-fragment" data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
+  const fragment: TomlGuideFragment = TOML_GUIDE_FRAGMENTS[id]
+  const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n') + fragment.toml
+  const code = <pre className="toml-guide-fragment" data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
     aria-label="Sandbox TOML"><Code text={text} language="toml" /></pre>
+  if (!fragment.preview) return code
+  return <div className="toml-guide-fragment-with-preview">
+    {code}
+    <LayoutPreview toml={'version = 1\n\n' + fragment.toml} marks={fragment} instance={'fragment-' + id}
+      className="toml-guide-fragment-preview" />
+  </div>
 }
 
 function KleSnippet({ text, note }: { text: string; note?: string }) {
@@ -143,7 +154,7 @@ function KleSnippet({ text, note }: { text: string; note?: string }) {
     }}>
     <summary>KLE JSON</summary>
     <pre tabIndex={0} aria-label="KLE JSON"><Code text={text} language="json" /></pre>
-    {note && <p className="toml-guide-kle-note">{note}</p>}
+    {note && <p className="toml-guide-kle-note"><RichText text={note} /></p>}
   </details>
 }
 
@@ -155,11 +166,11 @@ function Example({ id, instance = id, kleNote, attributes }: {
   attributes?: readonly Attribute[]
 }) {
   const { t } = useTranslation()
-  const example = TOML_GUIDE_EXAMPLES[id]
+  const example: TomlGuideExample = TOML_GUIDE_EXAMPLES[id]
   return <div className="toml-guide-example" role="group" aria-label={t('tomlGuide.examples')}>
     <figure className="toml-guide-preview-figure">
       <figcaption>{t('tomlGuide.preview')}</figcaption>
-      <ExamplePreview id={id} instance={instance} />
+      <LayoutPreview toml={example.toml} marks={example} instance={instance} className="toml-guide-preview" />
     </figure>
     <TomlSnippet text={example.toml} />
     <KleSnippet text={example.kle} note={kleNote} />
@@ -176,7 +187,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 function Subsection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <section id={id} className="toml-guide-subsection" aria-labelledby={id + '-title'}>
-    <h3 id={id + '-title'}>{title}</h3>
+    <h3 id={id + '-title'}><RichText text={title} /></h3>
     {children}
   </section>
 }
@@ -204,9 +215,10 @@ export function TomlGuidePage() {
     issues: t('tomlGuide.issues.title'),
   }
   const sections = Object.entries(title)
-  const subsections: Partial<Record<keyof typeof title, readonly (readonly [id: string, text: string])[]>> = {
-    offset: [['rotation-offset', t('tomlGuide.offset.rotationOffsetTitle')]],
-    rotation: [['rotation-origin', t('tomlGuide.rotation.rotationOriginTitle')]],
+  // Subsections are listed by attribute name only, so the table of contents stays on one line each.
+  const subsections: Partial<Record<keyof typeof title, readonly (readonly [id: string, attribute: string])[]>> = {
+    offset: [['rotation-offset', 'rotation_offset']],
+    rotation: [['rotation-origin', 'rotation_origin']],
   }
 
   return <KleVisibility.Provider value={kle}><main className="toml-guide-page">
@@ -217,7 +229,7 @@ export function TomlGuidePage() {
         <LanguageSelect />
       </div>
       <h1>{t('tomlGuide.title')}</h1>
-      <p className="toml-guide-lead">{t('tomlGuide.lead')}</p>
+      <p className="toml-guide-lead"><RichText text={t('tomlGuide.lead')} /></p>
       <div className="toml-guide-header-actions">
         <a className="toml-guide-sandbox-link" href={SANDBOX_PATH}>{t('tomlGuide.openSandbox')}</a>
         <label className="toml-guide-kle-switch">
@@ -231,28 +243,32 @@ export function TomlGuidePage() {
       <h2>{t('tomlGuide.contents')}</h2>
       <ol>{sections.map(([id, text]) => <li key={id}><a href={'#' + id}>{text}</a>
         {subsections[id as keyof typeof title] && <ol>{subsections[id as keyof typeof title]!.map(([child, childText]) =>
-          <li key={child}><a href={'#' + child}>{childText}</a></li>)}</ol>}
+          <li key={child}><a href={'#' + child}><InlineCode text={childText} /></a></li>)}</ol>}
       </li>)}</ol>
     </nav>
 
     <Section id="purpose" title={title.purpose}>
-      <p>{t('tomlGuide.purpose.p1')}</p>
-      <p>{t('tomlGuide.purpose.p2')}</p>
-      <p>{t('tomlGuide.purpose.example')}</p>
-      <Example id="split" />
-      <ul className="toml-guide-features">
-        <li>{t('tomlGuide.purpose.scope')}</li>
-        <li>{t('tomlGuide.purpose.adjust')}</li>
-        <li>{t('tomlGuide.purpose.formats')}</li>
+      <p><RichText text={t('tomlGuide.purpose.p1')} /></p>
+      <ul className="toml-guide-features toml-guide-goals">
+        <li><RichText text={t('tomlGuide.purpose.goal1')} /></li>
+        <li><RichText text={t('tomlGuide.purpose.goal2')} /></li>
       </ul>
-      <p>{t('tomlGuide.purpose.switchMount')}</p>
+      <p><RichText text={t('tomlGuide.purpose.p2')} /></p>
+      <ul className="toml-guide-features">
+        <li><RichText text={t('tomlGuide.purpose.row')} /></li>
+        <li><RichText text={t('tomlGuide.purpose.column')} /></li>
+      </ul>
+      <p><RichText text={t('tomlGuide.purpose.p3')} /></p>
+      <p><RichText text={t('tomlGuide.purpose.example')} /></p>
+      <Example id="split" />
+      <p><RichText text={t('tomlGuide.purpose.switchMount')} /></p>
     </Section>
 
     <Section id="toml" title={title.toml}>
       <p className="toml-guide-skip">{t('tomlGuide.toml.skipPrefix')}<a href="#minimal">{title.minimal}</a>{t('tomlGuide.toml.skipSuffix')}</p>
       <details className="toml-guide-basics" open>
         <summary>{t('tomlGuide.syntax')}</summary>
-        <p>{t('tomlGuide.toml.p1')}</p>
+        <p><RichText text={t('tomlGuide.toml.p1')} /></p>
         <Definitions label={t('tomlGuide.syntax')} items={[
           ['start = [0, 0]', t('tomlGuide.toml.keyValue')],
           ['legend = "Esc"', t('tomlGuide.toml.string')],
@@ -265,80 +281,91 @@ export function TomlGuidePage() {
         <p>{t('tomlGuide.toml.officialPrefix')}<a href={TOML_DOCUMENTATION[i18n.resolvedLanguage === 'ja' ? 'ja' : 'en']}
           target="_blank" rel="noopener noreferrer">{t('tomlGuide.toml.officialLink')}</a>{t('tomlGuide.toml.officialSuffix')}</p>
       </details>
+      <p className="toml-guide-note toml-guide-fragments-note"><RichText text={t('tomlGuide.toml.fragments')} /></p>
     </Section>
 
     <Section id="minimal" title={title.minimal}>
-      <p>{t('tomlGuide.minimal.p1')}</p>
-      <Example id="minimal" kleNote={t('tomlGuide.minimal.kle')} attributes={[
-        ['version', t('tomlGuide.minimal.version')],
-        ['[[run]]', t('tomlGuide.minimal.run')],
-        ['start', t('tomlGuide.minimal.start')],
-        ['keys', t('tomlGuide.minimal.keys')],
-        ['switch_mount', t('tomlGuide.minimal.switchMount')],
-      ]} />
+      <p><RichText text={t('tomlGuide.minimal.version')} /></p>
+      <p><RichText text={t('tomlGuide.minimal.run')} /></p>
+      <Fragment id="minimalRun" />
+      <p><RichText text={t('tomlGuide.minimal.switchMount')} /></p>
+      <Fragment id="minimalSwitchMount" />
+      <p><RichText text={t('tomlGuide.minimal.errors')} /></p>
+      <Fragment id="runWithoutStart" error={t('tomlGuide.minimal.withoutStart')} />
+      <p><RichText text={t('tomlGuide.minimal.complete')} /></p>
+      <Example id="minimal" kleNote={t('tomlGuide.minimal.kle')} />
     </Section>
 
     <Section id="units" title={title.units}>
-      <p>{t('tomlGuide.units.p1')}</p>
-      <p>{t('tomlGuide.units.p2')}</p>
-      <p>{t('tomlGuide.units.p3')}</p>
-      <Example id="units" kleNote={t('tomlGuide.units.kle')} attributes={[
-        ['size', t('tomlGuide.units.size')],
-        ['pitch', t('tomlGuide.units.pitch')],
-      ]} />
-      <p>{t('tomlGuide.units.measurementUnit')}</p>
+      <CoordinateFigure />
+      <p><RichText text={t('tomlGuide.units.axes')} /></p>
+      <p><RichText text={t('tomlGuide.units.position')} /></p>
+      <p><RichText text={t('tomlGuide.units.rotation')} /></p>
+      <p><RichText text={t('tomlGuide.units.kleDirection')} /></p>
+      <p><RichText text={t('tomlGuide.units.negative')} /></p>
+      <p><RichText text={t('tomlGuide.units.p1')} /></p>
+      <p><RichText text={t('tomlGuide.units.sizePitch')} /></p>
+      <p><RichText text={t('tomlGuide.units.p2')} /></p>
+      <Fragment id="unitsPitch" />
+      <p><RichText text={t('tomlGuide.units.errors')} /></p>
+      <Fragment id="unitsSizeInMillimetres" error={t('tomlGuide.units.sizeInMillimetres')} />
+      <p><RichText text={t('tomlGuide.units.p3')} /></p>
+      <Example id="units" kleNote={t('tomlGuide.units.kle')} />
+      <p><RichText text={t('tomlGuide.units.measurementUnit')} /></p>
     </Section>
 
     <Section id="rows" title={title.rows}>
-      <p>{t('tomlGuide.rows.p1')}</p>
-      <p>{t('tomlGuide.rows.p2')}</p>
-      <Example id="rows" kleNote={t('tomlGuide.rows.kle')} attributes={[['{ legend = "Tab", size = [1.5, 1] }', t('tomlGuide.rows.inlineTable')]]} />
+      <p><RichText text={t('tomlGuide.rows.p1')} /></p>
+      <Fragment id="rowsTwoRuns" />
+      <p><RichText text={t('tomlGuide.rows.p2')} /></p>
+      <Fragment id="rowsWideKey" />
+      <p><RichText text={t('tomlGuide.rows.complete')} /></p>
+      <Example id="rows" kleNote={t('tomlGuide.rows.kle')} />
     </Section>
 
     <Section id="columns" title={title.columns}>
-      <p className="toml-guide-note">{t('tomlGuide.columns.fragments')}</p>
-      <p>{t('tomlGuide.columns.direction')}</p>
+      <p><RichText text={t('tomlGuide.columns.direction')} /></p>
       <Fragment id="columnDirection" />
-      <p>{t('tomlGuide.columns.values')}</p>
+      <p><RichText text={t('tomlGuide.columns.values')} /></p>
       <Definitions label={t('tomlGuide.columns.values')} items={[
         ['direction = "row"', t('tomlGuide.columns.row')],
         ['direction = "-row"', t('tomlGuide.columns.reverseRow')],
         ['direction = "column"', t('tomlGuide.columns.column')],
         ['direction = "-column"', t('tomlGuide.columns.reverseColumn')],
       ]} />
-      <p>{t('tomlGuide.columns.stagger')}</p>
+      <p><RichText text={t('tomlGuide.columns.stagger')} /></p>
       <Fragment id="columnStagger" />
-      <p>{t('tomlGuide.columns.upwards')}</p>
+      <p><RichText text={t('tomlGuide.columns.upwards')} /></p>
       <Fragment id="columnUpwards" />
-      <p>{t('tomlGuide.columns.errors')}</p>
+      <p><RichText text={t('tomlGuide.columns.errors')} /></p>
       <Fragment id="columnUnknownDirection" error={t('tomlGuide.columns.unknownDirection')} />
-      <Fragment id="columnWithoutStart" error={t('tomlGuide.columns.withoutStart')} />
-      <p>{t('tomlGuide.columns.complete')}</p>
+      <p><RichText text={t('tomlGuide.columns.complete')} /></p>
       <Example id="columns" kleNote={t('tomlGuide.columns.kle')} />
     </Section>
 
     <Section id="offset" title={title.offset}>
-      <p>{t('tomlGuide.offset.p1')}</p>
-      <p>{t('tomlGuide.offset.p2')}</p>
-      <Example id="offset" kleNote={t('tomlGuide.offset.kle')} attributes={[['offset', t('tomlGuide.offset.offset')]]} />
+      <p><RichText text={t('tomlGuide.offset.p1')} /></p>
+      <Fragment id="offsetOneKey" />
+      <p><RichText text={t('tomlGuide.offset.complete')} /></p>
+      <Example id="offset" kleNote={t('tomlGuide.offset.kle')} />
       <Subsection id="rotation-offset" title={t('tomlGuide.offset.rotationOffsetTitle')}>
-        <p>{t('tomlGuide.offset.p3')}</p>
-        <Example id="rotationOffset" kleNote={t('tomlGuide.offset.kleRotation')} attributes={[
-          ['rotation_offset', t('tomlGuide.offset.rotationOffset')],
-        ]} />
+        <p><RichText text={t('tomlGuide.offset.p3')} /></p>
+        <Example id="rotationOffset" kleNote={t('tomlGuide.offset.kleRotation')} />
       </Subsection>
     </Section>
 
     <Section id="rotation" title={title.rotation}>
-      <p>{t('tomlGuide.rotation.p1')}</p>
-      <p>{t('tomlGuide.rotation.p2')}</p>
-      <Example id="rotation" kleNote={t('tomlGuide.rotation.kle')} attributes={[
-        ['rotation', t('tomlGuide.rotation.rotation')],
-        ['[[key]]', t('tomlGuide.rotation.key')],
-        ['position', t('tomlGuide.rotation.position')],
-      ]} />
+      <p><RichText text={t('tomlGuide.rotation.p1')} />{t('tomlGuide.rotation.directionPrefix')}<a
+        href="#units">{title.units}</a>{t('tomlGuide.rotation.directionSuffix')}</p>
+      <Fragment id="rotationRun" />
+      <p><RichText text={t('tomlGuide.rotation.p2')} /></p>
+      <Fragment id="rotationKey" />
+      <p><RichText text={t('tomlGuide.rotation.errors')} /></p>
+      <Fragment id="keyWithoutPosition" error={t('tomlGuide.rotation.withoutPosition')} />
+      <p><RichText text={t('tomlGuide.rotation.complete')} /></p>
+      <Example id="rotation" kleNote={t('tomlGuide.rotation.kle')} />
       <Subsection id="rotation-origin" title={t('tomlGuide.rotation.rotationOriginTitle')}>
-        <p>{t('tomlGuide.rotation.p3')}</p>
+        <p><RichText text={t('tomlGuide.rotation.p3')} /></p>
         <Example id="rotationOrigin" kleNote={t('tomlGuide.rotation.kleOrigin')} attributes={[
           ['rotation_origin', t('tomlGuide.rotation.rotationOrigin')],
         ]} />
@@ -346,46 +373,50 @@ export function TomlGuidePage() {
     </Section>
 
     <Section id="legend" title={title.legend}>
-      <p>{t('tomlGuide.legend.p1')}</p>
-      <p>{t('tomlGuide.legend.p2')}</p>
-      <p>{t('tomlGuide.legend.p3')}</p>
-      <Example id="legend" kleNote={t('tomlGuide.legend.kle')} attributes={[
-        ['legend', t('tomlGuide.legend.legend')],
-        ['legend_color', t('tomlGuide.legend.legendColor')],
-        ['legend_size', t('tomlGuide.legend.legendSize')],
-      ]} />
+      <p><RichText text={t('tomlGuide.legend.p1')} /></p>
+      <Fragment id="legendPositions" />
+      <p><RichText text={t('tomlGuide.legend.p2')} /></p>
+      <p><RichText text={t('tomlGuide.legend.style')} /></p>
+      <Fragment id="legendStyle" />
+      <p><RichText text={t('tomlGuide.legend.p3')} /></p>
+      <p><RichText text={t('tomlGuide.legend.errors')} /></p>
+      <Fragment id="legendUnknownPosition" error={t('tomlGuide.legend.unknownPosition')} />
+      <p><RichText text={t('tomlGuide.legend.complete')} /></p>
+      <Example id="legend" kleNote={t('tomlGuide.legend.kle')} />
     </Section>
 
     <Section id="defaults" title={title.defaults}>
-      <p>{t('tomlGuide.defaults.p1')}</p>
-      <p>{t('tomlGuide.defaults.p2')}</p>
-      <p>{t('tomlGuide.defaults.p3')}</p>
+      <p><RichText text={t('tomlGuide.defaults.p1')} /></p>
+      <Fragment id="defaultsOverride" />
+      <p><RichText text={t('tomlGuide.defaults.p2')} /></p>
+      <Fragment id="defaultsReplace" />
+      <p><RichText text={t('tomlGuide.defaults.p3')} /></p>
+      <Fragment id="groupsAndTags" />
+      <p><RichText text={t('tomlGuide.defaults.complete')} /></p>
       <Example id="defaults" kleNote={t('tomlGuide.defaults.kle')} attributes={[
         ['[metadata]', t('tomlGuide.defaults.metadata')],
-        ['[defaults.key]', t('tomlGuide.defaults.defaultsKey')],
         ['profile', t('tomlGuide.defaults.profile')],
         ['color', t('tomlGuide.defaults.color')],
-        ['[[group]]', t('tomlGuide.defaults.group')],
-        ['[[tag]]', t('tomlGuide.defaults.tag')],
       ]} />
     </Section>
 
     <Section id="sandbox" title={title.sandbox}>
-      <p>{t('tomlGuide.sandbox.openExample')}</p>
+      <p><RichText text={t('tomlGuide.sandbox.openExample')} /></p>
       <ol className="toml-guide-steps">
-        <li>{t('tomlGuide.sandbox.step1')}</li>
-        <li>{t('tomlGuide.sandbox.step2')}</li>
-        <li>{t('tomlGuide.sandbox.step3')}</li>
-        <li>{t('tomlGuide.sandbox.step4')}</li>
+        <li><RichText text={t('tomlGuide.sandbox.step1')} /></li>
+        <li><RichText text={t('tomlGuide.sandbox.step2')} /></li>
+        <li><RichText text={t('tomlGuide.sandbox.step3')} /></li>
+        <li><RichText text={t('tomlGuide.sandbox.step4')} /></li>
       </ol>
-      <p>{t('tomlGuide.sandbox.p1')}</p>
-      <p>{t('tomlGuide.sandbox.p2')}</p>
+      <p><RichText text={t('tomlGuide.sandbox.p1')} /></p>
+      <p><RichText text={t('tomlGuide.sandbox.p2')} /></p>
+      <p><RichText text={t('tomlGuide.sandbox.formats')} /></p>
     </Section>
 
     <Section id="issues" title={title.issues}>
-      <p>{t('tomlGuide.issues.p1')}</p>
-      <p>{t('tomlGuide.issues.p2')}</p>
-      <p>{t('tomlGuide.issues.p3')}</p>
+      <p><RichText text={t('tomlGuide.issues.p1')} /></p>
+      <p><RichText text={t('tomlGuide.issues.p2')} /></p>
+      <p><RichText text={t('tomlGuide.issues.p3')} /></p>
     </Section>
 
     <footer className="toml-guide-footer">

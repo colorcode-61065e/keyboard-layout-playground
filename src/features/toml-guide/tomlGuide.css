@@ -85,6 +85,17 @@
   line-height: 1.55;
 }
 .toml-guide-fragment { margin: 4px 0 14px; }
+/* A piece about where keys end up: its preview beside it, below it on narrow screens. */
+.toml-guide-fragment-with-preview { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: center; margin: 4px 0 14px; }
+.toml-guide-fragment-with-preview .toml-guide-fragment { margin: 0; }
+.toml-guide-fragment-preview {
+  display: block;
+  width: 100%;
+  max-height: 150px;
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+}
 .toml-guide-example pre:focus-visible, .toml-guide-fragment:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; }
 .toml-guide-snippet pre { flex: 1; }
@@ -127,6 +138,22 @@
 }
 
 .toml-guide-unrotated { fill: none; stroke: var(--ij-color-text-muted); stroke-width: .025; stroke-dasharray: .08 .06; }
+/* Coordinate figure: drawn in the page's design tokens; labels come from the translations. */
+.toml-guide-coordinates { margin: 8px 0 16px; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); }
+.toml-guide-coordinates svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; overflow: visible; }
+.toml-guide-figure-grid line { stroke: var(--ij-color-border); stroke-width: 1; }
+.toml-guide-figure-axis { stroke: var(--ij-color-accent); stroke-width: 2.5; }
+.toml-guide-figure-axis-head { fill: var(--ij-color-accent); }
+.toml-guide-figure-origin { fill: var(--ij-color-accent); }
+.toml-guide-figure-key { fill: var(--ij-color-surface-subtle); stroke: var(--ij-color-border-strong); stroke-width: 1.5; }
+.toml-guide-figure-corner { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: 1.5; }
+.toml-guide-figure-dimension line { stroke: var(--ij-color-text-muted); stroke-width: 1.25; }
+.toml-guide-figure-turn { fill: none; stroke: var(--ij-color-danger); stroke-width: 2; }
+.toml-guide-figure-turn-head { fill: var(--ij-color-danger); }
+.toml-guide-figure-label { fill: var(--ij-color-text); font-size: 14px; paint-order: stroke; stroke: var(--ij-color-surface); stroke-width: 4px; stroke-linejoin: round; }
+.toml-guide-figure-axis-label { fill: var(--ij-color-accent-text); font-weight: 600; }
+.toml-guide-figure-code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
+
 .toml-guide-pivot { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: .03; }
 
 .toml-guide-token-table { color: var(--toml-guide-code-table); font-weight: 700; }
@@ -147,17 +174,20 @@
 .toml-guide-definitions { display: grid; gap: 12px; margin: 4px 0 14px; font-size: 14px; }
 .toml-guide-definitions > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .toml-guide-definitions dt { min-width: 0; }
-.toml-guide-definitions dt code {
-  display: inline-block;
-  max-width: 100%;
-  padding: 1px 7px;
+/* Inline code everywhere: definition terms, prose, headings and the table of contents. */
+.toml-guide-inline-code {
+  padding: 1px 5px;
   border: 1px solid var(--ij-color-border);
   border-radius: var(--ij-radius-tooltip);
   background: var(--ij-color-surface-subtle);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: .9em;
   overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
+.toml-guide-definitions dt .toml-guide-inline-code { display: inline-block; max-width: 100%; padding: 1px 7px; font-size: 13px; line-height: 1.6; }
+.toml-guide-contents ol ol .toml-guide-inline-code { white-space: nowrap; overflow-wrap: normal; }
+.toml-guide-goals li { margin-bottom: 2px; }
 .toml-guide-definitions dd { margin: 0; padding-left: 14px; color: var(--ij-color-text-muted); }
 .toml-guide-page code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
 
@@ -175,8 +205,14 @@
 @media (max-width: 640px) {
   .toml-guide-page { padding: 16px 16px 40px; }
   .toml-guide-page h1 { font-size: 24px; }
+  /* The figure scales down with the page; larger type keeps its labels at about 13px on a 375px screen. */
+  .toml-guide-coordinates { padding: 6px; }
+  .toml-guide-figure-label { font-size: 17px; }
+  .toml-guide-figure-code { font-size: 16px; }
 }
 
 @media (max-width: 767.98px) {
   .toml-guide-example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "toml" "kle" "definitions"; }
+  .toml-guide-fragment-with-preview { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .toml-guide-fragment-preview { max-height: 120px; }
 }

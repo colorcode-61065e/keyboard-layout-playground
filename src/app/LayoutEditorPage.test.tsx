@@ -79,6 +79,17 @@ describe('TOML handed over from the guide', () => {
     expect(readEditorSessionRecovery()?.keys.map(key => key.legend.text.center)).toEqual(['Guide'])
   })
 
+  it('announces a straight load with the same single switch_mount Warning as the Import dialog', () => {
+    window.history.replaceState(null, '', tomlHandoffUrl('/layout-sandbox', toml.replace('switch_mount = "mx"\n', '')
+      .replace('keys = ["Guide"]', 'keys = ["Q", "W", "E", "R", "T"]')))
+    const page = document.createElement('div')
+    page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
+    expect(page.querySelector('.document-dialog')).toBeNull()
+    expect(page.querySelector('.io-notification')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
+    expect([...page.querySelectorAll('.io-import-warnings li')].map(item => item.textContent))
+      .toEqual(['Warning · 5 Keys have no Switch Mount (switch_mount): Q, W, E and 2 more'])
+  })
+
   it('asks before replacing a layout this tab is working on', () => {
     const work = createInitialLayout()
     writeEditorSessionRecovery(work)

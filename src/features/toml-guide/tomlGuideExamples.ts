@@ -19,22 +19,86 @@ export interface TomlGuideExample {
 }
 
 /**
- * Short pieces of TOML that show one rule each. The page leaves out the `version = 1` line, and
- * tests import each piece with it: `error` is the Error code the piece must give; otherwise it
- * must import with nothing but the omitted switch_mount Warning.
+ * Short pieces of TOML that show one rule each. The page leaves out the `version = 1` line once for
+ * all of them, and tests import each piece with it: `error` is the Error code the piece must give;
+ * otherwise it must import with nothing but the omitted switch_mount Warning (none when the piece
+ * sets switch_mount).
+ * - `preview` draws the piece beside it, for pieces whose point is where the keys end up. Pieces
+ *   that only show syntax, and Errors, have none. `pivots` and `unrotated` work as on examples.
  */
 export interface TomlGuideFragment {
   readonly toml: string
   readonly error?: string
+  readonly preview?: boolean
+  readonly pivots?: readonly (readonly [x: number, y: number])[]
+  readonly unrotated?: readonly (readonly [x: number, y: number, width: number, height: number])[]
 }
 
+// In page order, section by section.
 export const TOML_GUIDE_FRAGMENTS = {
+  minimalRun: {
+    toml: `[[run]]
+start = [0, 0]
+keys = ["Q", "W", "E"]
+`,
+    preview: true,
+  },
+  minimalSwitchMount: {
+    toml: `[[run]]
+start = [0, 0]
+switch_mount = "mx"
+keys = ["Q", "W", "E"]
+`,
+  },
+  runWithoutStart: {
+    toml: `[[run]]
+keys = ["Q", "W", "E"]
+`,
+    error: 'toml.required',
+  },
+  unitsPitch: {
+    toml: `[[run]]
+start = [0, 0]
+size = [0.9, 0.9]
+pitch = "18mm"
+switch_mount = "choc-v1"
+keys = ["Q", "W", "E"]
+`,
+    preview: true,
+  },
+  unitsSizeInMillimetres: {
+    toml: `[[run]]
+start = [0, 0]
+size = ["18mm", "18mm"]
+keys = ["Q"]
+`,
+    error: 'toml.type',
+  },
+  rowsTwoRuns: {
+    toml: `[[run]]
+start = [0, 0]
+keys = ["Esc", "1", "2"]
+
+[[run]]
+start = [0, 1]
+keys = ["Tab", "Q", "W"]
+`,
+    preview: true,
+  },
+  rowsWideKey: {
+    toml: `[[run]]
+start = [0, 0]
+keys = [{ legend = "Tab", size = [1.5, 1] }, "Q", "W"]
+`,
+    preview: true,
+  },
   columnDirection: {
     toml: `[[run]]
 start = [0, 0]
 direction = "column"
 keys = ["Q", "A", "Z"]
 `,
+    preview: true,
   },
   columnStagger: {
     toml: `[[run]]
@@ -47,6 +111,7 @@ start = [1, 0]
 direction = "column"
 keys = ["W", "S", "X"]
 `,
+    preview: true,
   },
   columnUpwards: {
     toml: `[[run]]
@@ -54,6 +119,7 @@ start = [0, 2]
 direction = "-column"
 keys = ["Z", "A", "Q"]
 `,
+    preview: true,
   },
   columnUnknownDirection: {
     toml: `[[run]]
@@ -63,12 +129,96 @@ keys = ["Q", "A", "Z"]
 `,
     error: 'toml.enum',
   },
-  columnWithoutStart: {
+  offsetOneKey: {
     toml: `[[run]]
-direction = "column"
-keys = ["Q", "A", "Z"]
+start = [0, 0]
+keys = ["A", { legend = "S", offset = [0, -0.25] }, "D"]
+`,
+    preview: true,
+  },
+  rotationRun: {
+    toml: `[[run]]
+start = [0, 0]
+rotation = 15
+keys = ["Space", "Enter"]
+`,
+    preview: true,
+    pivots: [[0, 0]],
+    unrotated: [[0, 0, 1, 1], [1, 0, 1, 1]],
+  },
+  rotationKey: {
+    toml: `[[key]]
+position = [0, 0]
+rotation = 30
+legend = "Fn"
+`,
+    preview: true,
+    pivots: [[0, 0]],
+    unrotated: [[0, 0, 1, 1]],
+  },
+  keyWithoutPosition: {
+    toml: `[[key]]
+rotation = 30
+legend = "Fn"
 `,
     error: 'toml.required',
+  },
+  legendPositions: {
+    toml: `[[run]]
+start = [0, 0]
+keys = ["A", { legend = { top_left = "!", center = "1" } }]
+`,
+    preview: true,
+  },
+  legendStyle: {
+    toml: `[[run]]
+start = [0, 0]
+keys = [{ legend = "Esc", legend_color = "#C0392B", legend_size = 4 }]
+`,
+    preview: true,
+  },
+  legendUnknownPosition: {
+    toml: `[[run]]
+start = [0, 0]
+keys = [{ legend = { top = "!" } }]
+`,
+    error: 'toml.unknown_field',
+  },
+  defaultsOverride: {
+    toml: `[defaults.key]
+color = "#F5F3ED"
+
+[[run]]
+start = [0, 0]
+color = "#D8E6F3"
+keys = ["A", { legend = "S", color = "#F2C94C" }]
+`,
+    preview: true,
+  },
+  defaultsReplace: {
+    toml: `[[run]]
+start = [0, 0]
+legend = { top_left = "Fn", center = "1" }
+keys = [{}, { legend = { center = "2" } }]
+`,
+    preview: true,
+  },
+  groupsAndTags: {
+    toml: `[[group]]
+id = "left"
+name = "Left hand"
+color = "#C9B5DD"
+
+[[tag]]
+id = "home-row"
+name = "Home row"
+
+[[run]]
+start = [0, 0]
+group = "left"
+tags = ["home-row"]
+keys = ["A", "S", "D"]
+`,
   },
 } as const satisfies Record<string, TomlGuideFragment>
 

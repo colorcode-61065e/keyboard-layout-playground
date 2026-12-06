@@ -4,14 +4,19 @@ import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import type { ImportInput } from '../features/layout-editor/io/importSession'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
-import { importToml } from '../core/io/toml/import'
+import { importToml, type TomlImportIssue } from '../core/io/toml/import'
 import type { KeyboardLayout } from '../core/model/layout'
 import { LanguageSelect } from '../shared/i18n/LanguageSelect'
 import { feedbackFormUrl } from '../shared/feedbackForm'
 import { clearTomlHandoff, readTomlHandoff } from '../shared/tomlHandoff'
 import { PRODUCTION_PAGES } from './productionRouting'
 
-interface StartingDocument { layout: KeyboardLayout; pendingImport?: ImportInput }
+interface StartingDocument {
+  layout: KeyboardLayout
+  pendingImport?: ImportInput
+  /** Warnings of TOML loaded straight away, shown as they would be in the Import dialog. */
+  importIssues?: readonly TomlImportIssue[]
+}
 
 /**
  * TOML handed over in the URL fragment (the guide's "Open in Sandbox") loads straight away when
@@ -25,7 +30,7 @@ function resolveStartingDocument(hash: string, source: string): StartingDocument
   const imported = importToml(toml)
   if (imported.ok && recovered === undefined) {
     writeEditorSessionRecovery(imported.layout)
-    return { layout: imported.layout }
+    return { layout: imported.layout, importIssues: imported.issues }
   }
   return { layout: recovered ?? createInitialLayout(), pendingImport: { format: 'toml', text: toml, source } }
 }
@@ -71,6 +76,6 @@ export function LayoutEditorPage() {
         </a>{t('app.editor.intro.feedbackSuffix')}</li>
       </ul>
     </div>
-  </header><DisplayPreferenceEditor key={start.generation} layout={start.layout} initialImport={start.pendingImport} onLayoutChange={writeEditorSessionRecovery}
+  </header><DisplayPreferenceEditor key={start.generation} layout={start.layout} initialImport={start.pendingImport} initialImportIssues={start.importIssues} onLayoutChange={writeEditorSessionRecovery}
     utilityTrailing={<LanguageSelect />} /></main>
 }

@@ -160,7 +160,7 @@ export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: rea
   const more = missing.length - named.length
   const summary: ValidationIssue = {
     severity: 'warning', code: 'switch.missing', path: 'keys',
-    message: `${missing.length} ${missing.length === 1 ? 'Key has' : 'Keys have'} no Switch Mount (${named.join(', ')}${more > 0 ? ` and ${more} more` : ''})`,
+    message: `${missing.length} ${missing.length === 1 ? 'Key has' : 'Keys have'} no Switch Mount (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
     values: { count: missing.length, more, ...Object.fromEntries(named.map((label, index) => [`key${index + 1}`, label])) },
   }
   const result: ValidationIssue[] = []

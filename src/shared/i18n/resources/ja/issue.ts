@@ -26,7 +26,7 @@ export const issue = {
       missingTag: '参照先のタグ「{{id}}」が存在しません。',
       duplicateTagReference: 'このキーでタグ「{{id}}」が重複して参照されています。',
       switchMissing: 'Switch Mountが未指定です。',
-      switchMissingKeys_other: 'Switch Mountが指定されていないキーが{{count}}個あります（{{keys}}）。',
+      switchMissingKeys_other: 'Switch Mount（switch_mount）が指定されていないキーが{{count}}個あります（{{keys}}）。',
       switchMissingMore_other: 'ほか{{count}}個',
       switchIncompatibleWidth: 'キー {{entityId}} は幅{{width}}u、Switch Mount {{mount}}です。1u未満の幅にはchoc-v1またはchoc-v2が必要です。',
       steppedWithoutSecondary: '段差付きキーにSecondary rectangleがありません。',

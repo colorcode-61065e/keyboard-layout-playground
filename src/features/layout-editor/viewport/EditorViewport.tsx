@@ -31,6 +31,8 @@ import { useViewport } from './useViewport'
 import './viewport.css'
 import { DocumentDialog } from '../io/DocumentDialog'
 import type { ImportInput, ImportSample } from '../io/importSession'
+import { IssueMessage } from '../io/IssueList'
+import type { TomlImportIssue } from '../../../core/io/toml/types'
 import { ExportDialog } from '../io/ExportDialog'
 import type { DocumentAction } from '../io/DocumentMenu'
 import { CanvasControlDescription, EditorUtilities } from './EditorUtilities'
@@ -55,13 +57,18 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
-  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport }: {
+  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport, initialImportIssues }: {
   documentSession?: object
   /**
    * Opens the Import dialog with this input already validated, so replacing still needs confirmation:
    * on mount, and again whenever a new input object arrives while no dialog is open.
    */
   initialImport?: ImportInput
+  /**
+   * Issues of a layout that was imported before mount without the Import dialog. The mount then
+   * announces the import as the dialog would, with these Warnings, until the next message replaces it.
+   */
+  initialImportIssues?: readonly TomlImportIssue[]
   importSamples?: readonly ImportSample[]
   legendFont?: LegendFontRenderSpec
   exportLegendFont?: LegendFontRenderSpec
@@ -107,7 +114,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   if (modal && modal.session !== session) setModal(undefined)
   useLayoutEffect(() => { modalLive.current = modal?.session === session ? modal : undefined }, [modal, session])
   const menuTrigger = useRef<HTMLButtonElement>(null)
-  const [notification, setNotification] = useState<UiMessageDescriptor>()
+  const [initialNotice] = useState(() => initialImportIssues && { message: {
+    code: 'document-imported', kind: 'status',
+    values: { keys: layout.keys.length, groups: layout.groups.length, tags: layout.tags.length },
+  } satisfies UiMessageDescriptor, issues: initialImportIssues.filter(issue => issue.severity === 'warning') })
+  const [notification, setNotification] = useState<UiMessageDescriptor | undefined>(initialNotice?.message)
   const [imeComposing, setImeComposing] = useState(false)
   const imeComposingLive = useRef(false)
   const fittedSession = useRef(session)
@@ -291,6 +302,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <div className="editor-pre-canvas" inert={!!modal}>
     <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} trailing={utilityTrailing} />
     <UiMessage message={notification} className="io-notification" />
+    {initialNotice && notification === initialNotice.message && initialNotice.issues.length > 0 &&
+      <ul className="io-notification io-import-warnings" aria-label={t('issue.importHeading')}>
+        {initialNotice.issues.map((issue, index) => <li key={index} data-severity={issue.severity}>
+          <strong>{t('issue.severity.warning')}</strong> · <IssueMessage issue={issue} compact /></li>)}
+      </ul>}
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || viewportInteractionActive}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>

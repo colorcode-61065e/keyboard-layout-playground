@@ -126,11 +126,24 @@ describe('Sandbox TOML guide examples', () => {
       expect(result.issues.map(issue => issue.code)).toContain(fragment.error)
     } else {
       expect(result.ok).toBe(true)
-      expect(result.issues.map(issue => issue.code)).toEqual(['switch.missing'])
+      expect(fragment.pivots === undefined && fragment.unrotated === undefined || fragment.preview).toBe(true)
+      expect(result.issues.map(issue => issue.code)).toEqual(fragment.toml.includes('switch_mount') ? [] : ['switch.missing'])
     }
+    expect(fragment.error !== undefined && fragment.preview).toBeFalsy()
   })
 
-  it('places the column pieces as the text says', () => {
+  it.each(Object.entries(TOML_GUIDE_FRAGMENTS).filter(([, fragment]) => (fragment as TomlGuideFragment).unrotated) as [string, TomlGuideFragment][])(
+    '%s piece outlines its turned keys where they are with every rotation set to 0', (_, fragment) => {
+      const turnedToml = 'version = 1\n\n' + fragment.toml
+      const flat = importToml(turnedToml.replace(/\b(rotation(?:_offset)?) = \d+/g, (_, name: string) => name + ' = 0'))
+      const turned = importToml(turnedToml)
+      if (!flat.ok || !turned.ok) throw new Error('piece does not import')
+      const ids = turned.layout.keys.filter(key => key.rotation !== 0).map(key => key.id)
+      expect(flat.layout.keys.filter(key => ids.includes(key.id))
+        .map(key => [key.position.x, key.position.y, key.shape.primary.width, key.shape.primary.height])).toEqual(fragment.unrotated)
+    })
+
+  it('places the pieces as the text says', () => {
     const keys = (fragment: keyof typeof TOML_GUIDE_FRAGMENTS) => {
       const result = importToml('version = 1\n\n' + TOML_GUIDE_FRAGMENTS[fragment].toml)
       if (!result.ok) throw new Error(fragment)
@@ -139,6 +152,15 @@ describe('Sandbox TOML guide examples', () => {
     expect(keys('columnDirection')).toEqual({ Q: [0, 0], A: [0, 1], Z: [0, 2] })
     expect(keys('columnUpwards')).toEqual(keys('columnDirection'))
     expect(keys('columnStagger')).toMatchObject({ Q: [0, 0.5], W: [1, 0] })
+    expect(keys('rowsWideKey')).toEqual({ Tab: [0, 0], Q: [1.5, 0], W: [2.5, 0] })
+    expect(keys('offsetOneKey')).toEqual({ A: [0, 0], S: [1, -0.25], D: [2, 0] })
+    expect(keys('unitsPitch').W[0]).toBeCloseTo(18 / 19.05, 12)
+  })
+
+  it('replaces a run legend table as a whole in the defaults piece', () => {
+    const result = importToml('version = 1\n\n' + TOML_GUIDE_FRAGMENTS.defaultsReplace.toml)
+    if (!result.ok) throw new Error('defaultsReplace')
+    expect(result.layout.keys.map(key => key.legend.text)).toEqual([{ 'top-left': 'Fn', center: '1' }, { center: '2' }])
   })
 
   it('resolves defaults, run and key attributes from the least to the most specific', () => {
