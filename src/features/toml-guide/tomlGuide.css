@@ -49,7 +49,10 @@
 .toml-guide-subsection h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.4; }
 .toml-guide-note { color: var(--ij-color-text-muted); font-size: 14px; }
 
-/* Syntax colours. The Studio has only a light theme today; every colour meets WCAG AA on the code background. */
+/*
+ * Syntax colours. Inline code sits on the light page; code blocks are dark like the TOML
+ * documentation. tomlGuideColors.test.ts checks every pair below against WCAG AA (4.5:1).
+ */
 .toml-guide-page {
   --toml-guide-code-table: #693982;
   --toml-guide-code-key: #1f5fa8;
@@ -58,84 +61,108 @@
   --toml-guide-code-punctuation: #65616c;
   --toml-guide-code-comment: #77717f;
 }
+.toml-guide-dark {
+  --toml-guide-dark-background: #292630;
+  --toml-guide-dark-header: #211f27;
+  --toml-guide-dark-text: #ece9f1;
+  --toml-guide-dark-muted: #bdb8c6;
+  --toml-guide-dark-button: #e6d4f2;
+  --toml-guide-dark-error: #ff8a94;
+  --toml-guide-dark-selection: #5c4b75;
+  --toml-guide-dark-selection-text: #ffffff;
+  --toml-guide-code-table: #d9b2f2;
+  --toml-guide-code-key: #8fc5ff;
+  --toml-guide-code-string: #9ee2b8;
+  --toml-guide-code-number: #f6bb78;
+  --toml-guide-code-punctuation: #b8b3c1;
+  --toml-guide-code-comment: #a0a8b4;
+  --toml-guide-dark-line: #4a4555;
+}
 
-/* Wide screens: preview beside the TOML, KLE JSON below. Narrow: preview, TOML, KLE JSON. */
-.toml-guide-example {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas: "preview toml" "kle kle" "definitions definitions";
-  gap: 12px 16px;
-  margin: 14px 0 16px;
-}
-.toml-guide-preview-figure { grid-area: preview; }
-.toml-guide-toml { grid-area: toml; }
-.toml-guide-kle { grid-area: kle; }
-.toml-guide-example > .toml-guide-definitions { grid-area: definitions; }
+/* Every example is one column, in the same order on every screen: preview, TOML, KLE JSON. */
+.toml-guide-example { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 14px 0 16px; }
 .toml-guide-example figure { min-width: 0; margin: 0; }
-.toml-guide-example figcaption, .toml-guide-kle summary { color: var(--ij-color-text-muted); font-size: 12px; font-weight: 600; }
-.toml-guide-preview-figure figcaption { margin-bottom: 4px; }
-.toml-guide-example pre, .toml-guide-fragment {
-  margin: 0;
-  padding: 12px 14px;
-  overflow-x: auto;
-  border: 1px solid var(--ij-color-border);
-  border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface-subtle);
-  font-size: 13px;
-  line-height: 1.55;
-}
-.toml-guide-fragment { margin: 4px 0 14px; }
-/* A piece about where keys end up: its preview beside it, below it on narrow screens. */
-.toml-guide-fragment-with-preview { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: center; margin: 4px 0 14px; }
-.toml-guide-fragment-with-preview .toml-guide-fragment { margin: 0; }
-.toml-guide-fragment-preview {
-  display: block;
-  width: 100%;
-  max-height: 150px;
+.toml-guide-preview-figure figcaption { margin-bottom: 4px; color: var(--ij-color-text-muted); font-size: 12px; font-weight: 600; }
+
+/* Previews keep their own size (44px per u) and only shrink to fit, so small layouts stay small. */
+.toml-guide-preview-frame {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
   border: 1px solid var(--ij-color-border);
   border-radius: var(--ij-radius-control);
   background: var(--ij-color-surface);
 }
+.toml-guide-preview, .toml-guide-fragment-preview { display: block; max-width: 100%; height: auto; }
+
+/* Code blocks: dark, with the header, actions and KLE JSON toggle on the same dark ground. */
+.toml-guide-example pre, .toml-guide-fragment {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--toml-guide-dark-background);
+  color: var(--toml-guide-dark-text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.toml-guide-fragment { margin: 4px 0 14px; border-radius: var(--ij-radius-control); }
+.toml-guide-dark ::selection, .toml-guide-dark::selection { background: var(--toml-guide-dark-selection); color: var(--toml-guide-dark-selection-text); }
 .toml-guide-example pre:focus-visible, .toml-guide-fragment:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; }
-.toml-guide-snippet pre { flex: 1; }
-.toml-guide-snippet-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 4px; }
+
+/* A piece and its preview, or an Error piece and its label, one below the other. */
+.toml-guide-fragment-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
+.toml-guide-fragment-block .toml-guide-fragment { margin: 0; }
+.toml-guide-fragment-block .toml-guide-fragment-label { justify-self: start; margin: 0 0 -8px; padding: 1px 10px; border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0;
+  background: var(--ij-color-danger); color: var(--ij-color-inverse-text); font-size: 12px; font-weight: 700; line-height: 1.8; }
+.toml-guide-fragment-error { border-left: 4px solid var(--toml-guide-dark-error); border-top-left-radius: 0; }
+
+.toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; border-radius: var(--ij-radius-control); background: var(--toml-guide-dark-background); }
+.toml-guide-snippet pre { flex: 1; border-radius: 0 0 var(--ij-radius-control) var(--ij-radius-control); }
+.toml-guide-snippet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--toml-guide-dark-line);
+  border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0;
+  background: var(--toml-guide-dark-header);
+}
+.toml-guide-snippet figcaption, .toml-guide-kle summary { color: var(--toml-guide-dark-muted); font-size: 12px; font-weight: 600; }
 .toml-guide-snippet-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .toml-guide-snippet-actions button, .toml-guide-snippet-actions a {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
   padding: 0 10px;
-  border: 1px solid var(--ij-color-border-strong);
+  border: 1px solid var(--toml-guide-dark-line);
   border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface);
-  color: var(--ij-color-accent-text);
+  background: transparent;
+  color: var(--toml-guide-dark-button);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
-.toml-guide-snippet-actions button:hover, .toml-guide-snippet-actions a:hover { background: var(--ij-color-accent-soft); }
-.toml-guide-snippet-actions button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.toml-guide-copy-status { color: var(--ij-color-text-muted); font-size: 12px; }
+.toml-guide-snippet-actions a:visited { color: var(--toml-guide-dark-button); }
+.toml-guide-snippet-actions button:hover, .toml-guide-snippet-actions a:hover { background: var(--toml-guide-dark-background); border-color: var(--toml-guide-dark-muted); }
+/* The page focus colour is too dark on the dark header, so focus rings there use the light table colour. */
+.toml-guide-snippet-actions button:focus-visible, .toml-guide-page .toml-guide-snippet-actions a:focus-visible,
+.toml-guide-kle summary:focus-visible { outline: 3px solid var(--toml-guide-code-table); outline-offset: -3px; border-radius: var(--ij-radius-control); }
+.toml-guide-copy-status { color: var(--toml-guide-dark-muted); font-size: 12px; }
 .toml-guide-copy-status:empty { display: none; }
-.toml-guide-kle summary { margin-bottom: 4px; cursor: pointer; }
-.toml-guide-kle:not([open]) summary { margin-bottom: 0; }
-.toml-guide-kle summary:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
-.toml-guide-kle pre { background: var(--ij-color-surface); }
-.toml-guide-kle-note { margin: 6px 0 0; color: var(--ij-color-text-muted); font-size: 14px; }
-.toml-guide-preview-figure { display: flex; flex-direction: column; min-width: 0; }
-.toml-guide-preview {
-  display: block;
-  flex: 1;
-  width: 100%;
-  min-height: 120px;
-  max-height: 260px;
-  border: 1px solid var(--ij-color-border);
+
+.toml-guide-kle { background: transparent; }
+.toml-guide-kle summary {
+  padding: 8px 14px;
   border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface);
+  background: var(--toml-guide-dark-header);
+  cursor: pointer;
 }
+.toml-guide-kle[open] summary { border-bottom: 1px solid var(--toml-guide-dark-line); border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0; }
+.toml-guide-kle-note { margin: 6px 0 0; color: var(--ij-color-text-muted); font-size: 14px; }
 
 .toml-guide-unrotated { fill: none; stroke: var(--ij-color-text-muted); stroke-width: .025; stroke-dasharray: .08 .06; }
 /* Coordinate figure: drawn in the page's design tokens; labels come from the translations. */
@@ -148,6 +175,8 @@
 .toml-guide-figure-key { fill: var(--ij-color-surface-subtle); stroke: var(--ij-color-border-strong); stroke-width: 1.5; }
 .toml-guide-figure-corner { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: 1.5; }
 .toml-guide-figure-dimension line { stroke: var(--ij-color-text-muted); stroke-width: 1.25; }
+/* The turned key is red and dashed, like the arrow, so it reads as the result of the turn. */
+.toml-guide-figure-turned { fill: none; stroke: var(--ij-color-danger); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .toml-guide-figure-turn { fill: none; stroke: var(--ij-color-danger); stroke-width: 2; }
 .toml-guide-figure-turn-head { fill: var(--ij-color-danger); }
 .toml-guide-figure-label { fill: var(--ij-color-text); font-size: 14px; paint-order: stroke; stroke: var(--ij-color-surface); stroke-width: 4px; stroke-linejoin: round; }
@@ -161,7 +190,8 @@
 .toml-guide-token-string { color: var(--toml-guide-code-string); }
 .toml-guide-token-number, .toml-guide-token-literal { color: var(--toml-guide-code-number); }
 .toml-guide-token-punctuation { color: var(--toml-guide-code-punctuation); }
-.toml-guide-token-comment { color: var(--toml-guide-code-comment); font-style: italic; }
+/* Comments differ by colour only: italic Japanese is hard to read. */
+.toml-guide-token-comment { color: var(--toml-guide-code-comment); }
 
 .toml-guide-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .toml-guide-kle-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ij-color-text-muted); font-size: 14px; cursor: pointer; }
@@ -188,6 +218,7 @@
 .toml-guide-definitions dt .toml-guide-inline-code { display: inline-block; max-width: 100%; padding: 1px 7px; font-size: 13px; line-height: 1.6; }
 .toml-guide-contents ol ol .toml-guide-inline-code { white-space: nowrap; overflow-wrap: normal; }
 .toml-guide-goals li { margin-bottom: 2px; }
+.toml-guide-coordinate-rules { margin-top: 4px; }
 .toml-guide-definitions dd { margin: 0; padding-left: 14px; color: var(--ij-color-text-muted); }
 .toml-guide-page code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
 
@@ -211,8 +242,3 @@
   .toml-guide-figure-code { font-size: 16px; }
 }
 
-@media (max-width: 767.98px) {
-  .toml-guide-example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "toml" "kle" "definitions"; }
-  .toml-guide-fragment-with-preview { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .toml-guide-fragment-preview { max-height: 120px; }
-}

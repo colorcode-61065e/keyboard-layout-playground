@@ -2,7 +2,7 @@
 export const tomlGuide = {
   tomlGuide: {
     title: 'Sandbox TOML Guide',
-    lead: 'A short introduction to the text format used by Keyboard Layout Sandbox. Sandbox TOML describes where each key is, its size, rotation, legends and keycap style; keycodes, layers and macros are not part of it. Read it in about ten minutes, then try the examples in the Sandbox.',
+    lead: 'A short introduction to the text format used by Keyboard Layout Sandbox. Sandbox TOML describes where each key is, its size, rotation, legends and keycap style; keycodes, layers and macros are not part of it. The text without the examples takes about ten minutes to read. Then try the examples in the Sandbox.',
     openSandbox: 'Open Keyboard Layout Sandbox',
     contents: 'Contents',
     examples: 'Example in Sandbox TOML and KLE JSON',
@@ -15,6 +15,7 @@ export const tomlGuide = {
     copyFailed: 'Could not copy',
     openInSandbox: 'Open in Sandbox',
     errorComment: 'Error: {{message}}',
+    errorLabel: 'Error',
     purpose: {
       title: 'Purpose',
       p1: 'Sandbox TOML is a text format for the physical layout of a keyboard. It was made with two aims:',
@@ -57,7 +58,7 @@ export const tomlGuide = {
     units: {
       title: 'Coordinates and units',
       figure: {
-        label: 'Coordinate diagram. The origin is at the top left; x grows to the right and y grows downwards. The key at start = [2, 1] has its top-left corner at [2, 1], and 1u is 19.05 mm. Positive angles turn clockwise.',
+        label: 'Coordinate diagram. The origin is at the top left; x grows to the right and y grows downwards. The key at start = [2, 1] has its top-left corner at [2, 1], and 1u is 19.05 mm. The dashed outline is the same key turned 20 degrees clockwise around its top-left corner: positive angles turn clockwise.',
         x: 'x: + to the right',
         y: 'y: + downwards',
         rotation: 'Positive angles\nturn clockwise',
@@ -92,6 +93,7 @@ export const tomlGuide = {
       reverseRow: 'Place keys to the left.',
       column: 'Place keys downwards.',
       reverseColumn: 'Place keys upwards.',
+      aliases: 'The aliases `x` (= `row`), `-x` (= `-row`), `y` (= `column`) and `-y` (= `-column`) are accepted too. This guide uses the `row` and `column` forms.',
       stagger: 'Write one run per column and give each `start` a different `y` to stagger the columns.',
       upwards: 'With `-column`, the first key sits at `start` and the following keys go up from it. This example places the keys exactly where the first one does.',
       errors: 'A value that `direction` does not accept is an error, and nothing is imported.',

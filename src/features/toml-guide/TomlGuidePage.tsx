@@ -45,6 +45,9 @@ function Definitions({ items, label }: { items: readonly Attribute[]; label: str
 
 type PreviewMarks = Pick<TomlGuideExample, 'pivots' | 'unrotated'>
 
+// Pixels per u at full size. Previews never grow past this, so small layouts keep small frames.
+const PREVIEW_PIXELS_PER_U = 44
+
 /** Draws TOML as the Sandbox would, with the given pivots and pre-rotation outlines on top. */
 function LayoutPreview({ toml, marks, instance, className }: { toml: string; marks: PreviewMarks; instance: string; className: string }) {
   const preview = useMemo(() => {
@@ -60,8 +63,11 @@ function LayoutPreview({ toml, marks, instance, className }: { toml: string; mar
   if (preview === undefined) return null
   const { visual, bounds } = preview
   const padding = .3
+  const width = bounds.maxX - bounds.minX + padding * 2
+  const height = bounds.maxY - bounds.minY + padding * 2
   return <svg className={className} aria-hidden="true" focusable="false"
-    viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${bounds.maxX - bounds.minX + padding * 2} ${bounds.maxY - bounds.minY + padding * 2}`}>
+    width={width * PREVIEW_PIXELS_PER_U} height={height * PREVIEW_PIXELS_PER_U}
+    viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${width} ${height}`}>
     <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
     {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
       x={x} y={y} width={width} height={height} rx={.06} />)}
@@ -115,7 +121,7 @@ function TomlActions({ toml }: { toml: string }) {
 }
 
 function TomlSnippet({ text }: { text: string }) {
-  return <figure className="toml-guide-snippet toml-guide-toml" data-format="Sandbox TOML">
+  return <figure className="toml-guide-snippet toml-guide-toml toml-guide-dark" data-format="Sandbox TOML">
     <div className="toml-guide-snippet-header">
       <figcaption>Sandbox TOML</figcaption>
       <TomlActions toml={text} />
@@ -125,20 +131,27 @@ function TomlSnippet({ text }: { text: string }) {
 }
 
 /**
- * A short piece of TOML for one rule: no actions, with an Error explained in a comment. Pieces about
- * where keys end up get a small preview beside them (below them on narrow screens).
+ * A short piece of TOML for one rule: no actions. An Error piece carries a label above it and the
+ * reason in a comment. Pieces about where keys end up get a small preview below them.
  */
 function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
   const { t } = useTranslation()
   const fragment: TomlGuideFragment = TOML_GUIDE_FRAGMENTS[id]
   const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n') + fragment.toml
-  const code = <pre className="toml-guide-fragment" data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
+  const code = <pre className={'toml-guide-fragment toml-guide-dark' + (error === undefined ? '' : ' toml-guide-fragment-error')}
+    data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
     aria-label="Sandbox TOML"><Code text={text} language="toml" /></pre>
-  if (!fragment.preview) return code
-  return <div className="toml-guide-fragment-with-preview">
+  if (error !== undefined) return <div className="toml-guide-fragment-block">
+    <p className="toml-guide-fragment-label">{t('tomlGuide.errorLabel')}</p>
     {code}
-    <LayoutPreview toml={'version = 1\n\n' + fragment.toml} marks={fragment} instance={'fragment-' + id}
-      className="toml-guide-fragment-preview" />
+  </div>
+  if (!fragment.preview) return code
+  return <div className="toml-guide-fragment-block">
+    {code}
+    <div className="toml-guide-preview-frame">
+      <LayoutPreview toml={'version = 1\n\n' + fragment.toml} marks={fragment} instance={'fragment-' + id}
+        className="toml-guide-fragment-preview" />
+    </div>
   </div>
 }
 
@@ -147,7 +160,7 @@ function KleSnippet({ text, note }: { text: string; note?: string }) {
   // Each example can be opened or closed on its own until the page-wide switch changes again.
   const [state, setState] = useState({ revision: visibility.revision, open: visibility.show })
   if (state.revision !== visibility.revision) setState({ revision: visibility.revision, open: visibility.show })
-  return <details className="toml-guide-snippet toml-guide-kle" data-format="KLE JSON" open={state.open}
+  return <details className="toml-guide-snippet toml-guide-kle toml-guide-dark" data-format="KLE JSON" open={state.open}
     onToggle={event => {
       const open = event.currentTarget.open
       if (open !== state.open) setState({ revision: visibility.revision, open })
@@ -170,7 +183,9 @@ function Example({ id, instance = id, kleNote, attributes }: {
   return <div className="toml-guide-example" role="group" aria-label={t('tomlGuide.examples')}>
     <figure className="toml-guide-preview-figure">
       <figcaption>{t('tomlGuide.preview')}</figcaption>
-      <LayoutPreview toml={example.toml} marks={example} instance={instance} className="toml-guide-preview" />
+      <div className="toml-guide-preview-frame">
+        <LayoutPreview toml={example.toml} marks={example} instance={instance} className="toml-guide-preview" />
+      </div>
     </figure>
     <TomlSnippet text={example.toml} />
     <KleSnippet text={example.kle} note={kleNote} />
@@ -298,11 +313,10 @@ export function TomlGuidePage() {
 
     <Section id="units" title={title.units}>
       <CoordinateFigure />
-      <p><RichText text={t('tomlGuide.units.axes')} /></p>
-      <p><RichText text={t('tomlGuide.units.position')} /></p>
-      <p><RichText text={t('tomlGuide.units.rotation')} /></p>
-      <p><RichText text={t('tomlGuide.units.kleDirection')} /></p>
-      <p><RichText text={t('tomlGuide.units.negative')} /></p>
+      <ul className="toml-guide-features toml-guide-coordinate-rules">
+        {(['axes', 'position', 'rotation', 'kleDirection', 'negative'] as const).map(key =>
+          <li key={key}><RichText text={t(`tomlGuide.units.${key}`)} /></li>)}
+      </ul>
       <p><RichText text={t('tomlGuide.units.p1')} /></p>
       <p><RichText text={t('tomlGuide.units.sizePitch')} /></p>
       <p><RichText text={t('tomlGuide.units.p2')} /></p>
@@ -333,6 +347,7 @@ export function TomlGuidePage() {
         ['direction = "column"', t('tomlGuide.columns.column')],
         ['direction = "-column"', t('tomlGuide.columns.reverseColumn')],
       ]} />
+      <p><RichText text={t('tomlGuide.columns.aliases')} /></p>
       <p><RichText text={t('tomlGuide.columns.stagger')} /></p>
       <Fragment id="columnStagger" />
       <p><RichText text={t('tomlGuide.columns.upwards')} /></p>

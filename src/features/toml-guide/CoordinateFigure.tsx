@@ -18,12 +18,13 @@ export function CoordinateFigure() {
   const { t } = useTranslation()
   const arrow = 'toml-guide-axis-arrow-' + useId().replace(/:/g, '')
   const turn = 'toml-guide-turn-arrow-' + useId().replace(/:/g, '')
-  // Clockwise arc around the key centre, from its upper right to its lower right.
-  const center = { x: KEY.x + U / 2, y: KEY.y + U / 2 }
-  const radius = 46
-  const point = (degrees: number) => ({ x: center.x + radius * Math.cos(degrees * Math.PI / 180), y: center.y + radius * Math.sin(degrees * Math.PI / 180) })
-  const from = point(-60)
-  const to = point(35)
+  // The key turned 20 degrees clockwise around its top-left corner, the same pivot the previews mark
+  // with a dot, and an arc just past its right edge showing the direction of positive angles.
+  const turned = 20
+  const radius = U + 18
+  const point = (degrees: number) => ({ x: KEY.x + radius * Math.cos(degrees * Math.PI / 180), y: KEY.y + radius * Math.sin(degrees * Math.PI / 180) })
+  const from = point(4)
+  const to = point(32)
   return <figure className="toml-guide-coordinates">
     <svg viewBox="-62 -30 404 272" role="img" aria-label={t('tomlGuide.units.figure.label')}>
       <defs>
@@ -46,18 +47,20 @@ export function CoordinateFigure() {
       <text className="toml-guide-figure-label toml-guide-figure-code" x={-8} y={-8} textAnchor="end">[0, 0]</text>
 
       <rect className="toml-guide-figure-key" x={KEY.x} y={KEY.y} width={U} height={U} rx={6} />
-      <circle className="toml-guide-figure-corner" cx={KEY.x} cy={KEY.y} r={5} />
       <text className="toml-guide-figure-label toml-guide-figure-code" x={KEY.x - 8} y={KEY.y - 9} textAnchor="end">start = [2, 1]</text>
 
       <g className="toml-guide-figure-dimension">
-        <line x1={KEY.x} y1={KEY.y + U + 14} x2={KEY.x + U} y2={KEY.y + U + 14} />
-        <line x1={KEY.x} y1={KEY.y + U + 8} x2={KEY.x} y2={KEY.y + U + 20} />
-        <line x1={KEY.x + U} y1={KEY.y + U + 8} x2={KEY.x + U} y2={KEY.y + U + 20} />
+        <line x1={KEY.x} y1={KEY.y + U + 30} x2={KEY.x + U} y2={KEY.y + U + 30} />
+        <line x1={KEY.x} y1={KEY.y + U + 24} x2={KEY.x} y2={KEY.y + U + 36} />
+        <line x1={KEY.x + U} y1={KEY.y + U + 24} x2={KEY.x + U} y2={KEY.y + U + 36} />
       </g>
-      <text className="toml-guide-figure-label toml-guide-figure-code" x={KEY.x + U / 2} y={KEY.y + U + 36} textAnchor="middle">1u = 19.05mm</text>
+      <text className="toml-guide-figure-label toml-guide-figure-code" x={KEY.x + U / 2} y={KEY.y + U + 52} textAnchor="middle">1u = 19.05mm</text>
 
+      <rect className="toml-guide-figure-turned" x={KEY.x} y={KEY.y} width={U} height={U} rx={6}
+        transform={`rotate(${turned} ${KEY.x} ${KEY.y})`} />
       <path className="toml-guide-figure-turn" d={`M ${from.x} ${from.y} A ${radius} ${radius} 0 0 1 ${to.x} ${to.y}`} markerEnd={`url(#${turn})`} />
-      <Lines className="toml-guide-figure-label" text={t('tomlGuide.units.figure.rotation')} x={center.x + radius + 12} y={center.y - 8} anchor="start" />
+      <Lines className="toml-guide-figure-label" text={t('tomlGuide.units.figure.rotation')} x={KEY.x + radius + 10} y={KEY.y + 40} anchor="start" />
+      <circle className="toml-guide-figure-corner" cx={KEY.x} cy={KEY.y} r={5} />
     </svg>
   </figure>
 }

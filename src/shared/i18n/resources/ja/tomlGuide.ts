@@ -2,7 +2,7 @@
 export const tomlGuide = {
   tomlGuide: {
     title: 'Sandbox TOML ガイド',
-    lead: 'Keyboard Layout Sandboxで使うテキスト形式の入門ガイドです。Sandbox TOMLには、各キーの位置、サイズ、回転、印字（Legend）、キーキャップの見た目を書きます。キーコード、レイヤー、マクロは含みません。10分ほどで読めます。読み終えたら、例をSandboxで試してみてください。',
+    lead: 'Keyboard Layout Sandboxで使うテキスト形式の入門ガイドです。Sandbox TOMLには、各キーの位置、サイズ、回転、印字（Legend）、キーキャップの見た目を書きます。キーコード、レイヤー、マクロは含みません。例を除いた本文は10分ほどで読めます。読み終えたら、例をSandboxで試してみてください。',
     openSandbox: 'Keyboard Layout Sandboxを開く',
     contents: '目次',
     examples: 'Sandbox TOMLとKLE JSONで書いた例',
@@ -15,6 +15,7 @@ export const tomlGuide = {
     copyFailed: 'コピーできませんでした',
     openInSandbox: 'Sandboxで開く',
     errorComment: 'エラー：{{message}}',
+    errorLabel: 'エラー',
     purpose: {
       title: '目的',
       p1: 'Sandbox TOMLは、キーボードの物理レイアウトを書くためのテキスト形式です。次の2つを目指して作りました。',
@@ -57,7 +58,7 @@ export const tomlGuide = {
     units: {
       title: '座標と単位',
       figure: {
-        label: '座標の図。原点は左上で、xは右へ、yは下へ増えます。start = [2, 1]のキーは左上の角が[2, 1]にあり、1uは19.05mmです。正の角度は時計回りです。',
+        label: '座標の図。原点は左上で、xは右へ、yは下へ増えます。start = [2, 1]のキーは左上の角が[2, 1]にあり、1uは19.05mmです。点線は、このキーを左上の角を中心に時計回りに20度回した位置で、正の角度は時計回りです。',
         x: 'x：右が＋',
         y: 'y：下が＋',
         rotation: '正の角度は\n時計回り',
@@ -92,6 +93,7 @@ export const tomlGuide = {
       reverseRow: '左へ並べます。',
       column: '下へ並べます。',
       reverseColumn: '上へ並べます。',
+      aliases: '別名として`x`（= `row`）、`-x`（= `-row`）、`y`（= `column`）、`-y`（= `-column`）も書けます。このガイドでは`row`と`column`の書き方を使います。',
       stagger: '縦の列ごとにランを分け、それぞれの`start`の`y`をずらすと、列ごとに高さの違うカラムスタッガードになります。',
       upwards: '`-column`では、先頭のキーが`start`に置かれ、後ろのキーはその上へ並びます。次の例は、最初の例と同じ位置にキーを置きます。',
       errors: '`direction`に使えない値を書くとエラーになり、インポートできません。',

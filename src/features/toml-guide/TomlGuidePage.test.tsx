@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { appI18n } from '../../shared/i18n/i18n'
 import { readTomlHandoff } from '../../shared/tomlHandoff'
+import { importToml } from '../../core/io/toml/import'
 import { plainText } from './richTextMarks'
 import { TomlGuidePage } from './TomlGuidePage'
 import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideFragment } from './tomlGuideExamples'
@@ -115,10 +116,13 @@ it.each(['en', 'ja'] as const)('teaches the %s rules with short pieces before ea
       expect(text.endsWith(piece.toml)).toBe(true)
       expect(text.startsWith('# ' + appI18n.t('tomlGuide.errorComment', { message: '' }))).toBe(piece.error !== undefined)
       expect(fragment.querySelector('button, a')).toBeNull()
-      // Only pieces about where keys end up get a preview, right beside them.
-      const preview = fragment.nextElementSibling
-      expect(preview?.matches('svg.toml-guide-fragment-preview') ?? false).toBe(piece.preview === true)
+      // Only pieces about where keys end up get a preview, right below them.
+      const preview = fragment.nextElementSibling?.querySelector(':scope > svg.toml-guide-fragment-preview')
+      expect(preview != null).toBe(piece.preview === true)
       if (piece.preview) expect(preview!.querySelector('[data-key-id]')).not.toBeNull()
+      // An Error piece is marked on the dark block and labelled above it.
+      expect(fragment.classList.contains('toml-guide-fragment-error')).toBe(piece.error !== undefined)
+      expect(fragment.previousElementSibling?.textContent === appI18n.t('tomlGuide.errorLabel')).toBe(piece.error !== undefined)
     }
     // Only the complete examples can be copied or opened in the Sandbox.
     expect(element.querySelectorAll('.toml-guide-fragment .toml-guide-snippet-actions')).toHaveLength(0)
@@ -138,6 +142,21 @@ it.each(['en', 'ja'] as const)('says once, at the end of the %s TOML basics, tha
   expect(page.querySelector('main')!.textContent).not.toContain(locale === 'ja' ? 'この節の短い例' : 'in this section leave out')
 })
 
+it.each(['en', 'ja'] as const)('lists the %s direction aliases as the importer reads them', async locale => {
+  await appI18n.changeLanguage(locale)
+  const values = render().querySelector('#columns dl')!.nextElementSibling!
+  expect([...values.querySelectorAll('code')].map(code => code.textContent))
+    .toEqual(expect.arrayContaining(['x', 'row', '-x', '-row', 'y', 'column', '-y', '-column']))
+  for (const [alias, direction] of [['x', 'row'], ['-x', '-row'], ['y', 'column'], ['-y', '-column']]) {
+    const keys = (value: string) => {
+      const result = importToml(`version = 1\n\n[[run]]\nstart = [0, 0]\ndirection = "${value}"\nkeys = ["A", "B"]\n`)
+      if (!result.ok) throw new Error(value)
+      return result.layout.keys.map(key => key.position)
+    }
+    expect(keys(alias)).toEqual(keys(direction))
+  }
+})
+
 it('shows every definition list the same way, with each term as highlighted code', () => {
   const page = render()
   const lists = [...page.querySelectorAll('dl')]
@@ -150,11 +169,20 @@ it('shows every definition list the same way, with each term as highlighted code
   expect(page.querySelector('#columns dt code .toml-guide-token-string')?.textContent).toBe('"row"')
 })
 
-it('puts the preview first and colours code without changing its text', () => {
+it('stacks every example as preview, TOML, KLE JSON and colours code without changing its text', () => {
   const page = render()
   for (const example of page.querySelectorAll('.toml-guide-example')) {
-    expect(example.firstElementChild?.classList.contains('toml-guide-preview-figure')).toBe(true)
+    expect([...example.children].slice(0, 3).map(child => child.className.split(' ')[0]))
+      .toEqual(['toml-guide-preview-figure', 'toml-guide-snippet', 'toml-guide-snippet'])
+    expect([...example.children].slice(1, 3).map(child => child.getAttribute('data-format'))).toEqual(['Sandbox TOML', 'KLE JSON'])
+    // The preview keeps its own size and only shrinks, so a small layout gets a small frame.
+    const preview = example.querySelector('svg.toml-guide-preview')!
+    const [, , width, height] = preview.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(Number(preview.getAttribute('width')) / width).toBeCloseTo(Number(preview.getAttribute('height')) / height, 9)
   }
+  // Every code block is dark; inline code is not.
+  for (const block of page.querySelectorAll('[data-format] pre')) expect(block.closest('.toml-guide-dark')).not.toBeNull()
+  expect(page.querySelector('p .toml-guide-inline-code')?.closest('.toml-guide-dark')).toBeNull()
   const toml = page.querySelector('#minimal [data-format="Sandbox TOML"] code')!
   expect(toml.querySelector('.toml-guide-token-table')?.textContent).toBe('[[run]]')
   expect(toml.querySelector('.toml-guide-token-key')?.textContent).toBe('version')
@@ -241,7 +269,13 @@ it.each(['en', 'ja'] as const)('draws the %s coordinate diagram at the top of th
   await appI18n.changeLanguage(locale)
   const units = render().querySelector('#units')!
   expect(units.children[1].className).toBe('toml-guide-coordinates')
+  expect([...units.querySelectorAll('.toml-guide-coordinate-rules > li')].map(item => item.textContent))
+    .toEqual(['axes', 'position', 'rotation', 'kleDirection', 'negative'].map(key => plainText(appI18n.t(`tomlGuide.units.${key}`))))
+  expect(units.children[2].className).toContain('toml-guide-coordinate-rules')
   const figure = units.querySelector('svg')!
+  // The turned key pivots on the same corner the start label marks.
+  expect(figure.querySelector('.toml-guide-figure-turned')?.getAttribute('transform')).toBe('rotate(20 120 60)')
+  expect([figure.querySelector('.toml-guide-figure-corner')?.getAttribute('cx'), figure.querySelector('.toml-guide-figure-corner')?.getAttribute('cy')]).toEqual(['120', '60'])
   expect(figure.getAttribute('aria-label')).toBe(appI18n.t('tomlGuide.units.figure.label'))
   const labels = [...figure.querySelectorAll('text')].map(text => text.textContent)
   expect(labels).toEqual(expect.arrayContaining(['[0, 0]', 'start = [2, 1]', '1u = 19.05mm',
