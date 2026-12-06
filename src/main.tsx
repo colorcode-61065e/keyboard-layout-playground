@@ -5,7 +5,7 @@ import App from './App.tsx'
 import { LanguageProvider } from './shared/i18n/LanguageProvider'
 import { appI18n } from './shared/i18n/i18n'
 import { readLanguagePreference } from './shared/i18n/languagePreference'
-import { normalizeProductionLocation } from './app/productionRouting'
+import { PRODUCTION_PAGES, normalizeProductionLocation } from './app/productionRouting'
 import { initializeGoogleAnalytics } from './app/googleAnalytics'
 
 const initialLocale = readLanguagePreference()
@@ -24,6 +24,8 @@ if (import.meta.env.DEV) {
   void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(<DevelopmentApp />))
 } else {
   const page = normalizeProductionLocation(window.location, window.history)
+  // index.html carries the Playground title; every other page sets its own before measurement.
+  document.title = PRODUCTION_PAGES[page].title
   initializeGoogleAnalytics()
   renderApplication(<App page={page} />)
 }

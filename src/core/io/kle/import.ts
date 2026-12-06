@@ -1,4 +1,4 @@
-import { validateKeyboardLayout, hasValidationErrors } from '../../validation/layout'
+import { hasValidationErrors, summarizeMissingSwitchMounts, validateKeyboardLayout } from '../../validation/layout'
 import { deserializeKleSerializedData } from './deserializer'
 import type { KleDeserializedKeyboard } from './deserializer'
 import { normalizeKle } from './normalize'
@@ -29,7 +29,7 @@ export function importKle(text: string): KleImportResult {
     }] }
   }
   const { layout, issues: adapterIssues } = normalizeKle(intermediate)
-  const semanticIssues = validateKeyboardLayout(layout)
+  const semanticIssues = summarizeMissingSwitchMounts(layout, validateKeyboardLayout(layout))
   const issues = [...adapterIssues, ...semanticIssues]
   if (hasValidationErrors(semanticIssues)) return { ok: false, issues }
   layout.kleRoundTrip = { originalRows }

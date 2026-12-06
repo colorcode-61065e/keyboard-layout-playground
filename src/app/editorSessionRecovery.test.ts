@@ -45,12 +45,46 @@ describe('same-tab Editor Document recovery', () => {
 
   it('falls back for corrupt, incompatible, or structurally invalid payloads', () => {
     const storage = memoryStorage()
-    storage.setItem('indivijewel-studio:editor-session-recovery', '{broken')
+    storage.setItem('indivijewel-box:editor-session-recovery', '{broken')
     expect(readEditorSessionRecovery(storage)).toBeUndefined()
-    storage.setItem('indivijewel-studio:editor-session-recovery', JSON.stringify({ version: 2, layout: createInitialLayout() }))
+    storage.setItem('indivijewel-box:editor-session-recovery', JSON.stringify({ version: 2, layout: createInitialLayout() }))
     expect(readEditorSessionRecovery(storage)).toBeUndefined()
-    storage.setItem('indivijewel-studio:editor-session-recovery', JSON.stringify({ version: 1, layout: { version: 1 } }))
+    storage.setItem('indivijewel-box:editor-session-recovery', JSON.stringify({ version: 1, layout: { version: 1 } }))
     expect(readEditorSessionRecovery(storage)).toBeUndefined()
+  })
+
+  it('moves a checkpoint saved under the former key to the current key', () => {
+    const storage = memoryStorage()
+    const layout = createInitialLayout()
+    layout.metadata.name = 'Saved before the rename'
+    storage.setItem('indivijewel-studio:editor-session-recovery', JSON.stringify({ version: 1, layout }))
+    expect(readEditorSessionRecovery(storage)?.metadata.name).toBe('Saved before the rename')
+    expect(storage.getItem('indivijewel-studio:editor-session-recovery')).toBeNull()
+    expect(JSON.parse(storage.getItem('indivijewel-box:editor-session-recovery') ?? 'null')?.layout.metadata.name)
+      .toBe('Saved before the rename')
+    expect(readEditorSessionRecovery(storage)?.metadata.name).toBe('Saved before the rename')
+  })
+
+  it('ignores the former key when the current key already holds a checkpoint', () => {
+    const storage = memoryStorage()
+    const current = createInitialLayout()
+    current.metadata.name = 'Current'
+    const former = createInitialLayout()
+    former.metadata.name = 'Former'
+    writeEditorSessionRecovery(current, storage)
+    storage.setItem('indivijewel-studio:editor-session-recovery', JSON.stringify({ version: 1, layout: former }))
+    expect(readEditorSessionRecovery(storage)?.metadata.name).toBe('Current')
+    expect(storage.getItem('indivijewel-studio:editor-session-recovery')).not.toBeNull()
+  })
+
+  it('still recovers the former checkpoint when the current key cannot be written', () => {
+    const storage = memoryStorage()
+    const layout = createInitialLayout()
+    layout.metadata.name = 'Former'
+    storage.setItem('indivijewel-studio:editor-session-recovery', JSON.stringify({ version: 1, layout }))
+    vi.spyOn(storage, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    expect(readEditorSessionRecovery(storage)?.metadata.name).toBe('Former')
+    expect(storage.getItem('indivijewel-studio:editor-session-recovery')).not.toBeNull()
   })
 
   it('continues editing when browser storage read or write throws', () => {

@@ -89,7 +89,7 @@ export function VisualDesignShowcase() {
     <h2 id={`vds-section-${index}`}>{c.sections[index]}</h2>{content}</section>
   const stateLabels = [c.normal, c.hover, c.selected, c.disabled]
   return <main className="visual-design-showcase">
-    <header className="vds-hero"><div><p className="vds-eyebrow">indiviJewel Studio · Layout Editor</p><h1>{c.title}</h1><p className="vds-lead">{c.intro}</p><p className="vds-status">{c.status}</p></div><a className="vds-editor-link" href="/?editor">{c.editor}</a></header>
+    <header className="vds-hero"><div><p className="vds-eyebrow">indiviJewel Box · Layout Editor</p><h1>{c.title}</h1><p className="vds-lead">{c.intro}</p><p className="vds-status">{c.status}</p></div><a className="vds-editor-link" href="/?editor">{c.editor}</a></header>
     {section(0, <><p>{c.concept}</p><p>{c.review}</p><div className="vds-type-scale"><strong>Page heading</strong><strong>Dialog / major heading</strong><strong>Section heading</strong><span>Control / body</span><small>Helper / metadata</small></div></>)}
     {section(16, <div className="vds-grid vds-two vds-transform-comparison">{(['current', 'joined'] as const).map(variant => <article className="vds-transform-card" data-variant={variant} key={variant}>
       <h3>{variant === 'current' ? c.transformCurrent : c.transformJoined}<span className={`vds-transform-decision ${variant === 'joined' ? 'vds-transform-adopted' : ''}`}>{variant === 'current' ? c.transformPrevious : c.transformAdopted}</span></h3>

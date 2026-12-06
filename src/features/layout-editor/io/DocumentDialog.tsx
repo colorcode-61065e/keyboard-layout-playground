@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { createImportSession, issueCounts } from './importSession'
-import type { ImportFormat, ImportSample, ImportState } from './importSession'
+import type { ImportFormat, ImportInput, ImportSample, ImportState } from './importSession'
 import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +15,7 @@ export function ImportSummary({ layout, format }: { layout: KeyboardLayout; form
   const { t } = useTranslation()
   const metadataLabels = { name: t('document.dialog.metadataName'), author: t('document.dialog.metadataAuthor'), description: t('document.dialog.metadataDescription') }
   return <section className="io-summary" aria-label={t('document.dialog.importSummary')}>
-    <h3>{t('document.dialog.readyImport', { format: format === 'toml' ? 'TOML' : 'KLE JSON' })}</h3>
+    <h3>{t('document.dialog.readyImport', { format: format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</h3>
     <p>{t('common.keyCount', { count: layout.keys.length })} · {t('common.groupCount', { count: layout.groups.length })} · {t('common.tagCount', { count: layout.tags.length })}</p>
     <dl>{(['name', 'author', 'description'] as const).map(field => <div key={field}>
       <dt>{metadataLabels[field]}</dt><dd>{layout.metadata[field] === undefined || layout.metadata[field] === '' ? t('document.dialog.emptyValue') : layout.metadata[field]}</dd>
@@ -23,9 +23,10 @@ export function ImportSummary({ layout, format }: { layout: KeyboardLayout; form
   </section>
 }
 
-export function DocumentDialog({ kind, session, isCurrent, replace, close, samples = [] }: {
+export function DocumentDialog({ kind, session, isCurrent, replace, close, samples = [], initialInput }: {
   kind: 'new' | 'import'; session: object; isCurrent: () => boolean
   replace: (layout: KeyboardLayout) => boolean; close: () => void; samples?: readonly ImportSample[]
+  initialInput?: ImportInput
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -38,10 +39,14 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
   const [controller] = useState(() => createImportSession(session, isCurrent, setState))
   useEffect(() => {
     controller.activate()
+    if (kind === 'import' && initialInput) {
+      controller.edit(initialInput.format, initialInput.text, initialInput.source)
+      controller.validate()
+    }
     if (!dialog.current?.open) dialog.current?.showModal()
     initialFocus.current?.focus()
     return () => { controller.close() }
-  }, [controller])
+  }, [controller, initialInput, kind])
   const cancel = () => { controller.close(); close() }
   const confirm = () => {
     if (applied.current || !isCurrent()) return
@@ -75,7 +80,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
       {kind === 'import' && <>
         <label className="inspector-field"><span>{t('document.dialog.inputFormat')}</span><select value={state.format}
           onChange={event => controller.edit(event.target.value as ImportFormat, state.text, state.source)}>
-          <option value="toml">TOML</option><option value="kle">{t('document.dialog.kleStandard')}</option>
+          <option value="toml">KLP TOML</option><option value="kle">{t('document.dialog.kleStandard')}</option>
         </select></label>
         {samples.length > 0 && <label className="inspector-field"><span>{t('document.dialog.sampleLabel')}</span>
           <select defaultValue="" onChange={event => {
@@ -85,12 +90,12 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
           }}><option value="" disabled>{t('document.dialog.sampleChoose')}</option>{samples.map((sample, index) =>
             <option key={index} value={index}>{sample.name}</option>)}</select></label>}
         <label className="io-file"><span>{t('document.dialog.fileLabel')}</span><input type="file"
-          accept={state.format === 'toml' ? '.toml,text/plain' : '.json,application/json'} onChange={event => {
+          accept={state.format === 'toml' ? '.klp.toml,.toml,text/plain' : '.json,application/json'} onChange={event => {
             const file = event.currentTarget.files?.[0]
             event.currentTarget.value = ''
             if (file) void controller.read(file)
           }} /></label>
-        <p>{t('document.dialog.source', { source: state.source ?? t('document.dialog.textInput'), format: state.format === 'toml' ? 'TOML' : 'KLE JSON' })}</p>
+        <p>{t('document.dialog.source', { source: state.source ?? t('document.dialog.textInput'), format: state.format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</p>
         <label className="inspector-field"><span>{t('document.dialog.layoutText')}</span><textarea rows={9} spellCheck={false} value={state.text}
           onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
         <button type="button" disabled={state.phase === 'reading' || state.phase === 'validating'} onClick={controller.validate}>{t('document.dialog.validate')}</button>

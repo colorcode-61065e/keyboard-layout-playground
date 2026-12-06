@@ -119,7 +119,7 @@ export function ImageExportShowcase() {
       .finally(() => setCanvasRunning(undefined))
   }
   return <main className="image-export-showcase"><header>
-    <p>indiviJewel Studio · Layout Editor</p><h1>{t('showcase.imageExport.title')}</h1>
+    <p>indiviJewel Box · Layout Editor</p><h1>{t('showcase.imageExport.title')}</h1>
     <p>{t('showcase.imageExport.status')}</p><p>{t('showcase.imageExport.intro')}</p>
   </header>
   <section aria-labelledby="image-export-production"><h2 id="image-export-production">{t('showcase.imageExport.production')}</h2>

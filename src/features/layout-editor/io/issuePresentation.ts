@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next'
 import type { DiagnosticValue } from '../../../core/diagnostic'
 import type { ImageExportIssueCode } from '../../../core/rendering/imageExport'
+import { SWITCH_MISSING_NAMED_KEYS } from '../../../core/validation/layout'
 import type { ValidationCode } from '../../../core/validation/layout'
 import type { TranslationKey } from '../../../shared/i18n/resources'
 
@@ -166,8 +167,21 @@ export interface IssuePresentation {
   readonly translated: boolean
 }
 
+/** Import's one `switch.missing` for many Keys: count, then the named Keys in the locale's list style. */
+function summarizedSwitchMissing(issue: PresentableIssue, t: TFunction): IssuePresentation | undefined {
+  const values = issue.values
+  if (issue.code !== 'switch.missing' || typeof values?.count !== 'number' || typeof values.more !== 'number') return undefined
+  const named = Array.from({ length: SWITCH_MISSING_NAMED_KEYS }, (_, index) => values[`key${index + 1}`])
+    .filter((label): label is string => typeof label === 'string')
+  const keys: string = named.join(t('issue.listSeparator')) + (values.more > 0 ? t('issue.known.switchMissingMore', { count: values.more }) : '')
+  const summary: string = t('issue.known.switchMissingKeys', { count: values.count, keys })
+  return { summary, ...(issue.message.trim() === summary.trim() ? {} : { detail: issue.message }), translated: true }
+}
+
 /** Translate only from stable code and structured values; message remains the final fallback. */
 export function presentIssue(issue: PresentableIssue, t: TFunction): IssuePresentation {
+  const summarized = summarizedSwitchMissing(issue, t)
+  if (summarized !== undefined) return summarized
   const descriptor = KNOWN_ISSUE_DESCRIPTORS[issue.code]
   if (!descriptor || !hasRequired(issue, descriptor.required)) return { summary: issue.message, translated: false }
   const summary: string = t(descriptor.key, { entityId: issue.entityId, ...issue.values })

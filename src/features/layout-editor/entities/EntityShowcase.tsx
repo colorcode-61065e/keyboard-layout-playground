@@ -36,7 +36,7 @@ function FormalLegendReturn() {
 }
 
 export function EntityShowcase() {
-  return <main className="entities-showcase"><header><p>indiviJewel Studio · Layout Editor</p>
+  return <main className="entities-showcase"><header><p>indiviJewel Box · Layout Editor</p>
     <h1>Phase 11C · Group / Tag Entity Manager</h1>
     <p>Layout-level Entityと複数Key membershipを、共通Document transaction・Validation・Historyで安全に編集します。</p>
   </header><div className="entities-comparisons">{cases.map(item => <section className="entities-case"

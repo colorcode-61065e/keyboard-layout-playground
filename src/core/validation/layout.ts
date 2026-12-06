@@ -137,3 +137,36 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
   })
   return issues
 }
+
+/** How many Keys a summarized `switch.missing` names before "and N more". */
+export const SWITCH_MISSING_NAMED_KEYS = 3
+
+function keyLabel(key: KeyboardLayout['keys'][number]): string {
+  const text = key.legend.text
+  const legend = [text.center, ...LEGEND_POSITIONS.map(position => text[position])]
+    .find(value => value !== undefined && value.trim() !== '')
+  return legend === undefined ? key.id : legend.replace(/\s*\n\s*/g, ' ').trim()
+}
+
+/**
+ * Import reports a layout with no Switch Mounts once, not once per Key: one Warning in place of
+ * the first `switch.missing`, with the count and the first Keys' legends (or IDs) as values.
+ * validateKeyboardLayout itself stays per Key, because the Inspector shows each Key's own Warning.
+ */
+export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: readonly ValidationIssue[]): ValidationIssue[] {
+  const missing = layout.keys.filter(key => key.switchMount === undefined)
+  if (missing.length === 0) return [...issues]
+  const named = missing.slice(0, SWITCH_MISSING_NAMED_KEYS).map(keyLabel)
+  const more = missing.length - named.length
+  const summary: ValidationIssue = {
+    severity: 'warning', code: 'switch.missing', path: 'keys',
+    message: `${missing.length} ${missing.length === 1 ? 'Key has' : 'Keys have'} no Switch Mount (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
+    values: { count: missing.length, more, ...Object.fromEntries(named.map((label, index) => [`key${index + 1}`, label])) },
+  }
+  const result: ValidationIssue[] = []
+  for (const issue of issues) {
+    if (issue.code !== 'switch.missing') result.push(issue)
+    else if (!result.includes(summary)) result.push(summary)
+  }
+  return result
+}

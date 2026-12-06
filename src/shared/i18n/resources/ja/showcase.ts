@@ -11,7 +11,7 @@ export const showcase = {
   },
   showcase: {
     touch: {
-      eyebrow: 'indiviJewel Studio・レイアウトエディター', title: 'Phase 14D・Mobile / Touch再確認', status: 'implementation complete / targeted user re-review passed / native QA pending',
+      eyebrow: 'indiviJewel Box・レイアウトエディター', title: 'Phase 14D・Mobile / Touch再確認', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: '通常Editorと同じproduction EditorViewport、およびSelection・Move・Marquee・Control・Placement・Viewport経路を使用します。',
       review: '確認項目',
       hudReview: 'Phase 15B HUD確認: 下のproduction Editorはキー2個を選択した状態です。2種類の回転、詳細調整の9 Anchorと数値回転を確認し、1キー選択でサイズ変更・回転も確認してください。390 / 360pxでコピー・貼り付け、元に戻す・やり直す、拡大・縮小・全体表示、複数選択も確認できます。',

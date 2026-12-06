@@ -9,7 +9,7 @@ export function LifecycleShowcase() {
   const [reset, setReset] = useState(0)
   const fixture = useMemo(() => createLifecycleFixture(scenario), [scenario])
   return <main className="settings-showcase lifecycle-showcase"><header>
-    <p>indiviJewel Studio · Layout Editor</p><h1>Phase 11E · Key Lifecycle</h1>
+    <p>indiviJewel Box · Layout Editor</p><h1>Phase 11E · Key Lifecycle</h1>
     <span className="settings-review-status">Implementation complete · Visual review pending (UI refinement)</span>
     <p>基本機能はユーザー確認済み。右隣への複製、Paletteの開閉、狭幅の横scroll、touch配置Previewを再確認するためのShowcaseです。</p>
   </header><section aria-label="Lifecycle interactive review">

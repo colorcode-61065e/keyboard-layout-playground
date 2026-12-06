@@ -153,7 +153,10 @@ describe('Export filename', () => {
   ])('sanitizes %j minimally', (input, expected) => expect(safeExportBasename(input).basename).toBe(expected))
   it('strips a known initial extension, preserves edited basename across format extension changes', () => {
     expect(initialExportBasename('日本語.toml')).toBe('日本語')
-    expect(exportFilename('日本語', 'toml').filename).toBe('日本語.toml')
+    expect(initialExportBasename('foo.klp.toml')).toBe('foo')
+    expect(initialExportBasename('foo.KLP.TOML')).toBe('foo')
+    expect(exportFilename('日本語', 'toml').filename).toBe('日本語.klp.toml')
+    expect(exportFilename('', 'toml').filename).toBe('layout.klp.toml')
     expect(exportFilename('日本語', 'kle').filename).toBe('日本語.json')
   })
 })

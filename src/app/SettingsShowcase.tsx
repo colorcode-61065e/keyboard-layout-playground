@@ -11,7 +11,7 @@ import { legendFontDisplayName } from '../shared/i18n/legendFontDisplayName'
 const fixture = createSettingsShowcaseLayout()
 export function SettingsShowcase() {
   const { t } = useTranslation()
-  return <main className="settings-showcase"><header><p>indiviJewel Studio · Layout Editor</p>
+  return <main className="settings-showcase"><header><p>indiviJewel Box · Layout Editor</p>
     <h1>Phase 11D · Settings &amp; Legend Fonts</h1><span className="settings-review-status">User reviewed · Committed</span>
     <p>SettingsはLayoutのUndo / Redo対象。Legend Fontはこの端末の表示設定です。下の8枚は同じLayoutを使用し、fontだけを変更しています。</p>
   <nav className="font-comparison-index" aria-label="Settings review sections"><a href="#bestten-optical-review">BestTen optical review</a><a href="#new-key-default-review">New Key defaults</a><a href="#multi-key-properties">Multi-key Properties</a><a href="#font-comparison-heading">Eight adopted fonts</a></nav>

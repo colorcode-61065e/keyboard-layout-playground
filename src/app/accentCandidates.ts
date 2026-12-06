@@ -11,7 +11,7 @@ export interface AccentCandidate {
   readonly focus: string
 }
 
-/** Explicit comparison palettes. G matches the adopted global Studio accent; A–F are review alternatives. */
+/** Explicit comparison palettes. G matches the adopted global app accent; A–F are review alternatives. */
 export const ACCENT_CANDIDATES: readonly AccentCandidate[] = [
   { id: 'a', name: { en: 'Current / Cool Deep', ja: '現行 / 青み・深め' }, main: '#67449A', hover: '#5A3B88', active: '#4E3079', soft: '#F1EBF7', softHover: '#E9DFF2', text: '#553279', focus: '#67449A' },
   { id: 'b', name: { en: 'Warm / Similar Depth', ja: '赤み寄り / 深さ維持' }, main: '#8E4585', hover: '#7D3B74', active: '#6C3165', soft: '#F7ECF4', softHover: '#F0E0EC', text: '#703369', focus: '#8E4585' },

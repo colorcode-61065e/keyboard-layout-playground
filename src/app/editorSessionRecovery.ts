@@ -1,7 +1,10 @@
 import type { KeyboardLayout } from '../core/model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../core/validation/layout'
 
-const STORAGE_KEY = 'indivijewel-studio:editor-session-recovery'
+const STORAGE_KEY = 'indivijewel-box:editor-session-recovery'
+// The key used before the site was renamed to indiviJewel Box. A tab that was open across the
+// rename still holds its checkpoint here; it is moved to STORAGE_KEY on the first read.
+const LEGACY_STORAGE_KEY = 'indivijewel-studio:editor-session-recovery'
 const PAYLOAD_VERSION = 1
 
 type RecoveryPayload = { version: number; layout: KeyboardLayout }
@@ -33,12 +36,24 @@ function isRecoverableLayout(value: unknown): value is KeyboardLayout {
 /** This is a same-tab committed Document checkpoint, not a long-term autosave or History format. */
 export function readEditorSessionRecovery(storage?: Storage): KeyboardLayout | undefined {
   try {
-    const raw = (storage ?? window.sessionStorage).getItem(STORAGE_KEY)
+    const target = storage ?? window.sessionStorage
+    const raw = target.getItem(STORAGE_KEY) || migrateLegacyCheckpoint(target)
     if (!raw) return undefined
     const payload: unknown = JSON.parse(raw)
     if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecoverableLayout(payload.layout)) return undefined
     return payload.layout
   } catch { return undefined }
+}
+
+/** Moves the checkpoint from the legacy key to the current one; returns it as stored. */
+function migrateLegacyCheckpoint(storage: Storage): string | null {
+  const raw = storage.getItem(LEGACY_STORAGE_KEY)
+  if (raw === null) return null
+  try {
+    storage.setItem(STORAGE_KEY, raw)
+    storage.removeItem(LEGACY_STORAGE_KEY)
+  } catch { /* Keep the legacy copy when the new key cannot be written; the checkpoint is still read. */ }
+  return raw
 }
 
 export function writeEditorSessionRecovery(layout: KeyboardLayout, storage?: Storage): void {

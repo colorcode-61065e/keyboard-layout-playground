@@ -1,19 +1,63 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DisplayPreferenceEditor } from './DisplayPreferenceEditor'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
+import type { ImportInput } from '../features/layout-editor/io/importSession'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
+import { importToml, type TomlImportIssue } from '../core/io/toml/import'
+import type { KeyboardLayout } from '../core/model/layout'
 import { LanguageSelect } from '../shared/i18n/LanguageSelect'
+import { feedbackFormUrl } from '../shared/feedbackForm'
+import { clearTomlHandoff, readTomlHandoff } from '../shared/tomlHandoff'
+import { PRODUCTION_PAGES } from './productionRouting'
 
-const JAPANESE_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'
-const ENGLISH_FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'
+interface StartingDocument {
+  layout: KeyboardLayout
+  pendingImport?: ImportInput
+  /** Warnings of TOML loaded straight away, shown as they would be in the Import dialog. */
+  importIssues?: readonly TomlImportIssue[]
+}
+
+/**
+ * TOML handed over in the URL fragment (the guide's "Open in Playground") loads straight away when
+ * this tab has no work to lose. When it has, the Import dialog opens with the TOML validated,
+ * so replacing the current layout and its history still needs the user's confirmation.
+ */
+function resolveStartingDocument(hash: string, source: string): StartingDocument {
+  const recovered = readEditorSessionRecovery()
+  const toml = readTomlHandoff(hash)
+  if (toml === undefined) return { layout: recovered ?? createInitialLayout() }
+  const imported = importToml(toml)
+  if (imported.ok && recovered === undefined) {
+    writeEditorSessionRecovery(imported.layout)
+    return { layout: imported.layout, importIssues: imported.issues }
+  }
+  return { layout: recovered ?? createInitialLayout(), pendingImport: { format: 'toml', text: toml, source } }
+}
 
 export function LayoutEditorPage() {
   const { t, i18n } = useTranslation()
-  const feedbackUrl = i18n.resolvedLanguage === 'ja' ? JAPANESE_FEEDBACK_URL : ENGLISH_FEEDBACK_URL
-  const [layout] = useState(() => readEditorSessionRecovery() ?? createInitialLayout())
+  const feedbackUrl = feedbackFormUrl(i18n.resolvedLanguage)
+  const [start, setStart] = useState(() => ({ ...resolveStartingDocument(window.location.hash, t('app.editor.guideSource')), generation: 0 }))
+  const guideSource = t('app.editor.guideSource')
+  useEffect(() => {
+    clearTomlHandoff(window.location, window.history)
+    // A handoff URL opened in a tab that already shows the Playground only changes the fragment.
+    // It is received exactly as on a fresh load: straight in when this tab has no work to lose,
+    // otherwise through the Import dialog over the current layout and its history.
+    const receive = () => {
+      if (readTomlHandoff(window.location.hash) === undefined) return
+      const next = resolveStartingDocument(window.location.hash, guideSource)
+      clearTomlHandoff(window.location, window.history)
+      setStart(current => next.pendingImport === undefined
+        ? { ...next, generation: current.generation + 1 }
+        : { ...current, pendingImport: next.pendingImport })
+    }
+    window.addEventListener('hashchange', receive)
+    return () => window.removeEventListener('hashchange', receive)
+  }, [guideSource])
   return <main className="layout-editor-page"><header>
-    <h1 className="editor-page-title" aria-label="indiviJewel Studio by kiyu Keyboard Layout Sandbox"><span className="editor-page-brand-line"><span className="editor-page-brand">{t('app.editor.brand')}</span>
+    <h1 className="editor-page-title" aria-label="indiviJewel Box by kiyu Keyboard Layout Playground"><span className="editor-page-brand-line"><span className="editor-page-brand">{t('app.editor.brand')}</span>
       <span className="editor-page-credit">by <a href="https://x.com/CC_61065E" target="_blank" rel="noopener noreferrer"
         aria-label={t('app.editor.authorLink')}>kiyu</a></span></span>
       <span className="editor-page-name">{t('app.editor.title')}</span></h1>
@@ -24,11 +68,14 @@ export function LayoutEditorPage() {
         <li>{t('app.editor.intro.edit')}</li>
         <li>{t('app.editor.intro.export')}</li>
         <li>{t('app.editor.intro.settings')}</li>
+        <li>{t('app.editor.intro.tomlGuidePrefix')}<a href={PRODUCTION_PAGES['toml-guide'].path} target="_blank" rel="noopener">
+          {t('app.editor.intro.tomlGuideLink')}
+        </a>{t('app.editor.intro.tomlGuideSuffix')}</li>
         <li>{t('app.editor.intro.feedbackPrefix')}<a href={feedbackUrl} target="_blank" rel="noopener noreferrer">
           {t('app.editor.intro.feedbackLink')}
         </a>{t('app.editor.intro.feedbackSuffix')}</li>
       </ul>
     </div>
-  </header><DisplayPreferenceEditor layout={layout} onLayoutChange={writeEditorSessionRecovery}
+  </header><DisplayPreferenceEditor key={start.generation} layout={start.layout} initialImport={start.pendingImport} initialImportIssues={start.importIssues} onLayoutChange={writeEditorSessionRecovery}
     utilityTrailing={<LanguageSelect />} /></main>
 }

@@ -197,7 +197,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     if (!output) return
     const result = downloadExportText(output.text, filename.filename, output.format)
     setOperationStatus(result.ok
-      ? { code: 'download-started', kind: 'status', values: { format: output.format === 'kle' ? 'KLE JSON' : 'TOML', filename: filename.filename } }
+      ? { code: 'download-started', kind: 'status', values: { format: output.format === 'kle' ? 'KLE JSON' : 'KLP TOML', filename: filename.filename } }
       : { code: 'download-failed', kind: 'alert', detail: result.message })
   }
   const selectOutput = () => {
@@ -241,7 +241,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       </select></div>
       <section id={id + '-format-info'} className="export-format-info" aria-label={t('document.dialog.formatInfoLabel')} hidden={!formatInfoOpen}>
         <dl>{(['toml', 'kle', 'svg', 'png'] as const).map(item => <div key={item}>
-          <dt>{item === 'kle' ? 'KLE JSON' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
+          <dt>{item === 'kle' ? 'KLE JSON' : item === 'toml' ? 'KLP TOML' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
         </div>)}</dl>
       </section>
 

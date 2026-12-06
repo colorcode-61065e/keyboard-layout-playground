@@ -6,6 +6,8 @@ import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export type ImportFormat = 'toml' | 'kle'
 export interface ImportSample { name: string; format: ImportFormat; text: string }
+/** Input handed to the Import dialog from outside it, such as a guide example. */
+export interface ImportInput { format: ImportFormat; text: string; source?: string }
 export interface ImportState {
   format: ImportFormat
   text: string

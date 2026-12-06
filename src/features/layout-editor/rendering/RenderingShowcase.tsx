@@ -37,7 +37,7 @@ export function RenderingShowcase() {
   const [baseShadowAmount, setBaseShadowAmount] = useState(DEFAULT_RENDER_TOKENS.surface.baseShadowAmount)
   const tokens = { ...DEFAULT_RENDER_TOKENS, surface: { ...DEFAULT_RENDER_TOKENS.surface, baseShadowAmount } }
   return <main className="showcase">
-    <header><p>indiviJewel Studio · Layout Editor</p><h1>Phase 8A · Static SVG showcase</h1>
+    <header><p>indiviJewel Box · Layout Editor</p><h1>Phase 8A · Static SVG showcase</h1>
       <p>Phase 8A Final Baselineは採用済みの全Static Artwork visualを固定したsnapshotです。Current rendererとの回帰確認に使用します。</p>
       <label>DCS / OEM / DSA / SA / CHICKLET / FLAT base shadow: {baseShadowAmount.toFixed(3)} <input type="range" min="0" max="0.2" step="0.005"
         value={baseShadowAmount} onChange={event => setBaseShadowAmount(Number(event.target.value))} /></label>
