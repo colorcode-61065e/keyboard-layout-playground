@@ -11,6 +11,7 @@ export const PRODUCTION_PAGES = {
   apps: { path: '/apps', title: 'indiviJewel Box — Apps' },
   'layout-sandbox': { path: '/apps/klp', title: 'indiviJewel Box — Keyboard Layout Playground' },
   'toml-guide': { path: '/apps/klp/guide', title: 'indiviJewel Box — KLP TOML Guide' },
+  'death-metal-logo-generator': { path: '/apps/death-metal-logo-generator', title: 'indiviJewel Box — Death Metal Logo Generator' },
 } as const satisfies Record<string, ProductionPageDefinition>
 
 export type ProductionPage = keyof typeof PRODUCTION_PAGES

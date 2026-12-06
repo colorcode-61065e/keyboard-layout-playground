@@ -21,4 +21,6 @@ function excludeLocalNeoRetroFontFromProduction(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), excludeLocalNeoRetroFontFromProduction()],
+  // Pyodide only runs in a module worker (the Death Metal Logo Generator's worker imports it).
+  worker: { format: 'es' },
 })

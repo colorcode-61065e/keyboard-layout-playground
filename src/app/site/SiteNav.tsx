@@ -12,6 +12,7 @@ const PAGE_SECTION: Readonly<Record<ProductionPage, SiteSection | null>> = {
   apps: 'apps',
   'layout-sandbox': 'apps',
   'toml-guide': 'apps',
+  'death-metal-logo-generator': 'apps',
 }
 
 const SECTION_PAGE: Readonly<Record<SiteSection, ProductionPage>> = { keys: 'keys', apps: 'apps' }
