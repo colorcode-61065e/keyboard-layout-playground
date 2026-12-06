@@ -7,7 +7,7 @@ import { EXPORT_SHOWCASE_LAYOUTS } from '../features/layout-editor/io/exportShow
 export function IoShowcase() {
   const [fixture, setFixture] = useState(() => ({ layout: createLifecycleFixture('groups').layout, session: {} }))
   return <main className="settings-showcase"><header>
-    <p>indiviJewel Studio · Layout Editor</p><h1>Phase 12 · Import / Export I/O Showcase</h1>
+    <p>indiviJewel Box · Layout Editor</p><h1>Phase 12 · Import / Export I/O Showcase</h1>
     <p>12A complete / user review passed · 12B implementation complete / user review pending</p>
   </header><section aria-label="I/O interactive review">
     <button type="button" onClick={() => setFixture({ layout: createLifecycleFixture('groups').layout, session: {} })}>Reset starting layout (replaces session)</button>

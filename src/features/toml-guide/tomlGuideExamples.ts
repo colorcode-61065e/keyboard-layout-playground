@@ -1,11 +1,11 @@
 /**
- * Snippets shown on the Sandbox TOML guide. They are user-facing Format data, not translations,
+ * Snippets shown on the KLP TOML guide. They are user-facing Format data, not translations,
  * so both locales show the same text.
  *
  * - `toml` must import without Errors. Examples leave out `switch_mount` unless it is the topic,
  *   so their only Warning is the single "switch_mount unspecified" one; the guide says so.
  * - `kle` is the same layout written the way people usually write KLE by hand (row by row),
- *   not the Sandbox's own KLE export. It is standard JSON so the Sandbox KLE import accepts it,
+ *   not the Playground's own KLE export. It is standard JSON so the Playground KLE import accepts it,
  *   and tests check that it places every key exactly where the TOML does.
  * - `pivots` are world points the preview marks, such as run rotation origins.
  * - `unrotated` are the outlines [x, y, width, height] of the turned keys before rotation, drawn

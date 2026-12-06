@@ -283,6 +283,16 @@ describe('Production document UI / session boundary', () => {
     expect(button('Replace current layout and import').disabled).toBe(true)
     expect(host.querySelector('img')).toBeNull()
   })
+  it('accepts both .klp.toml and .toml files for KLP TOML import', async () => {
+    await mount(); await importText('version = 1')
+    expect(host.querySelector<HTMLInputElement>('dialog input[type="file"]')!.accept.split(','))
+      .toEqual(expect.arrayContaining(['.klp.toml', '.toml']))
+    for (const name of ['foo.klp.toml', 'bar.toml']) {
+      await fileChange({ name, text: async () => `version = 1\n[metadata]\nname = "${name}"` })
+      expect(textInput().value).toContain(`name = "${name}"`)
+      expect(host.textContent).toContain(name)
+    }
+  })
   it('file read failure displays an operation Error; slow read after typing/close cannot revive candidate', async () => {
     await mount(); await importText('version = 1')
     await fileChange({ name: 'bad.toml', text: async () => { throw new Error('Read denied') } })

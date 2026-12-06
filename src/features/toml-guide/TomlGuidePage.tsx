@@ -14,12 +14,12 @@ import { InlineCode, RichText } from './RichText'
 import { CoordinateFigure } from './CoordinateFigure'
 import './tomlGuide.css'
 
-const SANDBOX_PATH = '/layout-sandbox'
+const SANDBOX_PATH = '/layout-playground'
 
 // Official TOML 1.0 documentation in the reader's language; English is the fallback.
 const TOML_DOCUMENTATION = { ja: 'https://toml.io/ja/v1.0.0', en: 'https://toml.io/en/v1.0.0' } as const
 
-const SHOW_KLE_STORAGE_KEY = 'indivijewel-studio:toml-guide-show-kle'
+const SHOW_KLE_STORAGE_KEY = 'indivijewel-box:toml-guide-show-kle'
 
 // A reading preference only: losing it must never break the page.
 function readShowKle(): boolean {
@@ -48,7 +48,7 @@ type PreviewMarks = Pick<TomlGuideExample, 'pivots' | 'unrotated'>
 // Pixels per u at full size. Previews never grow past this, so small layouts keep small frames.
 const PREVIEW_PIXELS_PER_U = 44
 
-/** Draws TOML as the Sandbox would, with the given pivots and pre-rotation outlines on top. */
+/** Draws TOML as the Playground would, with the given pivots and pre-rotation outlines on top. */
 function LayoutPreview({ toml, marks, instance, className }: { toml: string; marks: PreviewMarks; instance: string; className: string }) {
   const preview = useMemo(() => {
     const result = importToml(toml)
@@ -123,10 +123,10 @@ function TomlActions({ toml }: { toml: string }) {
 function TomlSnippet({ text }: { text: string }) {
   return <figure className="toml-guide-snippet toml-guide-toml toml-guide-dark" data-format="Sandbox TOML">
     <div className="toml-guide-snippet-header">
-      <figcaption>Sandbox TOML</figcaption>
+      <figcaption>KLP TOML</figcaption>
       <TomlActions toml={text} />
     </div>
-    <pre tabIndex={0} aria-label="Sandbox TOML"><Code text={text} language="toml" /></pre>
+    <pre tabIndex={0} aria-label="KLP TOML"><Code text={text} language="toml" /></pre>
   </figure>
 }
 
@@ -140,13 +140,13 @@ function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
   const text = (error === undefined ? '' : '# ' + t('tomlGuide.errorComment', { message: error }) + '\n') + fragment.toml
   const code = <pre className={'toml-guide-fragment toml-guide-dark' + (error === undefined ? '' : ' toml-guide-fragment-error')}
     data-format="Sandbox TOML fragment" data-fragment={id} tabIndex={0}
-    aria-label="Sandbox TOML"><Code text={text} language="toml" /></pre>
+    aria-label="KLP TOML"><Code text={text} language="toml" /></pre>
   if (error !== undefined) return <div className="toml-guide-fragment-block">
     <p className="toml-guide-fragment-label">{t('tomlGuide.errorLabel')}</p>
     {code}
   </div>
   if (!fragment.preview) return code
-  return <div className="toml-guide-fragment-block">
+  return <div className="toml-guide-fragment-block toml-guide-fragment-with-preview">
     {code}
     <div className="toml-guide-preview-frame">
       <LayoutPreview toml={'version = 1\n\n' + fragment.toml} marks={fragment} instance={'fragment-' + id}
@@ -226,7 +226,7 @@ export function TomlGuidePage() {
     rotation: t('tomlGuide.rotation.title'),
     legend: t('tomlGuide.legend.title'),
     defaults: t('tomlGuide.defaults.title'),
-    sandbox: t('tomlGuide.sandbox.title'),
+    playground: t('tomlGuide.sandbox.title'),
     issues: t('tomlGuide.issues.title'),
   }
   const sections = Object.entries(title)
@@ -415,7 +415,7 @@ export function TomlGuidePage() {
       ]} />
     </Section>
 
-    <Section id="sandbox" title={title.sandbox}>
+    <Section id="playground" title={title.playground}>
       <p><RichText text={t('tomlGuide.sandbox.openExample')} /></p>
       <ol className="toml-guide-steps">
         <li><RichText text={t('tomlGuide.sandbox.step1')} /></li>
@@ -423,6 +423,7 @@ export function TomlGuidePage() {
         <li><RichText text={t('tomlGuide.sandbox.step3')} /></li>
         <li><RichText text={t('tomlGuide.sandbox.step4')} /></li>
       </ol>
+      <p><RichText text={t('tomlGuide.sandbox.extension')} /></p>
       <p><RichText text={t('tomlGuide.sandbox.p1')} /></p>
       <p><RichText text={t('tomlGuide.sandbox.p2')} /></p>
       <p><RichText text={t('tomlGuide.sandbox.formats')} /></p>

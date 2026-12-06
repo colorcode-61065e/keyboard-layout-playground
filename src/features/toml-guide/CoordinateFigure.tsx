@@ -13,7 +13,7 @@ function Lines({ text, x, y, anchor, className }: { text: string; x: number; y: 
   </text>
 }
 
-/** The Sandbox TOML coordinate system: origin top left, x right, y down, positions at the top-left corner, clockwise rotation. */
+/** The KLP TOML coordinate system: origin top left, x right, y down, positions at the top-left corner, clockwise rotation. */
 export function CoordinateFigure() {
   const { t } = useTranslation()
   const arrow = 'toml-guide-axis-arrow-' + useId().replace(/:/g, '')
@@ -62,5 +62,11 @@ export function CoordinateFigure() {
       <Lines className="toml-guide-figure-label" text={t('tomlGuide.units.figure.rotation')} x={KEY.x + radius + 10} y={KEY.y + 40} anchor="start" />
       <circle className="toml-guide-figure-corner" cx={KEY.x} cy={KEY.y} r={5} />
     </svg>
+    <figcaption className="toml-guide-figure-legend">
+      <svg viewBox="0 0 28 8" width="28" height="8" aria-hidden="true" focusable="false">
+        <line className="toml-guide-figure-turned" x1={1} y1={4} x2={27} y2={4} />
+      </svg>
+      {t('tomlGuide.units.figure.legend')}
+    </figcaption>
   </figure>
 }

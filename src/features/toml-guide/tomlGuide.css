@@ -114,6 +114,10 @@
 .toml-guide-fragment-block .toml-guide-fragment { margin: 0; }
 .toml-guide-fragment-block .toml-guide-fragment-label { justify-self: start; margin: 0 0 -8px; padding: 1px 10px; border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0;
   background: var(--ij-color-danger); color: var(--ij-color-inverse-text); font-size: 12px; font-weight: 700; line-height: 1.8; }
+/* A piece with its preview reads as one block: one rounded border, no gap, the preview flush left. */
+.toml-guide-fragment-with-preview { gap: 0; overflow: hidden; border: 1px solid var(--ij-color-inverse); border-radius: var(--ij-radius-control); }
+.toml-guide-fragment-with-preview .toml-guide-fragment { border-radius: 0; }
+.toml-guide-fragment-with-preview .toml-guide-preview-frame { justify-content: flex-start; padding: 10px 14px; border: 0; border-radius: 0; }
 .toml-guide-fragment-error { border-left: 4px solid var(--toml-guide-dark-error); border-top-left-radius: 0; }
 
 .toml-guide-snippet { display: flex; flex-direction: column; min-width: 0; border-radius: var(--ij-radius-control); background: var(--toml-guide-dark-background); }
@@ -167,7 +171,7 @@
 .toml-guide-unrotated { fill: none; stroke: var(--ij-color-text-muted); stroke-width: .025; stroke-dasharray: .08 .06; }
 /* Coordinate figure: drawn in the page's design tokens; labels come from the translations. */
 .toml-guide-coordinates { margin: 8px 0 16px; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); }
-.toml-guide-coordinates svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; overflow: visible; }
+.toml-guide-coordinates > svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; overflow: visible; }
 .toml-guide-figure-grid line { stroke: var(--ij-color-border); stroke-width: 1; }
 .toml-guide-figure-axis { stroke: var(--ij-color-accent); stroke-width: 2.5; }
 .toml-guide-figure-axis-head { fill: var(--ij-color-accent); }
@@ -176,6 +180,8 @@
 .toml-guide-figure-corner { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: 1.5; }
 .toml-guide-figure-dimension line { stroke: var(--ij-color-text-muted); stroke-width: 1.25; }
 /* The turned key is red and dashed, like the arrow, so it reads as the result of the turn. */
+.toml-guide-figure-legend { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; color: var(--ij-color-text-muted); font-size: 13px; }
+.toml-guide-figure-legend svg { flex: none; }
 .toml-guide-figure-turned { fill: none; stroke: var(--ij-color-danger); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .toml-guide-figure-turn { fill: none; stroke: var(--ij-color-danger); stroke-width: 2; }
 .toml-guide-figure-turn-head { fill: var(--ij-color-danger); }

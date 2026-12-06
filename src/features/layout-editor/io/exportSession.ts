@@ -145,10 +145,10 @@ export function safeExportBasename(value: string): { basename: string; changed: 
 }
 
 export function initialExportBasename(name: string): string {
-  return safeExportBasename(name.replace(/\.(?:toml|json|svg|png)$/i, '')).basename
+  return safeExportBasename(name.replace(/(?:\.klp)?\.toml$|\.(?:json|svg|png)$/i, '')).basename
 }
 
 export function exportFilename(basename: string, format: OutputFormat): { filename: string; changed: boolean } {
   const safe = safeExportBasename(basename)
-  return { filename: `${safe.basename}.${format === 'toml' ? 'toml' : format === 'kle' ? 'json' : format}`, changed: safe.changed }
+  return { filename: `${safe.basename}.${format === 'toml' ? 'klp.toml' : format === 'kle' ? 'json' : format}`, changed: safe.changed }
 }

@@ -11,7 +11,7 @@ export const showcase = {
   },
   showcase: {
     touch: {
-      eyebrow: 'indiviJewel Studio · Layout Editor', title: 'Phase 14D · Mobile and touch re-review', status: 'implementation complete / targeted user re-review passed / native QA pending',
+      eyebrow: 'indiviJewel Box · Layout Editor', title: 'Phase 14D · Mobile and touch re-review', status: 'implementation complete / targeted user re-review passed / native QA pending',
       intro: 'This uses the production EditorViewport and the same Selection, Move, Marquee, Control, Placement, and Viewport paths as the regular editor.',
       review: 'Review checklist',
       hudReview: 'Phase 15B HUD review: the production editor below starts with two selected keys. Try both rotation modes, open Fine controls for the nine anchors and numeric delta, then select one key for Resize and Rotate. Test Copy / Paste, Undo / Redo, Zoom / Fit, and Multi-select at 390 / 360 px.',

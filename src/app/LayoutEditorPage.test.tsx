@@ -15,27 +15,27 @@ it.each([
   ['ja', 'kiyuのXプロフィール',
     ['キーボードレイアウトを自由に試しながら、作成・編集できるページです。', 'PC・スマートフォンのどちらからでも操作できます。'],
     ['左上のメニューから、テンプレートを使って新しいレイアウトを作成できます。', 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
-      '作成したレイアウトは、KLE JSONをはじめ、Sandbox独自TOML、PNG画像、SVG画像としてエクスポート（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
-      'Sandbox独自TOMLの書き方はTOMLガイドで紹介しています。',
-      'Keyboard Layout Sandboxへのご意見・ご要望がありましたら、フィードバックフォームからお知らせください。'],
+      '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像としてエクスポート（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+      'KLP TOMLの書き方はTOMLガイドで紹介しています。',
+      'Keyboard Layout Playgroundへのご意見・ご要望がありましたら、フィードバックフォームからお知らせください。'],
     '新規作成', 'テンプレートから新規作成…', 'フィードバックフォーム',
     'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'],
   ['en', 'kiyu on X',
     ['Experiment with, create, and edit keyboard layouts freely.', 'You can use this page on both desktop computers and smartphones.'],
     ['Open the menu at the top left to create a new layout from a template.', 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
-      'Export (save) your layout as KLE JSON, Sandbox TOML, a PNG image, or an SVG image.', 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
-      'To write layouts as text, see the Sandbox TOML guide.',
-      'Have feedback or suggestions for Keyboard Layout Sandbox? Let us know through the feedback form.'],
+      'Export (save) your layout as KLE JSON, KLP TOML, a PNG image, or an SVG image.', 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
+      'To write layouts as text, see the KLP TOML guide.',
+      'Have feedback or suggestions for Keyboard Layout Playground? Let us know through the feedback form.'],
     'New', 'New from template…', 'feedback form',
     'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'],
-] as const)('shows the same two-line page heading, fixed Studio credit, and workflow intro in %s', async (locale, linkName, lead, bullets, newLabel, templateLabel, feedbackLinkText, feedbackUrl) => {
+] as const)('shows the same two-line page heading, fixed brand credit, and workflow intro in %s', async (locale, linkName, lead, bullets, newLabel, templateLabel, feedbackLinkText, feedbackUrl) => {
   await appI18n.changeLanguage(locale)
   const page = document.createElement('div')
   page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
   const heading = page.querySelector<HTMLHeadingElement>('.editor-page-title')!
   expect(heading.tagName).toBe('H1')
-  expect(heading.getAttribute('aria-label')).toBe('indiviJewel Studio by kiyu Keyboard Layout Sandbox')
-  expect(heading.querySelector('.editor-page-brand')?.textContent).toBe('indiviJewel Studio')
+  expect(heading.getAttribute('aria-label')).toBe('indiviJewel Box by kiyu Keyboard Layout Playground')
+  expect(heading.querySelector('.editor-page-brand')?.textContent).toBe('indiviJewel Box')
   expect(heading.querySelector('.editor-page-credit')?.textContent).toBe('by kiyu')
   const creditLink = heading.querySelector('.editor-page-credit a')!
   expect(heading.querySelectorAll('a')).toHaveLength(1)
@@ -45,7 +45,7 @@ it.each([
   expect(creditLink.getAttribute('rel')).toContain('noopener')
   expect(creditLink.getAttribute('rel')).toContain('noreferrer')
   expect(creditLink.getAttribute('aria-label')).toBe(linkName)
-  expect(heading.querySelector('.editor-page-name')?.textContent).toBe('Keyboard Layout Sandbox')
+  expect(heading.querySelector('.editor-page-name')?.textContent).toBe('Keyboard Layout Playground')
   const intro = page.querySelector('.editor-page-intro')!
   expect(intro.querySelector('.editor-intro-lead')?.textContent).toBe(lead.join(' '))
   expect([...intro.querySelectorAll('ul > li')].map(item => item.textContent)).toEqual(bullets)
@@ -66,7 +66,7 @@ it.each([
 
 describe('TOML handed over from the guide', () => {
   const toml = 'version = 1\n\n[[run]]\nstart = [0, 0]\nswitch_mount = "mx"\nkeys = ["Guide"]\n'
-  beforeEach(() => { window.history.replaceState(null, '', tomlHandoffUrl('/layout-sandbox', toml)) })
+  beforeEach(() => { window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', toml)) })
   afterEach(() => {
     window.sessionStorage.clear()
     window.history.replaceState(null, '', '/')
@@ -80,7 +80,7 @@ describe('TOML handed over from the guide', () => {
   })
 
   it('announces a straight load with the same single switch_mount Warning as the Import dialog', () => {
-    window.history.replaceState(null, '', tomlHandoffUrl('/layout-sandbox', toml.replace('switch_mount = "mx"\n', '')
+    window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', toml.replace('switch_mount = "mx"\n', '')
       .replace('keys = ["Guide"]', 'keys = ["Q", "W", "E", "R", "T"]')))
     const page = document.createElement('div')
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
@@ -101,7 +101,7 @@ describe('TOML handed over from the guide', () => {
   })
 })
 
-describe('TOML handed over to a Sandbox tab that is already open', () => {
+describe('TOML handed over to a Playground tab that is already open', () => {
   const toml = 'version = 1\n\n[[run]]\nstart = [0, 0]\nswitch_mount = "mx"\nkeys = ["Guide"]\n'
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
@@ -109,7 +109,7 @@ describe('TOML handed over to a Sandbox tab that is already open', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     Object.assign(HTMLDialogElement.prototype, { showModal: function(this: HTMLDialogElement) { this.open = true } })
-    window.history.replaceState(null, '', '/layout-sandbox')
+    window.history.replaceState(null, '', '/layout-playground')
   })
   afterEach(async () => {
     await act(async () => { root.unmount() })
@@ -125,7 +125,7 @@ describe('TOML handed over to a Sandbox tab that is already open', () => {
     await act(async () => { root.render(<LayoutEditorPage />) })
     expect(container.querySelector('dialog.document-dialog')).toBeNull()
     await act(async () => {
-      window.history.pushState(null, '', tomlHandoffUrl('/layout-sandbox', toml))
+      window.history.pushState(null, '', tomlHandoffUrl('/layout-playground', toml))
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
   }

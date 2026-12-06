@@ -117,7 +117,7 @@ export function I18nShowcase() {
   const { t } = useTranslation()
   const [fixture, setFixture] = useState(() => createI18nFixture('single'))
   const diagnostics = useMemo(() => ({ semantic: semanticIssues(), toml: tomlIssues(), kle: kleIssues(), fallback: fallbackIssues() }), [])
-  return <main className="settings-showcase i18n-showcase"><header><p>indiviJewel Studio · Layout Editor</p>
+  return <main className="settings-showcase i18n-showcase"><header><p>indiviJewel Box · Layout Editor</p>
     <h1>{t('showcase.i18n.title')}</h1><span className="settings-review-status">{t('showcase.i18n.status')}</span>
     <p>{t('showcase.i18n.intro')}</p>
     <nav className="font-comparison-index" aria-label={t('showcase.i18n.reviewSections')}>

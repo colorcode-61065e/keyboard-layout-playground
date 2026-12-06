@@ -20,11 +20,11 @@ afterEach(async () => {
 })
 
 describe('production entry', () => {
-  it.each(['/layout-sandbox', '/', '/?editor', '/?showcase=visual-design', '/?showcase=io', '/unknown'])('renders only the Production Editor at the canonical URL for %s', route => {
+  it.each(['/layout-playground', '/layout-sandbox', '/', '/?editor', '/?showcase=visual-design', '/?showcase=io', '/unknown'])('renders only the Production Editor at the canonical URL for %s', route => {
     const host = renderRoute(route)
-    expect(window.location.pathname + window.location.search).toBe('/layout-sandbox')
+    expect(window.location.pathname + window.location.search).toBe('/layout-playground')
     expect(host.querySelector('.layout-editor-page')).not.toBeNull()
-    expect(host.querySelector('.editor-page-title')?.textContent).toContain('indiviJewel Studio')
+    expect(host.querySelector('.editor-page-title')?.textContent).toContain('indiviJewel Box')
     expect(host.querySelector('.showcase-nav')).toBeNull()
     expect(host.querySelector('.app-common-header')).toBeNull()
     expect(host.querySelector('.visual-design-showcase')).toBeNull()

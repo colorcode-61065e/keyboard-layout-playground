@@ -30,7 +30,7 @@ function placedKeys(keys: readonly Key[]) {
   })).sort((a, b) => a.legend.localeCompare(b.legend))
 }
 
-describe('Sandbox TOML guide examples', () => {
+describe('KLP TOML guide examples', () => {
   // The guide tells readers that omitting switch_mount gives one Warning and nothing else.
   it.each(IDS.filter(id => !TOML_GUIDE_EXAMPLES[id].toml.includes('switch_mount')))(
     '%s TOML imports with a single Warning for the omitted switch_mount', id => {

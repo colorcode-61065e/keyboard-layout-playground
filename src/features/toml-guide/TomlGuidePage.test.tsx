@@ -19,8 +19,8 @@ function render() {
 }
 
 it.each([
-  ['en', 'Sandbox TOML Guide', 'Contents', 'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'],
-  ['ja', 'Sandbox TOML ガイド', '目次', 'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'],
+  ['en', 'KLP TOML Guide', 'Contents', 'https://docs.google.com/forms/d/e/1FAIpQLScp5xNXMTeG0vSNpdAsrkqkQ1cKYl6TA4pO7ylRjnG8G9jL5w/viewform'],
+  ['ja', 'KLP TOML ガイド', '目次', 'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'],
 ] as const)('renders the %s guide with a working table of contents', async (locale, title, contents, feedbackUrl) => {
   await appI18n.changeLanguage(locale)
   const page = render()
@@ -46,7 +46,7 @@ it.each([
   }
   expect(page.querySelector('.toml-guide-footer a[target="_blank"]')?.getAttribute('href')).toBe(feedbackUrl)
   expect([...page.querySelectorAll('.toml-guide-sandbox-link')].map(link => link.getAttribute('href')))
-    .toEqual(['/layout-sandbox', '/layout-sandbox'])
+    .toEqual(['/layout-playground', '/layout-playground'])
 })
 
 const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
@@ -83,9 +83,9 @@ it.each([['en', 'Purpose'], ['ja', '目的']] as const)('opens the %s guide with
   expect(purpose.children[3].querySelector('strong')).not.toBeNull()
   expect(purpose.children[7].className).toBe('toml-guide-example')
   expect(purpose.lastElementChild?.textContent).toBe(plainText(appI18n.t('tomlGuide.purpose.switchMount')))
-  // The other points moved: scope to the lead, the format choice to the Sandbox section.
+  // The other points moved: scope to the lead, the format choice to the Playground section.
   expect(page.querySelector('.toml-guide-lead')?.textContent).toContain(locale === 'ja' ? 'キーコード、レイヤー、マクロは含みません' : 'keycodes, layers and macros are not part of it')
-  expect(page.querySelector('#sandbox')?.textContent).toContain(plainText(appI18n.t('tomlGuide.sandbox.formats')))
+  expect(page.querySelector('#playground')?.textContent).toContain(plainText(appI18n.t('tomlGuide.sandbox.formats')))
   expect(TOML_GUIDE_EXAMPLES.split.toml).not.toBe(TOML_GUIDE_EXAMPLES.columns.toml)
 })
 
@@ -119,12 +119,14 @@ it.each(['en', 'ja'] as const)('teaches the %s rules with short pieces before ea
       // Only pieces about where keys end up get a preview, right below them.
       const preview = fragment.nextElementSibling?.querySelector(':scope > svg.toml-guide-fragment-preview')
       expect(preview != null).toBe(piece.preview === true)
+      // The piece and its preview share one bordered block.
+      expect(fragment.parentElement?.classList.contains('toml-guide-fragment-with-preview')).toBe(piece.preview === true)
       if (piece.preview) expect(preview!.querySelector('[data-key-id]')).not.toBeNull()
       // An Error piece is marked on the dark block and labelled above it.
       expect(fragment.classList.contains('toml-guide-fragment-error')).toBe(piece.error !== undefined)
       expect(fragment.previousElementSibling?.textContent === appI18n.t('tomlGuide.errorLabel')).toBe(piece.error !== undefined)
     }
-    // Only the complete examples can be copied or opened in the Sandbox.
+    // Only the complete examples can be copied or opened in the Playground.
     expect(element.querySelectorAll('.toml-guide-fragment .toml-guide-snippet-actions')).toHaveLength(0)
     const firstExample = element.querySelector('.toml-guide-example')!
     expect(fragments.every(fragment => fragment.compareDocumentPosition(firstExample) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
@@ -189,7 +191,7 @@ it('stacks every example as preview, TOML, KLE JSON and colours code without cha
   expect(page.querySelector('#minimal [data-format="KLE JSON"] .toml-guide-token-key')?.textContent).toBe('"a"')
 })
 
-it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open it in the Sandbox', async locale => {
+it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open it in the Playground', async locale => {
   await appI18n.changeLanguage(locale)
   const page = render()
   const snippets = [...page.querySelectorAll('[data-format="Sandbox TOML"]')]
@@ -200,7 +202,7 @@ it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open i
     expect(open.textContent).toBe(appI18n.t('tomlGuide.openInSandbox'))
     expect(open.getAttribute('target')).toBe('_blank')
     const url = new URL(open.getAttribute('href')!, 'https://studio.example')
-    expect(url.pathname).toBe('/layout-sandbox')
+    expect(url.pathname).toBe('/layout-playground')
     expect(readTomlHandoff(url.hash)).toBe(TOML_GUIDE_EXAMPLES[PAGE_ORDER[index]].toml)
   })
 })
@@ -227,7 +229,7 @@ describe('KLE JSON comparison', () => {
   })
 
   it('starts hidden everywhere when the reader turned it off before', () => {
-    window.localStorage.setItem('indivijewel-studio:toml-guide-show-kle', 'false')
+    window.localStorage.setItem('indivijewel-box:toml-guide-show-kle', 'false')
     const page = render()
     expect([...page.querySelectorAll('details[data-format="KLE JSON"]')].some(block => block.hasAttribute('open'))).toBe(false)
     expect(page.querySelector<HTMLInputElement>('.toml-guide-kle-switch input')?.checked).toBe(false)
@@ -242,7 +244,7 @@ describe('KLE JSON comparison', () => {
     const toggle = container.querySelector<HTMLInputElement>('.toml-guide-kle-switch input')!
     await act(async () => { toggle.click() })
     expect([...container.querySelectorAll('details[data-format="KLE JSON"]')].some(block => block.hasAttribute('open'))).toBe(false)
-    expect(window.localStorage.getItem('indivijewel-studio:toml-guide-show-kle')).toBe('false')
+    expect(window.localStorage.getItem('indivijewel-box:toml-guide-show-kle')).toBe('false')
     await act(async () => { toggle.click() })
     expect([...container.querySelectorAll('details[data-format="KLE JSON"]')].every(block => block.hasAttribute('open'))).toBe(true)
     await act(async () => { root.unmount() })
@@ -277,6 +279,7 @@ it.each(['en', 'ja'] as const)('draws the %s coordinate diagram at the top of th
   expect(figure.querySelector('.toml-guide-figure-turned')?.getAttribute('transform')).toBe('rotate(20 120 60)')
   expect([figure.querySelector('.toml-guide-figure-corner')?.getAttribute('cx'), figure.querySelector('.toml-guide-figure-corner')?.getAttribute('cy')]).toEqual(['120', '60'])
   expect(figure.getAttribute('aria-label')).toBe(appI18n.t('tomlGuide.units.figure.label'))
+  expect(units.querySelector('.toml-guide-figure-legend')?.textContent).toBe(appI18n.t('tomlGuide.units.figure.legend'))
   const labels = [...figure.querySelectorAll('text')].map(text => text.textContent)
   expect(labels).toEqual(expect.arrayContaining(['[0, 0]', 'start = [2, 1]', '1u = 19.05mm',
     appI18n.t('tomlGuide.units.figure.x'), appI18n.t('tomlGuide.units.figure.y'),

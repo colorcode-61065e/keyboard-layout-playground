@@ -1,7 +1,7 @@
 /**
- * Hands a TOML document from another page to the Keyboard Layout Sandbox through the URL
+ * Hands a TOML document from another page to the Keyboard Layout Playground through the URL
  * fragment. The fragment is never sent to the server or to analytics, and it survives a page
- * opened in a new tab, where the Sandbox's per-tab session storage does not.
+ * opened in a new tab, where the Playground's per-tab session storage does not.
  */
 const PREFIX = '#toml='
 

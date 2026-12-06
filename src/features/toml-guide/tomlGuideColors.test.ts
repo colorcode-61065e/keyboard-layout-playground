@@ -26,7 +26,7 @@ function contrast(a: string, b: string): number {
 
 const CODE = ['code-table', 'code-key', 'code-string', 'code-number', 'code-punctuation', 'code-comment']
 
-describe('Sandbox TOML guide code colours', () => {
+describe('KLP TOML guide code colours', () => {
   const dark = variables(guide, '.toml-guide-dark')
   const light = variables(guide, '.toml-guide-page')
   const design = variables(tokens, ':root')

@@ -19,7 +19,7 @@ interface StartingDocument {
 }
 
 /**
- * TOML handed over in the URL fragment (the guide's "Open in Sandbox") loads straight away when
+ * TOML handed over in the URL fragment (the guide's "Open in Playground") loads straight away when
  * this tab has no work to lose. When it has, the Import dialog opens with the TOML validated,
  * so replacing the current layout and its history still needs the user's confirmation.
  */
@@ -42,7 +42,7 @@ export function LayoutEditorPage() {
   const guideSource = t('app.editor.guideSource')
   useEffect(() => {
     clearTomlHandoff(window.location, window.history)
-    // A handoff URL opened in a tab that already shows the Sandbox only changes the fragment.
+    // A handoff URL opened in a tab that already shows the Playground only changes the fragment.
     // It is received exactly as on a fresh load: straight in when this tab has no work to lose,
     // otherwise through the Import dialog over the current layout and its history.
     const receive = () => {
@@ -57,7 +57,7 @@ export function LayoutEditorPage() {
     return () => window.removeEventListener('hashchange', receive)
   }, [guideSource])
   return <main className="layout-editor-page"><header>
-    <h1 className="editor-page-title" aria-label="indiviJewel Studio by kiyu Keyboard Layout Sandbox"><span className="editor-page-brand-line"><span className="editor-page-brand">{t('app.editor.brand')}</span>
+    <h1 className="editor-page-title" aria-label="indiviJewel Box by kiyu Keyboard Layout Playground"><span className="editor-page-brand-line"><span className="editor-page-brand">{t('app.editor.brand')}</span>
       <span className="editor-page-credit">by <a href="https://x.com/CC_61065E" target="_blank" rel="noopener noreferrer"
         aria-label={t('app.editor.authorLink')}>kiyu</a></span></span>
       <span className="editor-page-name">{t('app.editor.title')}</span></h1>
