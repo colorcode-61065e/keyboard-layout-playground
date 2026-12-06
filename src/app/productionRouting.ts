@@ -41,8 +41,14 @@ export function findProductionPage(pathname: string): ProductionPage | undefined
   return PAGE_IDS.find(page => PRODUCTION_PAGES[page].path === pathname)
 }
 
+// A trailing slash names the same page: /keys/ and /toml-guide/ resolve as /keys and /toml-guide.
+function withoutTrailingSlash(pathname: string): string {
+  return pathname.replace(/\/+$/, '') || '/'
+}
+
 export function resolveProductionRoute(url: URL): ProductionRoute {
-  const page = findProductionPage(url.pathname) ?? LEGACY_PATHS[url.pathname] ?? FALLBACK_PAGE
+  const pathname = withoutTrailingSlash(url.pathname)
+  const page = findProductionPage(pathname) ?? LEGACY_PATHS[pathname] ?? FALLBACK_PAGE
   const canonical = new URL(url.href)
   canonical.pathname = PRODUCTION_PAGES[page].path
   // delete() re-serializes the whole query, so only touch it when a key is present.

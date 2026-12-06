@@ -179,6 +179,8 @@ describe('application startup', () => {
     ['/?showcase=io&layout=private#legend', '/', 'indiviJewel Box'],
     ['/apps/klp/viewer', '/', 'indiviJewel Box'],
     ['/keys/models', '/keys/models', 'indiviJewel Box — 3D Models'],
+    ['/keys/models/', '/keys/models', 'indiviJewel Box — 3D Models'],
+    ['/apps/klp/guide/#rows', '/apps/klp/guide', 'indiviJewel Box — KLP TOML Guide'],
   ] as const)(
     'normalizes %s to %s before config and renders without waiting for tag load', async (path, canonicalPath, title) => {
     browserWindow.history.replaceState({ marker: true }, '', path)
@@ -196,7 +198,7 @@ describe('application startup', () => {
     expect(commands()[2][2]).toHaveProperty('page_title', title)
     expect(document.title).toBe(title)
     // Only a path, query or hash that changes is rewritten; a kept query and hash are not.
-    expect(replace).toHaveBeenCalledTimes(path.split('?')[0].split('#')[0] === canonicalPath && !/editor|showcase/.test(path) ? 0 : 1)
+    expect(replace).toHaveBeenCalledTimes(path.split(/[?#]/)[0] === canonicalPath && !/editor|showcase/.test(path) ? 0 : 1)
     expect(browserWindow.history.state).toEqual({ marker: true })
     expect(createRoot).toHaveBeenCalledTimes(1)
     expect(render).toHaveBeenCalledTimes(1)

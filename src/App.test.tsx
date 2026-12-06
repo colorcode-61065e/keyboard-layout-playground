@@ -20,7 +20,7 @@ afterEach(async () => {
 })
 
 describe('production entry', () => {
-  it.each(['/apps/klp', '/layout-playground', '/layout-sandbox'])('renders only the Production Editor at the canonical URL for %s', route => {
+  it.each(['/apps/klp', '/apps/klp/', '/layout-playground', '/layout-playground/', '/layout-sandbox'])('renders only the Production Editor at the canonical URL for %s', route => {
     const host = renderRoute(route)
     expect(window.location.pathname + window.location.search).toBe('/apps/klp')
     expect(host.querySelector('.layout-editor-page')).not.toBeNull()
@@ -44,6 +44,9 @@ describe('production entry', () => {
     ['/keys', '/keys', '.site-keys', 'indiviJewel Keys'],
     ['/keys/models', '/keys/models', '.site-models', '3D Models'],
     ['/apps', '/apps', '.site-apps', 'Apps'],
+    ['/keys/', '/keys', '.site-keys', 'indiviJewel Keys'],
+    ['/keys/models/', '/keys/models', '.site-models', '3D Models'],
+    ['/apps/', '/apps', '.site-apps', 'Apps'],
   ])('renders %s at %s with the site navigation', (route, path, selector, heading) => {
     const host = renderRoute(route)
     expect(window.location.pathname + window.location.search).toBe(path)

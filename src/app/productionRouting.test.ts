@@ -49,9 +49,9 @@ describe('Production routing', () => {
     '/unknown',
     '/apps/klp/viewer',
     '/apps/death-metal-logo',
-    '/apps/klp/',
-    '/keys/',
+    '/apps/klp/viewer/',
     '/toml-editor',
+    '/toml-editor/',
   ])('opens the top page for the unimplemented path %s', path => {
     expect(resolve(path)).toEqual({ page: 'home', canonicalUrl: '/' })
   })
@@ -66,6 +66,28 @@ describe('Production routing', () => {
     ['/toml-guide?lang=ja#rotation-origin', 'toml-guide', '/apps/klp/guide?lang=ja#rotation-origin'],
   ] as const)('moves the former path %s to %s at %s with its query and hash', (path, page, canonicalUrl) => {
     expect(resolve(path)).toEqual({ page, canonicalUrl })
+  })
+
+  it.each([
+    ['/keys/', 'keys', '/keys'],
+    ['/keys/models/', 'keys-models', '/keys/models'],
+    ['/apps/', 'apps', '/apps'],
+    ['/apps/klp/', 'layout-sandbox', '/apps/klp'],
+    ['/apps/klp/guide/', 'toml-guide', '/apps/klp/guide'],
+    ['/apps/klp//', 'layout-sandbox', '/apps/klp'],
+    ['/apps/klp/?future=1#toml=version%20%3D%201', 'layout-sandbox', '/apps/klp?future=1#toml=version%20%3D%201'],
+    ['/apps/klp/guide/?lang=ja#rotation-origin', 'toml-guide', '/apps/klp/guide?lang=ja#rotation-origin'],
+    ['/keys/?editor&x=1#works', 'keys', '/keys?x=1#works'],
+    ['/layout-playground/#toml=a', 'layout-sandbox', '/apps/klp#toml=a'],
+    ['/toml-guide/#rows', 'toml-guide', '/apps/klp/guide#rows'],
+  ] as const)('drops the trailing slash of %s and serves %s at %s with its query and hash', (path, page, canonicalUrl) => {
+    expect(resolve(path)).toEqual({ page, canonicalUrl })
+  })
+
+  it('serves the top page at / without treating it as a trailing slash, and folds // into it', () => {
+    expect(resolve('/?x=1#a')).toEqual({ page: 'home', canonicalUrl: null })
+    // A relative '//' would be read as a protocol-relative URL, so give the whole address.
+    expect(resolveProductionRoute(new URL('http://localhost:4173//?x=1#a'))).toEqual({ page: 'home', canonicalUrl: '/?x=1#a' })
   })
 
   it('replaces the URL once without adding history or causing a canonicalization loop', () => {
