@@ -73,7 +73,7 @@ beforeEach(async () => {
     disconnect() { this.entry.target = undefined }
   })
   Object.assign(HTMLDialogElement.prototype, { showModal: function(this: HTMLDialogElement) { this.open = true } })
-  window.history.replaceState(null, '', '/layout-playground')
+  window.history.replaceState(null, '', '/apps/klp')
 })
 afterEach(async () => {
   await act(async () => root.unmount())
@@ -85,7 +85,7 @@ afterEach(async () => {
 
 describe('Fit layout after an import', () => {
   it('fits TOML loaded straight from the guide, once the canvas has its first size', async () => {
-    window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', TOML))
+    window.history.replaceState(null, '', tomlHandoffUrl('/apps/klp', TOML))
     await render(<LayoutEditorPage />)
     // Before the canvas is measured the fit would use the placeholder size, so it waits.
     expect(fit).not.toHaveBeenCalled()
@@ -99,7 +99,7 @@ describe('Fit layout after an import', () => {
 
   it('fits guide TOML confirmed in the Import dialog over work in progress', async () => {
     writeEditorSessionRecovery(createInitialLayout())
-    window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', TOML))
+    window.history.replaceState(null, '', tomlHandoffUrl('/apps/klp', TOML))
     await render(<LayoutEditorPage />)
     await measure()
     expect(fit).not.toHaveBeenCalled()
@@ -118,7 +118,7 @@ describe('Fit layout after an import', () => {
     await measure()
     expect(fit).not.toHaveBeenCalled()
     await act(async () => {
-      window.history.pushState(null, '', tomlHandoffUrl('/layout-playground', TOML))
+      window.history.pushState(null, '', tomlHandoffUrl('/apps/klp', TOML))
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     if (working) await click('Replace current layout and import')

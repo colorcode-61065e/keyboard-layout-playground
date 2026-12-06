@@ -46,7 +46,7 @@ it.each([
   }
   expect(page.querySelector('.toml-guide-footer a[target="_blank"]')?.getAttribute('href')).toBe(feedbackUrl)
   expect([...page.querySelectorAll('.toml-guide-sandbox-link')].map(link => link.getAttribute('href')))
-    .toEqual(['/layout-playground', '/layout-playground'])
+    .toEqual(['/apps/klp', '/apps/klp'])
 })
 
 const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
@@ -59,7 +59,7 @@ it('shows every example verbatim in both languages, each with a rendered preview
     const page = render()
     const code = (format: string) => [...page.querySelectorAll(`[data-format="${format}"] pre code`)]
       .map(block => block.textContent)
-    expect(code('Sandbox TOML')).toEqual(PAGE_ORDER.map(id => TOML_GUIDE_EXAMPLES[id].toml))
+    expect(code('KLP TOML')).toEqual(PAGE_ORDER.map(id => TOML_GUIDE_EXAMPLES[id].toml))
     expect(code('KLE JSON')).toEqual(PAGE_ORDER.map(id => TOML_GUIDE_EXAMPLES[id].kle))
     const previews = [...page.querySelectorAll('.toml-guide-example svg.toml-guide-preview')]
     expect(previews).toHaveLength(PAGE_ORDER.length)
@@ -107,7 +107,7 @@ it.each(['en', 'ja'] as const)('teaches the %s rules with short pieces before ea
   expect(Object.values(FRAGMENT_SECTIONS).flat()).toEqual(Object.keys(TOML_GUIDE_FRAGMENTS))
   for (const [section, ids] of Object.entries(FRAGMENT_SECTIONS)) {
     const element = page.querySelector('#' + section)!
-    const fragments = [...element.querySelectorAll('[data-format="Sandbox TOML fragment"]')]
+    const fragments = [...element.querySelectorAll('[data-format="KLP TOML fragment"]')]
     expect(fragments.map(fragment => fragment.getAttribute('data-fragment'))).toEqual(ids)
     for (const fragment of fragments) {
       const id = fragment.getAttribute('data-fragment') as keyof typeof TOML_GUIDE_FRAGMENTS
@@ -176,7 +176,7 @@ it('stacks every example as preview, TOML, KLE JSON and colours code without cha
   for (const example of page.querySelectorAll('.toml-guide-example')) {
     expect([...example.children].slice(0, 3).map(child => child.className.split(' ')[0]))
       .toEqual(['toml-guide-preview-figure', 'toml-guide-snippet', 'toml-guide-snippet'])
-    expect([...example.children].slice(1, 3).map(child => child.getAttribute('data-format'))).toEqual(['Sandbox TOML', 'KLE JSON'])
+    expect([...example.children].slice(1, 3).map(child => child.getAttribute('data-format'))).toEqual(['KLP TOML', 'KLE JSON'])
     // The preview keeps its own size and only shrinks, so a small layout gets a small frame.
     const preview = example.querySelector('svg.toml-guide-preview')!
     const [, , width, height] = preview.getAttribute('viewBox')!.split(' ').map(Number)
@@ -185,7 +185,7 @@ it('stacks every example as preview, TOML, KLE JSON and colours code without cha
   // Every code block is dark; inline code is not.
   for (const block of page.querySelectorAll('[data-format] pre')) expect(block.closest('.toml-guide-dark')).not.toBeNull()
   expect(page.querySelector('p .toml-guide-inline-code')?.closest('.toml-guide-dark')).toBeNull()
-  const toml = page.querySelector('#minimal [data-format="Sandbox TOML"] code')!
+  const toml = page.querySelector('#minimal [data-format="KLP TOML"] code')!
   expect(toml.querySelector('.toml-guide-token-table')?.textContent).toBe('[[run]]')
   expect(toml.querySelector('.toml-guide-token-key')?.textContent).toBe('version')
   expect(page.querySelector('#minimal [data-format="KLE JSON"] .toml-guide-token-key')?.textContent).toBe('"a"')
@@ -194,7 +194,7 @@ it('stacks every example as preview, TOML, KLE JSON and colours code without cha
 it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open it in the Playground', async locale => {
   await appI18n.changeLanguage(locale)
   const page = render()
-  const snippets = [...page.querySelectorAll('[data-format="Sandbox TOML"]')]
+  const snippets = [...page.querySelectorAll('[data-format="KLP TOML"]')]
   expect(snippets).toHaveLength(PAGE_ORDER.length)
   snippets.forEach((snippet, index) => {
     expect(snippet.querySelector('button')?.textContent).toBe(appI18n.t('tomlGuide.copy'))
@@ -202,7 +202,7 @@ it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open i
     expect(open.textContent).toBe(appI18n.t('tomlGuide.openInSandbox'))
     expect(open.getAttribute('target')).toBe('_blank')
     const url = new URL(open.getAttribute('href')!, 'https://studio.example')
-    expect(url.pathname).toBe('/layout-playground')
+    expect(url.pathname).toBe('/apps/klp')
     expect(readTomlHandoff(url.hash)).toBe(TOML_GUIDE_EXAMPLES[PAGE_ORDER[index]].toml)
   })
 })

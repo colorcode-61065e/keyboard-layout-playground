@@ -24,7 +24,7 @@ if (import.meta.env.DEV) {
   void import('./DevelopmentApp.tsx').then(({ default: DevelopmentApp }) => renderApplication(<DevelopmentApp />))
 } else {
   const page = normalizeProductionLocation(window.location, window.history)
-  // index.html carries the Playground title; every other page sets its own before measurement.
+  // index.html carries the top page's title; every other page sets its own before measurement.
   document.title = PRODUCTION_PAGES[page].title
   initializeGoogleAnalytics()
   renderApplication(<App page={page} />)

@@ -32,7 +32,7 @@ describe('Phase 15D-A visual design route', () => {
     const nav = host.querySelector<HTMLAnchorElement>('a[href="/?showcase=visual-design"]')
     expect(nav?.textContent).toBe(navLabel)
     expect(nav?.getAttribute('aria-current')).toBe('page')
-    expect(host.querySelector('a[href="/"]')?.hasAttribute('aria-current')).toBe(false)
+    expect(host.querySelector('a[href="/?showcase=baseline"]')?.hasAttribute('aria-current')).toBe(false)
     const sections = host.querySelectorAll('.visual-design-showcase > section')
     expect(sections).toHaveLength(17)
     expect(sections[0].querySelector('h2')?.textContent).toBe(first)

@@ -57,7 +57,7 @@ it.each([
   expect(feedbackLinks[0].getAttribute('target')).toBe('_blank')
   expect(feedbackLinks[0].getAttribute('rel')).toBe('noopener noreferrer')
   const guideLink = intro.querySelector('ul > li:nth-last-child(2) a')!
-  expect(guideLink.getAttribute('href')).toBe('/toml-guide')
+  expect(guideLink.getAttribute('href')).toBe('/apps/klp/guide')
   expect(guideLink.getAttribute('target')).toBe('_blank')
   expect(page.querySelector('.document-menu-trigger')).not.toBeNull()
   expect(page.querySelector('.document-menu-panel')?.textContent).toContain(newLabel)
@@ -66,7 +66,7 @@ it.each([
 
 describe('TOML handed over from the guide', () => {
   const toml = 'version = 1\n\n[[run]]\nstart = [0, 0]\nswitch_mount = "mx"\nkeys = ["Guide"]\n'
-  beforeEach(() => { window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', toml)) })
+  beforeEach(() => { window.history.replaceState(null, '', tomlHandoffUrl('/apps/klp', toml)) })
   afterEach(() => {
     window.sessionStorage.clear()
     window.history.replaceState(null, '', '/')
@@ -80,7 +80,7 @@ describe('TOML handed over from the guide', () => {
   })
 
   it('announces a straight load with the same single switch_mount Warning as the Import dialog', () => {
-    window.history.replaceState(null, '', tomlHandoffUrl('/layout-playground', toml.replace('switch_mount = "mx"\n', '')
+    window.history.replaceState(null, '', tomlHandoffUrl('/apps/klp', toml.replace('switch_mount = "mx"\n', '')
       .replace('keys = ["Guide"]', 'keys = ["Q", "W", "E", "R", "T"]')))
     const page = document.createElement('div')
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
@@ -109,7 +109,7 @@ describe('TOML handed over to a Playground tab that is already open', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
     Object.assign(HTMLDialogElement.prototype, { showModal: function(this: HTMLDialogElement) { this.open = true } })
-    window.history.replaceState(null, '', '/layout-playground')
+    window.history.replaceState(null, '', '/apps/klp')
   })
   afterEach(async () => {
     await act(async () => { root.unmount() })
@@ -125,7 +125,7 @@ describe('TOML handed over to a Playground tab that is already open', () => {
     await act(async () => { root.render(<LayoutEditorPage />) })
     expect(container.querySelector('dialog.document-dialog')).toBeNull()
     await act(async () => {
-      window.history.pushState(null, '', tomlHandoffUrl('/layout-playground', toml))
+      window.history.pushState(null, '', tomlHandoffUrl('/apps/klp', toml))
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
   }

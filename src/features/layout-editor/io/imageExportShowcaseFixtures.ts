@@ -18,7 +18,7 @@ function specialKey(base: Key, rotation: number, legend: string): Key {
 function complexLayout() {
   const layout = createInitialLayout()
   layout.metadata.name = 'Phase13B complex image'
-  layout.metadata.author = 'indiviJewel Studio QA'
+  layout.metadata.author = 'indiviJewel Box QA'
   layout.appearance.backgroundColor = '#DDEEFF'
   layout.keys.push(specialKey(createDefaultKey({ id: 'iso-rotated', position: { x: -2.5, y: -1.25 },
     primary: { width: 1.25, height: 2 }, secondary: { offsetX: 1.25, offsetY: 1, width: .75, height: 1 },

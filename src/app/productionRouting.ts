@@ -5,8 +5,12 @@ interface ProductionPageDefinition {
 
 /** Every implemented page. Adding a page here requires a component in App.tsx. */
 export const PRODUCTION_PAGES = {
-  'layout-sandbox': { path: '/layout-playground', title: 'indiviJewel Box — Keyboard Layout Playground' },
-  'toml-guide': { path: '/toml-guide', title: 'indiviJewel Box — KLP TOML Guide' },
+  home: { path: '/', title: 'indiviJewel Box' },
+  keys: { path: '/keys', title: 'indiviJewel Box — indiviJewel Keys' },
+  'keys-models': { path: '/keys/models', title: 'indiviJewel Box — 3D Models' },
+  apps: { path: '/apps', title: 'indiviJewel Box — Apps' },
+  'layout-sandbox': { path: '/apps/klp', title: 'indiviJewel Box — Keyboard Layout Playground' },
+  'toml-guide': { path: '/apps/klp/guide', title: 'indiviJewel Box — KLP TOML Guide' },
 } as const satisfies Record<string, ProductionPageDefinition>
 
 export type ProductionPage = keyof typeof PRODUCTION_PAGES
@@ -20,10 +24,12 @@ export interface ProductionRoute {
 // path, keeping the query and the hash (the guide's #toml= handoff included).
 const LEGACY_PATHS: Readonly<Record<string, ProductionPage>> = {
   '/layout-sandbox': 'layout-sandbox',
+  '/layout-playground': 'layout-sandbox',
+  '/toml-guide': 'toml-guide',
 }
 
-// Unimplemented paths use the editor until they have their own page.
-const FALLBACK_PAGE: ProductionPage = 'layout-sandbox'
+// Unimplemented paths, including announced apps that have no page yet, open the top page.
+const FALLBACK_PAGE: ProductionPage = 'home'
 
 // Development-only entry queries that must not survive on a Production URL.
 const DEVELOPMENT_QUERY_KEYS = ['editor', 'showcase']
