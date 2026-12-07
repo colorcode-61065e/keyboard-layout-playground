@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import spec from '../../../../docs/specs/03-keyboard-layout-builder-toml-spec.md?raw'
+import completeExample from './fixtures/complete-example.toml?raw'
 import { parseTomlValues } from './parser'
 import { importToml } from './import'
 import { normalizeToml } from './normalize'
@@ -279,7 +279,7 @@ it('keeps number precision, normalizes rotation and does not snap', () => {
 })
 
 it('imports the unchanged specification complete example deterministically', () => {
-  const sample = spec.split('## 16. 完全例')[1].split('```toml')[1].split('```')[0]
+  const sample = completeExample
   const first = success(sample)
   expect(importToml(sample)).toEqual(first)
   expect(first.issues).toEqual([])

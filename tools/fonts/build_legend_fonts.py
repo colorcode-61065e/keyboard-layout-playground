@@ -33,6 +33,7 @@ except ImportError as exc:
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_ROOT = ROOT / "assets/fonts-source"
 OUTPUT_ROOT = ROOT / "public/fonts/legend"
+# docs/ holds private working documents and is not in the public repository.
 PRIVATE_BUILD_MANIFEST = ROOT / "docs/research/legend-font-build-manifest.txt"
 AUDIT = ROOT / "docs/research/legend-font-source-audit.md"
 PINNED_TOOLS = {"fonttools": "4.65.0", "brotli": "1.2.0"}

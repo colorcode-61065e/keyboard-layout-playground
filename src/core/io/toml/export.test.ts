@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import fc from 'fast-check'
-import spec from '../../../../docs/specs/03-keyboard-layout-builder-toml-spec.md?raw'
+import completeExample from './fixtures/complete-example.toml?raw'
 import { createDefaultKey, createDefaultLayout } from '../../model/defaults'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout } from '../../model/layout'
@@ -198,7 +198,7 @@ it.each([350, 10, -10, 360, 720])('normalizes rotation %s without changing input
   expect(k.rotation).toBe(rotation)
 })
 it('imports the unchanged full example, exports and reimports all eight keys', () => {
-  const model = imported(spec.split('## 16. 完全例')[1].split('```toml')[1].split('```')[0])
+  const model = imported(completeExample)
   const { after, issues } = roundTrip(model)
   expect(issues).toEqual([])
   expect(after.keys).toHaveLength(8)

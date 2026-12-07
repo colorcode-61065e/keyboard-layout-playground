@@ -1,0 +1,72 @@
+version = 1
+
+[metadata]
+name = "Phase 15E-C TOML round-trip"
+author = "日本語 QA"
+description = "Run, ISO and JEWEL"
+
+[appearance]
+background_color = "#123456"
+
+[editor]
+grid_spacing = ["9.525mm", "4.7625mm"]
+measurement_unit = "mm"
+snap_mode = "relative-grid"
+show_grid = false
+show_groups = true
+group_opacity = 0.4
+
+[defaults.key]
+size = [1, 1]
+profile = "DSA"
+color = "#F5F3ED"
+switch_mount = "mx"
+legend_color = "#000000"
+legend_size = 5
+
+[[group]]
+id = "qa-group"
+name = "QA Group"
+color = "#663399"
+
+[[tag]]
+id = "qa-tag"
+name = "QA Tag"
+color = "#CCAA22"
+
+[[run]]
+start = [0.25, 0.5]
+direction = "row"
+pitch = "19.05mm"
+group = "qa-group"
+tags = ["qa-tag"]
+keys = [
+  { id = "run-a", legend = "A" },
+  { id = "run-b", legend = { center = "B", front_center = "Fn" }, profile = "SA", profile_row = 3, color = "#445566", legend_colors = { center = "#FF0000" }, legend_sizes = { center = 7 } }
+]
+
+[[key]]
+id = "iso"
+position = [3.125, 1.25]
+rotation = 12.5
+size = [1.25, 2]
+stepped = true
+profile = "DCS"
+switch_mount = "alps"
+legend = "Enter"
+group = "qa-group"
+tags = ["qa-tag"]
+
+[key.secondary]
+offset = [-0.25, 0]
+size = [1.5, 1]
+
+[[key]]
+id = "jewel"
+position = [5.5, 2.25]
+profile = "JEWEL"
+base_color = "#303034"
+stone_color = "#8A63A8"
+switch_mount = "mx"
+legend = "◆"
+tags = ["qa-tag"]

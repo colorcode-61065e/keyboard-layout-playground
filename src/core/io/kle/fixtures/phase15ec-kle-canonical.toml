@@ -1,0 +1,75 @@
+version = 1
+
+[metadata]
+name = "Phase 15E-C Canonical KLE"
+author = "indiviJewel Studio QA"
+
+[defaults.key]
+size = [1, 1]
+profile = "DSA"
+color = "#F5F3ED"
+switch_mount = "mx"
+legend_color = "#000000"
+legend_size = 5
+
+# Run-derived positions and the center style override -> reset -> override sequence.
+[[run]]
+start = [0.125, 0.25]
+direction = "row"
+pitch = 1.125
+keys = [
+  { id = "inherit-1", legend = "A" },
+  { id = "inherit-2", legend = "B", legend_colors = { center = "#FF0000" }, legend_sizes = { center = 7 }, profile = "SA", profile_row = 3, color = "#224466" },
+  { id = "inherit-3", legend = "C" },
+  { id = "inherit-4", legend = "D", legend_colors = { center = "#FF0000" }, legend_sizes = { center = 7 }, profile = "SA", profile_row = 3, color = "#224466" }
+]
+
+[[key]]
+id = "long"
+position = [4.75, 0.25]
+size = [2.25, 1]
+legend = { center = "Space", front_center = "Fn" }
+profile = "DSA"
+
+[[key]]
+id = "after-long"
+position = [7.125, 0.25]
+size = [1, 1]
+legend = { top_center = "TC", center = "E", bottom_right = "BR", front_right = "FR" }
+legend_colors = { top_center = "#008800", front_right = "#3355AA" }
+legend_sizes = { top_center = 4, front_right = 6 }
+
+[[key]]
+id = "iso-enter"
+position = [8.375, 0.625]
+rotation = 12.5
+size = [1.25, 2]
+stepped = true
+legend = "Enter"
+profile = "DCS"
+
+[key.secondary]
+offset = [-0.25, 0]
+size = [1.5, 1]
+
+[[key]]
+id = "alignment-switch"
+position = [0.375, 2.625]
+legend = { top_center = "TC", center_left = "CL", front_center = "Layer" }
+legend_colors = { center_left = "#A000A0" }
+legend_sizes = { center_left = 7 }
+
+[[key]]
+id = "reset-again"
+position = [1.625, 2.625]
+legend = "G"
+
+[[key]]
+id = "override-again"
+position = [2.875, 2.625]
+legend = "H"
+legend_colors = { center = "#FF0000" }
+legend_sizes = { center = 7 }
+profile = "SA"
+profile_row = 3
+color = "#224466"

@@ -6,7 +6,7 @@ import { exportKle } from './export'
 import { importKle } from './import'
 
 function fixture(name: string): string {
-  return readFileSync(new URL(`../../../../docs/qa/${name}`, import.meta.url), 'utf8')
+  return readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
 }
 
 describe('Phase 15E-C format QA fixtures', () => {

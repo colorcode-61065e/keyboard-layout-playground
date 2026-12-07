@@ -7,7 +7,7 @@ A browser-based editor for physical keyboard layouts, with KLP TOML — a text f
 - **Playground:** https://klp.indivijewel.app/
 - **KLP TOML ガイド:** https://klp.indivijewel.app/guide
 
-![Keyboard Layout Playground](docs/images/playground.png)
+![Keyboard Layout Playground](.github/images/playground.png)
 
 ## できること
 
@@ -58,7 +58,7 @@ keys = ["E", "D", "C"]
 ]
 ```
 
-書き方の詳細は [KLP TOML ガイド](https://klp.indivijewel.app/guide) と [仕様書](docs/specs/03-keyboard-layout-builder-toml-spec.md) にまとめています。
+書き方の詳細は [KLP TOML ガイド](https://klp.indivijewel.app/guide) にまとめています。
 
 ## 技術構成
 
@@ -70,7 +70,7 @@ keys = ["E", "D", "C"]
 
 ## 設計と構成
 
-実装前に要件・内部モデル・TOML 仕様・編集操作のルールを [docs/specs/](docs/specs/) に書き、それに沿って実装しています。
+実装前に要件・内部モデル・TOML 仕様・編集操作のルールを仕様書にまとめ、それに沿って実装しています。
 
 ```
 src/
@@ -79,9 +79,6 @@ src/
     layout-editor/  Playground の編集 UI
     toml-guide/     KLP TOML ガイドのページ
   shared/        i18n、印字フォントなど
-docs/
-  specs/         要件定義・仕様書
-  qa/            クロスブラウザ確認などの記録
 ```
 
 内部モデルを入出力形式から切り離しているので、KLE JSON と KLP TOML のどちらから読み込んでも同じモデルとして編集でき、どちらにも書き出せます。

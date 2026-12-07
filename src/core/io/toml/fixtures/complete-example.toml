@@ -1,0 +1,85 @@
+
+version = 1
+
+[metadata]
+name = "Compact sample"
+author = "Ayano"
+
+[appearance]
+background_color = "#E8E8E8"
+
+[editor]
+grid_spacing = 0.25
+measurement_unit = "u"
+snap_mode = "grid"
+show_grid = true
+show_groups = true
+group_opacity = 0.25
+
+[defaults.key]
+size = [1, 1]
+profile = "DSA"
+color = "#F5F3ED"
+switch_mount = "mx"
+legend_color = "#222222"
+legend_size = 3
+
+[defaults.group]
+color = "#C9B5DD"
+
+[defaults.tag]
+color = "#FFFFFF"
+
+[[group]]
+id = "left-hand"
+name = "Left hand"
+
+[[tag]]
+id = "number-row"
+name = "Number row"
+
+[[run]]
+start = [0, 0]
+direction = "row"
+pitch = "19.05mm"
+group = "left-hand"
+tags = ["number-row"]
+keys = [
+  { id = "esc", legend = "Esc" },
+  { id = "1", legend = { top_left = "!", center = "1" } },
+  { id = "2", legend = { top_left = "@", center = "2" } }
+]
+
+[[run]]
+start = [0.25, 1]
+direction = "row"
+rotation = 5
+rotation_origin = "start"
+keys = [
+  { id = "tab", legend = "Tab", size = [1.5, 1] },
+  { id = "q", legend = "Q" },
+  { id = "w", legend = "W", offset = [0.05, 0], rotation_offset = 2 }
+]
+
+[[key]]
+id = "iso-enter"
+position = [4.5, 1]
+size = [1.25, 2]
+stepped = true
+legend = "Enter"
+
+[key.secondary]
+offset = [-0.25, 0]
+size = [1.5, 1]
+
+[[key]]
+id = "jewel"
+position = [6, 1]
+profile = "JEWEL"
+base_color = "#303034"
+stone_color = "#8A63A8"
+switch_mount = "mx"
+legend = "◆"
+
+[key.kle]
+nub = true
