@@ -7,6 +7,7 @@ interface ProductionPageDefinition {
 export const PRODUCTION_PAGES = {
   'layout-sandbox': { path: '/', title: 'Keyboard Layout Playground' },
   'toml-guide': { path: '/guide', title: 'KLP TOML Guide — Keyboard Layout Playground' },
+  'toml-editor': { path: '/toml-editor', title: 'KLP TOML Editor — Keyboard Layout Playground' },
 } as const satisfies Record<string, ProductionPageDefinition>
 
 export type ProductionPage = keyof typeof PRODUCTION_PAGES

@@ -38,17 +38,20 @@ describe('production entry', () => {
     ['/', '/', 'brand'],
     ['/guide', '/guide', 'guide'],
     ['/apps/klp/guide', '/guide', 'guide'],
-  ] as const)('links the page at %s to the Playground, the guide and the repository, marking itself', (route, path, current) => {
+    ['/toml-editor', '/toml-editor', 'editor'],
+  ] as const)('links the page at %s to the Playground, the guide, the TOML editor and the repository, marking itself', (route, path, current) => {
     const host = renderRoute(route)
     expect(window.location.pathname).toBe(path)
     const nav = host.querySelector('.site-nav nav')!
     expect([...nav.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent])).toEqual([
       ['/', 'Keyboard Layout Playground'],
       ['/guide', 'TOML Guide'],
+      ['/toml-editor', 'TOML Editor'],
       ['https://github.com/colorcode-61065e/keyboard-layout-playground', 'GitHub'],
     ])
     expect(nav.querySelector('.site-nav-brand')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
+    expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
   })
 
   it('shows the Japanese navigation', async () => {

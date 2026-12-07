@@ -14,6 +14,7 @@ export const tomlGuide = {
     copied: 'コピーしました',
     copyFailed: 'コピーできませんでした',
     openInSandbox: 'Playgroundで開く',
+    openInEditor: 'TOMLエディタで開く',
     errorComment: 'エラー：{{message}}',
     errorLabel: 'エラー',
     purpose: {

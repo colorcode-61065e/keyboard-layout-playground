@@ -15,6 +15,7 @@ import { CoordinateFigure } from './CoordinateFigure'
 import './tomlGuide.css'
 
 const SANDBOX_PATH = '/'
+const EDITOR_PATH = '/toml-editor'
 
 // Official TOML 1.0 documentation in the reader's language; English is the fallback.
 const TOML_DOCUMENTATION = { ja: 'https://toml.io/ja/v1.0.0', en: 'https://toml.io/en/v1.0.0' } as const
@@ -116,6 +117,7 @@ function TomlActions({ toml }: { toml: string }) {
       {copy === 'copied' ? t('tomlGuide.copied') : copy === 'failed' ? t('tomlGuide.copyFailed') : ''}
     </span>
     <button type="button" onClick={() => void copyToml()}>{t('tomlGuide.copy')}</button>
+    <a href={tomlHandoffUrl(EDITOR_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInEditor')}</a>
     <a href={tomlHandoffUrl(SANDBOX_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInSandbox')}</a>
   </div>
 }

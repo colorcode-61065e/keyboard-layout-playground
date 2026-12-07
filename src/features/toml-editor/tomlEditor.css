@@ -1,0 +1,112 @@
+/*
+ * The editor fills the window below the site navigation: text on the left, the layout and its
+ * issues on the right. Each side scrolls on its own, so the preview stays in view while typing.
+ * Below 900px the preview comes first, then the text, then its issues.
+ */
+.toml-editor-page {
+  --toml-editor-nav-height: 45px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--toml-editor-nav-height));
+  min-height: 560px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 28px 20px;
+  color: var(--ij-color-text);
+}
+
+.toml-editor-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+.toml-editor-heading { min-width: 0; flex: 1 1 360px; }
+.toml-editor-heading h1 { margin: 0 0 4px; font-size: 24px; line-height: 1.25; }
+.toml-editor-heading p { margin: 0; color: var(--ij-color-text-muted); font-size: 14px; line-height: 1.6; }
+
+.toml-editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toml-editor-actions button,
+.toml-editor-actions a,
+.toml-editor-actions .toml-editor-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.toml-editor-actions button:hover,
+.toml-editor-actions a:hover { border-color: var(--ij-color-accent); color: var(--ij-color-accent-text); }
+.toml-editor-actions .toml-editor-primary { border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); font-weight: 600; }
+.toml-editor-actions a.toml-editor-primary:hover { background: var(--ij-color-accent-hover); color: var(--ij-color-inverse-text); }
+.toml-editor-actions .toml-editor-primary[aria-disabled] { opacity: .45; cursor: not-allowed; }
+.toml-editor-actions .app-language-select { display: flex; align-items: center; gap: 6px; color: var(--ij-color-text-muted); font-size: 12px; }
+.toml-editor-actions .app-language-select select { min-width: 0; min-height: 40px; padding: 4px 8px; }
+.toml-editor-page :is(button, a, select):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.toml-editor-file-error { flex-basis: 100%; margin: 0; color: var(--ij-color-danger); font-size: 14px; }
+
+.toml-editor-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.toml-editor-source,
+.toml-editor-preview,
+.toml-editor-issues {
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+}
+.toml-editor-source { min-height: 0; overflow: hidden; }
+.toml-editor-code { height: 100%; }
+.toml-editor-source:focus-within { border-color: var(--ij-color-accent); box-shadow: 0 0 0 2px var(--ij-color-accent-soft-hover); }
+
+.toml-editor-output { display: grid; grid-template-rows: minmax(0, 1fr) minmax(96px, auto); gap: 12px; min-height: 0; }
+
+.toml-editor-preview { position: relative; display: flex; min-height: 0; padding: 40px 16px 16px; background: var(--ij-color-surface-subtle); }
+.toml-editor-artwork { display: block; width: 100%; height: 100%; max-height: 100%; transition: opacity .15s; }
+.toml-editor-artwork[data-stale] { opacity: .4; }
+.toml-editor-status { position: absolute; top: 10px; left: 14px; right: 14px; margin: 0; color: var(--ij-color-text-muted); font-size: 13px; }
+.toml-editor-status[data-state="error"] { color: var(--ij-color-danger); font-weight: 600; }
+.toml-editor-status span { font-weight: 400; color: var(--ij-color-text-muted); }
+
+.toml-editor-issues { max-height: 32vh; overflow: auto; padding: 10px 14px; font-size: 14px; }
+.toml-editor-issues h2 { margin: 0 0 6px; font-size: 14px; }
+.toml-editor-issues p { margin: 0; color: var(--ij-color-text-muted); }
+.toml-editor-issues ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.toml-editor-issues li { border-left: 3px solid var(--ij-color-border-strong); }
+.toml-editor-issues li[data-severity="error"] { border-left-color: var(--ij-color-danger); }
+.toml-editor-issues li[data-severity="warning"] { border-left-color: var(--ij-color-warning-border); }
+.toml-editor-issues button,
+.toml-editor-issue-text {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  line-height: 1.5;
+}
+.toml-editor-issues button { cursor: pointer; border-radius: 0 var(--ij-radius-control) var(--ij-radius-control) 0; }
+.toml-editor-issues button:hover { background: var(--ij-color-accent-soft); }
+.toml-editor-issues small { display: block; color: var(--ij-color-text-muted); font-size: 12px; }
+.toml-editor-issue-line { flex: none; min-width: 4.5em; color: var(--ij-color-text-muted); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .toml-editor-page { height: auto; min-height: 0; padding: 14px 16px 24px; }
+  .toml-editor-workspace { grid-template-columns: minmax(0, 1fr); }
+  .toml-editor-output { display: contents; }
+  .toml-editor-preview { order: -1; }
+  .toml-editor-preview { height: 38vh; min-height: 200px; }
+  .toml-editor-source { height: 60vh; min-height: 320px; }
+  .toml-editor-issues { max-height: none; }
+  .toml-editor-actions .app-language-select > span { display: none; }
+}
