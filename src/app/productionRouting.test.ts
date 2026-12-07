@@ -18,6 +18,7 @@ describe('Production routing', () => {
       '/apps': ['apps', 'indiviJewel Box — Apps'],
       '/apps/klp': ['layout-sandbox', 'indiviJewel Box — Keyboard Layout Playground'],
       '/apps/klp/guide': ['toml-guide', 'indiviJewel Box — KLP TOML Guide'],
+      '/apps/death-metal-logo-generator': ['death-metal-logo-generator', 'indiviJewel Box — Death Metal Logo Generator'],
     })
   })
 
@@ -28,6 +29,7 @@ describe('Production routing', () => {
     ['/apps', 'apps'],
     ['/apps/klp', 'layout-sandbox'],
     ['/apps/klp/guide', 'toml-guide'],
+    ['/apps/death-metal-logo-generator', 'death-metal-logo-generator'],
   ] as const)('serves %s as %s without rewriting it', (path, page) => {
     expect(resolve(path)).toEqual({ page, canonicalUrl: null })
     expect(findProductionPage(path)).toBe(page)
