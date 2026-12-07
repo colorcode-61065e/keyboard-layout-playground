@@ -46,7 +46,7 @@ it.each([
   }
   expect(page.querySelector('.toml-guide-footer a[target="_blank"]')?.getAttribute('href')).toBe(feedbackUrl)
   expect([...page.querySelectorAll('.toml-guide-sandbox-link')].map(link => link.getAttribute('href')))
-    .toEqual(['/apps/klp', '/apps/klp'])
+    .toEqual(['/', '/'])
 })
 
 const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
@@ -202,7 +202,7 @@ it.each(['en', 'ja'] as const)('lets readers copy each %s TOML example or open i
     expect(open.textContent).toBe(appI18n.t('tomlGuide.openInSandbox'))
     expect(open.getAttribute('target')).toBe('_blank')
     const url = new URL(open.getAttribute('href')!, 'https://studio.example')
-    expect(url.pathname).toBe('/apps/klp')
+    expect(url.pathname).toBe('/')
     expect(readTomlHandoff(url.hash)).toBe(TOML_GUIDE_EXAMPLES[PAGE_ORDER[index]].toml)
   })
 })

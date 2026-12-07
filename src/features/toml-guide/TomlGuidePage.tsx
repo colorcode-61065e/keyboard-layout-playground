@@ -14,7 +14,7 @@ import { InlineCode, RichText } from './RichText'
 import { CoordinateFigure } from './CoordinateFigure'
 import './tomlGuide.css'
 
-const SANDBOX_PATH = '/apps/klp'
+const SANDBOX_PATH = '/'
 
 // Official TOML 1.0 documentation in the reader's language; English is the fallback.
 const TOML_DOCUMENTATION = { ja: 'https://toml.io/ja/v1.0.0', en: 'https://toml.io/en/v1.0.0' } as const

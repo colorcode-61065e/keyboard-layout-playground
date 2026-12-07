@@ -1,75 +1,106 @@
-# React + TypeScript + Vite
+# Keyboard Layout Playground
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+キーボードの物理レイアウトをブラウザ上で作成・編集できる Web アプリと、レイアウトをテキストで書くための独自記法 **KLP TOML** のガイドです。
 
-Currently, two official plugins are available:
+A browser-based editor for physical keyboard layouts, with KLP TOML — a text format that keeps row- and column-staggered layouts readable.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Playground:** https://klp.indivijewel.app/
+- **KLP TOML ガイド:** https://klp.indivijewel.app/guide
 
-## React Compiler
+![Keyboard Layout Playground](docs/images/playground.png)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## できること
 
-## Expanding the ESLint configuration
+- キャンバス上でキーを選択し、移動・回転・サイズ変更する(PC とスマートフォンの両方に対応)
+- テンプレートから新しいレイアウトを作る
+- KLE JSON / KLP TOML の読み込みと書き出し、PNG / SVG 画像の書き出し
+- 印字フォントやグリッドなど、編集環境の設定
+- 日本語と英語の UI 切り替え
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## KLP TOML を作った理由
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+レイアウト共有で広く使われている [Keyboard Layout Editor](http://www.keyboard-layout-editor.com/) の JSON(KLE JSON)は、キーを行ごとに並べ、前のキーからの相対位置で書く形式です。そのためカラムスタッガード(列ごとに縦位置がずれる配列)を書くと、行をまたいで相対位置を打ち消し合う記述になり、テキストから形を思い浮かべにくくなります。
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+KLP TOML では、キーの並び(`run`)ごとに起点と方向を指定します。行方向にも列方向にも同じ書き方ができるので、カラムスタッガードも直感的に書けます。
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```toml
+# KLP TOML: 列ごとに起点をずらすだけ
+version = 1
 
+[[run]]
+start = [0, 0.5]
+direction = "column"
+keys = ["Q", "A", "Z"]
+
+[[run]]
+start = [1, 0.25]
+direction = "column"
+keys = ["W", "S", "X"]
+
+[[run]]
+start = [2, 0]
+direction = "column"
+keys = ["E", "D", "C"]
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+```json
+// 同じレイアウトを KLE JSON で書いた場合
+[
+  [{"a": 7, "x": 2}, "E"],
+  [{"y": -0.75, "x": 1}, "W"],
+  [{"y": -0.75}, "Q"],
+  [{"y": -0.5, "x": 2}, "D"],
+  [{"y": -0.75, "x": 1}, "S"],
+  [{"y": -0.75}, "A"],
+  [{"y": -0.5, "x": 2}, "C"],
+  [{"y": -0.75, "x": 1}, "X"],
+  [{"y": -0.75}, "Z"]
+]
+```
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+書き方の詳細は [KLP TOML ガイド](https://klp.indivijewel.app/guide) と [仕様書](docs/specs/03-keyboard-layout-builder-toml-spec.md) にまとめています。
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 技術構成
+
+- React 19 / TypeScript / Vite
+- SVG と Pointer Events による描画・編集(Canvas やエディタ系ライブラリは使っていません)
+- Vitest と fast-check によるテスト(幾何計算や編集履歴などはプロパティベーステストで検証)
+- i18next による日本語・英語対応
+- Cloudflare Pages でホスティング
+
+## 設計と構成
+
+実装前に要件・内部モデル・TOML 仕様・編集操作のルールを [docs/specs/](docs/specs/) に書き、それに沿って実装しています。
 
 ```
+src/
+  core/          UI に依存しない部分(内部モデル、幾何計算、編集トランザクションと履歴、KLE JSON / KLP TOML の入出力、検証)
+  features/
+    layout-editor/  Playground の編集 UI
+    toml-guide/     KLP TOML ガイドのページ
+  shared/        i18n、印字フォントなど
+docs/
+  specs/         要件定義・仕様書
+  qa/            クロスブラウザ確認などの記録
+```
+
+内部モデルを入出力形式から切り離しているので、KLE JSON と KLP TOML のどちらから読み込んでも同じモデルとして編集でき、どちらにも書き出せます。
+
+## 開発
+
+Node.js 24 を使います(`.node-version` を参照)。
+
+```sh
+npm ci
+npm run dev    # 開発サーバー
+npm test       # テスト
+npm run lint
+npm run build
+```
+
+開発サーバーでは、`/?editor` やコンポーネント確認用の `/?showcase=...` も開けます。
+
+## ライセンス
+
+- ソースコード: [MIT License](LICENSE)
+- 同梱フォント(`public/fonts/`、`assets/fonts-source/`): 各フォントのライセンスに従います。出典と利用条件は各フォルダの `SOURCE.txt` とライセンスファイルを参照してください。

@@ -1,0 +1,62 @@
+Font:
+廻想体 ネクスト ユーピー（B） / Kaisotai Next UP B
+
+Version:
+Normal OTF and official WOFF2: Version 1.000;hotconv 1.0.109;makeotfexe 2.5.65596. Normal TTF: Version 1.000.
+
+Author / Distributor:
+もじワク研究 / ひろきちゃん / Moji-Waku Kenkyu / HIROKI-CHAN (both local readmes).
+
+Official / Distribution source:
+https://moji-waku.com/kaiso/ (separate normal and WEB FONT downloads).
+
+License:
+Publisher-specific usage terms: もじワク研究 デジタルフォント使用許諾範囲. Local description: free font, commercial use allowed. Not an open-source-font license; not OFL/M+.
+
+License source:
+kaiso_up/readme.txt ; kaiso_up_web/readme.txt ; https://moji-waku.com/mj_work_license/ . Web readme spells its URL mj_work_licence; current terms were verified at mj_work_license via the official distribution page.
+
+Copyright notice:
+Font-specific copyright notice not confirmed in local readmes or nameID 0 (absent). CFF Notice contains the literal string "null", not an author copyright. Do not use the website footer year as a font copyright notice.
+
+Upstream / derived fonts:
+Not confirmed from available upstream materials.
+
+Web font use:
+Yes. Official terms explicitly permit Webfont server installation; an official WOFF2 package is supplied. This does not grant unrestricted font-file redistribution.
+
+Font file redistribution:
+No unauthorized secondary distribution/resale under official terms and local readmes. Whether inclusion in this public application repository/package is covered by the Webfont-use exception is not confirmed.
+
+Format conversion:
+Not confirmed from available upstream materials. General font-data modification is prohibited; Webfont use/subsetting exceptions do not explicitly mention WOFF2 regeneration.
+
+Subsetting:
+Yes, explicitly allowed in the Webfont section; do not extend that exception to unrestricted modification/redistribution.
+
+Modified font redistribution:
+No under the general prohibition; no project-specific exception confirmed.
+
+Commercial use:
+Yes for permitted uses.
+
+Attribution / credit:
+No credit required by official terms.
+
+Other restrictions:
+No unauthorized resale/secondary distribution, no general font-data modification or modified distribution, no font-submission-site uploads, no classification suggesting an open-source font. RFN declaration not found; no RFN inferred.
+
+Notes:
+Preferred technical candidate: official kaiso_up_web/Kaisotai-Next-UP-B.woff2 unchanged (600, width 4). Normal OTF and official WOFF2 have equal 5039 cmap code points, 7857 glyphs, outlines, hmtx and name records. Official WOFF2 omits DSIG and changes only head checksum/timestamps among common tables; no glyph subset detected relative to OTF. TTF has 4782 mapped code points and differs. EOT is MTX-compressed; only header audited with installed tools. QA missing U+2661 in OTF/TTF/WOFF2. Technical reuse is preferable to regeneration. Webfont build/repository bundle HOLD pending confirmation of this project distribution scope; own-site use of official Webfont is explicitly permitted.
+
+Local source files:
+kaiso_up/Kaisotai-Next-UP-B.otf
+kaiso_up/Kaisotai-Next-UP-B.ttf
+kaiso_up_web/Kaisotai-Next-UP-B.eot
+kaiso_up_web/Kaisotai-Next-UP-B.woff2
+
+Downloaded:
+Not confirmed. Download timestamp was not inferred from filesystem dates. Files were already present before this audit.
+
+Verified:
+2026-09-18 (Asia/Tokyo). Local files plus the listed upstream pages; SOURCE is a provenance record, not a replacement license.

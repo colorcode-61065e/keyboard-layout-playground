@@ -5,13 +5,8 @@ interface ProductionPageDefinition {
 
 /** Every implemented page. Adding a page here requires a component in App.tsx. */
 export const PRODUCTION_PAGES = {
-  home: { path: '/', title: 'indiviJewel Box' },
-  keys: { path: '/keys', title: 'indiviJewel Box — indiviJewel Keys' },
-  'keys-models': { path: '/keys/models', title: 'indiviJewel Box — 3D Models' },
-  apps: { path: '/apps', title: 'indiviJewel Box — Apps' },
-  'layout-sandbox': { path: '/apps/klp', title: 'indiviJewel Box — Keyboard Layout Playground' },
-  'toml-guide': { path: '/apps/klp/guide', title: 'indiviJewel Box — KLP TOML Guide' },
-  'death-metal-logo-generator': { path: '/apps/death-metal-logo-generator', title: 'indiviJewel Box — Death Metal Logo Generator' },
+  'layout-sandbox': { path: '/', title: 'Keyboard Layout Playground' },
+  'toml-guide': { path: '/guide', title: 'KLP TOML Guide — Keyboard Layout Playground' },
 } as const satisfies Record<string, ProductionPageDefinition>
 
 export type ProductionPage = keyof typeof PRODUCTION_PAGES
@@ -21,16 +16,20 @@ export interface ProductionRoute {
   readonly canonicalUrl: string | null
 }
 
-// Paths a page was published at before it was renamed. They are rewritten to the page's current
-// path, keeping the query and the hash (the guide's #toml= handoff included).
+// Paths a page was published at before it moved. They are rewritten to the page's current path,
+// keeping the query and the hash (the guide's #toml= handoff included). The /apps/klp paths are
+// from the time the Playground was a page of the indiviJewel Box site; links to them are
+// redirected to this origin with the path kept.
 const LEGACY_PATHS: Readonly<Record<string, ProductionPage>> = {
+  '/apps/klp': 'layout-sandbox',
+  '/apps/klp/guide': 'toml-guide',
   '/layout-sandbox': 'layout-sandbox',
   '/layout-playground': 'layout-sandbox',
   '/toml-guide': 'toml-guide',
 }
 
-// Unimplemented paths, including announced apps that have no page yet, open the top page.
-const FALLBACK_PAGE: ProductionPage = 'home'
+// Unimplemented paths open the Playground.
+const FALLBACK_PAGE: ProductionPage = 'layout-sandbox'
 
 // Development-only entry queries that must not survive on a Production URL.
 const DEVELOPMENT_QUERY_KEYS = ['editor', 'showcase']

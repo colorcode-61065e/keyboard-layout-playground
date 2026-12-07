@@ -1,4 +1,4 @@
-/* Shared by every Production page, including the Playground and the guide. */
+/* Shared by the Playground and the guide. */
 .site-nav { border-bottom: 1px solid var(--ij-color-border); background: var(--ij-color-surface); }
 .site-nav-inner {
   display: flex;
@@ -37,3 +37,4 @@
   .site-nav-links a { padding: 0 8px; }
   .site-nav-trailing .app-language-select > span { display: none; }
 }
+.site-nav-external { padding: 0 10px; color: var(--ij-color-text-muted); font-size: 14px; }

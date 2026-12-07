@@ -31,7 +31,7 @@ describe('development entry', () => {
     expect(navigation?.querySelector(`a[href="${currentHref}"]`)?.getAttribute('aria-current')).toBe('page')
   })
 
-  it.each(['/', '/keys', '/apps/klp/guide'])('shows the Production page at %s without the Showcase navigation', route => {
+  it.each(['/', '/guide'])('shows the Production page at %s without the Showcase navigation', route => {
     const host = renderRoute(route)
     expect(host.querySelector('.site-nav')).not.toBeNull()
     expect(host.querySelector('.showcase-nav')).toBeNull()
