@@ -69,7 +69,7 @@
 .toml-editor-output { display: grid; grid-template-rows: minmax(0, 1fr) minmax(96px, auto); gap: 12px; min-height: 0; }
 
 .toml-editor-preview { position: relative; min-height: 0; overflow: hidden; background: var(--ij-color-surface-subtle); }
-/* The SVG fills the frame so the grid covers it; the keys keep to the inset set in TomlEditorPage. */
+/* The SVG fills the frame so the grid covers it; the keys keep to the inset set in previewView.ts. */
 .toml-editor-artwork { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .toml-editor-keys { transition: opacity .15s; }
 .toml-editor-artwork[data-stale] .toml-editor-keys { opacity: .4; }
