@@ -6,11 +6,12 @@ import type { KeyboardLayout } from '../../core/model/layout'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
 import { GridLayer } from '../layout-editor/viewport/GridLayer'
 import { VIEWPORT_TOKENS } from '../../core/viewport/tokens'
+import { spacingInU } from '../../core/io/toml/measurement'
 import { presentIssue } from '../layout-editor/io/issuePresentation'
 import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { PRODUCTION_PAGES } from '../../app/productionRouting'
-import { TOML_EDITOR_SAMPLE } from './sample'
+import { PAST_TOML_EDITOR_SAMPLES, TOML_EDITOR_SAMPLE } from './sample'
 import { evaluateToml, type EditorIssue } from './evaluate'
 import { TomlCodeEditor, type EditorDiagnostic, type EditorReveal } from './TomlCodeEditor'
 import './tomlEditor.css'
@@ -21,12 +22,18 @@ const EVALUATE_DELAY_MS = 150
 const SAVE_FILE_NAME = 'layout.klp.toml'
 
 // A draft is a convenience: losing it must never break the page.
+// An unedited sample is not a draft, so a later sample reaches everyone who never edited it.
 function readDraft(): string | undefined {
-  try { return window.localStorage.getItem(DRAFT_STORAGE_KEY) ?? undefined } catch { return undefined }
+  let draft: string | null
+  try { draft = window.localStorage.getItem(DRAFT_STORAGE_KEY) } catch { return undefined }
+  return draft === null || PAST_TOML_EDITOR_SAMPLES.includes(draft) ? undefined : draft
 }
 
 function writeDraft(text: string) {
-  try { window.localStorage.setItem(DRAFT_STORAGE_KEY, text) } catch { /* Storage may be unavailable. */ }
+  try {
+    if (text === TOML_EDITOR_SAMPLE) window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+    else window.localStorage.setItem(DRAFT_STORAGE_KEY, text)
+  } catch { /* Storage may be unavailable. */ }
 }
 
 /** TOML handed over in the URL fragment wins over the draft; the draft over the sample. */
@@ -53,6 +60,8 @@ const PREVIEW_INSET = { top: 40, right: 16, bottom: 16, left: 16 } as const
 export const PREVIEW_BACKGROUND = '#FBFAFC'
 
 interface Size { readonly width: number; readonly height: number }
+// Stands in for the frame until it is measured, which only a browser without ResizeObserver never does.
+const UNMEASURED_FRAME: Size = { width: 640, height: 360 }
 
 /** The SVG's displayed size, or undefined until it has been measured (and where it cannot be). */
 function useDisplayedSize(element: SVGSVGElement | null): Size | undefined {
@@ -72,40 +81,55 @@ function useDisplayedSize(element: SVGSVGElement | null): Size | undefined {
 function LayoutPreview({ layout, stale }: { layout: KeyboardLayout | undefined; stale: boolean }) {
   const [svg, setSvg] = useState<SVGSVGElement | null>(null)
   const size = useDisplayedSize(svg)
-  const preview = useMemo(() => {
+  const keys = useMemo(() => {
     if (layout === undefined) return undefined
     const bounds = computeSelectionBounds(layout.keys)
     return bounds === undefined ? undefined : { visual: computeLayoutVisual(layout), bounds }
   }, [layout])
-  if (preview === undefined || layout === undefined) return null
-  const { visual, bounds } = preview
-  const content = {
-    x: bounds.minX - PREVIEW_PADDING, y: bounds.minY - PREVIEW_PADDING,
-    width: bounds.maxX - bounds.minX + PREVIEW_PADDING * 2, height: bounds.maxY - bounds.minY + PREVIEW_PADDING * 2,
-  }
-  // Fit the keys inside the inset, then widen the view box to the whole frame so the grid fills it.
-  let viewBox = content
-  if (size !== undefined) {
-    const innerWidth = Math.max(1, size.width - PREVIEW_INSET.left - PREVIEW_INSET.right)
-    const innerHeight = Math.max(1, size.height - PREVIEW_INSET.top - PREVIEW_INSET.bottom)
-    const scale = Math.min(innerWidth / content.width, innerHeight / content.height)
-    const centerX = content.x + content.width / 2
-    const centerY = content.y + content.height / 2
+  // Without a layout that loaded, the grid is what an unset [editor] gives.
+  const gridSpacing = layout?.editor.gridSpacing ?? spacingInU()
+  const showGrid = layout?.editor.showGrid ?? true
+
+  let viewBox: { x: number; y: number; width: number; height: number }
+  let pixelsPerU: number
+  if (keys === undefined) {
+    // No keys: the default scale, with the origin at the inset's top-left, where `start = [0, 0]` will appear.
+    const frame = size ?? UNMEASURED_FRAME
+    pixelsPerU = VIEWPORT_TOKENS.defaultPixelsPerU
     viewBox = {
-      x: centerX - (PREVIEW_INSET.left + innerWidth / 2) / scale,
-      y: centerY - (PREVIEW_INSET.top + innerHeight / 2) / scale,
-      width: size.width / scale,
-      height: size.height / scale,
+      x: -PREVIEW_INSET.left / pixelsPerU, y: -PREVIEW_INSET.top / pixelsPerU,
+      width: frame.width / pixelsPerU, height: frame.height / pixelsPerU,
     }
+  } else {
+    const { bounds } = keys
+    const content = {
+      x: bounds.minX - PREVIEW_PADDING, y: bounds.minY - PREVIEW_PADDING,
+      width: bounds.maxX - bounds.minX + PREVIEW_PADDING * 2, height: bounds.maxY - bounds.minY + PREVIEW_PADDING * 2,
+    }
+    // Fit the keys inside the inset, then widen the view box to the whole frame so the grid fills it.
+    viewBox = content
+    if (size !== undefined) {
+      const innerWidth = Math.max(1, size.width - PREVIEW_INSET.left - PREVIEW_INSET.right)
+      const innerHeight = Math.max(1, size.height - PREVIEW_INSET.top - PREVIEW_INSET.bottom)
+      const scale = Math.min(innerWidth / content.width, innerHeight / content.height)
+      const centerX = content.x + content.width / 2
+      const centerY = content.y + content.height / 2
+      viewBox = {
+        x: centerX - (PREVIEW_INSET.left + innerWidth / 2) / scale,
+        y: centerY - (PREVIEW_INSET.top + innerHeight / 2) / scale,
+        width: size.width / scale,
+        height: size.height / scale,
+      }
+    }
+    // Rendered pixels per u decide how fine the grid may be drawn; before measuring, assume the default.
+    pixelsPerU = size === undefined ? VIEWPORT_TOKENS.defaultPixelsPerU : size.width / viewBox.width
   }
-  // Rendered pixels per u decide how fine the grid may be drawn; before measuring, assume the default.
-  const pixelsPerU = size === undefined ? VIEWPORT_TOKENS.defaultPixelsPerU : size.width / viewBox.width
   return <svg ref={setSvg} className="toml-editor-artwork" data-stale={stale || undefined} aria-hidden="true" focusable="false"
     viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
     preserveAspectRatio="xMidYMid meet">
-    {layout.editor.showGrid && <GridLayer spacing={layout.editor.gridSpacing} pixelsPerU={pixelsPerU}
+    {showGrid && <GridLayer spacing={gridSpacing} pixelsPerU={pixelsPerU}
       viewBox={viewBox} background={PREVIEW_BACKGROUND} patternId="toml-editor-grid" />}
-    <g className="toml-editor-keys"><LayoutArtwork visual={visual} resourceNamespace="toml-editor" /></g>
+    {keys !== undefined && <g className="toml-editor-keys"><LayoutArtwork visual={keys.visual} resourceNamespace="toml-editor" /></g>}
   </svg>
 }
 

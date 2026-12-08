@@ -8,7 +8,7 @@ import { readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PREVIEW_BACKGROUND, TomlEditorPage } from './TomlEditorPage'
-import { TOML_EDITOR_SAMPLE } from './sample'
+import { PAST_TOML_EDITOR_SAMPLES, TOML_EDITOR_SAMPLE } from './sample'
 
 const DRAFT_KEY = 'indivijewel-box:toml-editor-draft'
 let host: HTMLDivElement
@@ -172,6 +172,60 @@ it('keeps a draft and prefers TOML handed over in the URL', () => {
   render()
   expect(editor().state.doc.toString()).toBe('version = 1\n# handed over\n')
   expect(window.location.hash).toBe('')
+})
+
+it('does not keep the unedited sample as a draft', () => {
+  render()
+  act(() => { vi.advanceTimersByTime(200) })
+  act(() => root.unmount())
+  expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull()
+
+  // Going back to the sample drops a draft that was kept before.
+  render()
+  type('version = 1\n# edited\n')
+  expect(window.localStorage.getItem(DRAFT_KEY)).toBe('version = 1\n# edited\n')
+  type(TOML_EDITOR_SAMPLE)
+  expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull()
+})
+
+it('shows the current sample over a draft that is a past sample', () => {
+  expect(PAST_TOML_EDITOR_SAMPLES.length).toBeGreaterThan(0)
+  for (const past of PAST_TOML_EDITOR_SAMPLES) {
+    window.localStorage.setItem(DRAFT_KEY, past)
+    render()
+    expect(editor().state.doc.toString()).toBe(TOML_EDITOR_SAMPLE)
+    act(() => { vi.advanceTimersByTime(200) })
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull()
+    act(() => root.unmount())
+  }
+  // A past sample that was edited is the writer's own draft.
+  window.localStorage.setItem(DRAFT_KEY, PAST_TOML_EDITOR_SAMPLES[0] + '# mine\n')
+  render()
+  expect(editor().state.doc.toString()).toBe(PAST_TOML_EDITOR_SAMPLES[0] + '# mine\n')
+})
+
+it('draws the grid with no keys, from the inset at the default scale', () => {
+  render()
+  type('version = 1\n')
+  expect(status()).toBe('No keys')
+  expect(grid()).not.toBeNull()
+  expect(host.querySelector('.toml-editor-keys')).toBeNull()
+  const [x, y] = host.querySelector('.toml-editor-artwork')!.getAttribute('viewBox')!.split(' ').map(Number)
+  expect(x).toBeCloseTo(-16 / 64)
+  expect(y).toBeCloseTo(-40 / 64)
+  expect(Number(gridPattern()?.getAttribute('width'))).toBe(.25)
+
+  type(withEditor('show_grid = false').replace(/\[\[run\]\][\s\S]*/, ''))
+  expect(status()).toBe('No keys')
+  expect(grid()).toBeNull()
+})
+
+it('draws the default grid when the text has never loaded', () => {
+  window.localStorage.setItem(DRAFT_KEY, 'version = 1\n[[run]]\n')
+  render()
+  expect(status()).toMatch(/error/)
+  expect(grid()).not.toBeNull()
+  expect(Number(gridPattern()?.getAttribute('width'))).toBe(.25)
 })
 
 it('resets to the sample as one undoable step', () => {
