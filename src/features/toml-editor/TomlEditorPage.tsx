@@ -4,6 +4,8 @@ import { computeSelectionBounds } from '../../core/geometry/selection'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import type { KeyboardLayout } from '../../core/model/layout'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
+import { GridLayer } from '../layout-editor/viewport/GridLayer'
+import { VIEWPORT_TOKENS } from '../../core/viewport/tokens'
 import { presentIssue } from '../layout-editor/io/issuePresentation'
 import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
@@ -43,22 +45,67 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced
 }
 
+// Room around the keys, in u, and the frame's inner margin, in CSS pixels. The status line sits
+// in the top margin. The SVG fills the whole frame so the grid does too; the keys keep to the inside.
 const PREVIEW_PADDING = .3
+const PREVIEW_INSET = { top: 40, right: 16, bottom: 16, left: 16 } as const
+// The grid needs the frame's background as a six-digit hex: --ij-color-surface-subtle.
+export const PREVIEW_BACKGROUND = '#FBFAFC'
+
+interface Size { readonly width: number; readonly height: number }
+
+/** The SVG's displayed size, or undefined until it has been measured (and where it cannot be). */
+function useDisplayedSize(element: SVGSVGElement | null): Size | undefined {
+  const [size, setSize] = useState<Size>()
+  useEffect(() => {
+    if (element === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(entries => {
+      const rect = entries[0]?.contentRect
+      setSize(rect && rect.width > 0 && rect.height > 0 ? { width: rect.width, height: rect.height } : undefined)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return size
+}
 
 function LayoutPreview({ layout, stale }: { layout: KeyboardLayout | undefined; stale: boolean }) {
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null)
+  const size = useDisplayedSize(svg)
   const preview = useMemo(() => {
     if (layout === undefined) return undefined
     const bounds = computeSelectionBounds(layout.keys)
     return bounds === undefined ? undefined : { visual: computeLayoutVisual(layout), bounds }
   }, [layout])
-  if (preview === undefined) return null
+  if (preview === undefined || layout === undefined) return null
   const { visual, bounds } = preview
-  const width = bounds.maxX - bounds.minX + PREVIEW_PADDING * 2
-  const height = bounds.maxY - bounds.minY + PREVIEW_PADDING * 2
-  return <svg className="toml-editor-artwork" data-stale={stale || undefined} aria-hidden="true" focusable="false"
-    viewBox={`${bounds.minX - PREVIEW_PADDING} ${bounds.minY - PREVIEW_PADDING} ${width} ${height}`}
+  const content = {
+    x: bounds.minX - PREVIEW_PADDING, y: bounds.minY - PREVIEW_PADDING,
+    width: bounds.maxX - bounds.minX + PREVIEW_PADDING * 2, height: bounds.maxY - bounds.minY + PREVIEW_PADDING * 2,
+  }
+  // Fit the keys inside the inset, then widen the view box to the whole frame so the grid fills it.
+  let viewBox = content
+  if (size !== undefined) {
+    const innerWidth = Math.max(1, size.width - PREVIEW_INSET.left - PREVIEW_INSET.right)
+    const innerHeight = Math.max(1, size.height - PREVIEW_INSET.top - PREVIEW_INSET.bottom)
+    const scale = Math.min(innerWidth / content.width, innerHeight / content.height)
+    const centerX = content.x + content.width / 2
+    const centerY = content.y + content.height / 2
+    viewBox = {
+      x: centerX - (PREVIEW_INSET.left + innerWidth / 2) / scale,
+      y: centerY - (PREVIEW_INSET.top + innerHeight / 2) / scale,
+      width: size.width / scale,
+      height: size.height / scale,
+    }
+  }
+  // Rendered pixels per u decide how fine the grid may be drawn; before measuring, assume the default.
+  const pixelsPerU = size === undefined ? VIEWPORT_TOKENS.defaultPixelsPerU : size.width / viewBox.width
+  return <svg ref={setSvg} className="toml-editor-artwork" data-stale={stale || undefined} aria-hidden="true" focusable="false"
+    viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
     preserveAspectRatio="xMidYMid meet">
-    <LayoutArtwork visual={visual} resourceNamespace="toml-editor" />
+    {layout.editor.showGrid && <GridLayer spacing={layout.editor.gridSpacing} pixelsPerU={pixelsPerU}
+      viewBox={viewBox} background={PREVIEW_BACKGROUND} patternId="toml-editor-grid" />}
+    <g className="toml-editor-keys"><LayoutArtwork visual={visual} resourceNamespace="toml-editor" /></g>
   </svg>
 }
 
