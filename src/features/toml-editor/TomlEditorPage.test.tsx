@@ -124,6 +124,27 @@ it('sizes the grid to the displayed preview and fills the frame', () => {
   }
 })
 
+it('keeps the scale and the origin as the first keys are written', () => {
+  const observers: ResizeObserverCallback[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: ResizeObserverCallback) { observers.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  try {
+    render()
+    act(() => observers.forEach(callback => callback([{ contentRect: { width: 600, height: 400 } } as ResizeObserverEntry], {} as ResizeObserver)))
+    const viewBox = () => host.querySelector('.toml-editor-artwork')!.getAttribute('viewBox')!.split(' ').map(Number)
+    for (const keys of ['', '\n[[run]]\nstart = [0, 0]\nkeys = ["A"]\n', '\n[[run]]\nstart = [0, 0]\nkeys = ["A", "B", "C"]\n']) {
+      type('version = 1\n' + keys)
+      // 1u = 64px, and the origin 16px right and 40px down from the frame's top-left.
+      expect(viewBox()).toEqual([-16 / 64, -40 / 64, 600 / 64, 400 / 64])
+    }
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 it('passes the frame background to the grid as hex', () => {
   const tokens = readFileSync(resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8')
   const subtle = /--ij-color-surface-subtle:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]

@@ -5,13 +5,13 @@ import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import type { KeyboardLayout } from '../../core/model/layout'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
 import { GridLayer } from '../layout-editor/viewport/GridLayer'
-import { VIEWPORT_TOKENS } from '../../core/viewport/tokens'
 import { spacingInU } from '../../core/io/toml/measurement'
 import { presentIssue } from '../layout-editor/io/issuePresentation'
 import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { PRODUCTION_PAGES } from '../../app/productionRouting'
 import { PAST_TOML_EDITOR_SAMPLES, TOML_EDITOR_SAMPLE } from './sample'
+import { computePreviewView, type PreviewSize } from './previewView'
 import { evaluateToml, type EditorIssue } from './evaluate'
 import { TomlCodeEditor, type EditorDiagnostic, type EditorReveal } from './TomlCodeEditor'
 import './tomlEditor.css'
@@ -52,14 +52,11 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced
 }
 
-// Room around the keys, in u, and the frame's inner margin, in CSS pixels. The status line sits
-// in the top margin. The SVG fills the whole frame so the grid does too; the keys keep to the inside.
-const PREVIEW_PADDING = .3
-const PREVIEW_INSET = { top: 40, right: 16, bottom: 16, left: 16 } as const
 // The grid needs the frame's background as a six-digit hex: --ij-color-surface-subtle.
 export const PREVIEW_BACKGROUND = '#FBFAFC'
 
-interface Size { readonly width: number; readonly height: number }
+type Size = PreviewSize
+// The SVG fills the whole frame so the grid does too; computePreviewView keeps the keys inside the inset.
 // Stands in for the frame until it is measured, which only a browser without ResizeObserver never does.
 const UNMEASURED_FRAME: Size = { width: 640, height: 360 }
 
@@ -90,40 +87,7 @@ function LayoutPreview({ layout, stale }: { layout: KeyboardLayout | undefined; 
   const gridSpacing = layout?.editor.gridSpacing ?? spacingInU()
   const showGrid = layout?.editor.showGrid ?? true
 
-  let viewBox: { x: number; y: number; width: number; height: number }
-  let pixelsPerU: number
-  if (keys === undefined) {
-    // No keys: the default scale, with the origin at the inset's top-left, where `start = [0, 0]` will appear.
-    const frame = size ?? UNMEASURED_FRAME
-    pixelsPerU = VIEWPORT_TOKENS.defaultPixelsPerU
-    viewBox = {
-      x: -PREVIEW_INSET.left / pixelsPerU, y: -PREVIEW_INSET.top / pixelsPerU,
-      width: frame.width / pixelsPerU, height: frame.height / pixelsPerU,
-    }
-  } else {
-    const { bounds } = keys
-    const content = {
-      x: bounds.minX - PREVIEW_PADDING, y: bounds.minY - PREVIEW_PADDING,
-      width: bounds.maxX - bounds.minX + PREVIEW_PADDING * 2, height: bounds.maxY - bounds.minY + PREVIEW_PADDING * 2,
-    }
-    // Fit the keys inside the inset, then widen the view box to the whole frame so the grid fills it.
-    viewBox = content
-    if (size !== undefined) {
-      const innerWidth = Math.max(1, size.width - PREVIEW_INSET.left - PREVIEW_INSET.right)
-      const innerHeight = Math.max(1, size.height - PREVIEW_INSET.top - PREVIEW_INSET.bottom)
-      const scale = Math.min(innerWidth / content.width, innerHeight / content.height)
-      const centerX = content.x + content.width / 2
-      const centerY = content.y + content.height / 2
-      viewBox = {
-        x: centerX - (PREVIEW_INSET.left + innerWidth / 2) / scale,
-        y: centerY - (PREVIEW_INSET.top + innerHeight / 2) / scale,
-        width: size.width / scale,
-        height: size.height / scale,
-      }
-    }
-    // Rendered pixels per u decide how fine the grid may be drawn; before measuring, assume the default.
-    pixelsPerU = size === undefined ? VIEWPORT_TOKENS.defaultPixelsPerU : size.width / viewBox.width
-  }
+  const { viewBox, pixelsPerU } = computePreviewView(keys?.bounds, size ?? UNMEASURED_FRAME)
   return <svg ref={setSvg} className="toml-editor-artwork" data-stale={stale || undefined} aria-hidden="true" focusable="false"
     viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
     preserveAspectRatio="xMidYMid meet">
