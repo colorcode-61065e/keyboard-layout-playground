@@ -55,11 +55,29 @@ it('fits keys at negative coordinates inside the frame', () => {
   const bounds = boundsOf('version = 1\n[[run]]\nstart = [-2, -1.5]\nkeys = ["A", "B", "C", "D"]\n')!
   const view = computePreviewView(bounds, FRAME)
   expectInsideInset(view, bounds)
-  // The padded top-left of the keys takes the inset's top-left; the origin moves right and down.
-  const topLeft = toFrame(view, bounds.minX - PREVIEW_PADDING, bounds.minY - PREVIEW_PADDING)
+  // The keys' top-left takes the inset's top-left, with no padding; the origin moves right and down.
+  const topLeft = toFrame(view, bounds.minX, bounds.minY)
   expect(topLeft.x).toBeCloseTo(PREVIEW_INSET.left)
   expect(topLeft.y).toBeCloseTo(PREVIEW_INSET.top)
   expect(toFrame(view, 0, 0).x).toBeGreaterThan(PREVIEW_INSET.left)
+})
+
+it('moves the origin only by as much as the keys reach past it', () => {
+  // A 1u key whose left edge steps from 0 into negative x, at 64px per u.
+  for (const left of [0, -.001, -.01, -.05, -.1, -.5]) {
+    const view = computePreviewView({ minX: left, minY: 0, maxX: left + 1, maxY: 1 }, FRAME)
+    expect(view.pixelsPerU).toBe(64)
+    expect(toFrame(view, 0, 0).x).toBeCloseTo(PREVIEW_INSET.left - left * 64)
+    expect(toFrame(view, 0, 0).y).toBeCloseTo(PREVIEW_INSET.top)
+  }
+  // A key rotated 15° at [0, 0] reaches past the origin by its corner only: under 0.3u.
+  const bounds = boundsOf('version = 1\n[[run]]\nstart = [0, 0]\nrotation = 15\nkeys = ["A"]\n')!
+  const view = computePreviewView(bounds, FRAME)
+  const shift = toFrame(view, 0, 0).x - PREVIEW_INSET.left
+  expect(shift).toBeGreaterThan(0)
+  expect(shift).toBeCloseTo(-bounds.minX * view.pixelsPerU)
+  expect(shift).toBeLessThan(PREVIEW_PADDING * 64)
+  expectInsideInset(view, bounds)
 })
 
 it('draws the sample from the origin at the inset, inside the frame', () => {

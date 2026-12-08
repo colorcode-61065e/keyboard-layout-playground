@@ -18,13 +18,13 @@ export const PREVIEW_INSET = { top: 40, right: 16, bottom: 16, left: 16 } as con
  * with PREVIEW_PADDING. Its top-left goes to the inset's top-left, and it is drawn at 1u = 64px
  * unless that would not fit inside the inset; it is never enlarged past 64px.
  *
- * With no key left of or above the origin, the top-left is the origin itself, so the origin stays
- * where it is as keys are added. The inset already leaves room there, so padding is only added on
- * a side where keys reach past the origin.
+ * The top and left sides take no padding: the inset already leaves room there. So the origin stays
+ * where it is as keys are added, and a key reaching past it, such as the corner of a rotated key at
+ * [0, 0], moves it only by as much as the key reaches.
  */
 export function computePreviewView(keys: PreviewBounds | undefined, frame: PreviewSize): PreviewView {
-  const minX = keys !== undefined && keys.minX < 0 ? keys.minX - PREVIEW_PADDING : 0
-  const minY = keys !== undefined && keys.minY < 0 ? keys.minY - PREVIEW_PADDING : 0
+  const minX = keys === undefined ? 0 : Math.min(0, keys.minX)
+  const minY = keys === undefined ? 0 : Math.min(0, keys.minY)
   const maxX = keys === undefined ? 0 : Math.max(0, keys.maxX + PREVIEW_PADDING)
   const maxY = keys === undefined ? 0 : Math.max(0, keys.maxY + PREVIEW_PADDING)
   const innerWidth = Math.max(1, frame.width - PREVIEW_INSET.left - PREVIEW_INSET.right)
