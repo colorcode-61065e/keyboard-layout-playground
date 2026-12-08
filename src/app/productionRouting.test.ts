@@ -10,16 +10,18 @@ afterEach(() => {
 const resolve = (path: string) => resolveProductionRoute(new URL(path, 'http://localhost:4173'))
 
 describe('Production routing', () => {
-  it('publishes the Playground at the root and the guide at /guide', () => {
+  it('publishes the Playground at the root, the guide at /guide and the TOML editor at /toml-editor', () => {
     expect(Object.fromEntries(Object.entries(PRODUCTION_PAGES).map(([page, { path, title }]) => [path, [page, title]]))).toEqual({
       '/': ['layout-sandbox', 'Keyboard Layout Playground'],
       '/guide': ['toml-guide', 'KLP TOML Guide — Keyboard Layout Playground'],
+      '/toml-editor': ['toml-editor', 'KLP TOML Editor — Keyboard Layout Playground'],
     })
   })
 
   it.each([
     ['/', 'layout-sandbox'],
     ['/guide', 'toml-guide'],
+    ['/toml-editor', 'toml-editor'],
   ] as const)('serves %s as %s without rewriting it', (path, page) => {
     expect(resolve(path)).toEqual({ page, canonicalUrl: null })
     expect(findProductionPage(path)).toBe(page)
@@ -42,7 +44,7 @@ describe('Production routing', () => {
     '/keys',
     '/apps/klp/viewer',
     '/apps/death-metal-logo-generator',
-    '/toml-editor/',
+    '/viewer',
   ])('opens the Playground for the unimplemented path %s', path => {
     expect(resolve(path)).toEqual({ page: 'layout-sandbox', canonicalUrl: '/' })
   })
@@ -53,6 +55,7 @@ describe('Production routing', () => {
     ['/layout-sandbox', 'layout-sandbox', '/'],
     ['/layout-playground', 'layout-sandbox', '/'],
     ['/toml-guide', 'toml-guide', '/guide'],
+    ['/toml-editor/#toml=version%20%3D%201', 'toml-editor', '/toml-editor#toml=version%20%3D%201'],
     ['/apps/klp?future=1#toml=version%20%3D%201', 'layout-sandbox', '/?future=1#toml=version%20%3D%201'],
     ['/layout-playground?x=1#toml=version%20%3D%201%0A', 'layout-sandbox', '/?x=1#toml=version%20%3D%201%0A'],
     ['/layout-sandbox?editor&x=1#rows', 'layout-sandbox', '/?x=1#rows'],

@@ -132,7 +132,7 @@ describe('direct GA4 initialization', () => {
     expect(browserWindow.dataLayer).toBeUndefined()
   })
 
-  it.each(['/toml-editor', '/unknown', '/layout-playground', '/toml-guide', '/apps/klp/viewer', '/apps/klp', '/apps/klp/guide/'])('does not initialize before routing resolves %s to an implemented page', async path => {
+  it.each(['/toml-editor/', '/unknown', '/layout-playground', '/toml-guide', '/apps/klp/viewer', '/apps/klp', '/apps/klp/guide/'])('does not initialize before routing resolves %s to an implemented page', async path => {
     browserWindow.history.replaceState(null, '', path)
     await initialize()
     expect(scripts).toHaveLength(0)
