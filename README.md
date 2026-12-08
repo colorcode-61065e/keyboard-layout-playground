@@ -65,10 +65,11 @@ keys = ["E", "D", "C"]
 ## 技術構成
 
 - React 19 / TypeScript / Vite
-- SVG と Pointer Events による描画・編集(Canvas やエディタ系ライブラリは使っていません)
+- SVG と Pointer Events による描画・編集(Playground のキャンバスに Canvas やエディタ系ライブラリは使っていません)
+- KLP TOML Editor の入力欄は CodeMirror 6(このページを開いたときだけ読み込みます)
 - Vitest と fast-check によるテスト(幾何計算や編集履歴などはプロパティベーステストで検証)
 - i18next による日本語・英語対応
-- Cloudflare Pages でホスティング
+- Cloudflare Workers(静的アセット配信)でホスティング。main へのマージで自動デプロイ
 
 ## 設計と構成
 
