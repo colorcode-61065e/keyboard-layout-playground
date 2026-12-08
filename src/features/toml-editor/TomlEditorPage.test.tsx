@@ -5,7 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
 import { appI18n } from '../../shared/i18n/i18n'
 import { readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
-import { TomlEditorPage } from './TomlEditorPage'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { PREVIEW_BACKGROUND, TomlEditorPage } from './TomlEditorPage'
 import { TOML_EDITOR_SAMPLE } from './sample'
 
 const DRAFT_KEY = 'indivijewel-box:toml-editor-draft'
@@ -56,6 +58,76 @@ it('opens with the sample and shows its layout', () => {
   expect(status()).toBe('18 keys')
   expect(host.querySelectorAll('.toml-editor-artwork')).toHaveLength(1)
   expect(host.querySelector('.toml-editor-artwork')?.hasAttribute('data-stale')).toBe(false)
+  expect(host.querySelector('.toml-editor-issues p')?.textContent).toBe('No issues')
+  expect(host.querySelectorAll('.toml-editor-issues li')).toHaveLength(0)
+})
+
+const grid = () => host.querySelector('.toml-editor-artwork [data-layer="grid"]')
+const gridPattern = () => grid()?.querySelector('pattern')
+const withEditor = (setting: string) => `version = 1
+
+[editor]
+${setting}
+
+[[run]]
+start = [0, 0]
+keys = ["A"]
+`
+
+it('draws the grid behind the preview as the layout asks', () => {
+  render()
+  // Unset grid_spacing is 0.25u, drawn coarser where it would be too fine to see.
+  expect(grid()).not.toBeNull()
+  expect(gridPattern()?.getAttribute('x')).toBe('0')
+  expect(gridPattern()?.getAttribute('y')).toBe('0')
+  const defaultWidth = Number(gridPattern()?.getAttribute('width'))
+  expect(defaultWidth % .25).toBe(0)
+
+  type(withEditor('grid_spacing = 1'))
+  expect(Number(gridPattern()?.getAttribute('width'))).toBe(1)
+  expect(Number(gridPattern()?.getAttribute('width'))).not.toBe(defaultWidth)
+
+  type(withEditor('show_grid = false'))
+  expect(grid()).toBeNull()
+  expect(host.querySelector('.toml-editor-artwork')).not.toBeNull()
+})
+
+it('keeps the grid of the last layout while the text is broken', () => {
+  render()
+  type(withEditor('grid_spacing = 1'))
+  type(withEditor('grid_spacing = 1').replace('["A"]', '["A"'))
+  expect(host.querySelector('.toml-editor-artwork')?.hasAttribute('data-stale')).toBe(true)
+  expect(Number(gridPattern()?.getAttribute('width'))).toBe(1)
+})
+
+it('sizes the grid to the displayed preview and fills the frame', () => {
+  const observers: ResizeObserverCallback[] = []
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: ResizeObserverCallback) { observers.push(callback) }
+    observe() {}
+    disconnect() {}
+  })
+  try {
+    render()
+    // A wide, short frame: the keys fit its height and the view box widens to its full width.
+    act(() => observers.forEach(callback => callback([{ contentRect: { width: 1000, height: 200 } } as ResizeObserverEntry], {} as ResizeObserver)))
+    const svg = host.querySelector('.toml-editor-artwork')!
+    const [, , width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    expect(width / height).toBeCloseTo(5)
+    const rect = grid()!.querySelector('rect')!
+    expect(Number(rect.getAttribute('width'))).toBeCloseTo(width)
+    expect(Number(rect.getAttribute('height'))).toBeCloseTo(height)
+    // About 144 / 4.7 ≈ 30px per u: 0.25u would be under 10px, so the grid draws every 0.5u.
+    expect(Number(gridPattern()?.getAttribute('width'))).toBe(.5)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('passes the frame background to the grid as hex', () => {
+  const tokens = readFileSync(resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8')
+  const subtle = /--ij-color-surface-subtle:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]
+  expect(subtle?.toUpperCase()).toBe(PREVIEW_BACKGROUND)
 })
 
 it('follows the text and keeps the last layout while the text is broken', () => {
@@ -118,5 +190,6 @@ it('shows Japanese text', async () => {
   await appI18n.changeLanguage('ja')
   render()
   expect(status()).toBe('キー 18個')
+  expect(host.querySelector('.toml-editor-issues p')?.textContent).toBe('問題はありません')
   expect(host.querySelector('a.toml-editor-primary')?.textContent).toBe('Playgroundで開く')
 })
