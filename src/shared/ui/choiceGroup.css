@@ -16,7 +16,8 @@
 
 /* Segment: short options on a sunken base, the chosen one in the accent. */
 .choice-group-segment .choice-options { display: flex; gap: var(--ij-space-1); padding: var(--ij-space-1); border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
-.choice-group-segment .choice { flex: 1 1 0; justify-content: center; min-height: 40px; padding: var(--ij-space-1) var(--ij-space-2); border-radius: var(--ij-radius-tooltip); text-align: center; }
+/* Options share the row by their text, which never breaks inside a word ("未指定" beside 1–5). */
+.choice-group-segment .choice { flex: 1 0 auto; justify-content: center; min-height: 40px; padding: var(--ij-space-1) var(--ij-space-3); border-radius: var(--ij-radius-tooltip); text-align: center; white-space: nowrap; }
 .choice-group-segment .choice::after { position: absolute; inset: -4px 0; content: ''; }
 .choice-group-segment .choice:has(input:checked) { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
 
