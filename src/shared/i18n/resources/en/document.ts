@@ -24,7 +24,7 @@ export const document = {
         svg: 'Vector image with editable text.', png: 'Pixel image.',
       }, exportDetails: 'Export details', lossCompact: 'Some information cannot be retained in KLE JSON ({{count}}).',
       reviewLoss: 'Review information not retained', blockedCompact: 'Output blocked · {{errors}} errors',
-      outputFormat: 'Output format', tomlOption: 'KLP TOML — continue editing later', kleOption: 'KLE JSON — KLE-compatible exchange',
+      outputFormat: 'Output format', tomlOption: 'KLP TOML — continue editing later', formatChoice: { toml: { name: 'KLP TOML', description: 'Continue editing later' }, kle: { name: 'KLE JSON', description: 'KLE-compatible exchange' }, svg: { name: 'SVG image', description: 'Editable text' }, png: { name: 'PNG image', description: 'Pixels' } }, kleOption: 'KLE JSON — KLE-compatible exchange',
       exportAvailability: 'Export availability', exportSummary: 'Export candidate summary', outputReady: 'Output ready', outputBlocked: 'Output blocked',
       generating: 'Generating {{format}}…', regenerationRequired: 'Regeneration required', stale: 'The committed document was updated. Generate a new output candidate before copying or downloading.', regenerate: 'Regenerate latest document', retry: 'Try generation again', exportFailed: 'Export failed',
       candidateCounts: '{{keys}} keys · {{groups}} groups · {{tags}} tags · {{issues}} issues', lossConfirmation: 'loss confirmation', notRequired: 'Not required', lossWarnings: '{{count}} output-specific warnings',

@@ -37,9 +37,8 @@ async function click(name: string) {
 }
 async function changeFormat(format: 'toml' | 'kle' | 'svg' | 'png') {
   await act(async () => {
-    const select = host.querySelector<HTMLSelectElement>('dialog select')!
-    select.value = format
-    select.dispatchEvent(new Event('change', { bubbles: true }))
+    // The format is a radio button now: choosing it is a click.
+    host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
   })
 }
 async function mount(layout: KeyboardLayout, fontId: 'neutral' | 'pixel' = 'neutral') {

@@ -43,8 +43,8 @@ async function click(name: string) { await act(async () => { button(name).click(
 async function importText(text: string, format: 'toml' | 'kle') {
   await click('Document menu'); await click('Import…')
   await act(async () => {
-    const select = host.querySelector<HTMLSelectElement>('dialog select')!
-    select.value = format; select.dispatchEvent(new Event('change', { bubbles: true }))
+    // The format is a radio button now: choosing it is a click.
+    host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
     const area = host.querySelector<HTMLTextAreaElement>('dialog textarea')!
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, text)
     area.dispatchEvent(new Event('input', { bubbles: true }))

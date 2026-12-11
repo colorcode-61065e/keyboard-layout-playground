@@ -79,8 +79,8 @@ async function measure() {
 async function importText(text: string, format = 'toml') {
   await click('Import')
   if (format !== 'toml') await act(async () => {
-    const select = host.querySelector<HTMLSelectElement>('dialog select')!
-    select.value = format; select.dispatchEvent(new Event('change', { bubbles: true }))
+    // The format is a radio button now: choosing it is a click.
+    host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
   })
   await enterText(textInput(), text)
   await click('Validate input')
@@ -316,8 +316,8 @@ describe('Production document UI / session boundary', () => {
     expect(button('Replace current layout and import').disabled).toBe(true)
     await click('Validate input')
     for (const format of ['kle', 'toml']) await act(async () => {
-      const select = host.querySelector<HTMLSelectElement>('dialog select')!
-      select.value = format; select.dispatchEvent(new Event('change', { bubbles: true }))
+      // The format is a radio button now: choosing it is a click.
+      host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
     })
     expect(button('Replace current layout and import').disabled).toBe(true)
   })
