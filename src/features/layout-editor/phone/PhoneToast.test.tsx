@@ -25,8 +25,8 @@ afterEach(() => {
 
 const show = (message?: UiMessageDescriptor, persist = false) =>
   act(() => root.render(<PhoneToast message={message} persist={persist}><p data-testid="extra">warnings</p></PhoneToast>))
-const toast = () => host.querySelector<HTMLElement>('.phone-toast')!
-const close = () => host.querySelector<HTMLButtonElement>('.phone-toast-close')
+const toast = () => host.querySelector<HTMLElement>('.message-toast')!
+const close = () => host.querySelector<HTMLButtonElement>('.message-toast-close')
 
 describe('phone messages', () => {
   it('lets a success or notice go after about five seconds, keeping the live region mounted', () => {

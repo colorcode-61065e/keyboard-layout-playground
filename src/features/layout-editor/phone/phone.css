@@ -204,41 +204,8 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-fine-panel-phone .phone-fine-apply:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .hud-fine-panel-phone :is(.numeric-resize-error, .numeric-rotation-error) { display: block; flex-basis: 100%; margin-top: var(--ij-space-1); color: var(--ij-color-danger); font-size: 12px; }
 
-/* Messages: success and notices leave after a few seconds; errors and warnings stay, with a close button. */
-.phone-toast {
-  box-sizing: border-box;
-  max-width: 100%;
-  margin: 0;
-  padding: var(--ij-space-2) var(--ij-space-3);
-  border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface);
-  box-shadow: var(--ij-shadow-floating);
-  color: var(--ij-color-text);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.phone-toast[hidden] { display: none; }
-.phone-toast[data-kind="alert"] { padding-right: var(--ij-space-1); }
-.phone-toast-row { display: flex; align-items: center; gap: var(--ij-space-2); }
-.phone-toast-message { flex: 1 1 auto; min-width: 0; }
-.phone-toast-close {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--ij-radius-tooltip);
-  background: transparent;
-  color: var(--ij-color-text-muted);
-  cursor: pointer;
-}
-.phone-toast-close::after { position: absolute; inset: -6px; content: ''; }
-.phone-toast-close:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 1px; }
-.phone-toast .io-import-warnings { max-height: 30dvh; overflow: auto; margin: var(--ij-space-2) 0 0; padding: 0 0 0 var(--ij-space-4); font-size: 12px; }
+/* Messages are the shared MessageToast (src/shared/ui/messageToast.css); an import's warnings sit inside one. */
+.message-toast .io-import-warnings { max-height: 30dvh; overflow: auto; margin: var(--ij-space-2) 0 0; padding: 0 0 0 var(--ij-space-4); font-size: 12px; }
 
 .phone-placement-banner {
   display: flex;
@@ -428,7 +395,6 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   .hud-fine-toggle-phone[aria-pressed="true"]:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
   .hud-fine-panel-phone .anchor-picker button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-secondary-soft); }
   .hud-fine-panel-phone .phone-fine-apply:hover:not(:disabled) { background: var(--ij-color-accent-hover); }
-  .phone-toast-close:hover { background: var(--ij-color-surface-subtle); }
   .phone-tool-button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
   .phone-add-key-fab:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
   .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
