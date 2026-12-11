@@ -52,7 +52,7 @@
   --ij-shadow-dialog: 0 16px 40px rgb(27 26 31 / 18%);
   /* @fontsource-variable registers Roboto Flex as "Roboto Flex Variable". */
   --ij-font-sans: "Roboto Flex Variable", "Roboto Flex", "Noto Sans JP", Roboto, sans-serif;
-  --ij-font-mono: "Roboto Mono", ui-monospace, monospace;
+  --ij-font-mono: "Roboto Mono", "BIZ UDGothic", ui-monospace, monospace;
   --ij-space-1: 4px;
   --ij-space-2: 8px;
   --ij-space-3: 12px;

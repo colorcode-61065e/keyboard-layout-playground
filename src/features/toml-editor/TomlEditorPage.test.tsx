@@ -147,8 +147,8 @@ it('keeps the scale and the origin as the first keys are written', () => {
 
 it('passes the frame background to the grid as hex', () => {
   const tokens = readFileSync(resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8')
-  const subtle = /--ij-color-surface-subtle:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]
-  expect(subtle?.toUpperCase()).toBe(PREVIEW_BACKGROUND)
+  const canvas = /--ij-color-canvas:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]
+  expect(canvas?.toUpperCase()).toBe(PREVIEW_BACKGROUND)
 })
 
 it('follows the text and keeps the last layout while the text is broken', () => {

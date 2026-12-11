@@ -52,8 +52,8 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced
 }
 
-// The grid needs the frame's background as a six-digit hex: --ij-color-surface-subtle.
-export const PREVIEW_BACKGROUND = '#EBEBF0'
+// The grid needs the frame's background as a six-digit hex: --ij-color-canvas.
+export const PREVIEW_BACKGROUND = '#FDFDFE'
 
 type Size = PreviewSize
 // The SVG fills the whole frame so the grid does too; computePreviewView keeps the keys inside the inset.
