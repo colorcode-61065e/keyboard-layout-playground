@@ -96,3 +96,13 @@ it('draws the fine controls fields like the detail sheet: bottom line only, 2px 
   expect(rule(phone, '.hud-fine-panel-phone .numeric-controls-phone input:focus')).toContain('border-bottom: 2px solid var(--ij-color-focus)')
   expect(rule(phone, '.hud-fine-panel-phone .phone-number-unit')).toContain('position: absolute')
 })
+
+it('rounds the name bubble and the tool description at 12px, leaving the 8px tooltip token to the rest', () => {
+  const tooltip = css('../../../shared/ui/iconTooltips.css')
+  expect(rule(tooltip, '.icon-tooltip')).toContain('border-radius: var(--ij-radius-control)')
+  expect(rule(tooltip, '.icon-tooltip')).toContain('padding: var(--ij-space-1) 10px')
+  expect(rule(phone, '.phone-tool-hint-bubble')).toContain('border-radius: var(--ij-radius-control)')
+  const tokens = readFileSync(new URL('../../../styles/design-tokens.css', import.meta.url), 'utf8')
+  expect(tokens).toContain('--ij-radius-tooltip: 8px;')
+  expect(tokens).toContain('--ij-radius-control: 12px;')
+})

@@ -244,11 +244,11 @@ describe('phone Playground layout', () => {
       expect(pressed()).toEqual(['false', 'true', 'false'])
       const hint = $('.phone-tool-hint')!
       expect(hint.getAttribute('role')).toBe('status')
-      expect(hint.textContent).toBe('Multi-select — Tapping a key adds it to the selection. Tap it again to remove it.')
+      expect(hint.textContent).toBe('Multi-select Tapping a key adds it to the selection. Tap it again to remove it.')
       advance(1000)
       // A newer switch replaces the description and starts its time again.
       click(button('Move view'), 1)
-      expect(hint.textContent).toBe('Move view — Drag with one finger to move the view. Pinch with two fingers to zoom.')
+      expect(hint.textContent).toBe('Move view Drag with one finger to move the view. Pinch with two fingers to zoom.')
       advance(TOOL_HINT_MS - 100)
       expect(hint.textContent).not.toBe('')
       advance(100)

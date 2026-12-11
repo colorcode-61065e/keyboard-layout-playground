@@ -306,14 +306,15 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .phone-tool-hint-bubble {
   display: block;
   padding: var(--ij-space-2) var(--ij-space-3);
-  border-radius: var(--ij-radius-tooltip);
+  border-radius: var(--ij-radius-control);
   background: var(--ij-color-inverse);
   box-shadow: var(--ij-shadow-floating);
   color: var(--ij-color-inverse-text);
   font-size: 13px;
   line-height: 1.45;
 }
-.phone-tool-hint-bubble strong { font-weight: 700; }
+/* The space after the name keeps it apart from the description when read; with the 4px margin, about 8px to the eye. */
+.phone-tool-hint-bubble strong { margin-right: var(--ij-space-1); font-weight: 700; }
 .canvas-region:has(.zoom-control-card:not([hidden])) .phone-tool-hint { display: none; }
 
 /* Bottom right: add a key. */

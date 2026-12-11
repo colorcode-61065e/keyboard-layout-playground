@@ -5,8 +5,9 @@
   box-sizing: border-box;
   width: max-content;
   max-width: calc(100vw - 16px);
-  padding: var(--ij-space-1) var(--ij-space-2);
-  border-radius: var(--ij-radius-tooltip);
+  /* 10px has no spacing token. At about 24px tall, the 12px corners round the ends fully. */
+  padding: var(--ij-space-1) 10px;
+  border-radius: var(--ij-radius-control);
   background: var(--ij-color-inverse);
   box-shadow: var(--ij-shadow-floating);
   color: var(--ij-color-inverse-text);

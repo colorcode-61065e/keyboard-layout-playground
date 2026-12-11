@@ -35,7 +35,7 @@ export function PhoneCanvasToolbar({ tool, setTool, busy, zoom }: {
       aria-describedby={value === 'multi' ? helpId : undefined} onClick={() => choose(value)}><StudioIcon name={icon} /></button>
   return <>
   <div className="phone-tool-hint" role="status">{hint && <span key={hint.count} className="phone-tool-hint-bubble">
-    <strong>{names[hint.tool]}</strong> — {t(`selectionMode.hint.${hint.tool}`)}</span>}</div>
+    <strong>{names[hint.tool]}</strong> {t(`selectionMode.hint.${hint.tool}`)}</span>}</div>
   <div className="phone-canvas-toolbar phone-floating">
     <div className="phone-canvas-tools" role="group" aria-label={t('selectionMode.controls')}>
       {toolButton('select', 'pointer')}
