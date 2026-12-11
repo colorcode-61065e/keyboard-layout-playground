@@ -21,3 +21,17 @@ describe('revealing a selection above the phone detail sheet', () => {
     expect(easeOutCubic(.5)).toBeGreaterThan(.5)
   })
 })
+
+describe('revealing a selection below the open fine controls', () => {
+  const band = { visibleTop: 260, visibleBottom: 688 }
+  it('moves down just enough to bring the top of the selection below the panel', () => {
+    expect(selectionRevealShift({ top: 200, bottom: 260, ...band })).toBe(-60)
+    expect(selectionRevealShift({ top: 250, bottom: 300, ...band })).toBe(-10)
+  })
+  it('never pushes the bottom of the selection below the band', () => {
+    expect(selectionRevealShift({ top: 100, bottom: 680, ...band })).toBe(-8)
+  })
+  it('leaves the view alone when the selection already shows between the panel and the toolbar', () => {
+    expect(selectionRevealShift({ top: 260, bottom: 688, ...band })).toBe(0)
+  })
+})

@@ -90,11 +90,126 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-transform-row .transform-mode-controls button:first-child, .hud-transform-row .transform-mode-controls button:last-child {
   margin-left: 0; border-radius: var(--ij-radius-control);
 }
+
+/* Fine controls: an icon toggle in its own card beside the switch, and a card below it. Lavender when on,
+   so the deep accent keeps meaning "the selected mode". */
+.editor-viewport-phone .hud-transform-bar { display: flex; align-items: center; justify-content: center; gap: var(--ij-space-2); max-width: 100%; }
+.hud-fine-toggle-card { flex: none; padding: var(--ij-space-1); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
+.hud-fine-toggle-phone {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hud-fine-toggle-phone::after { position: absolute; inset: -4px; content: ''; }
+.hud-fine-toggle-phone[aria-pressed="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.hud-fine-toggle-phone:disabled { opacity: .45; cursor: default; }
+.hud-fine-toggle-phone:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.editor-viewport-phone .hud-fine-panel-phone {
+  box-sizing: border-box;
+  justify-self: stretch;
+  margin: 0 var(--ij-space-1);
+  padding: var(--ij-space-3);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.hud-fine-panel-phone[data-fine-content="rotate"] { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: var(--ij-space-4); }
+.hud-fine-panel-phone .phone-fine-label { display: block; margin-bottom: var(--ij-space-1); color: var(--ij-color-text-muted); font-size: 12px; font-weight: 500; }
+.hud-fine-panel-phone .rotation-anchor-control { display: block; }
+.hud-fine-panel-phone .rotation-anchor-control > .phone-fine-label { color: var(--ij-color-text-muted); font-size: 12px; }
+.hud-fine-panel-phone .anchor-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  gap: 2px;
+  width: max-content;
+  padding: var(--ij-space-1);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+}
+.hud-fine-panel-phone .anchor-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-tooltip);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hud-fine-panel-phone .anchor-picker button span { width: 6px; height: 6px; border-radius: 50%; background: var(--ij-color-text-muted); }
+.hud-fine-panel-phone .anchor-picker button[aria-pressed="true"] { background: var(--ij-color-accent); }
+.hud-fine-panel-phone .anchor-picker button[aria-pressed="true"] span { background: var(--ij-color-on-accent); }
+.hud-fine-panel-phone .anchor-picker button:disabled { opacity: .45; cursor: default; }
+.hud-fine-panel-phone .anchor-picker button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 1px; }
+.hud-fine-panel-phone .numeric-controls-phone { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ij-space-3); min-width: 0; }
+.hud-fine-panel-phone .numeric-rotation-row { display: flex; align-items: flex-end; gap: var(--ij-space-3); width: 100%; }
+.hud-fine-panel-phone .numeric-controls-phone .phone-number-field { display: block; flex: 1 1 0; min-width: 0; color: inherit; font-size: inherit; }
+/* Filled fields, as in the detail sheet: only a bottom line, 2px in the focus colour while editing. */
+.hud-fine-panel-phone .phone-number-input { position: relative; display: block; }
+.hud-fine-panel-phone .numeric-controls-phone input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  height: 40px;
+  padding: 0 28px 0 var(--ij-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
+  background: var(--ij-color-surface-subtle);
+  color: var(--ij-color-text);
+  font-family: var(--ij-font-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.hud-fine-panel-phone .numeric-controls-phone input:focus { outline: none; border-bottom: 2px solid var(--ij-color-focus); }
+.hud-fine-panel-phone .numeric-controls-phone input[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
+.hud-fine-panel-phone .phone-number-unit {
+  position: absolute;
+  top: 50%;
+  right: var(--ij-space-3);
+  color: var(--ij-color-text-muted);
+  font-size: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.hud-fine-panel-phone .phone-fine-apply {
+  flex: none;
+  height: 40px;
+  min-height: 0;
+  padding: 0 var(--ij-space-4);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-accent);
+  color: var(--ij-color-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.hud-fine-panel-phone .phone-fine-apply:disabled { opacity: .45; cursor: default; }
+.hud-fine-panel-phone .phone-fine-apply:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.hud-fine-panel-phone :is(.numeric-resize-error, .numeric-rotation-error) { display: block; flex-basis: 100%; margin-top: var(--ij-space-1); color: var(--ij-color-danger); font-size: 12px; }
+
+/* Messages: success and notices leave after a few seconds; errors and warnings stay, with a close button. */
 .phone-toast {
+  box-sizing: border-box;
   max-width: 100%;
   margin: 0;
   padding: var(--ij-space-2) var(--ij-space-3);
-  border: 0;
   border-radius: var(--ij-radius-control);
   background: var(--ij-color-surface);
   box-shadow: var(--ij-shadow-floating);
@@ -102,8 +217,28 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.phone-toast:empty { display: none; }
-.phone-canvas-top .io-import-warnings { max-height: 30dvh; overflow: auto; margin: 0; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-2) var(--ij-space-6); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); font-size: 12px; }
+.phone-toast[hidden] { display: none; }
+.phone-toast[data-kind="alert"] { padding-right: var(--ij-space-1); }
+.phone-toast-row { display: flex; align-items: center; gap: var(--ij-space-2); }
+.phone-toast-message { flex: 1 1 auto; min-width: 0; }
+.phone-toast-close {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-tooltip);
+  background: transparent;
+  color: var(--ij-color-text-muted);
+  cursor: pointer;
+}
+.phone-toast-close::after { position: absolute; inset: -6px; content: ''; }
+.phone-toast-close:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 1px; }
+.phone-toast .io-import-warnings { max-height: 30dvh; overflow: auto; margin: var(--ij-space-2) 0 0; padding: 0 0 0 var(--ij-space-4); font-size: 12px; }
 
 .phone-placement-banner {
   display: flex;
@@ -263,6 +398,11 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 /* Hover tints only where a pointer can hover: on touch they would stick after a tap. */
 @media (hover: hover) {
   .hud-transform-row button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
+  .hud-fine-toggle-phone:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
+  .hud-fine-toggle-phone[aria-pressed="true"]:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
+  .hud-fine-panel-phone .anchor-picker button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-secondary-soft); }
+  .hud-fine-panel-phone .phone-fine-apply:hover:not(:disabled) { background: var(--ij-color-accent-hover); }
+  .phone-toast-close:hover { background: var(--ij-color-surface-subtle); }
   .phone-tool-button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
   .phone-add-key-fab:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
   .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }

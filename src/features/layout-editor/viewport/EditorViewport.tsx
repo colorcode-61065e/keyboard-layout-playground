@@ -18,6 +18,7 @@ import { VIEWPORT_TOKENS as T } from '../../../core/viewport/tokens'
 import type { ViewportState } from '../../../core/viewport/types'
 import { deriveViewBox, fitViewportToBounds, panViewport, worldPointToViewport, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
 import { easeOutCubic, selectionRevealShift } from '../phone/revealSelection'
+import { PhoneToast } from '../phone/PhoneToast'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
@@ -344,8 +345,13 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [sheetMoreOpen, setSheetMoreOpen] = useState(false)
   const [sheet, setSheet] = useState<PhoneSheet | undefined>(undefined)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialInspectorTab ?? 'selection')
+  // Fine controls on a phone: one detail at a time. While they are open a new selection updates them
+  // instead of opening the detail sheet; opening them closes the sheet, and opening the sheet closes them.
+  const [fineState, setFineState] = useState(() => ({ session, open: false }))
+  if (fineState.session !== session) setFineState({ session, open: false })
+  const fineOpen = phoneLayout && fineState.session === session && fineState.open
   // The detail sheet follows the selection: a new selection opens it on its first tab, and clearing the
-  // selection closes it unless it is showing groups and tags or settings.
+  // selection closes it unless it is showing groups and tags or settings. Clearing it closes the fine controls.
   const selectionKey = selection.selectedKeyIds.join('\n')
   const [seenSelection, setSeenSelection] = useState(selectionKey)
   // Opening waits for the gesture that selected to end, so the sheet never rises under a finger that is
@@ -357,24 +363,38 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (sheet !== 'detail') setDetailPending(true)
     } else {
       setDetailPending(false)
+      if (fineOpen) setFineState({ session, open: false })
       if (phoneLayout && sheet === 'detail' && inspectorTab === 'selection') setSheet(undefined)
     }
   }
   const [revealRequest, setRevealRequest] = useState(0)
   if (detailPending && !busy) {
     setDetailPending(false)
-    if (phoneLayout && sheet !== 'detail') {
+    if (fineOpen) setRevealRequest(value => value + 1)
+    else if (phoneLayout && sheet !== 'detail') {
       setSheet('detail'); setInspectorTab('selection'); setRevealRequest(value => value + 1)
     }
+  }
+  const setFineOpen = (open: boolean) => {
+    setFineState({ session, open })
+    if (!open) return
+    setDetailPending(false)
+    if (sheet === 'detail') setSheet(undefined)
+    setRevealRequest(value => value + 1)
   }
   const detailSheetRef = useRef<HTMLElement>(null)
   const canvasTopRef = useRef<HTMLDivElement>(null)
   const revealFrame = useRef(0)
-  // Moves the view up, without zooming, when the sheet that just opened covers the selection.
+  // Moves the view, without zooming, so the selection shows between what covers the canvas: the switch
+  // (and the fine controls) above, and the detail sheet, or the bottom toolbar, below. It stays put when
+  // the selection already shows.
   const revealSelection = useEffectEvent(() => {
     const svg = svgRef.current
+    if (!svg) return
     const sheetElement = detailSheetRef.current
-    if (!svg || !sheetElement || sheetElement.hidden) return
+    const cover = sheetElement && !sheetElement.hidden ? sheetElement
+      : fineOpen ? svg.parentElement?.querySelector('.phone-canvas-toolbar') : undefined
+    if (!cover) return
     const selected = new Set(selection.selectedKeyIds)
     const bounds = computeSelectionBounds(editor.getLayout().keys.filter(key => selected.has(key.id)))
     if (!bounds) return
@@ -386,9 +406,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       top: worldPointToViewport(start, canvasSize, { x: bounds.minX, y: bounds.minY }).y,
       bottom: worldPointToViewport(start, canvasSize, { x: bounds.maxX, y: bounds.maxY }).y,
       visibleTop: Math.max(0, (canvasTopRef.current?.getBoundingClientRect().bottom ?? canvasTop) - canvasTop) + margin,
-      visibleBottom: sheetElement.getBoundingClientRect().top - canvasTop - margin,
+      visibleBottom: cover.getBoundingClientRect().top - canvasTop - margin,
     })
-    if (shift <= 0) return
+    if (shift === 0) return
     cancelAnimationFrame(revealFrame.current)
     if (matchesMedia('(prefers-reduced-motion: reduce)')) { update(panViewport(start, { x: 0, y: -shift })); return }
     const began = performance.now()
@@ -405,6 +425,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   useEffect(() => () => cancelAnimationFrame(revealFrame.current), [])
   const openSheet = (next: PhoneSheet) => {
     if (sheet === 'add' && next !== 'add') placement.cancel()
+    if (next === 'detail' && fineOpen) setFineState({ session, open: false })
     setSheet(next)
   }
   const closeSheet = () => {
@@ -562,11 +583,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
             ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
             : <TransformHudControls key={document.number} variant="phone" layout={formalLayout} selection={selection}
               mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
-              setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
+              setMode={next => {
+                editor.setTransformMode(next)
+                // The rotation controls are taller than the size fields: keep the selection in view.
+                if (fineOpen) setRevealRequest(value => value + 1)
+              }} setAnchor={editor.setAnchor} fineOpen={fineOpen} onFineOpenChange={setFineOpen}
               applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation} />}
-          <UiMessage message={notification} className="io-notification phone-toast" />
-          {importWarnings}
-          <UiMessage message={lifecycle.message} className="phone-toast" />
+          <PhoneToast message={notification} persist={!!importWarnings}>{importWarnings}</PhoneToast>
+          <PhoneToast message={lifecycle.message} />
         </div>
         <PhoneCanvasToolbar tool={canvasTool} setTool={setCanvasTool} busy={busy} zoom={{
           percent: zoomPercent, disabled: !measured || busy,
