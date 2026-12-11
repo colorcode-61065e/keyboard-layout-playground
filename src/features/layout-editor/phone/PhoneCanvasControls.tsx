@@ -1,10 +1,13 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { ZoomControl } from '../../../shared/ui/ZoomControl'
 import './phone.css'
 
 export type CanvasTool = 'select' | 'multi' | 'pan'
+
+/** How long the description of a tool just chosen stays above the toolbar. */
+export const TOOL_HINT_MS = 2500
 
 /** Floating toolbar at the bottom left of the phone canvas: the canvas tools, then the zoom button. */
 export function PhoneCanvasToolbar({ tool, setTool, busy, zoom }: {
@@ -15,19 +18,35 @@ export function PhoneCanvasToolbar({ tool, setTool, busy, zoom }: {
 }) {
   const { t } = useTranslation()
   const helpId = useId()
-  const toolButton = (value: CanvasTool, label: string, icon: Parameters<typeof StudioIcon>[0]['name']) =>
-    <button type="button" className="phone-tool-button" aria-label={label} aria-pressed={tool === value} disabled={busy}
-      aria-describedby={value === 'multi' ? helpId : undefined} onClick={() => setTool(value)}><StudioIcon name={icon} /></button>
-  return <div className="phone-canvas-toolbar phone-floating">
+  // The tool just switched to, described above the toolbar for a moment; a newer switch replaces it.
+  const [hint, setHint] = useState<{ tool: CanvasTool; count: number }>()
+  useEffect(() => {
+    if (!hint) return
+    const timer = window.setTimeout(() => setHint(undefined), TOOL_HINT_MS)
+    return () => window.clearTimeout(timer)
+  }, [hint])
+  const choose = (value: CanvasTool) => {
+    if (value !== tool) setHint(current => ({ tool: value, count: (current?.count ?? 0) + 1 }))
+    setTool(value)
+  }
+  const names = { select: t('selectionMode.select'), multi: t('selectionMode.multiSelect'), pan: t('selectionMode.pan') }
+  const toolButton = (value: CanvasTool, icon: Parameters<typeof StudioIcon>[0]['name']) =>
+    <button type="button" className="phone-tool-button" aria-label={names[value]} aria-pressed={tool === value} disabled={busy}
+      aria-describedby={value === 'multi' ? helpId : undefined} onClick={() => choose(value)}><StudioIcon name={icon} /></button>
+  return <>
+  <div className="phone-tool-hint" role="status">{hint && <span key={hint.count} className="phone-tool-hint-bubble">
+    <strong>{names[hint.tool]}</strong> — {t(`selectionMode.hint.${hint.tool}`)}</span>}</div>
+  <div className="phone-canvas-toolbar phone-floating">
     <div className="phone-canvas-tools" role="group" aria-label={t('selectionMode.controls')}>
-      {toolButton('select', t('selectionMode.select'), 'pointer')}
-      {toolButton('multi', t('selectionMode.multiSelect'), 'multi-select')}
-      {toolButton('pan', t('selectionMode.pan'), 'pan')}
+      {toolButton('select', 'pointer')}
+      {toolButton('multi', 'multi-select')}
+      {toolButton('pan', 'pan')}
       <span id={helpId} className="visually-hidden">{t('selectionMode.help')}</span>
     </div>
     <span className="phone-toolbar-divider" aria-hidden="true" />
     <ZoomControl {...zoom} />
   </div>
+  </>
 }
 
 /** "Place 1.50u" with its cancel button, at the top centre of the canvas so it never sits under a drag. */

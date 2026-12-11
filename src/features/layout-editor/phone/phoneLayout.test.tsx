@@ -7,6 +7,10 @@ import { appI18n } from '../../../shared/i18n/i18n'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { LONG_PRESS_LINGER_MS, LONG_PRESS_MS } from '../../../shared/ui/IconTooltips'
+import { TOOL_HINT_MS } from './PhoneCanvasControls'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -64,6 +68,7 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   captures.clear()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -196,6 +201,129 @@ describe('phone Playground layout', () => {
     tapKey('a')
     expect(detailSheet().hidden).toBe(false)
     expect(detailSheet().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Selected keys')
+  })
+
+  describe('names of icon-only buttons', () => {
+    const tooltip = () => $('.icon-tooltip')
+    const pressed = () => [...host.querySelectorAll('.phone-tool-button')].map(item => item.getAttribute('aria-pressed'))
+    const advance = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+    it('shows the name after a long press, and the lifted finger does not switch the tool', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+      render()
+      const multi = button('Multi-select')
+      pointer(multi, 'pointerdown', { pointerId: 5 })
+      advance(LONG_PRESS_MS - 50)
+      expect(tooltip()).toBeNull()
+      advance(50)
+      expect(tooltip()?.textContent).toBe('Multi-select')
+      // Screen readers already have the aria-label: the bubble is hidden from them.
+      expect(tooltip()?.getAttribute('aria-hidden')).toBe('true')
+      pointer(multi, 'pointerup', { pointerId: 5 })
+      click(multi, 1)
+      expect(pressed()).toEqual(['true', 'false', 'false'])
+      expect($('.phone-tool-hint')?.textContent).toBe('')
+      advance(LONG_PRESS_LINGER_MS - 50)
+      expect(tooltip()).not.toBeNull()
+      advance(50)
+      expect(tooltip()).toBeNull()
+      // The next tap is a tap again.
+      click(multi, 1)
+      expect(pressed()).toEqual(['false', 'true', 'false'])
+    })
+
+    it('switches the tool on a short tap, then describes it above the toolbar for about 2.5 seconds', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+      render()
+      const multi = button('Multi-select')
+      pointer(multi, 'pointerdown', { pointerId: 6 })
+      advance(150)
+      pointer(multi, 'pointerup', { pointerId: 6 })
+      click(multi, 1)
+      expect(tooltip()).toBeNull()
+      expect(pressed()).toEqual(['false', 'true', 'false'])
+      const hint = $('.phone-tool-hint')!
+      expect(hint.getAttribute('role')).toBe('status')
+      expect(hint.textContent).toBe('Multi-select — Tapping a key adds it to the selection. Tap it again to remove it.')
+      advance(1000)
+      // A newer switch replaces the description and starts its time again.
+      click(button('Move view'), 1)
+      expect(hint.textContent).toBe('Move view — Drag with one finger to move the view. Pinch with two fingers to zoom.')
+      advance(TOOL_HINT_MS - 100)
+      expect(hint.textContent).not.toBe('')
+      advance(100)
+      expect(hint.textContent).toBe('')
+      // Choosing the tool already in use is not a switch.
+      click(button('Move view'), 1)
+      expect(hint.textContent).toBe('')
+    })
+
+    it('cancels a long press when the finger slides off the button', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+      render()
+      const pan = button('Move view')
+      pointer(pan, 'pointerdown', { pointerId: 7, clientX: 0, clientY: 0 })
+      pointer(pan, 'pointermove', { pointerId: 7, clientX: 200, clientY: 200 })
+      advance(LONG_PRESS_MS * 2)
+      expect(tooltip()).toBeNull()
+    })
+
+    it('stops the OS menu on a held icon button', () => {
+      render()
+      const event = new Event('contextmenu', { bubbles: true, cancelable: true })
+      act(() => { button('Undo').dispatchEvent(event) })
+      expect(event.defaultPrevented).toBe(true)
+    })
+
+    it('places the name 8px above a button, or below one near the top, inside the screen', () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+      render()
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        const rect = (left: number, top: number, width: number, height: number) =>
+          ({ left, top, right: left + width, bottom: top + height, x: left, y: top, width, height, toJSON: () => ({}) })
+        if (this.classList.contains('icon-tooltip')) return rect(0, 0, 80, 26)
+        if (this.getAttribute('aria-label') === 'More') return rect(300, 20, 48, 48)
+        if (this.getAttribute('aria-label') === 'Select') return rect(4, 760, 48, 48)
+        return rect(0, 0, 0, 0)
+      })
+      for (const [label, top, left, placement] of [['More', 76, 284, 'below'], ['Select', 726, 8, 'above']] as const) {
+        pointer(button(label), 'pointerdown', { pointerId: 8 })
+        advance(LONG_PRESS_MS)
+        expect(tooltip()?.style.top, label).toBe(`${top}px`)
+        expect(tooltip()?.style.left, label).toBe(`${left}px`)
+        expect(tooltip()?.dataset.placement, label).toBe(placement)
+        pointer(button(label), 'pointercancel', { pointerId: 8 })
+        advance(LONG_PRESS_LINGER_MS)
+      }
+    })
+
+    it('shows the name on hover until the pointer leaves, also over the bubble, and hides it on Escape', () => {
+      render()
+      const undo = button('Undo')
+      pointer(undo, 'pointerover', { pointerType: 'mouse' })
+      expect(tooltip()?.textContent).toBe('Undo')
+      pointer(undo, 'pointerout', { pointerType: 'mouse', relatedTarget: tooltip() })
+      expect(tooltip()).not.toBeNull()
+      pointer(tooltip()!, 'pointerout', { pointerType: 'mouse', relatedTarget: host })
+      expect(tooltip()).toBeNull()
+      pointer(undo, 'pointerover', { pointerType: 'mouse' })
+      act(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+      expect(tooltip()).toBeNull()
+    })
+
+    it('does not name buttons that show their text', () => {
+      render(true, ['a'])
+      pointer(button('Resize'), 'pointerover', { pointerType: 'mouse' })
+      expect(tooltip()).toBeNull()
+    })
+  })
+
+  it('draws Settings in the More menu with the gear, not the fine controls sliders', () => {
+    render()
+    click(button('More'))
+    const icon = button('Settings').querySelector('svg')!.outerHTML
+    expect(icon).toBe(renderToStaticMarkup(<StudioIcon name="settings" size={20} />))
+    expect(icon).not.toBe(renderToStaticMarkup(<StudioIcon name="sliders" size={20} />))
   })
 
   describe('keeping the selection in view below the open fine controls', () => {

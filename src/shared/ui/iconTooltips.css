@@ -1,0 +1,20 @@
+/* The name of an icon-only button, shown on long press, hover or keyboard focus. Tokens only. */
+.icon-tooltip {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: var(--ij-space-1) var(--ij-space-2);
+  border-radius: var(--ij-radius-tooltip);
+  background: var(--ij-color-inverse);
+  box-shadow: var(--ij-shadow-floating);
+  color: var(--ij-color-inverse-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+/* A long press shows the name over the finger's button: nothing to point at, so it lets touches through. */
+.icon-tooltip[data-source="press"] { pointer-events: none; }
+/* Holding a finger on an icon button never opens the OS menu or selects text. */
+[data-icon-tooltips] button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

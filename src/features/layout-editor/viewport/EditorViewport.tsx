@@ -19,6 +19,7 @@ import type { ViewportState } from '../../../core/viewport/types'
 import { deriveViewBox, fitViewportToBounds, panViewport, worldPointToViewport, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
 import { easeOutCubic, selectionRevealShift } from '../phone/revealSelection'
 import { PhoneToast } from '../phone/PhoneToast'
+import { IconTooltips } from '../../../shared/ui/IconTooltips'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
@@ -547,8 +548,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   </div>}
   <CanvasControlDescription id={id + '-help'} /></div>
   const renderPhone = (chrome: PhoneChrome) => <div className="editor-viewport editor-viewport-phone" role="group"
-    aria-label={effectiveLabel} {...rootHandlers}>
+    aria-label={effectiveLabel} data-icon-tooltips="" {...rootHandlers}>
     {dialogs}
+    <IconTooltips />
     <div className="editor-phone-top" inert={!!modal}>
       <MobileTopBar title={chrome.pageTitle} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} menuTriggerRef={menuTrigger}
         menu={<>
@@ -571,7 +573,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
             <MenuButton icon="paste" disabled={busy || !lifecycle.canPaste} data-inspector-navigation="" data-lifecycle-intent=""
               onClick={() => { setMoreOpen(false); lifecycle.paste() }}>{t('lifecycle.paste')}</MenuButton>
             <MenuButton icon="tag" onClick={() => { setMoreOpen(false); openInspectorTab('entities') }}>{tabLabel('entities')}</MenuButton>
-            <MenuButton icon="sliders" onClick={() => { setMoreOpen(false); openInspectorTab('settings') }}>{tabLabel('settings')}</MenuButton>
+            <MenuButton icon="settings" onClick={() => { setMoreOpen(false); openInspectorTab('settings') }}>{tabLabel('settings')}</MenuButton>
           </PopupMenu>
         </>} />
     </div>

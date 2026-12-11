@@ -293,6 +293,29 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .phone-tool-button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .phone-toolbar-divider { width: 1px; height: 24px; margin: 0 var(--ij-space-1); background: var(--ij-color-border); }
 
+/* The tool just chosen, described 8px above the toolbar, aligned to its left edge. It never takes a touch,
+   and it gives way to the zoom card. */
+.phone-tool-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(var(--ij-space-2) + var(--ij-control-height-touch) + var(--ij-space-1) * 2 + var(--ij-space-2));
+  left: var(--ij-space-2);
+  max-width: calc(100% - var(--ij-space-2) * 2);
+  pointer-events: none;
+}
+.phone-tool-hint-bubble {
+  display: block;
+  padding: var(--ij-space-2) var(--ij-space-3);
+  border-radius: var(--ij-radius-tooltip);
+  background: var(--ij-color-inverse);
+  box-shadow: var(--ij-shadow-floating);
+  color: var(--ij-color-inverse-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.phone-tool-hint-bubble strong { font-weight: 700; }
+.canvas-region:has(.zoom-control-card:not([hidden])) .phone-tool-hint { display: none; }
+
 /* Bottom right: add a key. */
 .phone-add-key-fab {
   position: absolute;
