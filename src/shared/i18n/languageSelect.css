@@ -1,5 +1,5 @@
 /* Base look of the language select on every production page; page toolbars adjust size and layout. */
-.app-language-select { color: var(--ij-color-text-muted); font-size: 12px; }
+.app-language-select { display: inline-flex; align-items: center; gap: 6px; color: var(--ij-color-text-muted); font-size: 12px; }
 .app-language-select select {
   min-height: 44px;
   padding: 4px 8px;
