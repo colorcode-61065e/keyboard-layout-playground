@@ -33,6 +33,10 @@ describe('TOML Editor code colours', () => {
     expect(editor).toContain("'.cm-activeLine': { backgroundColor: 'var(--ij-color-code-line-active)' }")
   })
 
+  it('draws the scrollbar in code-muted on a transparent track', () => {
+    expect(editor).toContain("scrollbarColor: 'var(--ij-color-code-muted) transparent'")
+  })
+
   it('never sets comments in italics', () => {
     expect(editor).not.toMatch(/fontStyle:\s*'italic'/)
   })

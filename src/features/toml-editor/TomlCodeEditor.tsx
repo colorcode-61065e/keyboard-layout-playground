@@ -36,7 +36,8 @@ const tomlHighlight = HighlightStyle.define([
 const theme = EditorView.theme({
   '&': { height: '100%', fontSize: '14px', backgroundColor: 'var(--ij-color-code-bg)', color: 'var(--ij-color-code-ink)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--ij-font-mono)', lineHeight: '1.6' },
+  // The scrollbar blends into the code surface instead of the system's light grey.
+  '.cm-scroller': { fontFamily: 'var(--ij-font-mono)', lineHeight: '1.6', scrollbarColor: 'var(--ij-color-code-muted) transparent' },
   '.cm-content': { padding: '8px 0', caretColor: 'var(--ij-color-code-ink)' },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--ij-color-code-ink)' },
   '.cm-gutters': { backgroundColor: 'var(--ij-color-code-bg)', color: 'var(--ij-color-code-muted)', border: 'none' },
