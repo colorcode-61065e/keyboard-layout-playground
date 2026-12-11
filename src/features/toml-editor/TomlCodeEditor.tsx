@@ -7,6 +7,7 @@ import { EditorSelection, EditorState, type Text } from '@codemirror/state'
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, placeholder } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import type { TomlSourceRange } from '../../core/io/toml/locate'
+import { CODE_HIGHLIGHT_TOKENS } from './codeColors'
 
 export interface EditorDiagnostic {
   readonly range: TomlSourceRange
@@ -19,28 +20,36 @@ export interface EditorReveal {
   readonly range: TomlSourceRange
 }
 
-// The guide's light code colours (WCAG AA on surface-subtle, checked in tomlGuideColors.test.ts).
-// Key, string and number have no Amethyst token for a light ground yet; the code-* tokens are for the dark surface.
+// The deep purple code surface of the Amethyst design: every colour is a code-* token (WCAG AA on code-bg and
+// on code-line-active, checked in tomlCodeColors.test.ts). Table headers and booleans share the legacy TOML
+// mode's "atom". Comments are not set in italics, as in the guide.
+const color = (token: string) => `var(--ij-color-${token})`
 const tomlHighlight = HighlightStyle.define([
-  { tag: tags.atom, color: 'var(--ij-color-accent-text)', fontWeight: '500' },
-  { tag: tags.propertyName, color: '#1f5fa8' },
-  { tag: tags.string, color: '#0b6b47' },
-  { tag: tags.number, color: '#9a4d00' },
-  { tag: tags.comment, color: 'var(--ij-color-text-subtle)', fontStyle: 'italic' },
-  { tag: tags.bracket, color: 'var(--ij-color-text-muted)' },
+  { tag: tags.atom, color: color(CODE_HIGHLIGHT_TOKENS.atom), fontWeight: '500' },
+  { tag: tags.propertyName, color: color(CODE_HIGHLIGHT_TOKENS.propertyName) },
+  { tag: tags.string, color: color(CODE_HIGHLIGHT_TOKENS.string) },
+  { tag: tags.number, color: color(CODE_HIGHLIGHT_TOKENS.number) },
+  { tag: tags.comment, color: color(CODE_HIGHLIGHT_TOKENS.comment) },
+  { tag: tags.bracket, color: color(CODE_HIGHLIGHT_TOKENS.bracket) },
 ])
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '14px', backgroundColor: 'var(--ij-color-surface)', color: 'var(--ij-color-text)' },
+  '&': { height: '100%', fontSize: '14px', backgroundColor: 'var(--ij-color-code-bg)', color: 'var(--ij-color-code-ink)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--ij-font-mono)', lineHeight: '1.6' },
-  '.cm-content': { padding: '8px 0', caretColor: 'var(--ij-color-text)' },
-  '.cm-gutters': { backgroundColor: 'var(--ij-color-surface-subtle)', color: 'var(--ij-color-text-subtle)', borderRight: '1px solid var(--ij-color-border)' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 6%, transparent)' },
-  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 10%, transparent)', color: 'var(--ij-color-text)' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 22%, transparent) !important' },
-  '.cm-placeholder': { color: 'var(--ij-color-text-subtle)' },
-})
+  '.cm-content': { padding: '8px 0', caretColor: 'var(--ij-color-code-ink)' },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--ij-color-code-ink)' },
+  '.cm-gutters': { backgroundColor: 'var(--ij-color-code-bg)', color: 'var(--ij-color-code-muted)', border: 'none' },
+  '.cm-activeLine': { backgroundColor: 'var(--ij-color-code-line-active)' },
+  '.cm-activeLineGutter': { backgroundColor: 'var(--ij-color-code-line-active)', color: 'var(--ij-color-code-ink)' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, .cm-content ::selection': {
+    backgroundColor: 'color-mix(in srgb, var(--ij-color-code-table) 38%, transparent) !important',
+  },
+  '.cm-matchingBracket, &.cm-focused .cm-matchingBracket': {
+    backgroundColor: 'color-mix(in srgb, var(--ij-color-code-table) 30%, transparent)', color: 'var(--ij-color-code-ink)',
+  },
+  '.cm-placeholder': { color: 'var(--ij-color-code-muted)' },
+}, { dark: true })
 
 function offset(doc: Text, line: number, column: number): number {
   const clamped = doc.line(Math.min(Math.max(line, 1), doc.lines))
