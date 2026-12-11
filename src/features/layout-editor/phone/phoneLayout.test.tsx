@@ -46,8 +46,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const render = (withPhone = true) => act(() => root.render(<EditorViewport layout={fixture()} showInspector
-  initialState={{ centerWorld: { x: 0, y: 0 }, pixelsPerU: 64 }} phone={withPhone ? phone : undefined} />))
+const render = (withPhone = true, selected: string[] = []) => act(() => root.render(<EditorViewport layout={fixture()} showInspector
+  initialState={{ centerWorld: { x: 0, y: 0 }, pixelsPerU: 64 }} phone={withPhone ? phone : undefined}
+  initialSelection={{ selectedKeyIds: selected, activeKeyId: selected[0] }} />))
 const $ = <T extends Element = HTMLElement>(selector: string) => host.querySelector<T>(selector)
 const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')]
   .find(item => item.getAttribute('aria-label') === label || item.textContent?.trim() === label)!
@@ -68,6 +69,14 @@ describe('phone Playground layout', () => {
     expect($('.zoom-control-button')?.getAttribute('aria-label')).toMatch(/^Zoom \d+%$/)
     expect($('.zoom-control-button')?.getAttribute('aria-label')).not.toBe('Zoom 100%')
     expect(button('Add key').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('shows only the Resize / Rotate switch for a selection: numbers are set in the detail sheet', () => {
+    render(true, ['a'])
+    const row = $('.hud-transform-phone .hud-transform-row')!
+    expect([...row.querySelectorAll('button')].map(item => item.textContent)).toEqual(['Resize', 'Rotate'])
+    expect($('.hud-fine-toggle')).toBeNull()
+    expect($('.hud-fine-panel')).toBeNull()
   })
 
   it('keeps the PC layout without phone chrome or on a wider screen', () => {

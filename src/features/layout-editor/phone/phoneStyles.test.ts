@@ -61,3 +61,11 @@ it('keeps the 3px focus ring and leaves hover tints to devices that can hover', 
     expect(outside).not.toMatch(/:hover/)
   }
 })
+
+it('draws the X/Y/W/H fields filled, with only a bottom line at border-strong', () => {
+  const field = rule(phone, '.key-inspector-sheet .inspector-geometry-box .inspector-field input')
+  expect(field).toContain('border: 0')
+  expect(field).toContain('border-bottom: 1px solid var(--ij-color-border-strong)')
+  expect(field).toContain('background: var(--ij-color-surface)')
+  expect(rule(phone, '.key-inspector-sheet .inspector-geometry-box .inspector-field input:focus')).toContain('var(--ij-color-focus)')
+})

@@ -87,13 +87,6 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-transform-row .transform-mode-controls button:first-child, .hud-transform-row .transform-mode-controls button:last-child {
   margin-left: 0; border-radius: var(--ij-radius-control);
 }
-.editor-viewport-phone .hud-fine-panel {
-  width: min(360px, 100%);
-  max-height: calc(50dvh - 150px);
-  border: 0;
-  background: var(--ij-color-surface);
-  box-shadow: var(--ij-shadow-floating);
-}
 .phone-toast {
   max-width: 100%;
   margin: 0;
@@ -253,7 +246,15 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .key-inspector-sheet .selection-row-summary { font-size: 13px; }
 .key-inspector-sheet .key-inspector-content .inspector-geometry-box { margin-bottom: var(--ij-space-2); padding: var(--ij-space-3); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); }
 .key-inspector-content .inspector-geometry-box h3 { margin: 0 0 var(--ij-space-2); color: var(--ij-color-text-muted); font-size: 12px; }
-.inspector-geometry-box .inspector-field input { border-color: var(--ij-color-border); }
+/* Filled fields: white, with only a bottom line at 3:1 or more against the box (Material's filled text field). */
+.key-inspector-sheet .inspector-geometry-box .inspector-field input {
+  border: 0;
+  border-bottom: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
+  background: var(--ij-color-surface);
+}
+.key-inspector-sheet .inspector-geometry-box .inspector-field input:focus { border-bottom: 2px solid var(--ij-color-focus); }
+.key-inspector-sheet .inspector-geometry-box .inspector-field input[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
 .key-inspector-sheet .inspector-subsection-first { margin-top: 0; padding-top: 0; border-top: 0; }
 
 /* Hover tints only where a pointer can hover: on touch they would stick after a tap. */
@@ -265,26 +266,3 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   .phone-add-sheet .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
   .key-inspector-sheet .selection-overview-row:hover:not(:disabled) { background: var(--ij-color-secondary-soft); }
 }
-
-/* The fine panel's own buttons (PC styles them through the canvas HUD, which the phone layout does not use). */
-.editor-viewport-phone .hud-fine-panel button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--ij-control-height-touch);
-  min-height: var(--ij-control-height-touch);
-  padding: 0 var(--ij-space-3);
-  border: 0;
-  border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface-subtle);
-  color: var(--ij-color-text);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.editor-viewport-phone .hud-fine-panel .hud-fine-close { background: transparent; }
-.editor-viewport-phone .hud-fine-panel button:disabled { opacity: .45; cursor: default; }
-.editor-viewport-phone .hud-fine-panel button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.editor-viewport-phone .hud-fine-panel .anchor-picker button { min-width: 36px; min-height: 36px; padding: 0; background: transparent; }
-.editor-viewport-phone .hud-fine-panel .anchor-picker button[aria-pressed="true"] { background: var(--ij-color-accent-soft); }

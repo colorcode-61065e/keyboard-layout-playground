@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KeyPalette } from '../palette/KeyPalette'
 import { PaletteDisclosure } from '../palette/PaletteDisclosure'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
@@ -16,7 +16,8 @@ import type { Anchor } from '../../../core/geometry/rect'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { VIEWPORT_TOKENS as T } from '../../../core/viewport/tokens'
 import type { ViewportState } from '../../../core/viewport/types'
-import { deriveViewBox, fitViewportToBounds, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
+import { deriveViewBox, fitViewportToBounds, panViewport, worldPointToViewport, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
+import { easeOutCubic, selectionRevealShift } from '../phone/revealSelection'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
@@ -359,10 +360,49 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (phoneLayout && sheet === 'detail' && inspectorTab === 'selection') setSheet(undefined)
     }
   }
+  const [revealRequest, setRevealRequest] = useState(0)
   if (detailPending && !busy) {
     setDetailPending(false)
-    if (phoneLayout && sheet !== 'detail') { setSheet('detail'); setInspectorTab('selection') }
+    if (phoneLayout && sheet !== 'detail') {
+      setSheet('detail'); setInspectorTab('selection'); setRevealRequest(value => value + 1)
+    }
   }
+  const detailSheetRef = useRef<HTMLElement>(null)
+  const canvasTopRef = useRef<HTMLDivElement>(null)
+  const revealFrame = useRef(0)
+  // Moves the view up, without zooming, when the sheet that just opened covers the selection.
+  const revealSelection = useEffectEvent(() => {
+    const svg = svgRef.current
+    const sheetElement = detailSheetRef.current
+    if (!svg || !sheetElement || sheetElement.hidden) return
+    const selected = new Set(selection.selectedKeyIds)
+    const bounds = computeSelectionBounds(editor.getLayout().keys.filter(key => selected.has(key.id)))
+    if (!bounds) return
+    const start = viewport.getState()
+    const canvasSize = viewport.getSize()
+    const canvasTop = svg.getBoundingClientRect().top
+    const margin = 12
+    const shift = selectionRevealShift({
+      top: worldPointToViewport(start, canvasSize, { x: bounds.minX, y: bounds.minY }).y,
+      bottom: worldPointToViewport(start, canvasSize, { x: bounds.maxX, y: bounds.maxY }).y,
+      visibleTop: Math.max(0, (canvasTopRef.current?.getBoundingClientRect().bottom ?? canvasTop) - canvasTop) + margin,
+      visibleBottom: sheetElement.getBoundingClientRect().top - canvasTop - margin,
+    })
+    if (shift <= 0) return
+    cancelAnimationFrame(revealFrame.current)
+    if (matchesMedia('(prefers-reduced-motion: reduce)')) { update(panViewport(start, { x: 0, y: -shift })); return }
+    const began = performance.now()
+    const step = (now: number) => {
+      // A gesture or a dialog takes over the view: stop where it is.
+      if (viewport.isInteractionActive() || editor.isInteractionActive() || modalLive.current) return
+      const progress = Math.min(1, (now - began) / 240)
+      update(panViewport(start, { x: 0, y: -shift * easeOutCubic(progress) }))
+      if (progress < 1) revealFrame.current = requestAnimationFrame(step)
+    }
+    revealFrame.current = requestAnimationFrame(step)
+  })
+  useEffect(() => { if (revealRequest > 0) revealSelection() }, [revealRequest])
+  useEffect(() => () => cancelAnimationFrame(revealFrame.current), [])
   const openSheet = (next: PhoneSheet) => {
     if (sheet === 'add' && next !== 'add') placement.cancel()
     setSheet(next)
@@ -517,7 +557,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <div className="editor-viewport-main editor-phone-main" inert={!!modal}>
       <div className="canvas-region">
         {canvasSvg}
-        <div className="phone-canvas-top">
+        <div ref={canvasTopRef} className="phone-canvas-top">
           {placement.active && placement.appearance.preset
             ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
             : <TransformHudControls key={document.number} variant="phone" layout={formalLayout} selection={selection}
@@ -549,7 +589,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
           handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}
       </FloatingSheet>
       <FloatingSheet open={sheet === 'detail'} title={t('inspector.title')} closeLabel={t('common.actions.close')} onClose={closeSheet}
-        className="phone-detail-sheet"
+        className="phone-detail-sheet" sheetRef={detailSheetRef}
         titleExtra={selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
           ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
         actions={selectedCount > 0 && <>

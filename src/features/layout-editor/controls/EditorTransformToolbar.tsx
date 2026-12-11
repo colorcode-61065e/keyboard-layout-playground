@@ -30,8 +30,8 @@ export function HistoryHudControls({ interactionActive, canUndo, canRedo, undo, 
 }
 
 /**
- * `phone` puts the mode switch and a separate "Fine controls" toggle (aria-pressed) on one floating row, with the
- * fine panel floating below it. `hud` is the PC layout.
+ * `phone` is the mode switch alone, on one floating row: numeric changes are made in the detail sheet there.
+ * `hud` is the PC layout, with the fine controls.
  */
 export function TransformHudControls({ layout, selection, mode, anchor, interactionActive,
   setMode, setAnchor, applyNumericResize, applyNumericRotation, variant = 'hud' }: {
@@ -79,11 +79,12 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
       </button>
     </div>}
   </>
-  const fineToggle = <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-controls={panelId}
-    aria-expanded={phone ? undefined : fineOpen} aria-pressed={phone ? fineOpen : undefined}
-    disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
-  return <div className={`hud-transform hud-cluster${phone ? ' hud-transform-phone' : ''}`} data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
-    {phone ? <div className="hud-transform-row">{modeControls}{fineToggle}</div> : <>{modeControls}{fineToggle}</>}
+  if (phone) return <div className="hud-transform hud-cluster hud-transform-phone" data-selection-kind={count === 1 ? 'single' : 'multi'}
+    role="group" aria-label={t('transform.controls')}><div className="hud-transform-row">{modeControls}</div></div>
+  return <div className="hud-transform hud-cluster" data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
+    {modeControls}
+    <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-expanded={fineOpen} aria-controls={panelId}
+      disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
     <div id={panelId} className="hud-fine-panel" role="group" aria-label={t('transform.fineControls')} hidden={!fineOpen}>
     {fineOpen && <>
       <button type="button" className="hud-fine-close" aria-label={t('transform.closeFineControls')}
