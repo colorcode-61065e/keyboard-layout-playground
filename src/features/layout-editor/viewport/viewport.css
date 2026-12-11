@@ -206,6 +206,8 @@
 .inspector-slider-heading { display: flex; align-items: center; gap: var(--ij-space-2); min-height: 32px; }
 .inspector-slider-heading > span { flex: 1; min-width: 0; }
 .inspector-slider-value { color: var(--ij-color-text); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+/* An inherited value ("Use default (5)", "Built-in (3)") reads apart from a set one. */
+.inspector-slider-value[data-inherited] { color: var(--ij-color-text-muted); font-weight: 400; }
 .inspector-slider-unset { min-height: 32px; padding: 0 var(--ij-space-2); border: 0; border-radius: var(--ij-radius-tooltip); background: var(--ij-color-surface-subtle); color: var(--ij-color-text); font: inherit; font-size: 12px; cursor: pointer; }
 .inspector-slider-unset:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .inspector-subsection { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ij-color-border); }

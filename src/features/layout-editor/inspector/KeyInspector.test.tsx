@@ -67,8 +67,8 @@ describe('Key Inspector selection contract', () => {
     // Sizes off the 1–9 steps are shown as they are, in the value and on the slider, and kept until moved.
     expect(html).toContain('<output class="inspector-slider-value" aria-hidden="true">0</output>')
     expect(html).toContain('<output class="inspector-slider-value" aria-hidden="true">2.5</output>')
-    expect(html).toMatch(/aria-label="Default legend size"[^>]*aria-valuenow="0"/)
-    expect(html).toMatch(/aria-label="Position legend size"[^>]*aria-valuenow="2.5"/)
+    expect(html).toMatch(/aria-label="Default legend size"[^>]*aria-valuetext="0"/)
+    expect(html).toMatch(/aria-label="Position legend size"[^>]*aria-valuetext="2.5"/)
     expect(html).toContain('Expected canonical #RRGGBB color')
     expect((html.match(/data-has-data="true"/g) ?? []).length).toBeGreaterThanOrEqual(3)
   })

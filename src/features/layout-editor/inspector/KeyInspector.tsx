@@ -104,8 +104,8 @@ function RotationField({ keyId, rotation, disabled, run, preview }: {
   const label = t('inspector.fields.rotationAbsolute')
   return <div className="inspector-rotation-field">
     <div className="inspector-rotation-slider">
-      <Slider label={label} min={-180} max={180} step={1} pageStep={15} value={shown} origin={0} disabled={disabled}
-        valueText={value => `${formatInspectorNumber(value)}°`}
+      <Slider label={label} min={-180} max={180} step={1} value={shown} origin={0} disabled={disabled}
+        valueText={value => `${formatInspectorNumber(value ?? shown)}°`}
         onInput={value => preview(setAbsoluteRotation(keyId, value))} onCancel={() => preview(undefined)}
         onCommit={value => run(setAbsoluteRotation(keyId, value))} />
       <div className="inspector-slider-scale" aria-hidden="true"><span>-180°</span><span>0°</span><span>180°</span></div>

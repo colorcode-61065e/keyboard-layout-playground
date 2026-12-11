@@ -21,9 +21,6 @@ const fixture = (rotation = 0) => {
 beforeEach(async () => {
   await appI18n.changeLanguage('en')
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
-  // Every slider track spans client x 0–360.
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    { left: 0, right: 360, top: 0, bottom: 4, width: 360, height: 4, x: 0, y: 0, toJSON: () => ({}) })
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -43,12 +40,15 @@ const render = (layout: KeyboardLayout) => {
 const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')]
   .find(item => item.getAttribute('aria-label') === label || item.textContent?.trim() === label)!
 const click = (target: Element) => act(() => { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
-const slider = (label: string) => host.querySelector<HTMLElement>(`[role="slider"][aria-label="${label}"]`)!
-const pointer = (target: Element, type: string, clientX: number) => act(() => {
-  const event = new Event(type, { bubbles: true, cancelable: true })
-  Object.assign(event, { pointerId: 7, button: 0, clientX, clientY: 2 })
-  target.dispatchEvent(event)
+const slider = (label: string) => host.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!
+const drawn = (label: string) => slider(label).closest<HTMLElement>('.slider')!
+/** The browser moving the thumb: the new value, then an input event. */
+const move = (label: string, value: number) => act(() => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(slider(label), String(value))
+  slider(label).dispatchEvent(new Event('input', { bubbles: true }))
 })
+/** A drag ending, or a key press: the change event. */
+const change = (label: string) => act(() => { slider(label).dispatchEvent(new Event('change', { bubbles: true })) })
 const history = () => host.querySelector('[aria-label="Move status"]')!.textContent!
 const keyTransform = () => host.querySelector('g[data-key-id="a"]')!.getAttribute('transform')!
 
@@ -56,15 +56,13 @@ describe('inspector sliders', () => {
   it('shows a rotation drag on the canvas at once, then makes it one change that one Undo reverts', () => {
     render(fixture())
     click(button('Open Rotation'))
-    const rotation = slider('Rotation')
-    pointer(rotation, 'pointerdown', 180)
-    pointer(rotation, 'pointermove', 200)
-    pointer(rotation, 'pointermove', 225)
-    // -180..180 over 360px: x 225 is 45°. The canvas follows; the document and History do not yet.
+    move('Rotation', 20)
+    move('Rotation', 45)
+    // The canvas follows each position; the document and History do not yet.
     expect(keyTransform()).toContain('rotate(45)')
     expect(current.keys[0].rotation).toBe(0)
     expect(history()).toContain('History: 0 undo')
-    pointer(rotation, 'pointerup', 225)
+    change('Rotation')
     expect(current.keys[0].rotation).toBe(45)
     expect(history()).toContain('History: 1 undo')
     click(button('Undo'))
@@ -76,10 +74,12 @@ describe('inspector sliders', () => {
   it('shows a rotation from -180° to 180° and keeps storing it from 0° to 360°', () => {
     render(fixture(345))
     click(button('Open Rotation'))
-    expect(slider('Rotation').getAttribute('aria-valuenow')).toBe('-15')
+    expect(slider('Rotation').value).toBe('-15')
     expect(slider('Rotation').getAttribute('aria-valuetext')).toBe('-15°')
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Rotation"]')!.value).toBe('-15')
-    act(() => { slider('Rotation').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })) })
+    // A key press: the browser steps the value, then sends input and change.
+    move('Rotation', -16)
+    change('Rotation')
     expect(current.keys[0].rotation).toBe(344)
   })
 
@@ -90,13 +90,16 @@ describe('inspector sliders', () => {
     click(button('Open Legend'))
     const size = slider('Position legend size')
     // Unset: a hollow thumb at the size that applies, the default's built-in 3.
-    expect(size.classList.contains('slider-inherited')).toBe(true)
-    expect(size.getAttribute('aria-valuenow')).toBe('3')
-    expect(size.closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Use default (3)')
+    expect(drawn('Position legend size').classList.contains('slider-inherited')).toBe(true)
+    expect(size.value).toBe('3')
+    const shown = size.closest('.legend-size-field')!.querySelector<HTMLElement>('.inspector-slider-value')!
+    expect(shown.textContent).toBe('Use default (3)')
+    expect(shown.dataset.inherited).toBe('true')
+    // The ends of the scale under the slider.
+    expect(size.closest('.legend-size-field')!.querySelector('.inspector-slider-scale')!.textContent).toBe('19')
     expect(slider('Default legend size').closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Built-in (3)')
-    // 1..9 over 360px: x 270 is 7.
-    pointer(size, 'pointerdown', 270)
-    pointer(size, 'pointerup', 270)
+    move('Position legend size', 7)
+    change('Position legend size')
     expect(current.keys[0].legend.sizes.center).toBe(7)
     expect(history()).toContain('History: 1 undo')
     const unset = button('Use default')
@@ -110,9 +113,9 @@ describe('inspector sliders', () => {
     layout.keys[0].legend.defaultSize = 5
     render(layout)
     click(button('Open Legend'))
-    expect(slider('Position legend size').getAttribute('aria-valuenow')).toBe('5')
+    expect(slider('Position legend size').value).toBe('5')
     expect(slider('Position legend size').closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Use default (5)')
-    expect(slider('Default legend size').classList.contains('slider-inherited')).toBe(false)
+    expect(drawn('Default legend size').classList.contains('slider-inherited')).toBe(false)
   })
 
   it('keeps an imported size off the steps until the slider is moved', () => {

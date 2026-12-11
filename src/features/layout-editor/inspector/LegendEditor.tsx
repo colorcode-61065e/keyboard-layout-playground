@@ -94,14 +94,16 @@ function SizeEditor({ scope, value, inherited, disabled, setValue, preview }: {
   return <div className="inspector-field legend-size-field">
     <div className="inspector-slider-heading">
       <span id={labelId}>{label}</span>
-      <output className="inspector-slider-value" aria-hidden="true">{shown}</output>
+      <output className="inspector-slider-value" aria-hidden="true" data-inherited={value === undefined || undefined}>{shown}</output>
       {value !== undefined && <button type="button" className="inspector-slider-unset" disabled={disabled}
         onClick={() => setValue(undefined)}>{t(scope === 'default' ? 'inspector.legend.useBuiltIn' : 'inspector.legend.useDefault')}</button>}
     </div>
-    <Slider label={label} min={LEGEND_SIZE_CHOICES[0]} max={LEGEND_SIZE_CHOICES[LEGEND_SIZE_CHOICES.length - 1]} step={1} pageStep={3}
+    <Slider label={label} min={LEGEND_SIZE_CHOICES[0]} max={LEGEND_SIZE_CHOICES[LEGEND_SIZE_CHOICES.length - 1]} step={1}
       value={value ?? inherited} inherited={value === undefined} ticks disabled={disabled}
-      valueText={number => value === undefined && number === inherited ? shown : String(number)}
+      valueText={number => number === undefined || (value === undefined && number === inherited) ? shown : String(number)}
       onInput={number => preview(number)} onCancel={() => preview(undefined)} onCommit={number => setValue(number)} />
+    <div className="inspector-slider-scale" aria-hidden="true">
+      <span>{LEGEND_SIZE_CHOICES[0]}</span><span>{LEGEND_SIZE_CHOICES[LEGEND_SIZE_CHOICES.length - 1]}</span></div>
   </div>
 }
 
