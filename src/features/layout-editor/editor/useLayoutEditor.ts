@@ -25,7 +25,7 @@ import { useEditorSelection } from '../selection/useEditorSelection'
 import { applyGeometryCommit, redoGeometry, undoGeometry } from '../move/document'
 import { attachEditorMoveInteractions } from '../move/interactions'
 import type { MoveInteractionState } from '../move/interactions'
-import { projectGeometryPreview } from '../move/previewProjection'
+import { projectGeometryPreview, projectPropertyPreview } from '../move/previewProjection'
 import type { InteractionCancelReason } from '../pointer/cancelReason'
 import type { PointerOwnershipController } from '../pointer/ownership'
 import type { EdgeAutoPanStatus, LiveViewportBridge } from '../viewport/edgeAutoPan'
@@ -78,7 +78,10 @@ export function useLayoutEditor(
   const [anchor, setStoredAnchor] = useState<Anchor>(editorOptions.initialAnchor ?? 'center')
   const [frozenControls, setFrozenControls] = useState<EditorControlVisualModel>()
   const [controlHover, setControlHover] = useState<EditorControlTarget>()
-  const effectiveLayout = useMemo(() => projectGeometryPreview(formalLayout, preview), [formalLayout, preview])
+  // A Key property edit in progress (a slider being dragged): shown, not yet in the Formal Layout or History.
+  const [propertyPreview, setPropertyPreview] = useState<KeyPropertyOperation>()
+  const effectiveLayout = useMemo(() => projectGeometryPreview(projectPropertyPreview(formalLayout, propertyPreview), preview),
+    [formalLayout, preview, propertyPreview])
   const legendFont = editorOptions.legendFont
   const visual = useMemo(() => computeLayoutVisual(effectiveLayout, { legendFont }), [effectiveLayout, legendFont])
   const issues = useMemo(() => validateKeyboardLayout(formalLayout), [formalLayout])
@@ -138,6 +141,7 @@ export function useLayoutEditor(
     setFormalSession(liveSession.current)
     resetDocument(nextLayout)
     setPreview(undefined)
+    setPropertyPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
     setFrozenControls(undefined)
@@ -273,6 +277,8 @@ export function useLayoutEditor(
   }, [finishGesture, getLayout, isInteractionActive, transformMode])
 
   const applyKeyProperty = useCallback((operation: KeyPropertyOperation): PropertyTransactionStatus => {
+    // Whatever the outcome, an edit in progress ends here: committed, or shown no more.
+    setPropertyPreview(undefined)
     if (externalBlocked.current?.()) return 'rejected'
     if (!canCommitKeyProperty({ canvasPointerDown: liveCanvasPointerDown.current,
       moveIdle: liveMovePhase.current === 'idle', controlIdle: liveControlGesture.current.kind === 'idle',
@@ -281,6 +287,12 @@ export function useLayoutEditor(
     commit(next)
     return next.status
   }, [commit, getHistory, getLayout])
+
+  /** Shows a Key property edit in progress on the canvas, or stops showing it (`undefined`). One commit ends it. */
+  const previewKeyProperty = useCallback((operation: KeyPropertyOperation | undefined) => {
+    if (operation !== undefined && externalBlocked.current?.()) return
+    setPropertyPreview(operation)
+  }, [])
 
   const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
     const ids = liveSelection.current.selectedKeyIds
@@ -337,7 +349,7 @@ export function useLayoutEditor(
   return {
     formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
-    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty,
+    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
     replaceDocument,
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',

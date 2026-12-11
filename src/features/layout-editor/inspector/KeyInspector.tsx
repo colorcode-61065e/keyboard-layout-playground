@@ -9,12 +9,13 @@ import type { ValidationIssue } from '../../../core/validation/layout'
 import { DraftTextField, NumericField, NumberField } from './DraftFields'
 import { EditorSettingsPanel } from '../settings/EditorSettingsPanel'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
-import { formatInspectorNumber, parseFiniteDraft } from './measurement'
+import { formatInspectorNumber, parseFiniteDraft, signedDegrees } from './measurement'
 import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setKeyPosition,
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
 import { MultiKeyPropertyEditor } from './MultiKeyPropertyEditor'
 import { LegendEditor } from './LegendEditor'
+import { Slider } from '../../../shared/ui/Slider'
 import { EntityManager, MembershipSection } from '../entities/EntityManager'
 import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
   selectionContext, selectionSectionSummary } from './inspectorNavigation'
@@ -40,6 +41,8 @@ export interface KeyInspectorProps {
   readonly issues: readonly ValidationIssue[]
   readonly interactionActive: boolean
   readonly commit: (operation: KeyPropertyOperation) => PropertyTransactionStatus
+  /** Shows an edit in progress (a slider being dragged) on the canvas; `undefined` stops it. */
+  readonly preview?: (operation: KeyPropertyOperation | undefined) => void
   readonly commitBulk?: (operations: readonly KeyPropertyOperation[]) => PropertyTransactionStatus
   readonly commitDocument: (operation: DocumentOperation) => DocumentTransactionStatus
   readonly setSelection: (selection: SelectionState) => void
@@ -90,9 +93,31 @@ function PrimaryGeometryFields({ keyValue, unit, interactionActive, run }: {
   </div>
 }
 
-function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, view, compactGeometry = false }: {
+/** A slider from -180° to 180° in 1° steps, coloured from 0°, beside a field that also takes decimals. */
+function RotationField({ keyId, rotation, disabled, run, preview }: {
+  keyId: string; rotation: number; disabled: boolean
+  run: (operation: KeyPropertyOperation) => PropertyTransactionStatus
+  preview: (operation: KeyPropertyOperation | undefined) => void
+}) {
+  const { t } = useTranslation()
+  const shown = signedDegrees(rotation)
+  const label = t('inspector.fields.rotationAbsolute')
+  return <div className="inspector-rotation-field">
+    <div className="inspector-rotation-slider">
+      <Slider label={label} min={-180} max={180} step={1} pageStep={15} value={shown} origin={0} disabled={disabled}
+        valueText={value => `${formatInspectorNumber(value)}°`}
+        onInput={value => preview(setAbsoluteRotation(keyId, value))} onCancel={() => preview(undefined)}
+        onCommit={value => run(setAbsoluteRotation(keyId, value))} />
+      <div className="inspector-slider-scale" aria-hidden="true"><span>-180°</span><span>0°</span><span>180°</span></div>
+    </div>
+    <NumberField label={label} value={shown} disabled={disabled} onCommit={value => run(setAbsoluteRotation(keyId, value))} />
+  </div>
+}
+
+function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, preview = () => {}, view, compactGeometry = false }: {
   keyValue: Key; layout: KeyboardLayout; issues: readonly ValidationIssue[]; interactionActive: boolean
   commit: KeyInspectorProps['commit']
+  preview?: NonNullable<KeyInspectorProps['preview']>
   view: SelectionInspectorView
   /** X/Y/W/H are already in the overview (phone sheet), so the geometry screen shows the rest. */
   compactGeometry?: boolean
@@ -122,8 +147,8 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
     <label className="inspector-checkbox"><input type="checkbox" checked={keyValue.shape.stepped}
       disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> {t('inspector.fields.stepped')}</label>
     <IssueList issues={sectionIssues(issues, 'geometry')} /></section>}
-    {view === 'rotation' && <section><h3>{t('inspector.fields.rotation')}</h3><NumberField label={t('inspector.fields.rotationAbsolute')} value={keyValue.rotation}
-      disabled={interactionActive} onCommit={value => run(setAbsoluteRotation(keyId, value))} />
+    {view === 'rotation' && <section><h3>{t('inspector.fields.rotation')}</h3>
+      <RotationField keyId={keyId} rotation={keyValue.rotation} disabled={interactionActive} run={run} preview={preview} />
       <span className="inspector-unit-note">{t('inspector.fields.rotationHelp')}</span>
       <IssueList issues={sectionIssues(issues, 'rotation')} /></section>}
     {view === 'style' && <section><h3>{t('inspector.fields.style')}</h3><label className="inspector-field"><span>{t('inspector.fields.profile')}</span><select aria-label={t('inspector.fields.profile')}
@@ -143,7 +168,7 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
       </> : <ColorField label={t('inspector.fields.color')} value={keyValue.keycapStyle.color} disabled={interactionActive}
         commit={value => run(setStandardColor(keyId, value))} />}
       <IssueList issues={sectionIssues(issues, 'style')} /></section>}
-    {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} />}
+    {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} preview={preview} />}
     {view === 'switch' && <section><h3>{t('inspector.fields.switch')}</h3><label className="inspector-field"><span>{t('inspector.fields.switchMount')}</span>
       <select aria-label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? ''} disabled={interactionActive}
         onChange={event => run(setSwitchMount(keyId, (event.target.value || undefined) as SwitchMount | undefined))}>
@@ -153,7 +178,7 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
   </div>
 }
 
-export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, commitDocument, commitBulk,
+export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, preview, commitDocument, commitBulk,
   view, navigate, variant = 'panel' }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
   const sheet = variant === 'sheet'
   const { t } = useTranslation()
@@ -201,7 +226,7 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
           view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} />
           <IssueList issues={sectionIssues(keyIssues, view)} /></>
         : key && <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} view={view}
-          interactionActive={interactionActive} commit={commit} compactGeometry={sheet} />}
+          interactionActive={interactionActive} commit={commit} preview={preview} compactGeometry={sheet} />}
     </>}
   </>
 }

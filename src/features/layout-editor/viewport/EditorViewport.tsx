@@ -495,7 +495,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         <strong>{t('issue.severity.warning')}</strong> · <IssueMessage issue={issue} compact /></li>)}
     </ul>
   const inspectorProps = { modalBlocked: !!modal, sessionNumber: document.number, layout: formalLayout, selection, issues,
-    interactionActive: busy, commit: editor.applyKeyProperty, draftRevision: draftRevision + document.number,
+    interactionActive: busy, commit: editor.applyKeyProperty, preview: editor.previewKeyProperty, draftRevision: draftRevision + document.number,
     lifecycleGroups: lifecycle.groupActions, fontPreference, commitBulk: editor.applyBulkKeyProperties,
     commitDocument: lifecycle.commitDocument, setSelection: (next: SelectionState) => editor.selectKeyIds(next.selectedKeyIds) }
   const secondaryControls = <div className="editor-secondary-controls" inert={!!modal}>
