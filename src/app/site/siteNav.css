@@ -12,10 +12,10 @@
 .site-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ij-color-text); text-decoration: none; }
 .site-nav a:hover { color: var(--ij-color-accent-text); }
 .site-nav a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; border-radius: var(--ij-radius-tooltip); }
-.site-nav-brand { font-weight: 700; font-size: 15px; }
+.site-nav-brand { font-weight: 500; font-size: 15px; }
 .site-nav-links { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .site-nav-links a { padding: 0 10px; border-bottom: 2px solid transparent; color: var(--ij-color-text-muted); font-size: 14px; }
-.site-nav-links a[aria-current] { border-bottom-color: var(--ij-color-accent); color: var(--ij-color-accent-text); font-weight: 600; }
+.site-nav-links a[aria-current] { border-bottom-color: var(--ij-color-accent); color: var(--ij-color-accent-text); font-weight: 500; }
 .site-nav-trailing { margin-left: auto; }
 .site-nav-trailing .app-language-select { display: flex; align-items: center; gap: 6px; padding: 4px 0; color: var(--ij-color-text-muted); font-size: 12px; white-space: nowrap; }
 .site-nav-trailing .app-language-select select {

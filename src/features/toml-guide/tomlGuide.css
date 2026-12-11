@@ -22,7 +22,7 @@
   border-radius: var(--ij-radius-control);
   background: var(--ij-color-accent);
   color: var(--ij-color-inverse-text);
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
 }
 .toml-guide-sandbox-link:visited { color: var(--ij-color-inverse-text); }
@@ -54,12 +54,13 @@
  * documentation. tomlGuideColors.test.ts checks every pair below against WCAG AA (4.5:1).
  */
 .toml-guide-page {
-  --toml-guide-code-table: #693982;
+  --toml-guide-code-table: var(--ij-color-accent-text);
+  /* Key, string and number have no Amethyst token for a light ground; the code-* tokens are for dark code surfaces. */
   --toml-guide-code-key: #1f5fa8;
   --toml-guide-code-string: #0b6b47;
   --toml-guide-code-number: #9a4d00;
-  --toml-guide-code-punctuation: #65616c;
-  --toml-guide-code-comment: #77717f;
+  --toml-guide-code-punctuation: var(--ij-color-text-muted);
+  --toml-guide-code-comment: var(--ij-color-text-subtle);
 }
 .toml-guide-dark {
   --toml-guide-dark-background: #292630;
@@ -82,7 +83,7 @@
 /* Every example is one column, in the same order on every screen: preview, TOML, KLE JSON. */
 .toml-guide-example { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 14px 0 16px; }
 .toml-guide-example figure { min-width: 0; margin: 0; }
-.toml-guide-preview-figure figcaption { margin-bottom: 4px; color: var(--ij-color-text-muted); font-size: 12px; font-weight: 600; }
+.toml-guide-preview-figure figcaption { margin-bottom: 4px; color: var(--ij-color-text-muted); font-size: 12px; font-weight: 500; }
 
 /* Previews keep their own size (44px per u) and only shrink to fit, so small layouts stay small. */
 .toml-guide-preview-frame {
@@ -113,7 +114,7 @@
 .toml-guide-fragment-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0 14px; }
 .toml-guide-fragment-block .toml-guide-fragment { margin: 0; }
 .toml-guide-fragment-block .toml-guide-fragment-label { justify-self: start; margin: 0 0 -8px; padding: 1px 10px; border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0;
-  background: var(--ij-color-danger); color: var(--ij-color-inverse-text); font-size: 12px; font-weight: 700; line-height: 1.8; }
+  background: var(--ij-color-danger); color: var(--ij-color-inverse-text); font-size: 12px; font-weight: 500; line-height: 1.8; }
 /* A piece with its preview reads as one block: one rounded border, no gap, the preview flush left. */
 .toml-guide-fragment-with-preview { gap: 0; overflow: hidden; border: 1px solid var(--ij-color-inverse); border-radius: var(--ij-radius-control); }
 .toml-guide-fragment-with-preview .toml-guide-fragment { border-radius: 0; }
@@ -133,7 +134,7 @@
   border-radius: var(--ij-radius-control) var(--ij-radius-control) 0 0;
   background: var(--toml-guide-dark-header);
 }
-.toml-guide-snippet figcaption, .toml-guide-kle summary { color: var(--toml-guide-dark-muted); font-size: 12px; font-weight: 600; }
+.toml-guide-snippet figcaption, .toml-guide-kle summary { color: var(--toml-guide-dark-muted); font-size: 12px; font-weight: 500; }
 .toml-guide-snippet-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .toml-guide-snippet-actions button, .toml-guide-snippet-actions a {
   display: inline-flex;
@@ -146,7 +147,7 @@
   color: var(--toml-guide-dark-button);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
@@ -186,12 +187,12 @@
 .toml-guide-figure-turn { fill: none; stroke: var(--ij-color-danger); stroke-width: 2; }
 .toml-guide-figure-turn-head { fill: var(--ij-color-danger); }
 .toml-guide-figure-label { fill: var(--ij-color-text); font-size: 14px; paint-order: stroke; stroke: var(--ij-color-surface); stroke-width: 4px; stroke-linejoin: round; }
-.toml-guide-figure-axis-label { fill: var(--ij-color-accent-text); font-weight: 600; }
-.toml-guide-figure-code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 13px; }
+.toml-guide-figure-axis-label { fill: var(--ij-color-accent-text); font-weight: 500; }
+.toml-guide-figure-code { font-family: var(--ij-font-mono); font-size: 13px; }
 
 .toml-guide-pivot { fill: var(--ij-color-danger); stroke: var(--ij-color-surface); stroke-width: .03; }
 
-.toml-guide-token-table { color: var(--toml-guide-code-table); font-weight: 700; }
+.toml-guide-token-table { color: var(--toml-guide-code-table); font-weight: 500; }
 .toml-guide-token-key { color: var(--toml-guide-code-key); }
 .toml-guide-token-string { color: var(--toml-guide-code-string); }
 .toml-guide-token-number, .toml-guide-token-literal { color: var(--toml-guide-code-number); }
@@ -204,7 +205,7 @@
 .toml-guide-kle-switch input { width: 18px; height: 18px; margin: 0; accent-color: var(--ij-color-accent); }
 .toml-guide-skip { padding: 8px 12px; border-left: 3px solid var(--ij-color-border-strong); background: var(--ij-color-surface-subtle); color: var(--ij-color-text-muted); }
 .toml-guide-skip a { color: var(--ij-color-accent-text); }
-.toml-guide-basics > summary { margin-bottom: 8px; color: var(--ij-color-text-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.toml-guide-basics > summary { margin-bottom: 8px; color: var(--ij-color-text-muted); font-size: 14px; font-weight: 500; cursor: pointer; }
 
 /* Definition lists: the term as boxed inline code, the description indented below it, or beside it on wide screens. */
 .toml-guide-definitions { display: grid; gap: 12px; margin: 4px 0 14px; font-size: 14px; }
@@ -226,7 +227,7 @@
 .toml-guide-goals li { margin-bottom: 2px; }
 .toml-guide-coordinate-rules { margin-top: 4px; }
 .toml-guide-definitions dd { margin: 0; padding-left: 14px; color: var(--ij-color-text-muted); }
-.toml-guide-page code { font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; }
+.toml-guide-page code { font-family: var(--ij-font-mono); }
 
 @media (min-width: 768px) {
   .toml-guide-definitions > div { grid-template-columns: minmax(0, 15em) minmax(0, 1fr); gap: 16px; align-items: baseline; }

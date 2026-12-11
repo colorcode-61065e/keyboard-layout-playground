@@ -3,7 +3,7 @@
 .color-picker-control:has(button:disabled) { opacity: .5; }
 .color-picker-control:has(button:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-control); }
 .color-picker-swatch { box-sizing: border-box; position: absolute; inset: 3px; border: 1px solid var(--ij-color-border); border-radius: 2px; pointer-events: none; }
-.color-mixed-swatch { background: repeating-linear-gradient(135deg, #ddd9e3 0 5px, #fff 5px 10px); }
+.color-mixed-swatch { background: repeating-linear-gradient(135deg, var(--ij-color-border) 0 5px, var(--ij-color-surface) 5px 10px); }
 .color-picker-dialog {
   box-sizing: border-box;
   width: min(340px, calc(100vw - 24px));
@@ -17,7 +17,7 @@
   border-radius: var(--ij-radius-dialog);
   box-shadow: var(--ij-shadow-dialog);
 }
-.color-picker-dialog::backdrop { background: rgb(24 19 30 / 42%); }
+.color-picker-dialog::backdrop { background: color-mix(in srgb, var(--ij-color-inverse) 42%, transparent); }
 .color-picker-dialog header, .color-picker-dialog footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
 .color-picker-dialog header { border-bottom: 1px solid var(--ij-color-border); }
 .color-picker-dialog h2 { margin: 0; font-size: 16px; }

@@ -9,7 +9,7 @@
 .key-palette-thumbnail { display: block; width: 100%; max-width: 94px; height: 42px; pointer-events: none; }
 
 .palette-disclosure { min-width: 0; margin: 0 0 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); }
-.palette-disclosure-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--ij-radius-panel); background: transparent; color: var(--ij-color-text); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.palette-disclosure-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--ij-radius-panel); background: transparent; color: var(--ij-color-text); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .palette-disclosure-toggle:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
 .palette-disclosure-toggle:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .palette-disclosure-toggle:disabled { opacity: .5; cursor: default; }

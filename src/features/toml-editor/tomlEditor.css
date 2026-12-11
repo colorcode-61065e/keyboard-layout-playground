@@ -39,7 +39,7 @@
 }
 .toml-editor-actions button:hover,
 .toml-editor-actions a:hover { border-color: var(--ij-color-accent); color: var(--ij-color-accent-text); }
-.toml-editor-actions .toml-editor-primary { border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); font-weight: 600; }
+.toml-editor-actions .toml-editor-primary { border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); font-weight: 500; }
 .toml-editor-actions a.toml-editor-primary:hover { background: var(--ij-color-accent-hover); color: var(--ij-color-inverse-text); }
 .toml-editor-actions .toml-editor-primary[aria-disabled] { opacity: .45; cursor: not-allowed; }
 .toml-editor-actions .app-language-select { display: flex; align-items: center; gap: 6px; color: var(--ij-color-text-muted); font-size: 12px; }
@@ -74,7 +74,7 @@
 .toml-editor-keys { transition: opacity .15s; }
 .toml-editor-artwork[data-stale] .toml-editor-keys { opacity: .4; }
 .toml-editor-status { position: absolute; z-index: 1; top: 10px; left: 14px; right: 14px; margin: 0; color: var(--ij-color-text-muted); font-size: 13px; }
-.toml-editor-status[data-state="error"] { color: var(--ij-color-danger); font-weight: 600; }
+.toml-editor-status[data-state="error"] { color: var(--ij-color-danger); font-weight: 500; }
 .toml-editor-status span { font-weight: 400; color: var(--ij-color-text-muted); }
 
 .toml-editor-issues { max-height: 32vh; overflow: auto; padding: 10px 14px; font-size: 14px; }

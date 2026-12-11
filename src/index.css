@@ -1,5 +1,13 @@
+@import '@fontsource-variable/roboto-flex/wght.css';
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/500.css';
+@import '@fontsource/roboto-mono/400.css';
+@import '@fontsource/roboto-mono/500.css';
 @import './styles/design-tokens.css';
-:root { font-family: Helvetica, Arial, sans-serif; color: var(--ij-color-text); background: var(--ij-color-page); font-synthesis: none; text-rendering: optimizeLegibility; }
+:root { font-family: var(--ij-font-sans); font-weight: 400; color: var(--ij-color-text); background: var(--ij-color-page); font-synthesis: none; text-rendering: optimizeLegibility; }
+/* Headings and emphasis use 500, the heaviest weight loaded for Noto Sans JP. */
+:where(h1, h2, h3, h4, h5, h6, strong, b, th, summary, legend) { font-weight: 500; }
+:where(code, kbd, samp, pre) { font-family: var(--ij-font-mono); }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 @media (max-width: 600px) { body { padding-bottom: env(safe-area-inset-bottom); } }

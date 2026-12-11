@@ -19,25 +19,26 @@ export interface EditorReveal {
   readonly range: TomlSourceRange
 }
 
-// The guide's light code colours (WCAG AA on white, checked in tomlGuideColors.test.ts).
+// The guide's light code colours (WCAG AA on surface-subtle, checked in tomlGuideColors.test.ts).
+// Key, string and number have no Amethyst token for a light ground yet; the code-* tokens are for the dark surface.
 const tomlHighlight = HighlightStyle.define([
-  { tag: tags.atom, color: '#693982', fontWeight: '600' },
+  { tag: tags.atom, color: 'var(--ij-color-accent-text)', fontWeight: '500' },
   { tag: tags.propertyName, color: '#1f5fa8' },
   { tag: tags.string, color: '#0b6b47' },
   { tag: tags.number, color: '#9a4d00' },
-  { tag: tags.comment, color: '#77717f', fontStyle: 'italic' },
-  { tag: tags.bracket, color: '#65616c' },
+  { tag: tags.comment, color: 'var(--ij-color-text-subtle)', fontStyle: 'italic' },
+  { tag: tags.bracket, color: 'var(--ij-color-text-muted)' },
 ])
 
 const theme = EditorView.theme({
   '&': { height: '100%', fontSize: '14px', backgroundColor: 'var(--ij-color-surface)', color: 'var(--ij-color-text)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "BIZ UDGothic", monospace', lineHeight: '1.6' },
+  '.cm-scroller': { fontFamily: 'var(--ij-font-mono)', lineHeight: '1.6' },
   '.cm-content': { padding: '8px 0', caretColor: 'var(--ij-color-text)' },
   '.cm-gutters': { backgroundColor: 'var(--ij-color-surface-subtle)', color: 'var(--ij-color-text-subtle)', borderRight: '1px solid var(--ij-color-border)' },
-  '.cm-activeLine': { backgroundColor: 'rgb(153 88 189 / 6%)' },
-  '.cm-activeLineGutter': { backgroundColor: 'rgb(153 88 189 / 10%)', color: 'var(--ij-color-text)' },
-  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'rgb(153 88 189 / 22%) !important' },
+  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 6%, transparent)' },
+  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 10%, transparent)', color: 'var(--ij-color-text)' },
+  '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--ij-color-accent) 22%, transparent) !important' },
   '.cm-placeholder': { color: 'var(--ij-color-text-subtle)' },
 })
 
