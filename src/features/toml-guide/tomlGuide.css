@@ -48,6 +48,8 @@
 .toml-guide-subsection { margin-top: 24px; scroll-margin-top: 16px; }
 .toml-guide-subsection h3 { margin: 0 0 8px; font-size: 17px; line-height: 1.4; }
 .toml-guide-note { color: var(--ij-color-text-muted); font-size: 14px; }
+/* Emphasis in running text is bold, not coloured, so it is not mistaken for a link. */
+.toml-guide-page strong { font-weight: 700; }
 
 /*
  * Syntax colours. Inline code sits on the light page; code blocks are dark like the TOML

@@ -5,3 +5,5 @@
  */
 @import '@fontsource/noto-sans-jp/400.css';
 @import '@fontsource/noto-sans-jp/500.css';
+/* 700 only for emphasis in the guide body. */
+@import '@fontsource/noto-sans-jp/700.css';

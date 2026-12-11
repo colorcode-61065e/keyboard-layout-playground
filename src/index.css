@@ -3,9 +3,13 @@
 @import '@fontsource/roboto-mono/500.css';
 @import './styles/design-tokens.css';
 :root { font-family: var(--ij-font-sans); font-weight: 400; color: var(--ij-color-text); background: var(--ij-color-page); font-synthesis: none; text-rendering: optimizeLegibility; }
-/* Headings and emphasis use 500, the heaviest weight loaded for Noto Sans JP. */
+/* Headings and labels use 500. Noto Sans JP 700 (styles/fonts-ja.css) is only for emphasis in running text. */
 :where(h1, h2, h3, h4, h5, h6, strong, b, th, summary, legend) { font-weight: 500; }
 :where(code, kbd, samp, pre) { font-family: var(--ij-font-mono); }
+/* Links in running text. Zero specificity, so navigation, buttons and other links styled by their own rules keep them. */
+:where(a), :where(a):visited { color: var(--ij-color-link); text-underline-offset: 2px; }
+:where(a):hover { text-decoration-thickness: 2px; }
+:where(a):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 @media (max-width: 600px) { body { padding-bottom: env(safe-area-inset-bottom); } }

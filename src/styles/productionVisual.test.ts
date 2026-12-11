@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 const css = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
-const rule = (source: string, selector: string) => [...source.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+const rule = (source: string, selector: string) => [...source.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]+)\}/g)]
   .filter(([, selectors]) => selectors.split(',').some(item => item.trim() === selector)).at(-1)?.[2]
 
 it('keeps legacy interaction colors out of Production chrome while preserving semantic roles', () => {
@@ -116,6 +116,21 @@ it('styles the language select in production CSS with tokens, not only in the de
   expect(rule(css('../shared/i18n/languageSelect.css'), '.app-language-select select:focus-visible'))
     .toContain('outline: 3px solid var(--ij-color-focus)')
   expect(readFileSync(new URL('../shared/i18n/LanguageSelect.tsx', import.meta.url), 'utf8')).toContain("import './languageSelect.css'")
+})
+
+it('colours running-text links with the link token without overriding styled links', () => {
+  const index = css('../index.css')
+  expect(rule(index, ':where(a)')).toContain('color: var(--ij-color-link)')
+  expect(rule(index, ':where(a):visited')).toContain('color: var(--ij-color-link)')
+  expect(rule(index, ':where(a):focus-visible')).toContain('outline: 3px solid var(--ij-color-focus)')
+})
+
+it('sets guide emphasis in bold, loading Noto Sans JP 700 only with the deferred Japanese faces', () => {
+  const guide = css('../features/toml-guide/tomlGuide.css')
+  expect(rule(guide, '.toml-guide-page strong')).toContain('font-weight: 700')
+  expect(rule(guide, '.toml-guide-page strong')).not.toContain('color')
+  expect(css('./fonts-ja.css')).toContain("@fontsource/noto-sans-jp/700.css")
+  expect(css('../index.css')).not.toContain('noto-sans-jp')
 })
 
 it('uses a true hue spectrum while retaining Purple keyboard focus', () => {
