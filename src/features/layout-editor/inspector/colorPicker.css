@@ -29,36 +29,23 @@
 .color-picker-sv-white { background: linear-gradient(to right, #fff, transparent); }
 .color-picker-sv-black { background: linear-gradient(to top, #000, transparent); }
 .color-picker-sv-indicator { position: absolute; width: 14px; height: 14px; border: 2px solid white; border-radius: 50%; box-shadow: 0 0 0 1px #222; transform: translate(-50%, -50%); pointer-events: none; }
-.color-picker-hue, .color-picker-hex, .color-picker-sv-values label, .color-picker-rgb label { display: grid; gap: 4px; color: var(--ij-color-text-muted); font-size: 12px; }
-.color-picker-hue input[type="range"] {
-  appearance: none;
-  width: 100%;
-  height: 12px;
-  margin: 4px 0;
-  border: 1px solid var(--ij-color-border-strong);
-  border-radius: var(--ij-radius-pill);
-  background: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%));
-  cursor: pointer;
+.color-picker-hex, .color-picker-rgb label { display: grid; gap: 4px; color: var(--ij-color-text-muted); font-size: 12px; }
+/* Hue, saturation and value: the shared slider on its colour ramp, the thumb in the colour it picks. */
+.color-picker-hue {
+  --color-picker-hue-ramp: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%));
+  display: grid;
+  color: var(--ij-color-text-muted);
+  font-size: 12px;
 }
-.color-picker-hue input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--ij-color-border-strong);
-  border-radius: 50%;
-  background: var(--ij-color-surface);
-}
-.color-picker-hue input[type="range"]::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--ij-color-border-strong);
-  border-radius: 50%;
-  background: var(--ij-color-surface);
-}
-.color-picker-hue input[type="range"]:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 4px; }
-.color-picker-sv-values, .color-picker-rgb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.color-picker-dialog .slider-track { height: 12px; border: 1px solid var(--ij-color-border-strong); }
+.color-picker-sv-values { display: grid; gap: var(--ij-space-1); }
+.color-picker-channel { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; column-gap: var(--ij-space-2); color: var(--ij-color-text-muted); font-size: 12px; }
+.color-picker-channel-label { grid-column: 1 / -1; }
+.color-picker-channel label { position: relative; display: block; }
+.color-picker-channel-unit { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); pointer-events: none; }
+.color-picker-rgb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .color-picker-rgb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.color-picker-dialog input:not([type="range"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; color: var(--ij-color-text); background: var(--ij-color-surface); border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); font: inherit; font-size: 14px; }
+.color-picker-dialog input:not([type="range"]):not([type="radio"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; color: var(--ij-color-text); background: var(--ij-color-surface); border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); font: inherit; font-size: 14px; }
 .color-picker-dialog input[aria-invalid="true"] { border-color: var(--ij-color-danger); }
 .color-picker-dialog input:focus-visible, .color-picker-dialog button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .color-picker-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

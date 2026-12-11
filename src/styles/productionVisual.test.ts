@@ -135,9 +135,10 @@ it('sets guide emphasis in bold, loading Noto Sans JP 700 only with the deferred
 
 it('uses a true hue spectrum while retaining Purple keyboard focus', () => {
   const picker = css('../features/layout-editor/inspector/colorPicker.css')
-  const track = rule(picker, '.color-picker-hue input[type="range"]')
-  expect(track).toContain('linear-gradient(to right')
+  // The hue slider is the shared slider drawn on this ramp; its focus ring is the slider's own.
+  const track = rule(picker, '.color-picker-hue')
+  expect(track).toContain('--color-picker-hue-ramp: linear-gradient(to right')
   for (const hue of [0, 60, 120, 180, 240, 300, 360]) expect(track).toContain(`hsl(${hue} 100% 50%)`)
   expect(track).not.toContain('var(--ij-color-accent)')
-  expect(rule(picker, '.color-picker-hue input[type="range"]:focus-visible')).toContain('var(--ij-color-focus)')
+  expect(rule(css('../shared/ui/slider.css'), '.slider-input:focus-visible + .slider-track .slider-thumb')).toContain('var(--ij-color-focus)')
 })
