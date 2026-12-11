@@ -7,7 +7,6 @@ import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
 import { GridLayer } from '../layout-editor/viewport/GridLayer'
 import { spacingInU } from '../../core/io/toml/measurement'
 import { presentIssue } from '../layout-editor/io/issuePresentation'
-import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { PRODUCTION_PAGES } from '../../app/productionRouting'
 import { PAST_TOML_EDITOR_SAMPLES, TOML_EDITOR_SAMPLE } from './sample'
@@ -186,7 +185,6 @@ export function TomlEditorPage() {
         <button type="button" onClick={() => downloadText(text, SAVE_FILE_NAME)}>{t('tomlEditor.actions.save')}</button>
         <button type="button" onClick={() => load(TOML_EDITOR_SAMPLE)}>{t('tomlEditor.actions.sample')}</button>
         <a href={PRODUCTION_PAGES['toml-guide'].path}>{t('tomlEditor.actions.guide')}</a>
-        <LanguageSelect />
       </div>
       {fileError && <p className="toml-editor-file-error" role="alert">{t('tomlEditor.fileReadError')}</p>}
     </header>

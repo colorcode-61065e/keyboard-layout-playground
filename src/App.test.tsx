@@ -29,9 +29,11 @@ describe('production entry', () => {
     expect(host.querySelector('.app-common-header')).toBeNull()
     expect(host.querySelector('.visual-design-showcase')).toBeNull()
     expect(host.querySelector('.showcase')).toBeNull()
+    // The language select lives in the site navigation, beside GitHub, not in the Playground's own controls.
     expect(host.querySelectorAll('.app-language-select select')).toHaveLength(1)
-    expect(host.querySelector('.editor-utility-row .editor-utility-trailing .app-language-select select')).not.toBeNull()
-    expect(host.querySelector('.site-nav .app-language-select')).toBeNull()
+    expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select select')).not.toBeNull()
+    expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select + .site-nav-external')).not.toBeNull()
+    expect(host.querySelector('.editor-utility-row .app-language-select')).toBeNull()
   })
 
   it.each([
@@ -52,6 +54,9 @@ describe('production entry', () => {
     expect(nav.querySelector('.site-nav-brand')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
     expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
+    // One language select per page, in the navigation, whichever page it is.
+    expect(host.querySelectorAll('.app-language-select select')).toHaveLength(1)
+    expect(nav.querySelector('.site-nav-trailing .app-language-select select')).not.toBeNull()
   })
 
   it('shows the Japanese navigation', async () => {

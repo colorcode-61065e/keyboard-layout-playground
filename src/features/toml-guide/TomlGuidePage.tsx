@@ -4,7 +4,6 @@ import { importToml } from '../../core/io/toml/import'
 import { computeSelectionBounds } from '../../core/geometry/selection'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
-import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { feedbackFormUrl } from '../../shared/feedbackForm'
 import { tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type TomlGuideExampleId,
@@ -243,7 +242,6 @@ export function TomlGuidePage() {
       <div className="toml-guide-header-row">
         <p className="toml-guide-brand">{t('app.editor.brand')} <span>by <a href="https://x.com/CC_61065E"
           target="_blank" rel="noopener noreferrer" aria-label={t('app.editor.authorLink')}>kiyu</a></span></p>
-        <LanguageSelect />
       </div>
       <h1>{t('tomlGuide.title')}</h1>
       <p className="toml-guide-lead"><RichText text={t('tomlGuide.lead')} /></p>

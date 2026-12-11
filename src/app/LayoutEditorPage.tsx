@@ -89,7 +89,7 @@ export function LayoutEditorPage() {
       <span className="editor-page-name">{t('app.editor.title')}</span></h1>
     <PlaygroundIntro />
   </header><DisplayPreferenceEditor key={start.generation} layout={start.layout} initialImport={start.pendingImport} initialImportIssues={start.importIssues} onLayoutChange={writeEditorSessionRecovery}
-    utilityTrailing={<LanguageSelect />} phone={{
+    phone={{
       pageTitle: t('site.pages.playground'),
       pagesMenu: <SitePagesMenu page="layout-sandbox" />,
       menuFooter: <SiteMenuFooter languageSelect={<LanguageSelect />} />,
