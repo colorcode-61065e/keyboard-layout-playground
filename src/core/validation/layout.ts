@@ -102,7 +102,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     if (style.profileRow !== undefined) {
       const rowPath = `${p}.keycapStyle.profileRow`
       if (finite(style.profileRow, rowPath, id)) {
-        const max = style.profile === 'DCS' ? 5 : style.profile === 'OEM' || style.profile === 'SA' ? 4 : undefined
+        const max = profileRowLimit(style.profile)
         if (max === undefined) add('warning', 'profile_row.ignored', rowPath,
           'This profile row is ignored by the current profile.', id, { profile: style.profile, row: style.profileRow })
         else if (!Number.isInteger(style.profileRow) || style.profileRow < 1 || style.profileRow > max) {
@@ -169,4 +169,9 @@ export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: rea
     else if (!result.includes(summary)) result.push(summary)
   }
   return result
+}
+
+/** The highest profile row a profile has (rows run from 1), or undefined for a profile without rows. */
+export function profileRowLimit(profile: string): number | undefined {
+  return profile === 'DCS' ? 5 : profile === 'OEM' || profile === 'SA' ? 4 : undefined
 }

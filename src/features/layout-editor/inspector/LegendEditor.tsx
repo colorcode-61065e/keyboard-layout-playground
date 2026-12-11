@@ -11,6 +11,7 @@ import { clearLegendPosition, setLegendDefaultColor, setLegendDefaultSize, setLe
   setLegendPositionSize, setLegendText } from './legendOperations'
 import { useTranslation } from 'react-i18next'
 import { Slider } from '../../../shared/ui/Slider'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import '../../../shared/i18n/i18n'
 
 type Commit = (operation: KeyPropertyOperation) => PropertyTransactionStatus
@@ -56,12 +57,14 @@ function ColorEditor({ scope, value, fallback, disabled, discardOnPositionChange
   const { t } = useTranslation()
   const colorLabel = t(scope === 'default' ? 'inspector.legend.defaultColor' : 'inspector.legend.positionColor')
   const modeLabel = t('inspector.legend.colorMode', { scope: t(scope === 'default' ? 'inspector.legend.defaults' : 'inspector.legend.position') })
-  return <div className="legend-color-editor"><label className="inspector-field"><span>{colorLabel}</span>
-    <select aria-label={modeLabel} value={value === undefined ? 'built-in' : 'custom'} disabled={disabled}
-      onChange={event => setValue(event.target.value === 'built-in' ? undefined : fallback)}>
-      <option value="built-in">{scope === 'default' ? t('inspector.legend.builtInColor') : t('inspector.legend.useDefault')}</option>
-      <option value="custom">{scope === 'default' ? t('inspector.legend.custom') : t('inspector.legend.override')}</option>
-    </select></label>
+  // Built-in (or the key's default) or a colour of its own; the colour field shows only for the latter.
+  return <div className="legend-color-editor">
+    <ChoiceGroup variant="segment" label={colorLabel} value={value === undefined ? 'built-in' : 'custom'} disabled={disabled}
+      options={[
+        { value: 'built-in', label: scope === 'default' ? t('inspector.legend.builtIn') : t('inspector.legend.useDefault'), ariaLabel: modeLabel + ': ' + (scope === 'default' ? t('inspector.legend.builtIn') : t('inspector.legend.useDefault')) },
+        { value: 'custom', label: scope === 'default' ? t('inspector.legend.custom') : t('inspector.legend.override'), ariaLabel: modeLabel + ': ' + (scope === 'default' ? t('inspector.legend.custom') : t('inspector.legend.override')) },
+      ]}
+      onChange={next => setValue(next === 'built-in' ? undefined : fallback)} />
     {value !== undefined && <ColorField label={colorLabel} value={value} disabled={disabled} commit={setValue}>
       <DraftTextarea key={scope + ':' + value} label={colorLabel} formalDisplay={value}
         disabled={disabled} oneLine discardOnPositionChange={discardOnPositionChange} commit={setValue} />

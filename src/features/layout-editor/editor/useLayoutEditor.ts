@@ -79,8 +79,10 @@ export function useLayoutEditor(
   const [frozenControls, setFrozenControls] = useState<EditorControlVisualModel>()
   const [controlHover, setControlHover] = useState<EditorControlTarget>()
   // A Key property edit in progress (a slider being dragged): shown, not yet in the Formal Layout or History.
-  const [propertyPreview, setPropertyPreview] = useState<KeyPropertyOperation>()
-  const effectiveLayout = useMemo(() => projectGeometryPreview(projectPropertyPreview(formalLayout, propertyPreview), preview),
+  // It is kept as a change to the layout, so Key properties and Document settings (such as the group opacity)
+  // show the same way.
+  const [propertyPreview, setPropertyPreview] = useState<{ readonly project: (layout: KeyboardLayout) => KeyboardLayout }>()
+  const effectiveLayout = useMemo(() => projectGeometryPreview(propertyPreview ? propertyPreview.project(formalLayout) : formalLayout, preview),
     [formalLayout, preview, propertyPreview])
   const legendFont = editorOptions.legendFont
   const visual = useMemo(() => computeLayoutVisual(effectiveLayout, { legendFont }), [effectiveLayout, legendFont])
@@ -288,13 +290,24 @@ export function useLayoutEditor(
     return next.status
   }, [commit, getHistory, getLayout])
 
-  /** Shows a Key property edit in progress on the canvas, or stops showing it (`undefined`). One commit ends it. */
-  const previewKeyProperty = useCallback((operation: KeyPropertyOperation | undefined) => {
+  /**
+   * Shows a Key property edit in progress on the canvas, for one Key or several, or stops showing it
+   * (`undefined`). A commit ends it.
+   */
+  const previewKeyProperty = useCallback((operations: KeyPropertyOperation | readonly KeyPropertyOperation[] | undefined) => {
+    if (operations !== undefined && externalBlocked.current?.()) return
+    setPropertyPreview(operations === undefined ? undefined : { project: layout => projectPropertyPreview(layout, operations) })
+  }, [])
+  /** Shows a Document setting being changed (a slider being dragged), or stops showing it. A commit ends it. */
+  const previewDocument = useCallback((operation: DocumentOperation | undefined) => {
     if (operation !== undefined && externalBlocked.current?.()) return
-    setPropertyPreview(operation)
+    setPropertyPreview(operation === undefined ? undefined : { project: layout => {
+      try { return operation.update(layout) } catch { return layout }
+    } })
   }, [])
 
   const applyBulkKeyProperties = useCallback((operations: readonly KeyPropertyOperation[]): PropertyTransactionStatus => {
+    setPropertyPreview(undefined)
     const ids = liveSelection.current.selectedKeyIds
     if (isInteractionActive()
       || ids.length < 2 || operations.length !== ids.length
@@ -306,6 +319,7 @@ export function useLayoutEditor(
   }, [commit, getHistory, getLayout, isInteractionActive])
 
   const applyDocumentOperation = useCallback((operation: DocumentOperation): DocumentTransactionStatus => {
+    setPropertyPreview(undefined)
     if (isInteractionActive()) return 'rejected'
     const next = commitDocument(getLayout(), getHistory(), operation)
     if (commit(next)) {
@@ -349,7 +363,7 @@ export function useLayoutEditor(
   return {
     formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
-    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty,
+    setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty, previewDocument,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,
     replaceDocument,
     isOwnInteractionActive: () => liveCanvasPointerDown.current || liveMovePhase.current !== 'idle' || liveControlGesture.current.kind !== 'idle',

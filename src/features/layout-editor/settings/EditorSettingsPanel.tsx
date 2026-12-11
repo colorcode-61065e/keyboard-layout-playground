@@ -1,35 +1,59 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import type { SettingsView } from './settingsNavigation'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
-import { NumericField, NumberField } from '../inspector/DraftFields'
+import { NumericField } from '../inspector/DraftFields'
 import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
 import { ColorField } from '../inspector/ColorField'
 import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
 import { MetadataField } from './MetadataField'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { Slider } from '../../../shared/ui/Slider'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 
 export interface EditorSettingsPanelProps {
   layout: KeyboardLayout
   disabled: boolean
   commit: (operation: DocumentOperation) => DocumentTransactionStatus
+  /** Shows a setting being dragged (the group opacity) on the canvas; `undefined` stops it. */
+  preview?: (operation: DocumentOperation | undefined) => void
   fontPreference?: LegendFontPreferenceControl
+}
+
+/**
+ * The group opacity as a 0–100% slider in 1% steps, its value beside the label. It is stored as 0–1, as
+ * before; a stored value between the percent steps is shown as it is until moved.
+ */
+function GroupOpacityField({ opacity, disabled, commit, preview }: {
+  opacity: number; disabled: boolean
+  commit: (percent: number) => DocumentTransactionStatus
+  preview: (percent: number | undefined) => void
+}) {
+  const { t } = useTranslation()
+  const percent = opacity * 100
+  const shown = `${Number(percent.toFixed(2))}%`
+  return <div className="inspector-field legend-size-field">
+    <div className="inspector-slider-heading"><span>{t('settings.display.groupOpacity')}</span>
+      <output className="inspector-slider-value" aria-hidden="true">{shown}</output></div>
+    <Slider label={t('settings.display.groupOpacity')} min={0} max={100} step={1} value={percent} disabled={disabled}
+      valueText={value => value === undefined || value === percent ? shown : `${value}%`}
+      onInput={value => preview(value)} onCancel={() => preview(undefined)} onCommit={value => commit(value)} />
+    <div className="inspector-slider-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+  </div>
 }
 
 export function EditorSettingsPanel(props: EditorSettingsPanelProps) {
   const [view, navigate] = useState<SettingsView>('root')
   return <EditorSettingsContent {...props} view={view} navigate={navigate} />
 }
-export function EditorSettingsContent({ layout, disabled, commit, fontPreference, view, navigate }:
+export function EditorSettingsContent({ layout, disabled, commit, preview = () => {}, fontPreference, view, navigate }:
   EditorSettingsPanelProps & { view: SettingsView; navigate: (view: SettingsView) => void }) {
   const { t } = useTranslation()
-  const snapDescriptionId = useId()
-  const snapNoteId = useId()
   const settings = layout.editor
   if (view === 'root') return <section className="settings-root"><h3>{t('settings.title')}</h3>
     <div className="selection-overview-rows">{SETTINGS_SECTIONS.map(item =>
@@ -60,27 +84,22 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
       <p className="settings-help">{t('settings.layoutInfo.help')}</p>
     </section>}
     {view === 'grid-units' && <section><h3>{t('settings.sections.gridUnits')}</h3>
-      <label className="inspector-field"><span>{t('settings.gridUnits.measurementUnit')}</span>
-        <select value={settings.measurementUnit} disabled={disabled}
-          onChange={event => commit(setEditorSetting('measurementUnit', event.target.value as 'u' | 'mm'))}>
-          <option value="u">{t('settings.gridUnits.unitU')}</option><option value="mm">{t('settings.gridUnits.unitMm')}</option>
-        </select></label>
+      <ChoiceGroup variant="segment" label={t('settings.gridUnits.measurementUnit')} value={settings.measurementUnit} disabled={disabled}
+        options={[{ value: 'u', label: 'u', ariaLabel: t('settings.gridUnits.unitU') }, { value: 'mm', label: 'mm', ariaLabel: t('settings.gridUnits.unitMm') }]}
+        onChange={value => commit(setEditorSetting('measurementUnit', value))} />
       <div className="inspector-field-grid">{(['x', 'y'] as const).map(axis =>
         <NumericField key={axis + ':' + settings.measurementUnit} label={t(axis === 'x' ? 'settings.gridUnits.spacingX' : 'settings.gridUnits.spacingY')}
           valueU={settings.gridSpacing[axis]} unit={settings.measurementUnit} minU={.05} disabled={disabled}
           onCommit={value => commit(setGridSpacing(axis, value))} />)}</div>
       <p className="settings-help">{t('settings.gridUnits.help')}</p>
     </section>}
-    {view === 'snap' && <section><h3>{t('settings.sections.snap')}</h3><label className="inspector-field"><span>{t('settings.snap.mode')}</span>
-      <select value={settings.snapMode} disabled={disabled} aria-describedby={`${snapDescriptionId} ${snapNoteId}`}
-        onChange={event => commit(setEditorSetting('snapMode', event.target.value as typeof settings.snapMode))}>
-        <option value="grid">{t('settings.snap.grid')}</option>
-        <option value="relative-grid">{t('settings.snap.relativeGrid')}</option>
-        <option value="free">{t('settings.snap.free')}</option>
-      </select></label><p id={snapDescriptionId} className="settings-snap-description" aria-live="polite">{t({
-        grid: 'settings.snap.description.grid', 'relative-grid': 'settings.snap.description.relativeGrid',
-        free: 'settings.snap.description.free',
-      }[settings.snapMode])}</p><p id={snapNoteId} className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
+    {view === 'snap' && <section><h3>{t('settings.sections.snap')}</h3>
+      {/* Each mode is a card with its description. */}
+      <ChoiceGroup variant="cards" label={t('settings.snap.mode')} value={settings.snapMode} disabled={disabled}
+        options={([['grid', 'grid'], ['relative-grid', 'relativeGrid'], ['free', 'free']] as const).map(([value, key]) => ({
+          value, label: t(`settings.snap.value.${key}`), description: t(`settings.snap.description.${key}`) }))}
+        onChange={value => commit(setEditorSetting('snapMode', value))} />
+      <p className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
     {view === 'display' && <section><h3>{t('settings.sections.display')}</h3>
       <ColorField label={t('settings.display.backgroundColor')} value={layout.appearance.backgroundColor}
         disabled={disabled} commit={value => commit(setLayoutBackgroundColor(value))}
@@ -89,8 +108,9 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
         onChange={event => commit(setEditorSetting('showGrid', event.target.checked))} />{t('settings.display.showGrid')}</label>
       <label className="settings-checkbox"><input type="checkbox" checked={settings.showGroups} disabled={disabled}
         onChange={event => commit(setEditorSetting('showGroups', event.target.checked))} />{t('settings.display.showGroups')}</label>
-      <NumberField label={t('settings.display.groupOpacity')} value={settings.groupOpacity} disabled={disabled}
-        onCommit={value => commit(setEditorSetting('groupOpacity', value))} />
+      <GroupOpacityField opacity={settings.groupOpacity} disabled={disabled}
+        commit={percent => commit(setEditorSetting('groupOpacity', percent / 100))}
+        preview={percent => preview(percent === undefined ? undefined : setEditorSetting('groupOpacity', percent / 100))} />
       <p className="settings-help">{t('settings.display.help')}</p>
     </section>}
     {view === 'legend-font' && <section><h3>{t('settings.sections.legendFont')}</h3>

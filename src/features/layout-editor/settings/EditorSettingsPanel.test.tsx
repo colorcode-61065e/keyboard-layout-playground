@@ -37,10 +37,10 @@ it.each(SETTINGS_SECTIONS)('shows only $id detail and a semantic Back control', 
     fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
   expect(html.includes('aria-label="Back to Settings"')).toBe(true)
   expect(html.match(/<section>/g)).toHaveLength(1)
-  if (id === 'legend-font') {
-    expect(html.match(/type="radio"/g)).toHaveLength(8)
-    expect(html.includes('checked="" value="starlight"')).toBe(true)
-  } else expect(html).not.toContain('type="radio"')
+  // Radio buttons: the legend fonts, the unit segment and the snap mode cards.
+  const radios = { 'legend-font': 8, 'grid-units': 2, snap: 3 } as Partial<Record<string, number>>
+  expect(html.match(/type="radio"/g) ?? []).toHaveLength(radios[id] ?? 0)
+  if (id === 'legend-font') expect(html.includes('checked="" value="starlight"')).toBe(true)
   expect(html.includes('Measurement unit')).toBe(id === 'grid-units')
   expect(html.includes('Layout name')).toBe(id === 'layout-info')
   expect(html.includes('Author')).toBe(id === 'layout-info')
@@ -104,9 +104,9 @@ it('renders the selected Snap behavior, common position-only note, and unchanged
     expect(root).toContain(`aria-label="${open}"`)
     expect(root).toContain(`<strong>${title}</strong>`)
     expect(detail).toContain(`<h3>${title}</h3>`)
-    expect(detail).toContain(`<span>${title}</span><select`)
-    expect(detail).toContain(help)
-    expect(detail).toContain('aria-describedby=')
+    // Each mode is a card with its description.
+    expect(detail).toContain(`<legend class="choice-group-label">${title}</legend>`)
+    expect(detail).toContain(`<small class="choice-description">${help}`)
     expect(detail).toContain('settings-snap-note')
     expect(detail).toContain('value="grid"')
     expect(detail).toContain('value="relative-grid"')
@@ -125,7 +125,7 @@ it.each([
     const html = renderInLocale(locale, <EditorSettingsContent view="snap" navigate={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     expect(html).toContain(phrase)
-    expect(html).toContain(`value="${mode}" selected=""`)
+    expect(html).toMatch(new RegExp(`<input type="radio"[^>]*checked=""[^>]*value="${mode}"|<input type="radio"[^>]*value="${mode}"[^>]*checked=""`))
     expect(layout).toEqual(before)
   }
 })
@@ -216,8 +216,10 @@ it('renders Mixed bulk input empty and an explicit Apply without collapsing raw 
   const keys = createSettingsShowcaseLayout().keys.slice(0, 2)
   delete keys[0].legend.defaultSize
   const html = renderInLocale('en', <MultiKeyPropertyEditor view="legend" unit="u" keys={keys} disabled={false} commit={() => 'noop'} />)
-  expect(html).toContain('placeholder="Mixed values"')
-  expect(html).toContain('Apply Default size')
+  // A slider with no thumb and a dot per size, said "Mixed values": nothing is collapsed to the built-in 3.
+  expect(html).toContain('slider-mixed')
+  expect(html).toContain('aria-valuetext="Mixed values"')
+  expect(html).toContain('<output class="inspector-slider-value" aria-hidden="true" data-inherited="true">Mixed values</output>')
   expect(html).toContain('Position color and size overrides are kept')
 })
 it('draws a noninteractive Editor-only marquee with screen-constant stroke', () => {

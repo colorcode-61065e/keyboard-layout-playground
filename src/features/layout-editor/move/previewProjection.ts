@@ -17,15 +17,19 @@ export const projectMovePreview = projectGeometryPreview
  * shows it at once while the Formal Layout and History wait for the release. An edit that cannot apply
  * shows nothing.
  */
-export function projectPropertyPreview(layout: KeyboardLayout, operation: KeyPropertyOperation | undefined): KeyboardLayout {
-  if (operation === undefined) return layout
+export function projectPropertyPreview(layout: KeyboardLayout,
+  operations: KeyPropertyOperation | readonly KeyPropertyOperation[] | undefined): KeyboardLayout {
+  if (operations === undefined) return layout
+  const byKey = new Map((Array.isArray(operations) ? operations : [operations] as const).map(operation => [operation.keyId, operation]))
   let changed = false
   const keys = layout.keys.map(key => {
-    if (key.id !== operation.keyId) return key
+    const operation = byKey.get(key.id)
+    if (!operation) return key
     try {
       const candidate = operation.update(key)
-      changed = candidate !== key
-      return candidate.id === key.id ? candidate : key
+      if (candidate === key || candidate.id !== key.id) return key
+      changed = true
+      return candidate
     } catch { return key }
   })
   return changed ? { ...layout, keys } : layout

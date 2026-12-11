@@ -169,8 +169,11 @@ it.each(['geometry','style','switch','legend'] as const)('renders multi %s detai
 it('keeps Legend Move source, destination, and action in one visual control row', () => {
   const html = renderToStaticMarkup(<MultiKeyPropertyEditor keys={fixture().keys} view="legend" unit="u" disabled={false} commit={() => 'noop'} />)
   expect(html).toContain('class="legend-move-controls"')
-  expect(html).toContain('aria-label="Move Legend From"')
-  expect(html).toContain('aria-label="Move Legend To"')
+  // Source and destination are position tiles, as a single Key's picker: the top 3 × 3, then the front row.
+  expect(html).toContain('<legend class="choice-group-label">From</legend>')
+  expect(html).toContain('<legend class="choice-group-label">To</legend>')
+  expect(html.match(/type="radio"/g)).toHaveLength(24)
+  expect(html).toContain('aria-label="Top left"')
   expect(html).toContain('>Move</button>')
 })
 it('disables mixed-profile Color, enabling the correct controls after Profile unification', () => {

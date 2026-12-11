@@ -3,19 +3,22 @@ import { useId, useRef, useState } from 'react'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
-import type { Key, KeyboardLayout, StandardKeycapProfile, SwitchMount } from '../../../core/model/layout'
+import type { Key, KeyboardLayout, StandardKeycapProfile } from '../../../core/model/layout'
 import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
-import { DraftTextField, NumericField, NumberField } from './DraftFields'
+import { NumericField, NumberField } from './DraftFields'
 import { EditorSettingsPanel } from '../settings/EditorSettingsPanel'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
-import { formatInspectorNumber, parseFiniteDraft, signedDegrees } from './measurement'
+import { formatInspectorNumber, signedDegrees } from './measurement'
 import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setKeyPosition,
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
 import { MultiKeyPropertyEditor } from './MultiKeyPropertyEditor'
 import { LegendEditor } from './LegendEditor'
 import { Slider } from '../../../shared/ui/Slider'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { switchMountChoices, UNSET } from './choiceOptions'
+import { profileRowLimit } from '../../../core/validation/layout'
 import { EntityManager, MembershipSection } from '../entities/EntityManager'
 import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
   selectionContext, selectionSectionSummary } from './inspectorNavigation'
@@ -27,7 +30,6 @@ import '../../../shared/i18n/i18n'
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
   'SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL',
 ]
-const MOUNTS: readonly (SwitchMount | undefined)[] = [undefined, 'mx', 'choc-v1', 'choc-v2', 'alps', 'other']
 
 export interface KeyInspectorProps {
   readonly modalBlocked?: boolean
@@ -41,10 +43,12 @@ export interface KeyInspectorProps {
   readonly issues: readonly ValidationIssue[]
   readonly interactionActive: boolean
   readonly commit: (operation: KeyPropertyOperation) => PropertyTransactionStatus
-  /** Shows an edit in progress (a slider being dragged) on the canvas; `undefined` stops it. */
-  readonly preview?: (operation: KeyPropertyOperation | undefined) => void
+  /** Shows an edit in progress (a slider being dragged) on the canvas, for one Key or several; `undefined` stops it. */
+  readonly preview?: (operations: KeyPropertyOperation | readonly KeyPropertyOperation[] | undefined) => void
   readonly commitBulk?: (operations: readonly KeyPropertyOperation[]) => PropertyTransactionStatus
   readonly commitDocument: (operation: DocumentOperation) => DocumentTransactionStatus
+  /** Shows a setting being dragged (the group opacity) on the canvas; `undefined` stops it. */
+  readonly previewDocument?: (operation: DocumentOperation | undefined) => void
   readonly setSelection: (selection: SelectionState) => void
   /**
    * `sheet` is the phone detail sheet: the sheet supplies the heading, X/Y/W/H sit in the overview, and the
@@ -56,18 +60,6 @@ export interface KeyInspectorProps {
   readonly onTabChange?: (tab: InspectorTab) => void
 }
 
-function OptionalNumberField({ label, value, disabled, onCommit }: {
-  label: string; value: number | undefined; disabled: boolean
-  onCommit: (value: number) => PropertyTransactionStatus
-}) {
-  const display = value === undefined ? '' : formatInspectorNumber(value)
-  return <DraftTextField key={`${label}:${display}:${disabled}`} label={label} formalDisplay={display}
-    inputMode="decimal" disabled={disabled} parse={draft => {
-      const parsed = parseFiniteDraft(draft)
-      return parsed === undefined ? { ok: false, message: 'Enter a finite number or use Unset.' }
-        : { ok: true, value: String(parsed) }
-    }} commit={draft => onCommit(Number(draft))} />
-}
 
 function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
   if (issues.length === 0) return null
@@ -90,6 +82,29 @@ function PrimaryGeometryFields({ keyValue, unit, interactionActive, run }: {
       onCommit={value => run(setPrimarySize(keyId, 'width', value))} />
     <NumericField label={t('inspector.fields.height')} valueU={keyValue.shape.primary.height} unit={unit} positive disabled={interactionActive}
       onCommit={value => run(setPrimarySize(keyId, 'height', value))} />
+  </div>
+}
+
+/**
+ * The profile row as a segment: Unset, then 1 to the profile's last row (4 for SA and OEM, 5 for DCS). A
+ * profile without rows leaves it off, unless a row is stored, which can still be unset. A stored row off
+ * those choices (an import) is shown as it is, with nothing chosen, until one is.
+ */
+function ProfileRowField({ keyId, profile, row, disabled, run }: {
+  keyId: string; profile: string; row: number | undefined; disabled: boolean
+  run: (operation: KeyPropertyOperation) => PropertyTransactionStatus
+}) {
+  const { t } = useTranslation()
+  const limit = profileRowLimit(profile)
+  const rows = Array.from({ length: limit ?? 4 }, (_, index) => String(index + 1))
+  const value = row === undefined ? UNSET : rows.includes(String(row)) ? String(row) : undefined
+  return <div className="inspector-choice-field">
+    <ChoiceGroup variant="segment" label={t('inspector.fields.profileRow')} value={value}
+      options={[{ value: UNSET, label: t('common.states.unset') }, ...rows.map(item => ({ value: item, label: item }))]}
+      disabled={disabled || (limit === undefined && row === undefined)}
+      onChange={next => run(setProfileRow(keyId, next === UNSET ? undefined : Number(next)))} />
+    {value === undefined && <small className="inspector-unit-note">{t('inspector.legend.customValue', { value: row })}</small>}
+    {limit === undefined && <small className="inspector-unit-note">{t('inspector.fields.profileRowUnused')}</small>}
   </div>
 }
 
@@ -155,11 +170,8 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
       value={keyValue.keycapStyle.profile} disabled={interactionActive}
       onChange={event => run(setProfile(keyId, event.target.value as StandardKeycapProfile | 'JEWEL'))}>
       {PROFILES.map(profile => <option key={profile}>{profile}</option>)}</select></label>
-      <div className="inspector-row-control"><OptionalNumberField label={t('inspector.fields.profileRow')} value={keyValue.keycapStyle.profileRow}
-        disabled={interactionActive} onCommit={value => run(setProfileRow(keyId, value))} />
-        <button type="button" disabled={interactionActive || keyValue.keycapStyle.profileRow === undefined}
-          onClick={() => run(setProfileRow(keyId, undefined))}>{t('common.states.unset')}</button>
-        {keyValue.keycapStyle.profileRow === undefined && <span className="inspector-unset">{t('common.states.unset')}</span>}</div>
+      <ProfileRowField keyId={keyId} profile={keyValue.keycapStyle.profile} row={keyValue.keycapStyle.profileRow}
+        disabled={interactionActive} run={run} />
       {keyValue.keycapStyle.profile === 'JEWEL' ? <>
         <ColorField label={t('inspector.fields.baseColor')} value={keyValue.keycapStyle.baseColor} disabled={interactionActive}
           commit={value => run(setJewelColor(keyId, 'baseColor', value))} />
@@ -169,11 +181,10 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
         commit={value => run(setStandardColor(keyId, value))} />}
       <IssueList issues={sectionIssues(issues, 'style')} /></section>}
     {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} preview={preview} />}
-    {view === 'switch' && <section><h3>{t('inspector.fields.switch')}</h3><label className="inspector-field"><span>{t('inspector.fields.switchMount')}</span>
-      <select aria-label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? ''} disabled={interactionActive}
-        onChange={event => run(setSwitchMount(keyId, (event.target.value || undefined) as SwitchMount | undefined))}>
-        {MOUNTS.map(value => <option key={value ?? 'unset'} value={value ?? ''}>{value === undefined ? t('inspector.fields.unspecified')
-          : value === 'mx' ? 'MX' : value === 'choc-v1' ? 'Choc v1' : value === 'choc-v2' ? 'Choc v2' : value === 'alps' ? 'ALPS' : t('inspector.fields.other')}</option>)}</select></label>
+    {view === 'switch' && <section><h3>{t('inspector.fields.switch')}</h3>
+      <ChoiceGroup variant="grid" columns={3} label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? UNSET}
+        options={switchMountChoices(t)} disabled={interactionActive}
+        onChange={value => run(setSwitchMount(keyId, value === UNSET ? undefined : value))} />
       <IssueList issues={sectionIssues(issues, 'switch')} /></section>}
   </div>
 }
@@ -223,7 +234,7 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
         aria-label={t('inspector.selection.back')} onClick={() => navigate('overview')}>‹ {key ? t('inspector.selection.key') : t('inspector.selection.title')}</button></div>
       {view === 'membership' ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
         : !key && view !== 'rotation' ? <><MultiKeyPropertyEditor keys={layout.keys.filter(item => selected.has(item.id))}
-          view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} />
+          view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} preview={preview} />
           <IssueList issues={sectionIssues(keyIssues, view)} /></>
         : key && <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} view={view}
           interactionActive={interactionActive} commit={commit} preview={preview} compactGeometry={sheet} />}
@@ -290,7 +301,8 @@ export function KeyInspector(props: KeyInspectorProps) {
         draftContext={draftContext.value + (props.draftRevision ?? 0)} lifecycleGroups={props.lifecycleGroups} commit={commitDocument} setSelection={setSelection} />
     </div>
     <div className="key-inspector-content" role="tabpanel" id={id + '-settings-panel'} aria-labelledby={id + '-settings-tab'} hidden={tab !== 'settings'}>
-      {tab === 'settings' && <EditorSettingsPanel key={props.draftRevision} layout={layout} disabled={interactionActive} commit={commitDocument} fontPreference={props.fontPreference} />}
+      {tab === 'settings' && <EditorSettingsPanel key={props.draftRevision} layout={layout} disabled={interactionActive} commit={commitDocument}
+        preview={props.previewDocument} fontPreference={props.fontPreference} />}
     </div>
     </div>
   </aside>

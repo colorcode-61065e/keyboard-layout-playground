@@ -27,7 +27,8 @@ it.each([1,3])('uses Style and consistent field names for %s selected keys', cou
   expect(overview.includes('Open Style')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
   expect(style.includes('>Style')).toBe(true); expect(style.includes('aria-label="Profile"')).toBe(true)
   expect(style.includes('aria-label="Color"')).toBe(true)
-  expect(mount.includes('aria-label="Switch mount"')).toBe(true)
+  // The switch type is a group of tiles named by its legend.
+  expect(mount.includes('<legend class="choice-group-label">Switch mount</legend>')).toBe(true)
   for (const label of ['Width (u)','Height (u)']) expect(inspector(count,'geometry').includes('aria-label="' + label + '"')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend color')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend size')).toBe(true)

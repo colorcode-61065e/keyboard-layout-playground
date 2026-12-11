@@ -128,4 +128,62 @@ describe('inspector sliders', () => {
     expect(current.keys[0].legend.defaultSize).toBe(3.5)
     expect(button('Use built-in').closest('.inspector-slider-heading')).not.toBeNull()
   })
+
+  it('sets the switch type from its tiles and the profile row from its segment', () => {
+    const layout = fixture()
+    layout.keys[0] = { ...layout.keys[0], keycapStyle: { profile: 'SA', color: '#FFFFFF' } }
+    render(layout)
+    click(button('Open Switch'))
+    const tile = (name: string) => [...host.querySelectorAll<HTMLElement>('.choice-name')].find(item => item.textContent === name)!
+    click(tile('Choc v1'))
+    expect(current.keys[0].switchMount).toBe('choc-v1')
+    click(button('‹ Key'))
+    click(button('Open Style'))
+    // SA has rows 1–4, after Unset.
+    expect([...host.querySelectorAll('.choice-group-segment .choice-name')].map(item => item.textContent)).toContain('4')
+    expect([...host.querySelectorAll('.choice-group-segment .choice-name')].map(item => item.textContent)).not.toContain('5')
+    click(tile('3'))
+    expect(current.keys[0].keycapStyle.profileRow).toBe(3)
+    click(tile('Unset'))
+    expect(current.keys[0].keycapStyle.profileRow).toBeUndefined()
+  })
+
+  it('shows the group color strength from 0 to 100% and keeps storing it from 0 to 1, one Undo per drag', () => {
+    render(fixture())
+    click([...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(item => item.textContent === 'Settings')!)
+    click(button('Open Settings Display'))
+    const before = current.editor.groupOpacity
+    expect(slider('Group color strength').value).toBe(String(before * 100))
+    move('Group color strength', 30)
+    move('Group color strength', 40)
+    expect(current.editor.groupOpacity).toBe(before)
+    change('Group color strength')
+    expect(current.editor.groupOpacity).toBe(.4)
+    expect(history()).toContain('History: 1 undo')
+    click(button('Undo'))
+    expect(current.editor.groupOpacity).toBe(before)
+  })
+
+  it('shows differing sizes and switch types of several keys as dots, and sets them all at once', () => {
+    const layout = fixture()
+    layout.keys = [
+      { ...layout.keys[0], switchMount: 'mx', legend: { ...layout.keys[0].legend, defaultSize: 3 } },
+      { ...layout.keys[0], id: 'b', position: { x: 2, y: 0 }, switchMount: 'alps', legend: { ...layout.keys[0].legend, defaultSize: 5 } },
+    ]
+    current = layout
+    act(() => root.render(<EditorViewport layout={layout} showInspector showMoveStatus
+      initialSelection={{ selectedKeyIds: ['a', 'b'], activeKeyId: 'a' }} onLayoutChange={next => { current = next }} />))
+    click(button('Open Legend'))
+    expect(drawn('Default legend size').classList.contains('slider-mixed')).toBe(true)
+    expect(host.querySelectorAll('.slider-dots i')).toHaveLength(2)
+    move('Default legend size', 6)
+    change('Default legend size')
+    expect(current.keys.map(key => key.legend.defaultSize)).toEqual([6, 6])
+    click(button('‹ Selected keys'))
+    click(button('Open Switch'))
+    expect([...host.querySelectorAll('.choice[data-held]')].map(item => item.textContent)).toEqual(['MX', 'ALPS'])
+    expect([...host.querySelectorAll<HTMLInputElement>('.choice input')].some(input => input.checked)).toBe(false)
+    click([...host.querySelectorAll<HTMLElement>('.choice-name')].find(item => item.textContent === 'Other')!)
+    expect(current.keys.map(key => key.switchMount)).toEqual(['other', 'other'])
+  })
 })
