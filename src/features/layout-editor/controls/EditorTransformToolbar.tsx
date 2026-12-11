@@ -29,8 +29,13 @@ export function HistoryHudControls({ interactionActive, canUndo, canRedo, undo, 
   </div>
 }
 
+/**
+ * `phone` puts the mode switch and a separate "Fine controls" toggle (aria-pressed) on one floating row, with the
+ * fine panel floating below it. `hud` is the PC layout.
+ */
 export function TransformHudControls({ layout, selection, mode, anchor, interactionActive,
-  setMode, setAnchor, applyNumericResize, applyNumericRotation }: {
+  setMode, setAnchor, applyNumericResize, applyNumericRotation, variant = 'hud' }: {
+  variant?: 'hud' | 'phone'
   layout: KeyboardLayout
   selection: SelectionState
   mode: TransformMode
@@ -53,7 +58,8 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
   if (count === 0) return null
-  return <div className="hud-transform hud-cluster" data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
+  const phone = variant === 'phone'
+  const modeControls = <>
     {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'resize'} disabled={interactionActive}
         onClick={() => setMode('resize')}>{t('transform.resize')}</button>
@@ -72,8 +78,12 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
         <span className="transform-mode-label-compact" aria-hidden="true"><span>{t('transform.rotateSelectionCompactLine1')}</span><span>{t('transform.rotateSelectionCompactLine2')}</span></span>
       </button>
     </div>}
-    <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-expanded={fineOpen} aria-controls={panelId}
-      disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
+  </>
+  const fineToggle = <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-controls={panelId}
+    aria-expanded={phone ? undefined : fineOpen} aria-pressed={phone ? fineOpen : undefined}
+    disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
+  return <div className={`hud-transform hud-cluster${phone ? ' hud-transform-phone' : ''}`} data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
+    {phone ? <div className="hud-transform-row">{modeControls}{fineToggle}</div> : <>{modeControls}{fineToggle}</>}
     <div id={panelId} className="hud-fine-panel" role="group" aria-label={t('transform.fineControls')} hidden={!fineOpen}>
     {fineOpen && <>
       <button type="button" className="hud-fine-close" aria-label={t('transform.closeFineControls')}

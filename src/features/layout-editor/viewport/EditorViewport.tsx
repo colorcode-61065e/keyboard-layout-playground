@@ -24,6 +24,7 @@ import type { HoverTarget } from '../selection/interactions'
 import { useLayoutEditor } from '../editor/useLayoutEditor'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
 import { CanvasHud } from './CanvasHud'
+import { TransformHudControls } from '../controls/EditorTransformToolbar'
 import { KeyInspector } from '../inspector/KeyInspector'
 import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
@@ -35,7 +36,13 @@ import { IssueMessage } from '../io/IssueList'
 import type { TomlImportIssue } from '../../../core/io/toml/types'
 import { ExportDialog } from '../io/ExportDialog'
 import type { DocumentAction } from '../io/DocumentMenu'
-import { CanvasControlDescription, EditorUtilities } from './EditorUtilities'
+import { CanvasControlDescription, ControlsCheatList, EditorUtilities } from './EditorUtilities'
+import { FloatingSheet } from '../../../shared/ui/FloatingSheet'
+import { MenuButton, MenuSection, MobileTopBar, PopupMenu } from '../../../shared/ui/MobileTopBar'
+import { StudioIcon, type StudioIconName } from '../../../shared/ui/StudioIcon'
+import { matchesMedia, PHONE_MEDIA_QUERY, useMediaQuery } from '../../../shared/ui/useMediaQuery'
+import { AddKeyFab, PhoneCanvasToolbar, PlacementBanner, type CanvasTool } from '../phone/PhoneCanvasControls'
+import '../phone/phone.css'
 import { TemplateDialog } from '../templates/TemplateDialog'
 import { createClipboardWriter } from '../io/browserIo'
 import type { ExportSnapshot } from '../io/exportSession'
@@ -48,6 +55,30 @@ import type { PointerOwnershipController, PointerOwnershipState, TouchNavigation
 import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
 import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
 
+/** What the app gives the phone layout: the page name and the site's parts of the menu. */
+export interface PhoneChrome {
+  readonly pageTitle: string
+  /** The menu's "Pages" section. */
+  readonly pagesMenu: ReactNode
+  /** The bottom of the menu: language and external links. */
+  readonly menuFooter: ReactNode
+  /** Contents of the "About this page" sheet. */
+  readonly about: ReactNode
+}
+
+type PhoneSheet = 'add' | 'detail' | 'help' | 'about'
+const DOCUMENT_ACTION_ICONS: Readonly<Record<DocumentAction, StudioIconName>> = {
+  new: 'file', template: 'layers', import: 'folder', export: 'download',
+}
+
+/** The file actions as items of the phone menu. */
+function DocumentMenuItems({ disabled, onChoose }: { disabled: boolean; onChoose: (action: DocumentAction) => void }) {
+  const { t } = useTranslation()
+  return <>{(['new', 'template', 'import', 'export'] as const).map(action => <MenuButton key={action} icon={DOCUMENT_ACTION_ICONS[action]}
+    disabled={disabled} data-inspector-navigation="" data-lifecycle-intent=""
+    onClick={() => onChoose(action)}>{t(`document.menuItems.${action}`)}</MenuButton>)}</>
+}
+
 type DocumentModal =
   | { kind: 'new' | 'import' | 'template'; session: object; token: object; input?: ImportInput }
   | { kind: 'export'; session: object; token: object; snapshot: ExportSnapshot }
@@ -57,8 +88,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
-  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport, initialImportIssues }: {
+  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport, initialImportIssues, phone }: {
   documentSession?: object
+  /** Enables the phone layout, used while the screen is at most 600px wide. */
+  phone?: PhoneChrome
   /**
    * Opens the Import dialog with this input already validated, so replacing still needs confirmation:
    * on mount, and again whenever a new input object arrives while no dialog is open.
@@ -95,6 +128,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
 }) {
   const { t } = useTranslation()
   const effectiveLabel = label ?? t('viewport.label')
+  const phoneScreen = useMediaQuery(PHONE_MEDIA_QUERY)
+  const phoneLayout = !!phone && phoneScreen
+  // On a phone the Playground opens fitted to the layout, whatever the stored view was.
+  const [phoneAtMount] = useState(() => !!phone && matchesMedia(PHONE_MEDIA_QUERY))
   const id = useId()
   const namespace = 'viewport-' + id
   const [document, setDocument] = useState(() => ({ external: documentSession, layout: structuredClone(layout), token: {}, number: 1 }))
@@ -125,7 +162,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const imeComposingLive = useRef(false)
   // The session whose layout has been fitted. A new session from the dialogs is fitted once; the first
   // session is fitted only when it was imported before mount, not when it was restored or given.
-  const fittedSession = useRef<object | undefined>(initialImportIssues === undefined ? session : undefined)
+  const fittedSession = useRef<object | undefined>(initialImportIssues === undefined && !phoneAtMount ? session : undefined)
   const [draftRevision, setDraftRevision] = useState(0)
   const lifecycleIntent = useRef(false)
   const placementActive = useRef<() => boolean>(() => false)
@@ -139,6 +176,18 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const multiSelectModeLive = useRef(multiSelectMode)
   useLayoutEffect(() => { multiSelectModeLive.current = multiSelectMode }, [multiSelectMode])
   const getMultiSelectMode = useCallback(() => multiSelectModeLive.current, [])
+  const [panToolState, setPanToolState] = useState(() => ({ session, enabled: false }))
+  if (panToolState.session !== session) setPanToolState({ session, enabled: false })
+  const panTool = panToolState.session === session && panToolState.enabled
+  const panToolLive = useRef(panTool)
+  useLayoutEffect(() => { panToolLive.current = panTool }, [panTool])
+  // The "Move view" tool gives way to key placement, which needs the same press.
+  const isPanTool = useCallback(() => panToolLive.current && !placementActive.current(), [])
+  const canvasTool: CanvasTool = panTool ? 'pan' : multiSelectMode ? 'multi' : 'select'
+  const setCanvasTool = (tool: CanvasTool) => {
+    setMultiSelectState({ session, enabled: tool === 'multi' })
+    setPanToolState({ session, enabled: tool === 'pan' })
+  }
   const [edgeAutoPan, setEdgeAutoPan] = useState<EdgeAutoPanStatus>({ active: false, velocity: { x: 0, y: 0 } })
   const handleEdgeAutoPanChange = useCallback((status: EdgeAutoPanStatus) => setEdgeAutoPan(status), [])
   const ownershipBridge = useMemo(() => ({
@@ -160,6 +209,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const viewport = useViewport(initialState, session, () => !!modalLive.current, {
     onMousePanOwnershipChange: handleMousePanOwnershipChange,
     onTouchNavigationCancelRequested: handleTouchNavigationCancelRequested,
+    isPanTool,
   })
   const { svgRef, state, size, measured, update, panAppearance } = viewport
   const viewportBridge = useMemo<LiveViewportBridge>(() => ({
@@ -182,6 +232,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       getMoveController: () => interactionControllers.current.getMove(),
       getControlController: () => interactionControllers.current.getControl(),
       getTouchNavigationController: viewport.getTouchNavigationController,
+      isPanToolActive: isPanTool,
       onStateChange: setPointerOwnership,
     })
     ownershipController.current = controller
@@ -189,12 +240,12 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       controller.detach()
       if (ownershipController.current === controller) ownershipController.current = undefined
     }
-  }, [session, svgRef, viewport.getTouchNavigationController])
+  }, [isPanTool, session, svgRef, viewport.getTouchNavigationController])
   const editor = useLayoutEditor(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
       pointerOwnership: ownershipBridge,
       getMultiSelectMode, viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
-      isExternallyBlocked: () => !!modalLive.current || placementActive.current() || viewportInteractionIsActive() })
+      isExternallyBlocked: () => !!modalLive.current || placementActive.current() || viewportInteractionIsActive() || isPanTool() })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
   const lifecycle = useKeyLifecycle(sessionLayout, editor, () => setDraftRevision(value => value + 1), session)
@@ -287,33 +338,250 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     onLayoutChange?.(owned)
     return true
   }
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [sheetMoreOpen, setSheetMoreOpen] = useState(false)
+  const [sheet, setSheet] = useState<PhoneSheet | undefined>(undefined)
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialInspectorTab ?? 'selection')
+  // The detail sheet follows the selection: a new selection opens it on its first tab, and clearing the
+  // selection closes it unless it is showing groups and tags or settings.
+  const selectionKey = selection.selectedKeyIds.join('\n')
+  const [seenSelection, setSeenSelection] = useState(selectionKey)
+  // Opening waits for the gesture that selected to end, so the sheet never rises under a finger that is
+  // still down (a drag, or the click that follows a tap).
+  const [detailPending, setDetailPending] = useState(false)
+  if (seenSelection !== selectionKey) {
+    setSeenSelection(selectionKey)
+    if (phoneLayout && selection.selectedKeyIds.length > 0) {
+      if (sheet !== 'detail') setDetailPending(true)
+    } else {
+      setDetailPending(false)
+      if (phoneLayout && sheet === 'detail' && inspectorTab === 'selection') setSheet(undefined)
+    }
+  }
+  if (detailPending && !busy) {
+    setDetailPending(false)
+    if (phoneLayout && sheet !== 'detail') { setSheet('detail'); setInspectorTab('selection') }
+  }
+  const openSheet = (next: PhoneSheet) => {
+    if (sheet === 'add' && next !== 'add') placement.cancel()
+    setSheet(next)
+  }
+  const closeSheet = () => {
+    if (sheet === 'add') placement.cancel()
+    setSheet(undefined)
+  }
+  const chooseDocumentAction = (action: DocumentAction) => { setMenuOpen(false); openDocumentDialog(action) }
+  const openInspectorTab = (tab: InspectorTab) => { setInspectorTab(tab); openSheet('detail') }
+  const tabLabel = (tab: InspectorTab) => String(t(`inspector.tabs.${tab}`)).replace('\n', '')
+  const zoomPercent = Math.round(state.pixelsPerU / T.defaultPixelsPerU * 100)
+  const resetZoom = () => update(zoomViewportAtWorldPoint(state, T.defaultPixelsPerU, state.centerWorld))
+  const selectedCount = selection.selectedKeyIds.length
+  const canvasSvg = <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
+    tabIndex={0} aria-describedby={id + '-help'}
+    viewBox={[box.x, box.y, box.width, box.height].join(' ')}
+    data-placement-active={placement.active} data-pan-active={viewport.interaction.kind === 'mouse-pan'} data-pan-armed={panAppearance.armed}
+    data-viewport-interaction={viewport.interaction.kind} data-pointer-owner={pointerOwnership.owner.kind}
+    data-canvas-touch-count={pointerOwnership.touches.length}
+    data-multi-select-mode={multiSelectMode} data-pan-tool={panTool || undefined}
+    data-edge-auto-pan-active={edgeAutoPan.active}
+    data-edge-auto-pan-x={edgeAutoPan.velocity.x}
+    data-edge-auto-pan-y={edgeAutoPan.velocity.y}
+    data-touch-driver-pointer-ids={pointerOwnership.driverPointerIds.join(',')}
+    data-viewport-center-x={state.centerWorld.x} data-viewport-center-y={state.centerWorld.y}
+    data-viewport-pixels-per-u={state.pixelsPerU}
+    data-move-state={movePhase} data-editor-hover={hover?.type ?? 'none'}
+    data-control-gesture={controlGesture.kind} data-control-hover={controlHoverType}
+    data-resize-cursor={resizeCursor}
+    style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
+    {effectiveLayout.editor.showGrid && <GridLayer spacing={effectiveLayout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
+      viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} dots={phoneLayout} />}
+    <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
+    <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
+      pixelsPerU={state.pixelsPerU} />
+    <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
+    {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
+      invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
+    <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
+  </svg>
+  const dialogs = <>
+  {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples} initialInput={modal.input}
+    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
+  {modal && modal.session === session && modal.kind === 'template' && <TemplateDialog legendFont={legendFont}
+    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
+  {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
+    initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
+    exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
+    exportFontPreset={exportFontPreset ?? resolveLegendFontPreset(undefined)}
+    getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
+    isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
+    close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
+  </>
+  const rootHandlers = {
+    onCompositionStartCapture: () => { imeComposingLive.current = true; setImeComposing(true) },
+    onCompositionEndCapture: () => { imeComposingLive.current = false; setImeComposing(false) },
+    onPointerDownCapture: (event: React.PointerEvent) => {
+      lifecycleIntent.current = event.target instanceof Element && !!event.target.closest('[data-lifecycle-intent]')
+    },
+    onPointerUpCapture: () => { queueMicrotask(() => { lifecycleIntent.current = false }) },
+    onPointerCancelCapture: () => { lifecycleIntent.current = false },
+    onBlurCapture: (event: React.FocusEvent) => { if (lifecycleIntent.current) event.stopPropagation() },
+  }
+  const importWarnings = initialNotice && notification === initialNotice.message && initialNotice.issues.length > 0 &&
+    <ul className="io-notification io-import-warnings" aria-label={t('issue.importHeading')}>
+      {initialNotice.issues.map((issue, index) => <li key={index} data-severity={issue.severity}>
+        <strong>{t('issue.severity.warning')}</strong> · <IssueMessage issue={issue} compact /></li>)}
+    </ul>
+  const inspectorProps = { modalBlocked: !!modal, sessionNumber: document.number, layout: formalLayout, selection, issues,
+    interactionActive: busy, commit: editor.applyKeyProperty, draftRevision: draftRevision + document.number,
+    lifecycleGroups: lifecycle.groupActions, fontPreference, commitBulk: editor.applyBulkKeyProperties,
+    commitDocument: lifecycle.commitDocument, setSelection: (next: SelectionState) => editor.selectKeyIds(next.selectedKeyIds) }
+  const secondaryControls = <div className="editor-secondary-controls" inert={!!modal}>
+  {showLifecycleStatus && <output className="viewport-scale-diagnostic" aria-label={t('viewport.zoomScale')}>{state.pixelsPerU.toFixed(1)} px/u</output>}
+  {showSelectionStatus && <output className="selection-status" aria-label="Selection status">
+    Selected: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'} · Hover: {
+      hover?.type === 'key' ? hover.keyId : hover?.type === 'group' ? hover.groupId : 'none'}
+  </output>}
+  {showMoveStatus && <output className="move-status" aria-label="Move status">
+    Move: {movePhase} · History: {history.past.length} undo / {history.future.length} redo
+  </output>}
+  {showTransformStatus && <output className="transform-status" aria-label="Transform status">
+    Mode: {editor.transformMode} · Pivot: {editor.anchor} · Gesture: {controlGesture.kind}{
+      controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
+  </output>}
+  {showLifecycleStatus && <div className="lifecycle-diagnostics" aria-label="Lifecycle diagnostics">
+    <output>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
+      ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
+      : t('lifecycle.clipboardEmpty')}</output>
+    <output>Document session: {document.number} · Tags: {formalLayout.tags.length}</output>
+    <output>Committed document revision: {editor.documentRevision}</output>
+    <output>Keys: {formalLayout.keys.length} · Groups: {formalLayout.groups.length} · Issued IDs: {lifecycle.issuedKeyCount} keys / {lifecycle.issuedGroupCount} groups</output>
+    <output>Selection: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'}</output>
+    <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
+    <details><summary>Formal key IDs and positions</summary><ul>{formalLayout.keys.map(key => <li key={key.id}>{key.id}: ({key.position.x}, {key.position.y}) · {key.rotation}° · {key.shape.primary.width} × {key.shape.primary.height}u</li>)}</ul></details>
+  </div>}
+  {showTouchStatus && <div className="touch-diagnostics" aria-label={t('touchDebug.aria')}>
+    <output>{t('touchDebug.owner', { value: t(`touchDebug.ownerValue.${pointerOwnership.owner.kind}`) })}</output>
+    <output>{t('touchDebug.touchCount', { count: pointerOwnership.touches.length })}</output>
+    <output>{t('touchDebug.viewport', { value: t(`touchDebug.viewportValue.${viewport.interaction.kind}`) })}</output>
+    <output>{t('touchDebug.drivers', { value: pointerOwnership.driverPointerIds.join(', ') || t('touchDebug.none') })}</output>
+    <output>{t('touchDebug.viewportState', {
+      x: state.centerWorld.x.toFixed(4), y: state.centerWorld.y.toFixed(4), pixelsPerU: state.pixelsPerU.toFixed(2),
+    })}</output>
+    <output>{t('touchDebug.multiSelect', { value: t(multiSelectMode ? 'common.on' : 'common.off') })}</output>
+    <output>{t('touchDebug.edgeAutoPan', {
+      value: t(edgeAutoPan.active ? 'common.on' : 'common.off'),
+      x: edgeAutoPan.velocity.x.toFixed(1), y: edgeAutoPan.velocity.y.toFixed(1),
+    })}</output>
+    <output>{t('touchDebug.controllers', {
+      move: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? 'idle' : movePhase}`),
+      marquee: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? movePhase : 'idle'}`),
+      control: t(`touchDebug.controlValue.${controlGesture.kind}`),
+    })}</output>
+    <output>{t('touchDebug.history', { past: history.past.length, future: history.future.length })}</output>
+    <output>{t('touchDebug.revision', { revision: editor.documentRevision })}</output>
+    <output>{t('touchDebug.selection', {
+      ids: selection.selectedKeyIds.join(', ') || t('touchDebug.none'), active: selection.activeKeyId ?? t('touchDebug.none'),
+    })}</output>
+  </div>}
+  <CanvasControlDescription id={id + '-help'} /></div>
+  const renderPhone = (chrome: PhoneChrome) => <div className="editor-viewport editor-viewport-phone" role="group"
+    aria-label={effectiveLabel} {...rootHandlers}>
+    {dialogs}
+    <div className="editor-phone-top" inert={!!modal}>
+      <MobileTopBar title={chrome.pageTitle} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} menuTriggerRef={menuTrigger}
+        menu={<>
+          {chrome.pagesMenu}
+          <MenuSection label={t('site.menu.file')}>
+            <DocumentMenuItems disabled={ioBusy} onChoose={chooseDocumentAction} />
+            <MenuButton icon="help" data-inspector-draft-preserve=""
+              onClick={() => { setMenuOpen(false); openSheet('help') }}>{t('viewport.cheatSheet.open')}</MenuButton>
+            <MenuButton icon="info" data-inspector-draft-preserve=""
+              onClick={() => { setMenuOpen(false); openSheet('about') }}>{t('site.menu.about')}</MenuButton>
+          </MenuSection>
+          {chrome.menuFooter}
+        </>}
+        actions={<>
+          <button type="button" className="mobile-icon-button" aria-label={t('transform.undo')}
+            disabled={busy || history.past.length === 0} onClick={editor.undo}><StudioIcon name="undo" /></button>
+          <button type="button" className="mobile-icon-button" aria-label={t('transform.redo')}
+            disabled={busy || history.future.length === 0} onClick={editor.redo}><StudioIcon name="redo" /></button>
+          <PopupMenu label={t('site.menu.more')} open={moreOpen} onOpenChange={setMoreOpen}>
+            <MenuButton icon="paste" disabled={busy || !lifecycle.canPaste} data-inspector-navigation="" data-lifecycle-intent=""
+              onClick={() => { setMoreOpen(false); lifecycle.paste() }}>{t('lifecycle.paste')}</MenuButton>
+            <MenuButton icon="tag" onClick={() => { setMoreOpen(false); openInspectorTab('entities') }}>{tabLabel('entities')}</MenuButton>
+            <MenuButton icon="sliders" onClick={() => { setMoreOpen(false); openInspectorTab('settings') }}>{tabLabel('settings')}</MenuButton>
+          </PopupMenu>
+        </>} />
+    </div>
+    <div className="editor-viewport-main editor-phone-main" inert={!!modal}>
+      <div className="canvas-region">
+        {canvasSvg}
+        <div className="phone-canvas-top">
+          {placement.active && placement.appearance.preset
+            ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
+            : <TransformHudControls key={document.number} variant="phone" layout={formalLayout} selection={selection}
+              mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
+              setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
+              applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation} />}
+          <UiMessage message={notification} className="io-notification phone-toast" />
+          {importWarnings}
+          <UiMessage message={lifecycle.message} className="phone-toast" />
+        </div>
+        <PhoneCanvasToolbar tool={canvasTool} setTool={setCanvasTool} busy={busy} zoom={{
+          percent: zoomPercent, disabled: !measured || busy,
+          zoomInDisabled: state.pixelsPerU >= T.maxPixelsPerU, zoomOutDisabled: state.pixelsPerU <= T.minPixelsPerU,
+          zoomIn: () => zoom(T.zoomFactor), zoomOut: () => zoom(1 / T.zoomFactor), reset: resetZoom, fit: fitLayout,
+        }} />
+        <AddKeyFab open={sheet === 'add'} disabled={interactionActive || viewportInteractionActive} onClick={() => {
+          setDraftRevision(value => value + 1)
+          if (sheet === 'add') closeSheet()
+          else openSheet('add')
+        }} />
+      </div>
+    </div>
+    <div className="editor-phone-sheets" inert={!!modal}>
+      <FloatingSheet open={sheet === 'add'} title={t('palette.add')} closeLabel={t('common.actions.close')} onClose={closeSheet}
+        className="phone-add-sheet">
+        {sheet === 'add' && <KeyPalette selectedPresetId={placement.appearance.preset?.id}
+          disabled={interactionActive || viewportInteractionActive}
+          legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
+          handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}
+      </FloatingSheet>
+      <FloatingSheet open={sheet === 'detail'} title={t('inspector.title')} closeLabel={t('common.actions.close')} onClose={closeSheet}
+        className="phone-detail-sheet"
+        titleExtra={selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
+          ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
+        actions={selectedCount > 0 && <>
+          <button type="button" className="mobile-icon-button phone-delete-button" aria-label={t('lifecycle.delete')}
+            data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.remove}>
+            <StudioIcon name="delete" /></button>
+          <PopupMenu label={t('lifecycle.controls')} open={sheetMoreOpen} onOpenChange={setSheetMoreOpen}
+            triggerProps={{ 'data-inspector-navigation': '', 'data-lifecycle-intent': '' }}>
+            <MenuButton icon="duplicate" disabled={busy} data-inspector-navigation="" data-lifecycle-intent=""
+              onClick={() => { setSheetMoreOpen(false); lifecycle.duplicate() }}>{t('lifecycle.duplicate')}</MenuButton>
+            <MenuButton icon="copy" disabled={busy} data-inspector-navigation="" data-lifecycle-intent=""
+              onClick={() => { setSheetMoreOpen(false); lifecycle.copy() }}>{t('lifecycle.copy')}</MenuButton>
+          </PopupMenu>
+        </>}>
+        <KeyInspector {...inspectorProps} variant="sheet" tab={inspectorTab} onTabChange={setInspectorTab} />
+      </FloatingSheet>
+      <FloatingSheet open={sheet === 'help'} title={t('viewport.cheatSheet.open')} closeLabel={t('common.actions.close')}
+        onClose={closeSheet} className="phone-help-sheet"><div className="phone-cheat-list"><ControlsCheatList /></div></FloatingSheet>
+      <FloatingSheet open={sheet === 'about'} title={t('site.menu.about')} closeLabel={t('common.actions.close')}
+        onClose={closeSheet} className="phone-about-sheet">{chrome.about}</FloatingSheet>
+    </div>
+    {secondaryControls}
+  </div>
+  if (phoneLayout && phone) return renderPhone(phone)
   return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={effectiveLabel}
-    onCompositionStartCapture={() => { imeComposingLive.current = true; setImeComposing(true) }}
-    onCompositionEndCapture={() => { imeComposingLive.current = false; setImeComposing(false) }}
-    onPointerDownCapture={event => { lifecycleIntent.current = event.target instanceof Element && !!event.target.closest('[data-lifecycle-intent]') }}
-    onPointerUpCapture={() => { queueMicrotask(() => { lifecycleIntent.current = false }) }}
-    onPointerCancelCapture={() => { lifecycleIntent.current = false }}
-    onBlurCapture={event => { if (lifecycleIntent.current) event.stopPropagation() }}>
+    {...rootHandlers}>
 
-    {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples} initialInput={modal.input}
-      isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
-    {modal && modal.session === session && modal.kind === 'template' && <TemplateDialog legendFont={legendFont}
-      isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
-    {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
-      initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
-      exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
-      exportFontPreset={exportFontPreset ?? resolveLegendFontPreset(undefined)}
-      getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
-      isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
-      close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
+    {dialogs}
     <div className="editor-pre-canvas" inert={!!modal}>
     <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} trailing={utilityTrailing} />
     <UiMessage message={notification} className="io-notification" />
-    {initialNotice && notification === initialNotice.message && initialNotice.issues.length > 0 &&
-      <ul className="io-notification io-import-warnings" aria-label={t('issue.importHeading')}>
-        {initialNotice.issues.map((issue, index) => <li key={index} data-severity={issue.severity}>
-          <strong>{t('issue.severity.warning')}</strong> · <IssueMessage issue={issue} compact /></li>)}
-      </ul>}
+    {importWarnings}
     <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
       disabled={interactionActive || viewportInteractionActive}
       onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>
@@ -326,33 +594,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </div>
     <div className="editor-viewport-main" inert={!!modal}>
     <div className="canvas-region">
-    <svg ref={svgRef} className="editor-viewport-svg" role="img" aria-label={t('viewport.canvas', { label: effectiveLabel })}
-      tabIndex={0} aria-describedby={id + '-help'}
-      viewBox={[box.x, box.y, box.width, box.height].join(' ')}
-      data-placement-active={placement.active} data-pan-active={viewport.interaction.kind === 'mouse-pan'} data-pan-armed={panAppearance.armed}
-      data-viewport-interaction={viewport.interaction.kind} data-pointer-owner={pointerOwnership.owner.kind}
-      data-canvas-touch-count={pointerOwnership.touches.length}
-      data-multi-select-mode={multiSelectMode}
-      data-edge-auto-pan-active={edgeAutoPan.active}
-      data-edge-auto-pan-x={edgeAutoPan.velocity.x}
-      data-edge-auto-pan-y={edgeAutoPan.velocity.y}
-      data-touch-driver-pointer-ids={pointerOwnership.driverPointerIds.join(',')}
-      data-viewport-center-x={state.centerWorld.x} data-viewport-center-y={state.centerWorld.y}
-      data-viewport-pixels-per-u={state.pixelsPerU}
-      data-move-state={movePhase} data-editor-hover={hover?.type ?? 'none'}
-      data-control-gesture={controlGesture.kind} data-control-hover={controlHoverType}
-      data-resize-cursor={resizeCursor}
-      style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
-      {effectiveLayout.editor.showGrid && <GridLayer spacing={effectiveLayout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
-        viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
-      <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
-      <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
-        pixelsPerU={state.pixelsPerU} />
-      <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
-      {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
-        invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
-      <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
-    </svg>
+    {canvasSvg}
     <CanvasHud key={document.number} layout={formalLayout} selection={selection}
       multiSelectMode={multiSelectMode} toggleMultiSelect={() => setMultiSelectState({ session, enabled: !multiSelectMode })}
       busy={busy} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
@@ -366,58 +608,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation}/>
     </div>
     </div>
-    {showInspector && <KeyInspector modalBlocked={!!modal} sessionNumber={document.number} layout={formalLayout} selection={selection} issues={issues}
-      interactionActive={busy} commit={editor.applyKeyProperty} draftRevision={draftRevision + document.number} lifecycleGroups={lifecycle.groupActions}
-      fontPreference={fontPreference} initialTab={initialInspectorTab}
-      commitBulk={editor.applyBulkKeyProperties} commitDocument={lifecycle.commitDocument} setSelection={next => editor.selectKeyIds(next.selectedKeyIds)} />}
-    <div className="editor-secondary-controls" inert={!!modal}>
-    {showLifecycleStatus && <output className="viewport-scale-diagnostic" aria-label={t('viewport.zoomScale')}>{state.pixelsPerU.toFixed(1)} px/u</output>}
-    {showSelectionStatus && <output className="selection-status" aria-label="Selection status">
-      Selected: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'} · Hover: {
-        hover?.type === 'key' ? hover.keyId : hover?.type === 'group' ? hover.groupId : 'none'}
-    </output>}
-    {showMoveStatus && <output className="move-status" aria-label="Move status">
-      Move: {movePhase} · History: {history.past.length} undo / {history.future.length} redo
-    </output>}
-    {showTransformStatus && <output className="transform-status" aria-label="Transform status">
-      Mode: {editor.transformMode} · Pivot: {editor.anchor} · Gesture: {controlGesture.kind}{
-        controlGesture.kind === 'resize' && !controlGesture.candidateValid ? ' (invalid)' : ''}
-    </output>}
-    {showLifecycleStatus && <div className="lifecycle-diagnostics" aria-label="Lifecycle diagnostics">
-      <output>{t('lifecycle.clipboard')}: {lifecycle.clipboardKind
-        ? t('lifecycle.clipboardSummary', { kind: t(lifecycle.clipboardKind === 'group' ? 'lifecycle.clipboardGroup' : 'lifecycle.clipboardKeys'), keys: lifecycle.clipboardKeyCount, pastes: lifecycle.pasteCount })
-        : t('lifecycle.clipboardEmpty')}</output>
-      <output>Document session: {document.number} · Tags: {formalLayout.tags.length}</output>
-      <output>Committed document revision: {editor.documentRevision}</output>
-      <output>Keys: {formalLayout.keys.length} · Groups: {formalLayout.groups.length} · Issued IDs: {lifecycle.issuedKeyCount} keys / {lifecycle.issuedGroupCount} groups</output>
-      <output>Selection: {selection.selectedKeyIds.join(', ') || 'none'} · Active: {selection.activeKeyId ?? 'none'}</output>
-      <output>Placement: {placement.appearance.phase} · Paste count: {lifecycle.pasteCount} · Warnings: {issues.filter(issue => issue.severity === 'warning').length}</output>
-      <details><summary>Formal key IDs and positions</summary><ul>{formalLayout.keys.map(key => <li key={key.id}>{key.id}: ({key.position.x}, {key.position.y}) · {key.rotation}° · {key.shape.primary.width} × {key.shape.primary.height}u</li>)}</ul></details>
-    </div>}
-    {showTouchStatus && <div className="touch-diagnostics" aria-label={t('touchDebug.aria')}>
-      <output>{t('touchDebug.owner', { value: t(`touchDebug.ownerValue.${pointerOwnership.owner.kind}`) })}</output>
-      <output>{t('touchDebug.touchCount', { count: pointerOwnership.touches.length })}</output>
-      <output>{t('touchDebug.viewport', { value: t(`touchDebug.viewportValue.${viewport.interaction.kind}`) })}</output>
-      <output>{t('touchDebug.drivers', { value: pointerOwnership.driverPointerIds.join(', ') || t('touchDebug.none') })}</output>
-      <output>{t('touchDebug.viewportState', {
-        x: state.centerWorld.x.toFixed(4), y: state.centerWorld.y.toFixed(4), pixelsPerU: state.pixelsPerU.toFixed(2),
-      })}</output>
-      <output>{t('touchDebug.multiSelect', { value: t(multiSelectMode ? 'common.on' : 'common.off') })}</output>
-      <output>{t('touchDebug.edgeAutoPan', {
-        value: t(edgeAutoPan.active ? 'common.on' : 'common.off'),
-        x: edgeAutoPan.velocity.x.toFixed(1), y: edgeAutoPan.velocity.y.toFixed(1),
-      })}</output>
-      <output>{t('touchDebug.controllers', {
-        move: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? 'idle' : movePhase}`),
-        marquee: t(`touchDebug.moveValue.${movePhase.endsWith('marquee') ? movePhase : 'idle'}`),
-        control: t(`touchDebug.controlValue.${controlGesture.kind}`),
-      })}</output>
-      <output>{t('touchDebug.history', { past: history.past.length, future: history.future.length })}</output>
-      <output>{t('touchDebug.revision', { revision: editor.documentRevision })}</output>
-      <output>{t('touchDebug.selection', {
-        ids: selection.selectedKeyIds.join(', ') || t('touchDebug.none'), active: selection.activeKeyId ?? t('touchDebug.none'),
-      })}</output>
-    </div>}
-    <CanvasControlDescription id={id + '-help'} /></div>
+    {showInspector && <KeyInspector {...inspectorProps} initialTab={initialInspectorTab} />}
+    {secondaryControls}
   </div>
 }

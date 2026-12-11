@@ -10,6 +10,7 @@ import { clientPointToViewport } from './svgCoordinates'
 interface ViewportOwnershipBridge {
   readonly onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => boolean | void
   readonly onTouchNavigationCancelRequested?: (reason: TouchNavigationCancelReason) => void
+  readonly isPanTool?: () => boolean
 }
 
 export function useViewport(initialState: ViewportState = createDefaultViewport(), documentSession?: object,
@@ -32,6 +33,8 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
   const mouseController = useRef<ViewportInteractionController | undefined>(undefined)
   const touchController = useRef<ViewportTouchNavigationController | undefined>(undefined)
   const touchCancelRequested = useRef(ownership.onTouchNavigationCancelRequested)
+  const panTool = useRef(ownership.isPanTool)
+  useLayoutEffect(() => { panTool.current = ownership.isPanTool }, [ownership.isPanTool])
   useLayoutEffect(() => { touchCancelRequested.current = ownership.onTouchNavigationCancelRequested },
     [ownership.onTouchNavigationCancelRequested])
   const update = useCallback((next: ViewportState) => {
@@ -98,6 +101,7 @@ export function useViewport(initialState: ViewportState = createDefaultViewport(
       isBlocked: () => (blocked.current?.() ?? false) || liveInteraction.current.kind.startsWith('touch-'),
       setInteraction,
       onMousePanOwnershipChange: ownership.onMousePanOwnershipChange,
+      isPanTool: () => panTool.current?.() ?? false,
       setPanAppearance: (active, armed) => setPanAppearance(old =>
         old.active === active && old.armed === armed ? old : { active, armed }) })
     mouseController.current = detach

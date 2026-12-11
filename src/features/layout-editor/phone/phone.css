@@ -1,0 +1,290 @@
+/* Playground on a phone (EditorViewport with `phone`, at most 600px wide). Tokens only. */
+
+/* The editor fills the screen: no page scroll, no site navigation, and the heading is kept for screen readers only. */
+html:has(.editor-viewport-phone), body:has(.editor-viewport-phone) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body:has(.editor-viewport-phone) .site-nav { display: none; }
+.layout-editor-page:has(.editor-viewport-phone) { max-width: none; padding: 0; }
+.layout-editor-page:has(.editor-viewport-phone) > header {
+  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.layout-editor-page:has(.editor-viewport-phone) > header .editor-page-intro { display: none; }
+
+.editor-viewport-phone {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+  gap: var(--ij-space-2);
+  box-sizing: border-box;
+  padding: calc(var(--ij-space-2) + env(safe-area-inset-top)) var(--ij-space-2) calc(var(--ij-space-2) + env(safe-area-inset-bottom));
+  background: var(--ij-color-page);
+}
+.editor-phone-top { position: relative; z-index: 30; }
+.editor-phone-main { min-height: 0; }
+.editor-phone-main .canvas-region { height: 100%; overflow: hidden; border-radius: var(--ij-radius-panel); box-shadow: var(--ij-shadow-card); }
+.editor-viewport-phone .editor-viewport-svg { height: 100%; border-radius: inherit; }
+.editor-viewport-phone .editor-viewport-svg:focus { outline: none; }
+.editor-viewport-phone .editor-viewport-svg:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
+.editor-viewport-svg[data-pan-tool] { cursor: grab; }
+.editor-viewport-svg[data-pan-tool][data-pan-active="true"] { cursor: grabbing; }
+
+/* Everything floating over the canvas: white, with the floating shadow, so it stands out on any layout background. */
+.phone-floating { border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
+
+/* Top centre of the canvas: the transform switch or the placement banner, then messages. */
+.phone-canvas-top {
+  position: absolute;
+  z-index: 2;
+  top: var(--ij-space-2);
+  right: var(--ij-space-2);
+  left: var(--ij-space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ij-space-2);
+  pointer-events: none;
+}
+.phone-canvas-top > * { pointer-events: auto; }
+.editor-viewport-phone .hud-transform-phone { position: static; display: grid; justify-items: center; gap: var(--ij-space-2); width: 100%; transform: none; }
+.hud-transform-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ij-space-1);
+  max-width: 100%;
+  padding: var(--ij-space-1);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.hud-transform-row .transform-mode-controls { display: flex; gap: var(--ij-space-1); width: auto; }
+.hud-transform-row button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* 40px to the eye, 48px to the finger. */
+.hud-transform-row button::after { position: absolute; inset: -4px -2px; content: ''; }
+.hud-transform-row button[aria-pressed="true"] { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
+.hud-transform-row button:disabled { opacity: .45; cursor: default; }
+.hud-transform-row button:focus-visible { z-index: 1; outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.hud-transform-row .transform-mode-label-full { display: none; }
+.hud-transform-row .transform-mode-label-compact { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.15; }
+.hud-transform-row .transform-mode-controls button:first-child, .hud-transform-row .transform-mode-controls button:last-child {
+  margin-left: 0; border-radius: var(--ij-radius-control);
+}
+.editor-viewport-phone .hud-fine-panel {
+  width: min(360px, 100%);
+  max-height: calc(50dvh - 150px);
+  border: 0;
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.phone-toast {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--ij-space-2) var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+  color: var(--ij-color-text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.phone-toast:empty { display: none; }
+.phone-canvas-top .io-import-warnings { max-height: 30dvh; overflow: auto; margin: 0; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-2) var(--ij-space-6); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); font-size: 12px; }
+
+.phone-placement-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--ij-space-2);
+  padding: var(--ij-space-1) var(--ij-space-1) var(--ij-space-1) var(--ij-space-4);
+  background: var(--ij-color-accent);
+  color: var(--ij-color-on-accent);
+  font-size: 14px;
+  font-weight: 500;
+}
+.phone-placement-banner button {
+  min-height: var(--ij-control-height-touch);
+  padding: 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: color-mix(in srgb, var(--ij-color-on-accent) 18%, transparent);
+  color: var(--ij-color-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.phone-placement-banner button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+
+/* Bottom left: canvas tools and zoom. */
+.phone-canvas-toolbar {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--ij-space-2);
+  left: var(--ij-space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--ij-space-1);
+  padding: var(--ij-space-1);
+}
+.phone-canvas-tools { display: flex; gap: var(--ij-space-1); }
+.phone-tool-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ij-control-height-touch);
+  height: var(--ij-control-height-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.phone-tool-button[aria-pressed="true"] { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
+.phone-tool-button:disabled { opacity: .45; cursor: default; }
+.phone-tool-button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.phone-toolbar-divider { width: 1px; height: 24px; margin: 0 var(--ij-space-1); background: var(--ij-color-border); }
+
+/* Bottom right: add a key. */
+.phone-add-key-fab {
+  position: absolute;
+  z-index: 3;
+  right: var(--ij-space-2);
+  bottom: var(--ij-space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-accent-soft);
+  color: var(--ij-color-accent-text);
+  box-shadow: var(--ij-shadow-floating);
+  cursor: pointer;
+}
+.phone-add-key-fab:disabled { opacity: .45; cursor: default; }
+.phone-add-key-fab:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+
+/* Sheets. */
+.phone-sheet-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px var(--ij-space-2);
+  border: 1px solid var(--ij-color-border);
+  border-radius: var(--ij-radius-tooltip);
+  color: var(--ij-color-text-muted);
+  font-family: var(--ij-font-mono);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phone-delete-button { color: var(--ij-color-danger); }
+
+.phone-add-sheet .key-palette { padding: 0; }
+.phone-add-sheet .key-palette-instruction { min-height: 0; margin-bottom: var(--ij-space-3); }
+.phone-add-sheet .key-palette-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: 0; }
+.phone-add-sheet .key-palette-preset { min-height: 72px; border-color: transparent; background: var(--ij-color-surface-subtle); }
+.phone-add-sheet .key-palette-preset[aria-pressed="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); }
+.phone-add-sheet .key-palette-preset span { font-family: var(--ij-font-mono); font-size: 12px; }
+.phone-add-sheet .key-palette-thumbnail { height: 28px; }
+
+.phone-cheat-list dl { display: grid; gap: var(--ij-space-1); margin: 0; }
+.phone-cheat-list dl > div { padding: var(--ij-space-2) var(--ij-space-3); border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
+.phone-cheat-list dt { font-size: 13px; font-weight: 500; }
+.phone-cheat-list dd { margin: 2px 0 0; color: var(--ij-color-text-muted); font-size: 13px; }
+
+.editor-about { color: var(--ij-color-text); font-size: 14px; line-height: 1.6; }
+.editor-about > p { margin: 0 0 var(--ij-space-2); }
+.editor-about .editor-page-intro { color: var(--ij-color-text-muted); }
+.editor-about .editor-page-intro ul { font-size: 14px; }
+
+/* The detail sheet's inspector: sunken tab track, filled rows, X/Y/W/H in a filled box. */
+.key-inspector-sheet.key-inspector { width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; background: transparent; }
+.key-inspector-sheet .inspector-locked { margin: 0 0 var(--ij-space-2); }
+.key-inspector-sheet .inspector-tabs {
+  position: sticky;
+  top: calc(var(--ij-space-2) * -1);
+  gap: var(--ij-space-1);
+  margin-bottom: var(--ij-space-3);
+  padding: var(--ij-space-1);
+  border: 0;
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface-subtle);
+}
+.key-inspector-sheet .inspector-tabs button {
+  min-height: 40px;
+  padding: 0 var(--ij-space-1);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  color: var(--ij-color-text-muted);
+  white-space: nowrap;
+}
+.key-inspector-sheet .inspector-tabs button[aria-selected="true"] { background: var(--ij-color-surface); color: var(--ij-color-text); box-shadow: var(--ij-shadow-card); }
+.key-inspector-sheet .key-inspector-content section { padding: 0 0 var(--ij-space-3); border-bottom: 0; }
+.key-inspector-sheet .selection-overview-rows { gap: var(--ij-space-2); }
+.key-inspector-sheet .selection-overview-row {
+  min-height: 52px;
+  padding: 0 var(--ij-space-4);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+  font-size: 14px;
+}
+.key-inspector-sheet .selection-row-summary { font-size: 13px; }
+.key-inspector-sheet .key-inspector-content .inspector-geometry-box { margin-bottom: var(--ij-space-2); padding: var(--ij-space-3); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); }
+.key-inspector-content .inspector-geometry-box h3 { margin: 0 0 var(--ij-space-2); color: var(--ij-color-text-muted); font-size: 12px; }
+.inspector-geometry-box .inspector-field input { border-color: var(--ij-color-border); }
+.key-inspector-sheet .inspector-subsection-first { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Hover tints only where a pointer can hover: on touch they would stick after a tap. */
+@media (hover: hover) {
+  .hud-transform-row button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
+  .phone-tool-button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
+  .phone-add-key-fab:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
+  .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
+  .phone-add-sheet .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
+  .key-inspector-sheet .selection-overview-row:hover:not(:disabled) { background: var(--ij-color-secondary-soft); }
+}
+
+/* The fine panel's own buttons (PC styles them through the canvas HUD, which the phone layout does not use). */
+.editor-viewport-phone .hud-fine-panel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--ij-control-height-touch);
+  min-height: var(--ij-control-height-touch);
+  padding: 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.editor-viewport-phone .hud-fine-panel .hud-fine-close { background: transparent; }
+.editor-viewport-phone .hud-fine-panel button:disabled { opacity: .45; cursor: default; }
+.editor-viewport-phone .hud-fine-panel button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.editor-viewport-phone .hud-fine-panel .anchor-picker button { min-width: 36px; min-height: 36px; padding: 0; background: transparent; }
+.editor-viewport-phone .hud-fine-panel .anchor-picker button[aria-pressed="true"] { background: var(--ij-color-accent-soft); }

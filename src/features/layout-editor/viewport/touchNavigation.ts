@@ -111,6 +111,14 @@ export function createViewportTouchNavigationController(options: Options): Viewp
     return true
   }
 
+  /** One-finger pan with the "Move view" tool: a session that is active from its first touch. */
+  const startPan = (pointer: TouchNavigationPointer,
+    capture: (pointerIds: readonly number[]) => boolean) => {
+    beginPending()
+    session!.everActive = true
+    return continueAsPan(pointer, capture)
+  }
+
   const updatePan = (pointer: TouchNavigationPointer) => {
     const segment = session?.segment
     if (!segment || segment.kind !== 'pan' || segment.pointerId !== pointer.pointerId
@@ -141,6 +149,7 @@ export function createViewportTouchNavigationController(options: Options): Viewp
     tryStartPinch,
     updatePinch,
     continueAsPan,
+    startPan,
     updatePan,
     complete,
     cancel,

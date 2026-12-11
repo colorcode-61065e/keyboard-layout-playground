@@ -43,6 +43,9 @@ export interface ViewportTouchNavigationController {
   readonly updatePinch: (a: TouchNavigationPointer, b: TouchNavigationPointer) => boolean
   readonly continueAsPan: (pointer: TouchNavigationPointer,
     capture: (pointerIds: readonly number[]) => boolean) => boolean
+  /** Starts a one-finger pan for the "Move view" tool. */
+  readonly startPan?: (pointer: TouchNavigationPointer,
+    capture: (pointerIds: readonly number[]) => boolean) => boolean
   readonly updatePan: (pointer: TouchNavigationPointer) => boolean
   readonly complete: () => void
   readonly cancel: (reason: TouchNavigationCancelReason) => void
@@ -61,6 +64,8 @@ export interface PointerOwnershipBindings {
   readonly getMoveController: () => CancelablePointerInteractionController | undefined
   readonly getControlController: () => CancelablePointerInteractionController | undefined
   readonly getTouchNavigationController: () => ViewportTouchNavigationController | undefined
+  /** The "Move view" tool: one finger pans the view instead of selecting or moving keys. */
+  readonly isPanToolActive?: () => boolean
   readonly onStateChange?: (state: PointerOwnershipState) => void
 }
 
@@ -262,6 +267,21 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     startPair()
     consume(event)
   }
+  const startToolPan = (event: PointerEvent) => {
+    const controller = touchController()
+    const pointer = touches.get(event.pointerId)
+    if (!controller?.startPan || !pointer) return
+    if (!controller.startPan(pointer, captureDrivers)) {
+      controller.cancel('capture-failure')
+      releaseCaptures()
+      return
+    }
+    activePair = undefined
+    activePanPointerId = pointer.pointerId
+    setOwner(TOUCH_ACTIVE)
+    publish()
+    consume(event)
+  }
   const down = (event: PointerEvent) => {
     const target = event.target
     if (event.pointerType !== 'touch' || !(target === svg || (target instanceof Node && svg.contains(target)))) return
@@ -274,6 +294,8 @@ export function attachPointerOwnershipCoordinator(svg: SVGSVGElement, keyboard: 
     publish()
     if (touches.size >= 2) beginTouchNavigation(event)
     else if (owner.kind === 'touch-navigation-pending' || owner.kind === 'viewport-touch-navigation') consume(event)
+    else if (owner.kind === 'idle' && !navigationSuppressed && !bindings.isPlacementActive()
+      && bindings.isPanToolActive?.()) startToolPan(event)
   }
   const move = (event: PointerEvent) => {
     expectedLostCapture.delete(event.pointerId)

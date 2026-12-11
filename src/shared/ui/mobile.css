@@ -1,0 +1,175 @@
+/* Phone chrome shared by the Playground (stage 2) and, later, the TOML Editor and guide. Tokens only. */
+
+/* Pressed and focus states are drawn by the controls themselves. */
+:is(.mobile-top-area, .mobile-popup, .floating-sheet, .zoom-control, .editor-viewport-phone) :is(button, a, select) { -webkit-tap-highlight-color: transparent; }
+
+.mobile-icon-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--ij-control-height-touch);
+  height: var(--ij-control-height-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mobile-icon-button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.mobile-icon-button:disabled { opacity: .4; cursor: default; }
+:is(.mobile-icon-button, .mobile-menu-item, .zoom-control-button):focus-visible {
+  outline: 3px solid var(--ij-color-focus);
+  outline-offset: 0;
+}
+
+/* Top bar and the menu that opens from it. */
+.mobile-top-area { position: relative; z-index: 30; }
+.mobile-top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--ij-space-1);
+  height: 56px;
+  padding: 0 var(--ij-space-1);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-card);
+}
+.mobile-top-bar-title { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 16px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-top-bar-actions { display: flex; align-items: center; }
+.mobile-scrim { position: fixed; inset: 0; z-index: 1; background: color-mix(in srgb, var(--ij-color-inverse) 32%, transparent); }
+.mobile-menu-card {
+  position: absolute;
+  z-index: 2;
+  top: calc(56px + var(--ij-space-2));
+  right: 0;
+  left: 0;
+  max-height: calc(100dvh - 56px - var(--ij-space-2) * 4);
+  overflow: auto;
+  padding: var(--ij-space-3);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.mobile-menu-card[hidden] { display: none; }
+.mobile-menu-section + .mobile-menu-section { margin-top: var(--ij-space-2); padding-top: var(--ij-space-2); border-top: 1px solid var(--ij-color-border); }
+.mobile-menu-heading { margin: var(--ij-space-1) var(--ij-space-3) var(--ij-space-2); color: var(--ij-color-text-muted); font-size: 12px; font-weight: 500; }
+.mobile-menu-list { display: grid; gap: var(--ij-space-1); margin: 0; padding: 0; list-style: none; }
+.mobile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--ij-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--ij-control-height-touch);
+  padding: 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mobile-menu-item, .mobile-menu-item:visited { color: var(--ij-color-text); }
+.mobile-menu-item > span { flex: 1 1 auto; min-width: 0; }
+.mobile-menu-item:disabled { opacity: .45; cursor: default; }
+.mobile-menu-item[aria-current="page"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); font-weight: 500; }
+.mobile-menu-button-item { background: var(--ij-color-surface-subtle); }
+.mobile-menu-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--ij-space-2); margin-top: var(--ij-space-3); }
+.mobile-menu-footer .app-language-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mobile-menu-footer .app-language-select select { min-height: var(--ij-control-height-touch); }
+.mobile-menu-footer .mobile-menu-item { width: auto; background: transparent; font-weight: 500; }
+
+/* Popup menu anchored to a button (More). */
+.mobile-popup { position: relative; }
+.mobile-popup-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + var(--ij-space-1));
+  right: 0;
+  min-width: 220px;
+  padding: var(--ij-space-2);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.mobile-popup-panel[hidden] { display: none; }
+.mobile-popup-panel .mobile-menu-item { background: transparent; white-space: nowrap; }
+
+/* Sheet floating at the bottom of the screen. */
+.floating-sheet {
+  position: fixed;
+  z-index: 20;
+  right: var(--ij-space-2);
+  bottom: calc(var(--ij-space-2) + env(safe-area-inset-bottom));
+  left: var(--ij-space-2);
+  display: flex;
+  flex-direction: column;
+  height: 50dvh;
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+}
+.floating-sheet[hidden] { display: none; }
+.floating-sheet-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ij-space-2); padding: var(--ij-space-2) var(--ij-space-2) 0 var(--ij-space-4); }
+.floating-sheet-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
+.floating-sheet-actions { display: flex; align-items: center; margin-left: auto; }
+.floating-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
+
+/* Zoom button and its card. */
+.zoom-control { position: relative; }
+.zoom-control-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  height: var(--ij-control-height-touch);
+  padding: 0 var(--ij-space-2) 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.zoom-control-button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.zoom-control-button:disabled { opacity: .4; cursor: default; }
+.zoom-control-card {
+  position: absolute;
+  z-index: 25;
+  left: 50%;
+  width: 240px;
+  padding: var(--ij-space-2);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+  transform: translateX(-50%);
+}
+.zoom-control-up .zoom-control-card { bottom: calc(100% + var(--ij-space-3)); }
+.zoom-control-down .zoom-control-card { top: calc(100% + var(--ij-space-3)); }
+.zoom-control-card[hidden] { display: none; }
+.zoom-control-steps { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--ij-space-1); padding: 0 var(--ij-space-1); border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
+.zoom-control-value { font-weight: 500; font-variant-numeric: tabular-nums; }
+.zoom-control-hint { margin: var(--ij-space-2) var(--ij-space-3) var(--ij-space-1); color: var(--ij-color-text-muted); font-size: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-menu-card:not([hidden]), .floating-sheet:not([hidden]), .zoom-control-card:not([hidden]) { animation: mobile-pop 120ms ease-out; }
+}
+@keyframes mobile-pop { from { opacity: 0; transform: translateY(4px); } }
+.zoom-control-card:not([hidden]) { animation-name: none; }
+
+/* Hover tints only where a pointer can hover: on touch they would stick after a tap. */
+@media (hover: hover) {
+  .mobile-icon-button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-surface-subtle); }
+  .mobile-menu-item:hover:not(:disabled):not([aria-current="page"]) { background: var(--ij-color-surface-subtle); }
+}

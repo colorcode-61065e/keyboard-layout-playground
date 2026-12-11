@@ -13,6 +13,15 @@ export function CanvasControlDescription({ id }: { id: string }) {
   ).join(' · ')}</p>
 }
 
+/** The controls cheat sheet, shared by the PC panel and the phone sheet. */
+export function ControlsCheatList() {
+  const { t } = useTranslation()
+  return <dl>{controlItems.map(item => <div key={item}>
+    <dt>{t(`viewport.cheatSheet.items.${item}.input`)}</dt>
+    <dd>{t(`viewport.cheatSheet.items.${item}.action`)}</dd>
+  </div>)}</dl>
+}
+
 export function EditorUtilities({ disabled, triggerRef, onChoose, trailing }: {
   disabled: boolean
   triggerRef: RefObject<HTMLButtonElement | null>
@@ -49,10 +58,7 @@ export function EditorUtilities({ disabled, triggerRef, onChoose, trailing }: {
     </div>
     <section id={id + '-panel'} className="controls-cheat-panel" aria-labelledby={id + '-title'} hidden={!open}>
       <h3 id={id + '-title'}>{t('viewport.cheatSheet.title')}</h3>
-      <dl>{controlItems.map(item => <div key={item}>
-        <dt>{t(`viewport.cheatSheet.items.${item}.input`)}</dt>
-        <dd>{t(`viewport.cheatSheet.items.${item}.action`)}</dd>
-      </div>)}</dl>
+      <ControlsCheatList />
     </section>
   </div>
 }

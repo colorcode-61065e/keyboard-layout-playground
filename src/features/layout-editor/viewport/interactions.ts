@@ -20,6 +20,8 @@ interface Options {
   setInteraction?: (interaction: ViewportInteractionState) => void
   onMousePanOwnershipChange?: (pointerId: number, owned: boolean) => boolean | void
   isBlocked?: () => boolean
+  /** The "Move view" tool: the primary button of a mouse or pen pans. Touch is handled by touch navigation. */
+  isPanTool?: () => boolean
 }
 /** Text entry and native controls keep their Space semantics, including editable ancestors. */
 export function isKeyboardControl(target: EventTarget | null): boolean {
@@ -27,7 +29,7 @@ export function isKeyboardControl(target: EventTarget | null): boolean {
 }
 /** Event ownership stays on one SVG; no model/history writes and no key hit testing. */
 export function attachViewportInteractions({ svg, keyboard, getState, getSize, setState, setPanAppearance,
-  setInteraction, onMousePanOwnershipChange, isBlocked }: Options) {
+  setInteraction, onMousePanOwnershipChange, isBlocked, isPanTool }: Options) {
   let pan: PanSnapshot | undefined
   let space = false
   let inside = false
@@ -44,7 +46,9 @@ export function attachViewportInteractions({ svg, keyboard, getState, getSize, s
   }
   const down = (event: PointerEvent) => {
     if (isBlocked?.()) return
-    if (pan || event.pointerType !== 'mouse' || (event.button !== 1 && !(event.button === 0 && space))) return
+    const toolPan = event.button === 0 && event.pointerType !== 'touch' && (isPanTool?.() ?? false)
+    if (pan || (event.pointerType !== 'mouse' && !toolPan)
+      || (!toolPan && event.button !== 1 && !(event.button === 0 && space))) return
     if (onMousePanOwnershipChange?.(event.pointerId, true) === false) return
     try {
       svg.setPointerCapture(event.pointerId)
