@@ -1,0 +1,37 @@
+/* One choice out of a few: segments, grid tiles and cards, all real radio buttons. Tokens only. */
+.choice-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-group-label { margin-bottom: var(--ij-space-1); padding: 0; color: var(--ij-color-text-muted); font-size: 12px; }
+.choice-visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.choice-section + .choice-section { margin-top: var(--ij-space-2); }
+.choice-section-label { display: block; margin-bottom: var(--ij-space-1); color: var(--ij-color-text-muted); font-size: 12px; }
+.choice { position: relative; display: flex; align-items: center; box-sizing: border-box; min-width: 0; color: var(--ij-color-text); cursor: pointer; }
+.choice input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.choice-text { display: grid; min-width: 0; gap: 2px; }
+.choice-name { font-size: 14px; font-weight: 500; line-height: 20px; }
+.choice-description { color: var(--ij-color-text-muted); font-size: 12px; line-height: 1.5; }
+.choice:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.choice-group:disabled .choice { opacity: .45; cursor: default; }
+/* A value a multi-selection holds, when they differ. */
+.choice-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--ij-color-accent); }
+
+/* Segment: short options on a sunken base, the chosen one in the accent. */
+.choice-group-segment .choice-options { display: flex; gap: var(--ij-space-1); padding: var(--ij-space-1); border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
+.choice-group-segment .choice { flex: 1 1 0; justify-content: center; min-height: 40px; padding: var(--ij-space-1) var(--ij-space-2); border-radius: var(--ij-radius-tooltip); text-align: center; }
+.choice-group-segment .choice::after { position: absolute; inset: -4px 0; content: ''; }
+.choice-group-segment .choice:has(input:checked) { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
+
+/* Grid: tiles, the chosen one lavender with an accent edge. */
+.choice-group-grid .choice-options { display: grid; grid-template-columns: repeat(var(--choice-columns), minmax(0, 1fr)); gap: var(--ij-space-1); }
+.choice-group-grid .choice { justify-content: center; min-height: 44px; padding: var(--ij-space-1); border: 1px solid transparent; border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); text-align: center; }
+.choice-group-grid .choice:has(input:checked) { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+
+/* Cards: a name and a description, chosen anywhere on the card. */
+.choice-group-cards .choice-options { display: grid; gap: var(--ij-space-2); }
+.choice-group-cards .choice { padding: var(--ij-space-3) var(--ij-space-4); border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); }
+.choice-group-cards .choice:has(input:checked) { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); }
+.choice-group-cards .choice-dot { top: 10px; right: 10px; }
+
+@media (hover: hover) {
+  .choice-group-segment .choice:hover:not(:has(input:checked)) { background: var(--ij-color-surface); }
+  .choice-group-grid .choice:hover:not(:has(input:checked)), .choice-group-cards .choice:hover:not(:has(input:checked)) { background: var(--ij-color-secondary-soft); }
+}
