@@ -1,0 +1,24 @@
+/* The grip between two panes. It fills the gap between the cards; its touch area reaches 48px. Tokens only. */
+.resize-separator {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.resize-separator::before { position: absolute; content: ''; }
+.resize-separator-horizontal { cursor: row-resize; }
+.resize-separator-horizontal::before { inset: -20px 0; }
+.resize-separator-vertical { cursor: col-resize; }
+.resize-separator-vertical::before { inset: 0 -18px; }
+.resize-separator-handle { border-radius: var(--ij-radius-pill); background: var(--ij-color-border-strong); }
+.resize-separator-horizontal .resize-separator-handle { width: 36px; height: 4px; }
+.resize-separator-vertical .resize-separator-handle { width: 4px; height: 36px; }
+.resize-separator:focus { outline: none; }
+.resize-separator:focus-visible .resize-separator-handle { outline: 3px solid var(--ij-color-focus); outline-offset: 3px; }
+@media (hover: hover) {
+  .resize-separator:hover .resize-separator-handle { background: var(--ij-color-accent); }
+}
