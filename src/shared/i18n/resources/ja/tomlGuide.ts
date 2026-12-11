@@ -4,7 +4,7 @@ export const tomlGuide = {
     title: 'KLP TOML ガイド',
     lead: 'Keyboard Layout Playgroundで使うテキスト形式、KLP TOML（Keyboard Layout Playground TOML）の入門ガイドです。KLP TOMLには、各キーの位置、サイズ、回転、印字（Legend）、キーキャップの見た目を書きます。キーコード、レイヤー、マクロは含みません。例を除いた本文は10分ほどで読めます。読み終えたら、例をPlaygroundで試してみてください。',
     openSandbox: 'Keyboard Layout Playgroundを開く',
-    contents: '目次',
+    contents: '目次', contentsCount_other: '{{count}}項目',
     examples: 'KLP TOMLとKLE JSONで書いた例',
     preview: 'この例の表示',
     attributes: 'この例で使う属性',

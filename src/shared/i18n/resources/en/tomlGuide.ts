@@ -4,7 +4,7 @@ export const tomlGuide = {
     title: 'KLP TOML Guide',
     lead: 'A short introduction to KLP TOML (Keyboard Layout Playground TOML), the text format used by Keyboard Layout Playground. KLP TOML describes where each key is, its size, rotation, legends and keycap style; keycodes, layers and macros are not part of it. The text without the examples takes about ten minutes to read. Then try the examples in the Playground.',
     openSandbox: 'Open Keyboard Layout Playground',
-    contents: 'Contents',
+    contents: 'Contents', contentsCount_one: '{{count}} section', contentsCount_other: '{{count}} sections',
     examples: 'Example in KLP TOML and KLE JSON',
     preview: 'How this example looks',
     attributes: 'Attributes in this example',

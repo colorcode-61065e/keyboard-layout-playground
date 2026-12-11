@@ -11,6 +11,16 @@ import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type 
 import { highlightCode, type CodeLanguage } from './highlight'
 import { InlineCode, RichText } from './RichText'
 import { CoordinateFigure } from './CoordinateFigure'
+import { GridLayer } from '../layout-editor/viewport/GridLayer'
+import { SiteMenuFooter, SitePagesMenu } from '../../app/site/SiteMenu'
+import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
+import { FloatingSheet } from '../../shared/ui/FloatingSheet'
+import { IconTooltips } from '../../shared/ui/IconTooltips'
+import { MobileTopBar } from '../../shared/ui/MobileTopBar'
+import { StudioIcon } from '../../shared/ui/StudioIcon'
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../shared/ui/useMediaQuery'
+import { ContentsList, GuideContents } from './GuideContents'
+import { useCurrentSection } from './useCurrentSection'
 import './tomlGuide.css'
 
 const SANDBOX_PATH = '/'
@@ -48,8 +58,34 @@ type PreviewMarks = Pick<TomlGuideExample, 'pivots' | 'unrotated'>
 // Pixels per u at full size. Previews never grow past this, so small layouts keep small frames.
 const PREVIEW_PIXELS_PER_U = 44
 
-/** Draws TOML as the Playground would, with the given pivots and pre-rotation outlines on top. */
-function LayoutPreview({ toml, marks, instance, className }: { toml: string; marks: PreviewMarks; instance: string; className: string }) {
+// The grid needs the frame's background as a six-digit hex: --ij-color-canvas.
+const PREVIEW_CANVAS = '#FDFDFE'
+
+/** The width of an element, once measured (and where it can be). */
+function useWidth(element: HTMLElement | null): number | undefined {
+  const [width, setWidth] = useState<number>()
+  useEffect(() => {
+    if (element === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(entries => {
+      const box = entries[0]?.contentRect
+      setWidth(box && box.width > 0 ? box.width : undefined)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [element])
+  return width
+}
+
+/**
+ * Draws TOML as the Playground would, with the given pivots and pre-rotation outlines on top, on the
+ * Playground's dot grid. The keys keep their size (44px per u) and the drawing fills the frame's width,
+ * centred (`align="center"`) or from the left; in a frame narrower than the keys, it shrinks to fit.
+ */
+function LayoutPreview({ toml, marks, instance, className, align = 'center' }: {
+  toml: string; marks: PreviewMarks; instance: string; className: string; align?: 'center' | 'start'
+}) {
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const frameWidth = useWidth(frame)
   const preview = useMemo(() => {
     const result = importToml(toml)
     if (!result.ok) return undefined
@@ -58,21 +94,32 @@ function LayoutPreview({ toml, marks, instance, className }: { toml: string; mar
     // The dashed outlines of keys before rotation must fit in the preview too.
     const bounds = (marks.unrotated ?? []).reduce((box, [x, y, width, height]) => ({ minX: Math.min(box.minX, x), minY: Math.min(box.minY, y),
       maxX: Math.max(box.maxX, x + width), maxY: Math.max(box.maxY, y + height) }), keys)
-    return { visual: computeLayoutVisual(result.layout), bounds }
+    return { visual: computeLayoutVisual(result.layout), bounds, editor: result.layout.editor }
   }, [toml, marks])
   if (preview === undefined) return null
-  const { visual, bounds } = preview
+  const { visual, bounds, editor } = preview
   const padding = .3
   const width = bounds.maxX - bounds.minX + padding * 2
   const height = bounds.maxY - bounds.minY + padding * 2
-  return <svg className={className} aria-hidden="true" focusable="false"
-    width={width * PREVIEW_PIXELS_PER_U} height={height * PREVIEW_PIXELS_PER_U}
-    viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${width} ${height}`}>
-    <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
-    {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
-      x={x} y={y} width={width} height={height} rx={.06} />)}
-    {marks.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}
-  </svg>
+  const contentWidth = width * PREVIEW_PIXELS_PER_U
+  // Wider than the keys: widen the view to the frame. Narrower: the keys' own box, scaled down.
+  const fills = frameWidth !== undefined && frameWidth >= contentWidth
+  const viewWidth = fills ? frameWidth / PREVIEW_PIXELS_PER_U : width
+  const viewBox = { x: bounds.minX - padding - (fills && align === 'center' ? (viewWidth - width) / 2 : 0), y: bounds.minY - padding,
+    width: viewWidth, height }
+  const pixelsPerU = frameWidth !== undefined && !fills ? frameWidth / width : PREVIEW_PIXELS_PER_U
+  return <div ref={setFrame} className="toml-guide-preview-fill">
+    <svg className={className} aria-hidden="true" focusable="false"
+      width={fills ? frameWidth : contentWidth} height={height * PREVIEW_PIXELS_PER_U}
+      viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}>
+      {editor.showGrid && <GridLayer spacing={editor.gridSpacing} pixelsPerU={pixelsPerU} viewBox={viewBox}
+        background={PREVIEW_CANVAS} patternId={'toml-guide-grid-' + instance} dots />}
+      <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
+      {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
+        x={x} y={y} width={width} height={height} rx={.06} />)}
+      {marks.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}
+    </svg>
+  </div>
 }
 
 function Code({ text, language }: { text: string; language: CodeLanguage }) {
@@ -115,7 +162,7 @@ function TomlActions({ toml }: { toml: string }) {
     <span className="toml-guide-copy-status" role="status">
       {copy === 'copied' ? t('tomlGuide.copied') : copy === 'failed' ? t('tomlGuide.copyFailed') : ''}
     </span>
-    <button type="button" onClick={() => void copyToml()}>{t('tomlGuide.copy')}</button>
+    <button type="button" onClick={() => void copyToml()}><StudioIcon name="copy" size={18} />{t('tomlGuide.copy')}</button>
     <a href={tomlHandoffUrl(EDITOR_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInEditor')}</a>
     <a href={tomlHandoffUrl(SANDBOX_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInSandbox')}</a>
   </div>
@@ -151,7 +198,7 @@ function Fragment({ id, error }: { id: TomlGuideFragmentId; error?: string }) {
     {code}
     <div className="toml-guide-preview-frame">
       <LayoutPreview toml={'version = 1\n\n' + fragment.toml} marks={fragment} instance={'fragment-' + id}
-        className="toml-guide-fragment-preview" />
+        className="toml-guide-fragment-preview" align="start" />
     </div>
   </div>
 }
@@ -161,13 +208,13 @@ function KleSnippet({ text, note }: { text: string; note?: string }) {
   // Each example can be opened or closed on its own until the page-wide switch changes again.
   const [state, setState] = useState({ revision: visibility.revision, open: visibility.show })
   if (state.revision !== visibility.revision) setState({ revision: visibility.revision, open: visibility.show })
-  return <details className="toml-guide-snippet toml-guide-kle toml-guide-dark" data-format="KLE JSON" open={state.open}
+  return <details className="toml-guide-kle" data-format="KLE JSON" open={state.open}
     onToggle={event => {
       const open = event.currentTarget.open
       if (open !== state.open) setState({ revision: visibility.revision, open })
     }}>
-    <summary>KLE JSON</summary>
-    <pre tabIndex={0} aria-label="KLE JSON"><Code text={text} language="json" /></pre>
+    <summary><StudioIcon name="chevron-right" size={18} />KLE JSON</summary>
+    <pre className="toml-guide-dark" tabIndex={0} aria-label="KLE JSON"><Code text={text} language="json" /></pre>
     {note && <p className="toml-guide-kle-note"><RichText text={note} /></p>}
   </details>
 }
@@ -230,14 +277,22 @@ export function TomlGuidePage() {
     playground: t('tomlGuide.sandbox.title'),
     issues: t('tomlGuide.issues.title'),
   }
+  // The table of contents lists these twelve sections; subsections are read within them.
   const sections = Object.entries(title)
-  // Subsections are listed by attribute name only, so the table of contents stays on one line each.
-  const subsections: Partial<Record<keyof typeof title, readonly (readonly [id: string, attribute: string])[]>> = {
-    offset: [['rotation-offset', 'rotation_offset']],
-    rotation: [['rotation-origin', 'rotation_origin']],
-  }
+  const phone = useMediaQuery(PHONE_MEDIA_QUERY)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [contentsOpen, setContentsOpen] = useState(false)
+  const menuTrigger = useRef<HTMLButtonElement>(null)
+  const topBar = useRef<HTMLDivElement>(null)
+  const current = useCurrentSection(Object.keys(title), () => topBar.current?.getBoundingClientRect().bottom ?? 0)
 
-  return <KleVisibility.Provider value={kle}><main className="toml-guide-page">
+  return <KleVisibility.Provider value={kle}><main className={`toml-guide-page${phone ? ' toml-guide-phone' : ''}`} data-icon-tooltips="">
+    {phone && <div ref={topBar} className="toml-guide-top-bar">
+      <MobileTopBar title={t('site.nav.guide')} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} menuTriggerRef={menuTrigger}
+        menu={<><SitePagesMenu page="toml-guide" /><SiteMenuFooter languageSelect={<LanguageSelect />} /></>}
+        actions={<button type="button" className="mobile-icon-button" aria-label={t('tomlGuide.contents')} aria-haspopup="dialog"
+          aria-expanded={contentsOpen} onClick={() => setContentsOpen(open => !open)}><StudioIcon name="list" /></button>} />
+    </div>}
     <header className="toml-guide-header">
       <div className="toml-guide-header-row">
         <p className="toml-guide-brand">{t('app.editor.brand')} <span>by <a href="https://x.com/CC_61065E"
@@ -246,7 +301,7 @@ export function TomlGuidePage() {
       <h1>{t('tomlGuide.title')}</h1>
       <p className="toml-guide-lead"><RichText text={t('tomlGuide.lead')} /></p>
       <div className="toml-guide-header-actions">
-        <a className="toml-guide-sandbox-link" href={SANDBOX_PATH}>{t('tomlGuide.openSandbox')}</a>
+        <a className="toml-guide-sandbox-link" href={SANDBOX_PATH}><StudioIcon name="keyboard" size={20} />{t('tomlGuide.openSandbox')}</a>
         <label className="toml-guide-kle-switch">
           <input type="checkbox" checked={kle.show} onChange={event => toggleKle(event.target.checked)} />
           {t('tomlGuide.showKle')}
@@ -254,13 +309,7 @@ export function TomlGuidePage() {
       </div>
     </header>
 
-    <nav className="toml-guide-contents" aria-label={t('tomlGuide.contents')}>
-      <h2>{t('tomlGuide.contents')}</h2>
-      <ol>{sections.map(([id, text]) => <li key={id}><a href={'#' + id}>{text}</a>
-        {subsections[id as keyof typeof title] && <ol>{subsections[id as keyof typeof title]!.map(([child, childText]) =>
-          <li key={child}><a href={'#' + child}><InlineCode text={childText} /></a></li>)}</ol>}
-      </li>)}</ol>
-    </nav>
+    <GuideContents sections={sections} current={current} collapsible={phone} />
 
     <Section id="purpose" title={title.purpose}>
       <p><RichText text={t('tomlGuide.purpose.p1')} /></p>
@@ -280,7 +329,7 @@ export function TomlGuidePage() {
     </Section>
 
     <Section id="toml" title={title.toml}>
-      <p className="toml-guide-skip">{t('tomlGuide.toml.skipPrefix')}<a href="#minimal">{title.minimal}</a>{t('tomlGuide.toml.skipSuffix')}</p>
+      <p className="toml-guide-skip"><StudioIcon name="info" size={18} /><span>{t('tomlGuide.toml.skipPrefix')}<a href="#minimal">{title.minimal}</a>{t('tomlGuide.toml.skipSuffix')}</span></p>
       <details className="toml-guide-basics" open>
         <summary>{t('tomlGuide.syntax')}</summary>
         <p><RichText text={t('tomlGuide.toml.p1')} /></p>
@@ -438,7 +487,13 @@ export function TomlGuidePage() {
     <footer className="toml-guide-footer">
       <p>{t('tomlGuide.feedbackPrefix')}<a href={feedbackFormUrl(i18n.resolvedLanguage)} target="_blank"
         rel="noopener noreferrer">{t('tomlGuide.feedbackLink')}</a>{t('tomlGuide.feedbackSuffix')}</p>
-      <a className="toml-guide-sandbox-link" href={SANDBOX_PATH}>{t('tomlGuide.openSandbox')}</a>
+      {/* The page's only main button is the one at its top; this one is secondary. */}
+      <a className="toml-guide-secondary-link" href={SANDBOX_PATH}><StudioIcon name="keyboard" size={20} />{t('tomlGuide.openSandbox')}</a>
     </footer>
+    {phone && <FloatingSheet open={contentsOpen} title={t('tomlGuide.contents')} closeLabel={t('common.actions.close')}
+      onClose={() => setContentsOpen(false)} className="toml-guide-contents-sheet">
+      <ContentsList sections={sections} current={current} onChoose={() => setContentsOpen(false)} />
+    </FloatingSheet>}
+    <IconTooltips />
   </main></KleVisibility.Provider>
 }

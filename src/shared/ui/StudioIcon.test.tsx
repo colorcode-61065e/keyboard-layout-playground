@@ -4,7 +4,7 @@ import { StudioIcon, type StudioIconName } from './StudioIcon'
 
 const NAMES: readonly StudioIconName[] = ['zoom-in', 'zoom-out', 'fit', 'undo', 'redo', 'duplicate', 'copy', 'paste', 'delete',
   'menu', 'info', 'close', 'pointer', 'multi-select', 'pan', 'more', 'chevron-up', 'chevron-down', 'chevron-right', 'keyboard',
-  'book', 'code', 'file', 'layers', 'folder', 'download', 'help', 'external', 'plus', 'reset', 'tag', 'sliders', 'settings', 'check-circle', 'alert-circle']
+  'book', 'code', 'file', 'layers', 'folder', 'download', 'help', 'external', 'plus', 'reset', 'tag', 'sliders', 'settings', 'check-circle', 'alert-circle', 'list']
 
 it('uses one decorative outline grammar with a 2px line at 24px', () => {
   for (const name of NAMES) {

@@ -27,8 +27,11 @@ it.each([
   expect(page.querySelector('h1')?.textContent).toBe(title)
   expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(contents)
   const anchors = [...page.querySelectorAll('nav a')].map(link => link.getAttribute('href'))
-  expect(anchors).toHaveLength(14)
-  expect([...page.querySelectorAll('nav ol ol a')].map(link => link.getAttribute('href'))).toEqual(['#rotation-offset', '#rotation-origin'])
+  // The twelve sections, numbered; subsections are read within them, not listed.
+  expect(anchors).toHaveLength(12)
+  expect(page.querySelectorAll('nav ol ol')).toHaveLength(0)
+  expect([...page.querySelectorAll('nav .toml-guide-contents-number')].map(number => number.textContent)).toEqual(
+    Array.from({ length: 12 }, (_, index) => String(index + 1)))
   expect(page.querySelector('#rotation-offset')?.closest('.toml-guide-section')?.id).toBe('offset')
   expect(page.querySelector('#rotation-origin')?.closest('.toml-guide-section')?.id).toBe('rotation')
   expect(page.querySelector('#toml a[target="_blank"]')?.getAttribute('href'))
@@ -36,17 +39,16 @@ it.each([
   for (const anchor of anchors) {
     const section = page.querySelector(anchor!)
     expect(section?.tagName).toBe('SECTION')
-    // Subsections are listed by attribute name, which their heading contains as code.
-    const heading = section?.querySelector('h2, h3')
+    // Each entry names its section's heading, after its number.
+    const heading = section?.querySelector('h2')
     const entry = page.querySelector(`nav a[href="${anchor}"]`)!
-    if (heading?.tagName === 'H3') {
-      expect(entry.querySelector('code.toml-guide-inline-code')?.textContent).toBe(entry.textContent)
-      expect([...heading.querySelectorAll('code')].map(code => code.textContent)).toEqual([entry.textContent])
-    } else expect(heading?.textContent).toBe(entry.textContent)
+    expect(heading?.textContent).toBe(entry.lastElementChild?.textContent)
   }
   expect(page.querySelector('.toml-guide-footer a[target="_blank"]')?.getAttribute('href')).toBe(feedbackUrl)
-  expect([...page.querySelectorAll('.toml-guide-sandbox-link')].map(link => link.getAttribute('href')))
-    .toEqual(['/', '/'])
+  // One main button at the top; the same link at the end is secondary.
+  expect([...page.querySelectorAll('.toml-guide-header .toml-guide-sandbox-link')].map(link => link.getAttribute('href'))).toEqual(['/'])
+  expect(page.querySelectorAll('.toml-guide-sandbox-link')).toHaveLength(1)
+  expect(page.querySelector('.toml-guide-footer .toml-guide-secondary-link')?.getAttribute('href')).toBe('/')
 })
 
 const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
@@ -117,7 +119,7 @@ it.each(['en', 'ja'] as const)('teaches the %s rules with short pieces before ea
       expect(text.startsWith('# ' + appI18n.t('tomlGuide.errorComment', { message: '' }))).toBe(piece.error !== undefined)
       expect(fragment.querySelector('button, a')).toBeNull()
       // Only pieces about where keys end up get a preview, right below them.
-      const preview = fragment.nextElementSibling?.querySelector(':scope > svg.toml-guide-fragment-preview')
+      const preview = fragment.nextElementSibling?.querySelector('svg.toml-guide-fragment-preview')
       expect(preview != null).toBe(piece.preview === true)
       // The piece and its preview share one bordered block.
       expect(fragment.parentElement?.classList.contains('toml-guide-fragment-with-preview')).toBe(piece.preview === true)
@@ -175,7 +177,7 @@ it('stacks every example as preview, TOML, KLE JSON and colours code without cha
   const page = render()
   for (const example of page.querySelectorAll('.toml-guide-example')) {
     expect([...example.children].slice(0, 3).map(child => child.className.split(' ')[0]))
-      .toEqual(['toml-guide-preview-figure', 'toml-guide-snippet', 'toml-guide-snippet'])
+      .toEqual(['toml-guide-preview-figure', 'toml-guide-snippet', 'toml-guide-kle'])
     expect([...example.children].slice(1, 3).map(child => child.getAttribute('data-format'))).toEqual(['KLP TOML', 'KLE JSON'])
     // The preview keeps its own size and only shrinks, so a small layout gets a small frame.
     const preview = example.querySelector('svg.toml-guide-preview')!
