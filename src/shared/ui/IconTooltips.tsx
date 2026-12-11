@@ -22,6 +22,7 @@ function iconButtonAt(target: EventTarget | null): HTMLButtonElement | undefined
 
 type Shown = { button: HTMLButtonElement; text: string; source: 'press' | 'hover' | 'focus' }
 
+const isOpen = (button: HTMLButtonElement) => button.getAttribute('aria-expanded') === 'true'
 const inside = (rect: DOMRect, x: number, y: number) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 const focusVisible = (element: Element) => {
   try { return element.matches(':focus-visible') } catch { return false }
@@ -32,7 +33,7 @@ const focusVisible = (element: Element) => {
  * hover or keyboard focus with a mouse, pen or keyboard. The bubble is hidden from assistive technology,
  * which already reads the aria-label. A long press that showed the name does not activate the button.
  * Hover and focus follow WCAG 1.4.13: Escape hides the bubble, the pointer can move onto it, and it stays
- * until the pointer or focus leaves.
+ * until the pointer or focus leaves. A button with aria-expanded="true" gets no name while it is open.
  */
 export function IconTooltips() {
   const [shown, setShown] = useState<Shown>()
@@ -45,7 +46,12 @@ export function IconTooltips() {
     let lingerTimer = 0
     let suppressClick = false
     let suppressTimer = 0
-    const show = (next: Shown) => { window.clearTimeout(lingerTimer); setShown(next) }
+    const show = (next: Shown) => {
+      // A button whose menu, card or popover is open already shows what it opened.
+      if (isOpen(next.button)) return
+      window.clearTimeout(lingerTimer)
+      setShown(next)
+    }
     const hide = () => { window.clearTimeout(lingerTimer); setShown(undefined) }
     const endPress = (cancelled: boolean) => {
       if (!press) return
@@ -140,13 +146,15 @@ export function IconTooltips() {
     element.style.visibility = 'visible'
   }, [shown])
 
-  // A button that leaves the screen (a sheet closing under it) takes its name with it.
+  // Opening what the button controls hides its name, as does the button leaving the screen (a sheet closing under it).
   useEffect(() => {
     if (!shown) return
+    const opened = new MutationObserver(() => { if (isOpen(shown.button)) setShown(undefined) })
+    opened.observe(shown.button, { attributes: true, attributeFilter: ['aria-expanded'] })
     const check = window.setInterval(() => {
       if (!shown.button.isConnected || shown.button.closest('[hidden], [inert]')) setShown(undefined)
     }, 250)
-    return () => window.clearInterval(check)
+    return () => { window.clearInterval(check); opened.disconnect() }
   }, [shown])
 
   if (!shown) return null

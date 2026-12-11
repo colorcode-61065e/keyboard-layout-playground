@@ -311,6 +311,25 @@ describe('phone Playground layout', () => {
       expect(tooltip()).toBeNull()
     })
 
+    it('gives no name to a button while what it opens is open, and hides the name when it opens', async () => {
+      render()
+      const more = button('More')
+      pointer(more, 'pointerover', { pointerType: 'mouse' })
+      expect(tooltip()?.textContent).toBe('More')
+      click(more)
+      expect(more.getAttribute('aria-expanded')).toBe('true')
+      // The attribute is watched with a MutationObserver, whose records arrive in a microtask.
+      await act(async () => {})
+      expect(tooltip()).toBeNull()
+      pointer(more, 'pointerout', { pointerType: 'mouse', relatedTarget: host })
+      pointer(more, 'pointerover', { pointerType: 'mouse' })
+      expect(tooltip()).toBeNull()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+      pointer(more, 'pointerdown', { pointerId: 9 })
+      act(() => { vi.advanceTimersByTime(LONG_PRESS_MS) })
+      expect(tooltip()).toBeNull()
+    })
+
     it('does not name buttons that show their text', () => {
       render(true, ['a'])
       pointer(button('Resize'), 'pointerover', { pointerType: 'mouse' })
