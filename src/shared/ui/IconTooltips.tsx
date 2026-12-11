@@ -89,6 +89,12 @@ export function IconTooltips() {
     const pointerup = (event: PointerEvent) => { if (press && event.pointerId === press.pointerId) endPress(false) }
     const pointercancel = (event: PointerEvent) => { if (press && event.pointerId === press.pointerId) endPress(false) }
     const click = (event: MouseEvent) => {
+      const current = live.current
+      // A click that opens what the button controls can come before the attribute watcher is attached (a
+      // quick hover then click): check once the click has been handled.
+      if (current && event.target instanceof Node && current.button.contains(event.target)) {
+        window.setTimeout(() => { if (live.current === current && isOpen(current.button)) hide() })
+      }
       if (!suppressClick) return
       suppressClick = false
       event.preventDefault()
@@ -149,8 +155,11 @@ export function IconTooltips() {
   // Opening what the button controls hides its name, as does the button leaving the screen (a sheet closing under it).
   useEffect(() => {
     if (!shown) return
-    const opened = new MutationObserver(() => { if (isOpen(shown.button)) setShown(undefined) })
+    const closeIfOpen = () => { if (isOpen(shown.button)) setShown(undefined) }
+    const opened = new MutationObserver(closeIfOpen)
     opened.observe(shown.button, { attributes: true, attributeFilter: ['aria-expanded'] })
+    // A hover's state can commit after the click that opened the button: it may be open already.
+    queueMicrotask(closeIfOpen)
     const check = window.setInterval(() => {
       if (!shown.button.isConnected || shown.button.closest('[hidden], [inert]')) setShown(undefined)
     }, 250)
