@@ -312,6 +312,8 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   color: var(--ij-color-inverse-text);
   font-size: 13px;
   line-height: 1.45;
+  /* Japanese wraps between phrases, not inside a word; elsewhere the usual wrapping applies. */
+  word-break: auto-phrase;
 }
 /* The space after the name keeps it apart from the description when read; with the 4px margin, about 8px to the eye. */
 .phone-tool-hint-bubble strong { margin-right: var(--ij-space-1); font-weight: 700; }
