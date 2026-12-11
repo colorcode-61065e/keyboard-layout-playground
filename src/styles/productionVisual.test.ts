@@ -107,6 +107,17 @@ it('keeps shared ColorField, Settings arrows, Legend Move, and Group action layo
   expect(rule(viewport, '.editor-utility-trailing')).toContain('margin-left: auto')
 })
 
+it('styles the language select in production CSS with tokens, not only in the development App.css', () => {
+  const select = rule(css('../shared/i18n/languageSelect.css'), '.app-language-select select')
+  expect(select).toContain('font: inherit')
+  expect(select).toContain('border-radius: var(--ij-radius-control)')
+  expect(select).toContain('border: 1px solid var(--ij-color-border-strong)')
+  expect(select).toContain('background: var(--ij-color-surface)')
+  expect(rule(css('../shared/i18n/languageSelect.css'), '.app-language-select select:focus-visible'))
+    .toContain('outline: 3px solid var(--ij-color-focus)')
+  expect(readFileSync(new URL('../shared/i18n/LanguageSelect.tsx', import.meta.url), 'utf8')).toContain("import './languageSelect.css'")
+})
+
 it('uses a true hue spectrum while retaining Purple keyboard focus', () => {
   const picker = css('../features/layout-editor/inspector/colorPicker.css')
   const track = rule(picker, '.color-picker-hue input[type="range"]')

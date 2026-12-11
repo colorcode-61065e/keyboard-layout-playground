@@ -1,0 +1,15 @@
+/* Base look of the language select on every production page; page toolbars adjust size and layout. */
+.app-language-select { color: var(--ij-color-text-muted); font-size: 12px; }
+.app-language-select select {
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface);
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.app-language-select select:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.app-language-select select:disabled { opacity: .5; cursor: default; }
