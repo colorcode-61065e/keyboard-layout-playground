@@ -18,6 +18,8 @@ function renderApplication(application: ReactNode) {
       <LanguageProvider initialLocale={initialLocale}>{application}</LanguageProvider>
     </StrictMode>,
   )
+  // Japanese text faces load after the first render (see styles/fonts-ja.css).
+  void import('./styles/fonts-ja.css')
 }
 
 if (import.meta.env.DEV) {
