@@ -1,0 +1,36 @@
+/* A slider: a 4px line, a 20px thumb and a 48px touch height. Tokens only. */
+.slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 48px;
+  padding: 0 10px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.slider:focus { outline: none; }
+.slider-track { position: relative; flex: 1; height: 4px; border-radius: var(--ij-radius-pill); background: var(--ij-color-border-strong); }
+.slider-fill { position: absolute; top: 0; bottom: 0; left: var(--slider-from); width: calc(var(--slider-to) - var(--slider-from)); border-radius: inherit; background: var(--ij-color-accent); }
+.slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: var(--slider-thumb);
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ij-color-surface);
+  border-radius: 50%;
+  background: var(--ij-color-accent);
+  box-shadow: 0 0 0 1px var(--ij-color-accent);
+  transform: translate(-50%, -50%);
+}
+/* Unset: a hollow thumb at the value that applies instead. */
+.slider-inherited .slider-thumb { border: 2px solid var(--ij-color-text-muted); background: var(--ij-color-surface); box-shadow: none; }
+.slider-ticks { position: absolute; top: 8px; right: 0; left: 0; height: 6px; }
+.slider-ticks i { position: absolute; top: 0; width: 2px; height: 6px; border-radius: 1px; background: var(--ij-color-border-strong); transform: translateX(-50%); }
+.slider:focus-visible .slider-thumb { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.slider-disabled { opacity: .45; cursor: default; }
