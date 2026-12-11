@@ -64,22 +64,24 @@
   --toml-guide-code-punctuation: var(--ij-color-text-muted);
   --toml-guide-code-comment: var(--ij-color-text-subtle);
 }
+/* Code blocks use the deep purple code surface of the Amethyst design, as the TOML Editor does. */
 .toml-guide-dark {
-  --toml-guide-dark-background: #292630;
-  --toml-guide-dark-header: #211f27;
-  --toml-guide-dark-text: #ece9f1;
-  --toml-guide-dark-muted: #bdb8c6;
-  --toml-guide-dark-button: #e6d4f2;
+  --toml-guide-dark-background: var(--ij-color-code-bg);
+  --toml-guide-dark-header: var(--ij-color-code-bg);
+  --toml-guide-dark-text: var(--ij-color-code-ink);
+  --toml-guide-dark-muted: var(--ij-color-code-muted);
+  --toml-guide-dark-button: var(--ij-color-code-ink);
+  /* Danger is for light grounds; this lighter red keeps the Error edge visible on the code surface. */
   --toml-guide-dark-error: #ff8a94;
   --toml-guide-dark-selection: #5c4b75;
   --toml-guide-dark-selection-text: #ffffff;
-  --toml-guide-code-table: #d9b2f2;
-  --toml-guide-code-key: #8fc5ff;
-  --toml-guide-code-string: #9ee2b8;
-  --toml-guide-code-number: #f6bb78;
-  --toml-guide-code-punctuation: #b8b3c1;
-  --toml-guide-code-comment: #a0a8b4;
-  --toml-guide-dark-line: #4a4555;
+  --toml-guide-code-table: var(--ij-color-code-table);
+  --toml-guide-code-key: var(--ij-color-code-key);
+  --toml-guide-code-string: var(--ij-color-code-string);
+  --toml-guide-code-number: var(--ij-color-code-number);
+  --toml-guide-code-punctuation: var(--ij-color-code-muted);
+  --toml-guide-code-comment: var(--ij-color-code-muted);
+  --toml-guide-dark-line: var(--ij-color-code-line-active);
 }
 
 /* Every example is one column, in the same order on every screen: preview, TOML, KLE JSON. */
@@ -107,6 +109,9 @@
   color: var(--toml-guide-dark-text);
   font-size: 13px;
   line-height: 1.55;
+  /* A long line scrolls sideways on a thin scrollbar that blends into the code surface, as in the TOML Editor. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--ij-color-code-muted) transparent;
 }
 .toml-guide-fragment { margin: 4px 0 14px; border-radius: var(--ij-radius-control); }
 .toml-guide-dark ::selection, .toml-guide-dark::selection { background: var(--toml-guide-dark-selection); color: var(--toml-guide-dark-selection-text); }

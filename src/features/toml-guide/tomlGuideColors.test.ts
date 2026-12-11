@@ -55,6 +55,12 @@ describe('KLP TOML guide code colours', () => {
     expect(contrast(design['ij-color-inverse-text'], design['ij-color-danger'])).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('draws dark blocks with the code-* tokens and a thin scrollbar like the TOML Editor', () => {
+    for (const name of ['background', 'text', 'muted']) expect(guide).toMatch(new RegExp(`--toml-guide-dark-${name}: var\\(--ij-color-code-`))
+    expect(guide).toContain('scrollbar-width: thin;')
+    expect(guide).toContain('scrollbar-color: var(--ij-color-code-muted) transparent;')
+  })
+
   it('never sets comments in italics', () => {
     expect(guide).not.toMatch(/\.toml-guide-token-comment[^}]*italic/)
   })
