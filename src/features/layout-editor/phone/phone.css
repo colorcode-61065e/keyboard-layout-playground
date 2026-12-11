@@ -82,6 +82,9 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-transform-row button[aria-pressed="true"] { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
 .hud-transform-row button:disabled { opacity: .45; cursor: default; }
 .hud-transform-row button:focus-visible { z-index: 1; outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+/* Outranks the older portrait-phone HUD sizing in viewport.css (72px wide, 6px padding). */
+.editor-viewport-phone .hud-transform-row .transform-mode-controls button { min-width: 88px; height: 40px; padding: 0 var(--ij-space-4); font-size: 14px; }
+.editor-viewport-phone [data-selection-kind="multi"] .hud-transform-row .transform-mode-controls button { min-width: 104px; padding: 0 var(--ij-space-3); }
 .hud-transform-row .transform-mode-label-full { display: none; }
 .hud-transform-row .transform-mode-label-compact { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.15; }
 .hud-transform-row .transform-mode-controls button:first-child, .hud-transform-row .transform-mode-controls button:last-child {
