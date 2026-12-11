@@ -32,6 +32,7 @@ export function ChoiceGroup<T extends string>({ variant, label, hideLabel = fals
   mixed, disabled = false, onChange, className = '' }: {
   variant: 'segment' | 'grid' | 'cards'
   label: string
+  /** Keeps the legend for screen readers only, where a heading right above already says the same. */
   hideLabel?: boolean
   value: T | undefined
   options?: readonly Choice<T>[]

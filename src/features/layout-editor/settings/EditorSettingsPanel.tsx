@@ -94,8 +94,9 @@ export function EditorSettingsContent({ layout, disabled, commit, preview = () =
       <p className="settings-help">{t('settings.gridUnits.help')}</p>
     </section>}
     {view === 'snap' && <section><h3>{t('settings.sections.snap')}</h3>
-      {/* Each mode is a card with its description. */}
-      <ChoiceGroup variant="cards" label={t('settings.snap.mode')} value={settings.snapMode} disabled={disabled}
+      {/* Each mode is a card with its description. The group's name repeats the heading right above, so it is
+          kept for screen readers only. */}
+      <ChoiceGroup variant="cards" hideLabel label={t('settings.snap.mode')} value={settings.snapMode} disabled={disabled}
         options={([['grid', 'grid'], ['relative-grid', 'relativeGrid'], ['free', 'free']] as const).map(([value, key]) => ({
           value, label: t(`settings.snap.value.${key}`), description: t(`settings.snap.description.${key}`) }))}
         onChange={value => commit(setEditorSetting('snapMode', value))} />

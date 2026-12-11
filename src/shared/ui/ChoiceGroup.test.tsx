@@ -35,6 +35,16 @@ describe('choice groups', () => {
     expect(chosen).toEqual(['mm'])
   })
 
+  it('can keep the legend for screen readers only, still naming the group', () => {
+    act(() => root.render(<ChoiceGroup variant="cards" hideLabel label="Snap mode" value="grid" onChange={() => {}}
+      options={[{ value: 'grid', label: 'Grid', description: 'Snaps to the grid.' }]} />))
+    const legend = host.querySelector('fieldset > legend')!
+    // A fieldset takes its accessible name from its first legend, shown or not.
+    expect(legend.parentElement!.firstElementChild).toBe(legend)
+    expect(legend.textContent).toBe('Snap mode')
+    expect(legend.className).toBe('choice-visually-hidden')
+  })
+
   it('lays tiles out in columns and sections, and cards with their description', () => {
     act(() => root.render(<ChoiceGroup variant="grid" label="Position" value="b" columns={3} onChange={() => {}}
       sections={[{ label: 'Top', options: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] }, { label: 'Front', options: [{ value: 'c', label: 'C' }] }]} />))

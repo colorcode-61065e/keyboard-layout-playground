@@ -104,8 +104,10 @@ it('renders the selected Snap behavior, common position-only note, and unchanged
     expect(root).toContain(`aria-label="${open}"`)
     expect(root).toContain(`<strong>${title}</strong>`)
     expect(detail).toContain(`<h3>${title}</h3>`)
-    // Each mode is a card with its description.
-    expect(detail).toContain(`<legend class="choice-group-label">${title}</legend>`)
+    // Each mode is a card with its description. The group's legend repeats the heading, so it is kept for
+    // screen readers only: still the fieldset's name, no longer shown twice.
+    expect(detail).toContain(`<fieldset class="choice-group choice-group-cards"><legend class="choice-visually-hidden">${title}</legend>`)
+    expect(detail).not.toContain(`<legend class="choice-group-label">${title}</legend>`)
     expect(detail).toContain(`<small class="choice-description">${help}`)
     expect(detail).toContain('settings-snap-note')
     expect(detail).toContain('value="grid"')
