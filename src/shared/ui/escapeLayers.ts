@@ -5,6 +5,8 @@ import { useEffect, useRef } from 'react'
  * among equals the one opened last: one thing per press, wherever focus is.
  */
 export const ESCAPE_RANK = {
+  /** The name bubble of an icon-only button, while it shows. */
+  tooltip: 0,
   /** The color picker and other dialogs. */
   dialog: 1,
   /** Menus, popovers, the zoom card, the add-key card. */
@@ -19,6 +21,7 @@ interface EscapeLayer { readonly rank: number; readonly order: number; readonly 
 
 const layers: EscapeLayer[] = []
 let opened = 0
+let returning = false
 
 function frontLayer() {
   let front: EscapeLayer | undefined
@@ -39,12 +42,18 @@ function keydown(event: KeyboardEvent) {
   if (!front) return
   event.preventDefault()
   event.stopPropagation()
+  // Focus goes back to the opener during this press, or just after it (a dialog that must close first).
+  returning = true
+  window.setTimeout(() => { returning = false })
   front.close()
 }
 
-/** Whether anything is open on the Escape stack. */
-export function hasEscapeLayer(): boolean {
-  return layers.length > 0
+/**
+ * Whether focus is being moved back to an opener by Escape: the name bubble does not show for it, so the next
+ * Escape closes the next thing instead of only hiding a bubble the press itself brought up.
+ */
+export function isReturningFocus(): boolean {
+  return returning
 }
 
 /** Registers an open thing; the returned function removes it once it closes. */

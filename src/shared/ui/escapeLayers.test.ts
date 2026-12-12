@@ -21,9 +21,10 @@ it('closes one layer per Escape, nearest the front first, whatever order they op
   open('fine', ESCAPE_RANK.fineControls)
   open('menu', ESCAPE_RANK.popup)
   open('zoom', ESCAPE_RANK.popup)
-  for (let i = 0; i < 5; i++) expect(press().defaultPrevented).toBe(true)
+  open('name', ESCAPE_RANK.tooltip)
+  for (let i = 0; i < 6; i++) expect(press().defaultPrevented).toBe(true)
   // Among popups, the one opened last goes first.
-  expect(closed).toEqual(['dialog', 'zoom', 'menu', 'fine', 'sheet'])
+  expect(closed).toEqual(['name', 'dialog', 'zoom', 'menu', 'fine', 'sheet'])
   expect(press().defaultPrevented).toBe(false)
 })
 

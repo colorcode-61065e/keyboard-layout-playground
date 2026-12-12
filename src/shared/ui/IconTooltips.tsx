@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './iconTooltips.css'
-import { hasEscapeLayer } from './escapeLayers'
+import { ESCAPE_RANK, isReturningFocus, useEscapeLayer } from './escapeLayers'
 
 /** How long a finger rests on an icon button before its name shows. */
 export const LONG_PRESS_MS = 500
@@ -70,6 +70,9 @@ export function IconTooltips() {
   const bubble = useRef<HTMLDivElement>(null)
   const live = useRef<Shown | undefined>(undefined)
   useLayoutEffect(() => { live.current = shown }, [shown])
+  // The bubble is the thing nearest the front while it shows: Escape hides it and nothing else. Without it,
+  // Escape goes on to whatever else is open.
+  useEscapeLayer(!!shown && leader, ESCAPE_RANK.tooltip, () => setShown(undefined))
 
   useEffect(() => {
     if (!leader) return
@@ -147,21 +150,12 @@ export function IconTooltips() {
     }
     const focusin = (event: FocusEvent) => {
       const button = iconButtonAt(event.target)
-      if (button && focusVisible(button)) show({ button, text: button.getAttribute('aria-label')!, source: 'focus' })
+      if (button && focusVisible(button) && !isReturningFocus()) show({ button, text: button.getAttribute('aria-label')!, source: 'focus' })
     }
     const focusout = (event: FocusEvent) => { if (live.current?.source === 'focus' && live.current.button === event.target) hide() }
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !live.current) return
-      hide()
-      // With something open, the same Escape goes on to close the thing nearest the front, wherever focus is
-      // (escapeLayers). With nothing open, it only hides the name.
-      if (hasEscapeLayer()) return
-      event.preventDefault()
-      event.stopPropagation()
-    }
     const listeners = [['pointerdown', pointerdown], ['pointermove', pointermove], ['pointerup', pointerup],
       ['pointercancel', pointercancel], ['click', click], ['contextmenu', contextmenu], ['pointerover', pointerover],
-      ['pointerout', pointerout], ['focusin', focusin], ['focusout', focusout], ['keydown', keydown]] as const
+      ['pointerout', pointerout], ['focusin', focusin], ['focusout', focusout]] as const
     for (const [type, listener] of listeners) document.addEventListener(type, listener as EventListener, true)
     return () => {
       for (const [type, listener] of listeners) document.removeEventListener(type, listener as EventListener, true)

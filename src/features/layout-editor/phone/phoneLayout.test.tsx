@@ -270,6 +270,30 @@ describe('phone Playground layout', () => {
       expect(document.activeElement).toBe(fineToggle())
     })
 
+    it('with the name of the focused button showing, hides only the name first, then closes the fine controls', () => {
+      render(true, ['a'])
+      click(fineToggle())
+      act(() => fineToggle().focus())
+      pointer(fineToggle(), 'pointerover', { pointerType: 'mouse' })
+      expect($('.icon-tooltip')?.textContent).toBe('Fine controls')
+      escape(fineToggle())
+      expect($('.icon-tooltip')).toBeNull()
+      expect(finePanel()).not.toBeNull()
+      escape(fineToggle())
+      expect(finePanel()).toBeNull()
+      expect(document.activeElement).toBe(fineToggle())
+    })
+
+    it('with no name showing, closes the fine controls on the first Escape', () => {
+      render(true, ['a'])
+      click(fineToggle())
+      act(() => fineToggle().focus())
+      expect($('.icon-tooltip')).toBeNull()
+      escape(fineToggle())
+      expect(finePanel()).toBeNull()
+      expect($('.icon-tooltip')).toBeNull()
+    })
+
     it('first cancels an edit in progress, then closes the sheet', () => {
       render()
       tapKey('a')
