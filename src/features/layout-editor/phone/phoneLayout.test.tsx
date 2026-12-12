@@ -145,9 +145,9 @@ describe('phone Playground layout', () => {
     const panel = finePanel()!
     expect(fineToggle().getAttribute('aria-controls')).toBe(panel.id)
     expect(panel.getAttribute('aria-label')).toBe('Fine controls')
-    const width = panel.querySelector<HTMLInputElement>('input[aria-label="Primary width in u"]')!
+    const width = panel.querySelector<HTMLInputElement>('input[aria-label="Width in u"]')!
     expect(width.value).toBe('1')
-    expect(panel.querySelector('input[aria-label="Primary height in u"]')).not.toBeNull()
+    expect(panel.querySelector('input[aria-label="Height in u"]')).not.toBeNull()
     type(width, '0')
     click(button('Apply'))
     expect(panel.querySelector('.numeric-resize-error')?.textContent).toBe('Use values greater than 0.')
@@ -157,8 +157,8 @@ describe('phone Playground layout', () => {
 
     click(button('Rotate'))
     expect(finePanel()?.querySelectorAll('.anchor-picker button')).toHaveLength(9)
-    click(button('Rotation anchor top-left'))
-    expect(button('Rotation anchor top-left').getAttribute('aria-pressed')).toBe('true')
+    click(button('Rotation pivot Top left'))
+    expect(button('Rotation pivot Top left').getAttribute('aria-pressed')).toBe('true')
     const rotateBy = finePanel()!.querySelector<HTMLInputElement>('input[aria-label="Rotate by degrees"]')!
     type(rotateBy, '400')
     expect(button('Apply').disabled).toBe(true)
@@ -182,11 +182,11 @@ describe('phone Playground layout', () => {
     // While they are open, a new selection updates them instead of opening the sheet.
     tapKey('a')
     expect(detailSheet().hidden).toBe(true)
-    expect(finePanel()?.querySelector<HTMLInputElement>('input[aria-label="Primary width in u"]')?.value).toBe('1')
+    expect(finePanel()?.querySelector<HTMLInputElement>('input[aria-label="Width in u"]')?.value).toBe('1')
     tapKey('b')
     expect(detailSheet().hidden).toBe(true)
     expect(fineToggle().getAttribute('aria-pressed')).toBe('true')
-    expect(finePanel()?.querySelector<HTMLInputElement>('input[aria-label="Primary width in u"]')?.value).toBe('2')
+    expect(finePanel()?.querySelector<HTMLInputElement>('input[aria-label="Width in u"]')?.value).toBe('2')
     // Opening the sheet from More closes them.
     click(button('More'))
     click(button('Groups & tags'))

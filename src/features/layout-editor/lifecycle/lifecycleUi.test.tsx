@@ -60,7 +60,7 @@ describe('Production Editor lifecycle entrances', () => {
       expect(tag).toContain('type="button"')
     }
     expect(button(html, 'Paste')).toContain('disabled=""')
-    expect(html).toContain('Ctrl/Cmd+C / V on canvas')
+    expect(html).toContain('Copy / paste (on the canvas)')
   })
 
   it('keeps diagnostic IDs/Selection/runtime status behind the Showcase-only option', () => {

@@ -28,7 +28,7 @@ it.each([1,3])('uses Style and consistent field names for %s selected keys', cou
   expect(style.includes('>Style')).toBe(true); expect(style.includes('aria-label="Profile"')).toBe(true)
   expect(style.includes('aria-label="Color"')).toBe(true)
   // The switch type is a group of tiles named by its legend.
-  expect(mount.includes('<legend class="choice-group-label">Switch mount</legend>')).toBe(true)
+  expect(mount.includes('<legend class="choice-group-label">Switch type</legend>')).toBe(true)
   for (const label of ['Width (u)','Height (u)']) expect(inspector(count,'geometry').includes('aria-label="' + label + '"')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend color')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend size')).toBe(true)
@@ -58,7 +58,7 @@ it('renders a shared app-owned picker and raw input for same valid color', () =>
 it.each(['Mixed','Unset'] as const)('presents %s with a neutral swatch and empty raw input, not a first-Key representative', stateLabel => {
   const html = renderToStaticMarkup(<ColorField label="Color" stateLabel={stateLabel} disabled={false} commit={()=>'noop'} />)
   expect(html.includes('placeholder="' + stateLabel + '"')).toBe(true)
-  expect(html.includes('color-mixed-swatch')).toBe(true); expect(html.includes('picker start color is temporary')).toBe(true)
+  expect(html.includes('color-mixed-swatch')).toBe(true); expect(html.includes('the color the picker starts on is temporary')).toBe(true)
   expect(html.includes('value=""')).toBe(true)
   const mixed = multi(fixture())
   expect(mixed.includes('background-color:#FF0000')).toBe(false)
@@ -70,7 +70,7 @@ it('keeps Single raw invalid color visible without inventing a picker fallback',
 it('keeps mixed Standard/JEWEL picker disabled and enables it immediately after Profile unification', () => {
   const layout = fixture(); layout.keys[0] = setProfile('key-0','JEWEL').update(layout.keys[0])
   let html = multi(layout)
-  expect(html.includes('Not applicable')).toBe(true); expect(html.includes('Unify Profile before editing colors.')).toBe(true)
+  expect(html.includes('Not applicable')).toBe(true); expect(html.includes('Make the profile the same before changing colors.')).toBe(true)
   expect(/<button[^>]*disabled=""[^>]*>/.test(html)).toBe(true)
   layout.keys = layout.keys.map(key=>setProfile(key.id,'DSA').update(key)); html = multi(layout)
   expect(html.includes('aria-label="Color picker"')).toBe(true)

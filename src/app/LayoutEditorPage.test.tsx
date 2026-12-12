@@ -15,7 +15,7 @@ it.each([
   ['ja', 'kiyuのXプロフィール',
     ['キーボードレイアウトを自由に試しながら、作成・編集できるページです。', 'PC・スマートフォンのどちらからでも操作できます。'],
     ['「ファイル」のメニューから、テンプレートを使って新しいレイアウトを作成できます。', 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
-      '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像としてエクスポート（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+      '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像として書き出し（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
       'KLP TOMLの書き方はTOMLガイドで紹介しています。',
       'Keyboard Layout Playgroundへのご意見・ご要望がありましたら、フィードバックフォームからお知らせください。'],
     '新規作成', 'テンプレートから新規作成…', 'フィードバックフォーム',
@@ -87,7 +87,7 @@ describe('TOML handed over from the guide', () => {
     expect(page.querySelector('.document-dialog')).toBeNull()
     expect(page.querySelector('.message-toast-message')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
     expect([...page.querySelectorAll('.io-import-warnings li')].map(item => item.textContent))
-      .toEqual(['Warning · 5 Keys have no Switch Mount (switch_mount): Q, W, E and 2 more'])
+      .toEqual(['Warning · 5 keys have no switch type (switch_mount): Q, W, E and 2 more'])
   })
 
   it('asks before replacing a layout this tab is working on', () => {

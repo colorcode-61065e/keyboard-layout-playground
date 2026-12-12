@@ -100,7 +100,7 @@ describe('inspector sliders', () => {
     expect(shown.dataset.inherited).toBe('true')
     // The ends of the scale under the slider.
     expect(size.closest('.legend-size-field')!.querySelector('.inspector-slider-scale')!.textContent).toBe('19')
-    expect(slider('Default legend size').closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Built-in (3)')
+    expect(slider('Default legend size').closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Standard (3)')
     move('Position legend size', 7)
     change('Position legend size')
     expect(current.keys[0].legend.sizes.center).toBe(7)
@@ -129,7 +129,7 @@ describe('inspector sliders', () => {
     const field = slider('Default legend size').closest('.legend-size-field')!
     expect(field.querySelector('.inspector-slider-value')!.textContent).toBe('3.5')
     expect(current.keys[0].legend.defaultSize).toBe(3.5)
-    expect(button('Use built-in').closest('.inspector-slider-heading')).not.toBeNull()
+    expect(button('Use standard').closest('.inspector-slider-heading')).not.toBeNull()
   })
 
   it('sets the switch type from its tiles and the profile row from its segment', () => {

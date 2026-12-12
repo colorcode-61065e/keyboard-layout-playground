@@ -137,7 +137,7 @@ describe('Key Inspector selection contract', () => {
         expect(relation?.[3]).toBe(selectionLabel)
         expect(html).toContain(`id="${relation?.[2]}" aria-labelledby="${relation?.[1]}"`)
         if (locale === 'ja') {
-          expect(html).toMatch(/aria-label="グループ＆タグ"[^>]*>グループ＆\nタグ<\/button>/)
+          expect(html).toMatch(/aria-label="グループ・タグ"[^>]*>グループ・\nタグ<\/button>/)
         } else {
           expect(html).toMatch(/aria-label="Groups &amp; tags"[^>]*>Groups &amp; tags<\/button>/)
         }
@@ -160,7 +160,7 @@ describe('Key Inspector selection contract', () => {
 
   it('puts X/Y/W/H, the secondary shape and stepped in one Geometry section, in that order', () => {
     const html = render(['key-17'], 'geometry')
-    const order = ['aria-label="Position X (u)"', 'aria-label="Height (u)"', 'Add Secondary', 'Stepped'].map(text => html.indexOf(text))
+    const order = ['aria-label="Position X (u)"', 'aria-label="Height (u)"', 'Add secondary shape', 'Stepped'].map(text => html.indexOf(text))
     expect(order.every(index => index >= 0)).toBe(true)
     expect([...order].sort((first, second) => first - second)).toEqual(order)
     expect(html).not.toContain('Shape details')

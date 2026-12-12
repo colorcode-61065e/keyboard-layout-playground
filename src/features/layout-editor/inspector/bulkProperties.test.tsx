@@ -181,7 +181,7 @@ it('disables mixed-profile Color, enabling the correct controls after Profile un
   const layout = createMultiPropertyFixture('jewel')
   const render = (keys: Key[]) => renderToStaticMarkup(<MultiKeyPropertyEditor keys={keys} view="style" unit="u" disabled={false} commit={()=>'noop'} />)
   const mixed = render(layout.keys)
-  expect(mixed.includes('Unify Profile before editing colors.')).toBe(true)
+  expect(mixed.includes('Make the profile the same before changing colors.')).toBe(true)
   expect(mixed.includes('placeholder="Not applicable"')).toBe(true)
   for (const profile of ['DSA','JEWEL'] as const) {
     const html = render(layout.keys.map(key => setProfile(key.id, profile).update(key)))

@@ -32,7 +32,7 @@ describe('bundled translation resources', () => {
   })
   it('falls back to the English baseline for an unsupported locale and interpolates whole messages', () => {
     const i18n = createAppI18n('en')
-    expect(i18n.t('document.newOpened', { lng: 'fr', keys: 2, groups: 1, tags: 0 }))
+    expect(i18n.t('notification.documentNew', { lng: 'fr', keys: 2, groups: 1, tags: 0 }))
       .toBe('New layout opened · 2 keys · 1 groups · 0 tags')
   })
 })

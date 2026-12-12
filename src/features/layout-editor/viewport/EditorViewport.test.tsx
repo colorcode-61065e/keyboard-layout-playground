@@ -25,7 +25,7 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
   expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
   expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
-  expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
+  expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="View controls"'))
   for (const name of ['Zoom in', 'Zoom out', 'Fit layout']) {
     expect(svg).toMatch(new RegExp('<button type="button"[^>]*aria-label="' + name + '"'))
   }
@@ -76,7 +76,7 @@ it('shows single-key Primary resize handles and a closed precision toggle outsid
   expect(markup.match(/data-control-resize-handle=/g)).toHaveLength(8)
   expect(markup).toContain('aria-pressed="true">Resize</button>')
   expect(markup).toContain('aria-expanded="false"')
-  expect(markup).not.toContain('aria-label="Primary width in u"')
+  expect(markup).not.toContain('aria-label="Width in u"')
   const artworkStart = markup.indexOf('<g data-layer="world-artwork">')
   const artworkEnd = markup.indexOf('</g><g data-layer="editor-selection-overlay"', artworkStart)
   expect(markup.slice(artworkStart, artworkEnd)).not.toContain('data-control-')
@@ -90,7 +90,7 @@ it('keeps relative Numeric Rotation and Anchor behind the closed Rotation fine c
   expect(rotation).toContain('aria-pressed="true">Rotate</button>')
   expect(rotation).toContain('aria-expanded="false"')
   expect(rotation).not.toContain('aria-label="Rotate by degrees"')
-  expect(rotation).not.toContain('aria-label="Rotation anchor top-left"')
+  expect(rotation).not.toContain('aria-label="Rotation pivot Top left"')
   const resize = renderToStaticMarkup(<EditorViewport layout={item.layout}
     initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }} initialTransformMode="resize" />)
   expect(resize).not.toContain('aria-label="Rotate by degrees"')

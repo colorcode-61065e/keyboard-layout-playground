@@ -194,7 +194,7 @@ describe('PC Playground layout', () => {
     expect(fine.getAttribute('aria-pressed')).toBe('false')
     await click(fine)
     expect(fine.getAttribute('aria-pressed')).toBe('true')
-    await enter($<HTMLInputElement>('[aria-label="Primary width in u"]')!, '1.5')
+    await enter($<HTMLInputElement>('[aria-label="Width in u"]')!, '1.5')
     await click(button('Apply'))
     expect(current.keys[0].shape.primary.width).toBe(1.5)
     await click(button('Rotate'))

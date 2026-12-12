@@ -33,7 +33,7 @@ async function pressSection(name: string) {
   await act(async () => { heading.focus(); heading.click() })
 }
 async function click(name: string) {
-  const action = { New: 'New', Import: 'Import…', '新規': '新規作成', 'インポート': 'インポート…' }[name]
+  const action = { New: 'New', Import: 'Import…', '新規': '新規作成', 'インポート': '読み込み…' }[name]
   if (action) await act(async () => button(name === '新規' || name === 'インポート' ? 'ファイル' : 'File').click())
   await act(async () => button(action ?? name).click())
 }
@@ -162,7 +162,7 @@ describe('production language selector and editor state boundary', () => {
     expect(field.value).toBe('0.4')
     expect(host.textContent).toContain('グリッドと単位')
     expect(diagnostics()).toBe(before.diagnostics)
-    expect(host.querySelector('.lifecycle-diagnostics output')!.textContent).toContain('内部Clipboard')
+    expect(host.querySelector('.lifecycle-diagnostics output')!.textContent).toContain('コピーしたキー')
     expect(button('貼り付け').disabled).toBe(false)
     expect(history()).toBe(before.history)
     expect(host.querySelector('.editor-viewport-svg')!.getAttribute('viewBox')).toBe(before.viewBox)
@@ -203,7 +203,7 @@ describe('production language selector and editor state boundary', () => {
     await click('インポート')
     await textareaInput(host.querySelector<HTMLTextAreaElement>('dialog textarea')!, 'version = 1\n[metadata]\nname = "Manual"')
     await click('入力を検証')
-    await click('現在のレイアウトを置き換えてインポート')
+    await click('現在のレイアウトを置き換えて読み込む')
     expect(host.querySelector<HTMLSelectElement>('.app-language-select select')!.value).toBe('ja')
     expect(document.documentElement.lang).toBe('ja')
   })

@@ -40,8 +40,8 @@ it('translates known codes with original details and falls back when a known mes
     { severity: 'warning', code: 'kle.export.groups_loss', message: 'KLE does not retain Groups or membership.', path: 'groups' },
     { severity: 'warning', code: 'switch.incompatible_width', message: 'Original fallback because entity is absent.', path: 'keys[0].switchMount' },
   ]} kind="export" />)
-  expect(html).toContain('Switch Mountが未指定')
-  expect(html).toContain('KLEではグループ')
+  expect(html).toContain('スイッチの種類が指定されていません')
+  expect(html).toContain('KLE JSONにはグループ')
   expect(html).toContain('原文')
   expect(html).toContain('Switch Mount is unspecified')
   expect(html).toContain('Original fallback because entity is absent.')
@@ -57,8 +57,8 @@ it('translates PNG limits and unsupported fonts from stable codes while preservi
     { severity: 'error', code: 'image.font_unsupported_png', message: 'Original unsupported message.', path: 'font' },
     { severity: 'error', code: 'image.png_size_limit', message: 'Fallback for missing values.', path: 'dimensions' },
   ]} kind="export" />)
-  expect(html).toContain('PNG寸法 4096 × 4096 px')
-  expect(html).toContain('現在のPNG出力方式に未対応')
+  expect(html).toContain('PNGの大きさ 4096 × 4096 px')
+  expect(html).toContain('今のPNGの作り方に対応していません')
   expect(html).toContain('Fallback for missing values.')
   expect(html).not.toContain('{{width}}')
   expect(html).toContain('Original size message.')

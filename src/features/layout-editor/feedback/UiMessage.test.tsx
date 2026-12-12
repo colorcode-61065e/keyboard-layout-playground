@@ -26,8 +26,8 @@ describe('semantic UI messages', () => {
     const ja = uiMessageText(descriptor, appI18n.t)
     await appI18n.changeLanguage('en')
     const en = uiMessageText(descriptor, appI18n.t)
-    expect(ja).toBe('キー2個を内部Clipboardへコピーしました。')
-    expect(en).toBe('2 keys copied to the internal clipboard.')
+    expect(ja).toBe('キー2個をコピーしました。')
+    expect(en).toBe('2 keys copied.')
     expect(descriptor).toEqual({ code: 'lifecycle-keys-copied', kind: 'status', values: { count: 2 } })
   })
 

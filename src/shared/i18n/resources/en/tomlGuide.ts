@@ -151,7 +151,7 @@ export const tomlGuide = {
     sandbox: {
       title: 'Using TOML in the Playground',
       openExample: 'Open in Playground on any example opens the Playground in a new tab with that example loaded. To load TOML you wrote yourself, follow these steps.',
-      step1: 'Open the menu at the top left of the Playground and choose Import….',
+      step1: 'In the Playground, choose Import… from the File menu.',
       step2: 'Choose KLP TOML as the input format, then paste the text or load a file.',
       step3: 'Validate the input. If there are no errors, replace the current layout and import.',
       step4: 'To save, choose Export… from the same menu and select KLP TOML. You can copy the text or download it as a file.',
@@ -164,7 +164,7 @@ export const tomlGuide = {
       title: 'Errors and warnings',
       p1: 'An error stops the import, for example a TOML syntax error, an unknown attribute name or a run without `start`. The current layout is not changed.',
       p2: 'Attribute names are checked strictly, so a typo such as `sizes` instead of `size` is an error.',
-      p3: 'A warning is shown, but the layout can still be imported. Examples are a key without `switch_mount` and a reference to a group that does not exist. Keys without `switch_mount` share one warning, however many there are, such as “5 Keys have no Switch Mount (switch_mount): Q, W, E and 2 more”.',
+      p3: 'A warning is shown, but the layout can still be imported. Examples are a key without `switch_mount` and a reference to a group that does not exist. Keys without `switch_mount` share one warning, however many there are, such as “5 keys have no switch type (switch_mount): Q, W, E and 2 more”.',
     },
     feedbackPrefix: 'Was something unclear, or did you get stuck? Let us know through the ',
     feedbackLink: 'feedback form',

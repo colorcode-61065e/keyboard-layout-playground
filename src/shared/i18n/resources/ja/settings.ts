@@ -8,7 +8,7 @@ export const settings = {
       gridUnits: 'グリッドと単位',
       snap: 'スナップモード',
       display: '表示',
-      legendFont: '印字（Legend）フォント',
+      legendFont: '印字フォント',
     },
     layoutInfo: {
       name: 'レイアウト名',
@@ -17,7 +17,7 @@ export const settings = {
       nameSummary: 'レイアウト名: {{value}}',
       authorSummary: '作者名: {{value}}',
       summary: '{{name}}・{{author}}',
-      help: 'Enterで改行します。Ctrl/Cmd+Enterまたはdirtyな状態でフィールドから移動すると確定し、Escapeで破棄します。',
+      help: 'Enterで改行します。Ctrl/Cmd+Enterか、変更して欄を離れると確定し、Escで取り消します。',
     },
     gridUnits: {
       measurementUnit: '測定単位',
@@ -53,11 +53,11 @@ export const settings = {
       summaryWithoutStrength: 'グリッド {{grid}}・グループ {{groups}}',
     },
     legendFont: {
-      help: 'この端末に保存されます。キーの印字（Legend）に適用され、レイアウトのUndo / Redoとは独立しています。',
-      preset: '印字（Legend）フォントのプリセット',
+      help: 'この端末に保存されます。キーの印字に使われ、「元に戻す」「やり直す」の対象にはなりません。',
+      preset: '印字フォントのプリセット',
       deploymentRequired: 'Neo Retroは現在利用できません。代わりにNeutralを使用します。',
-      unavailable: '表示フォントを選ぶにはレイアウトエディターを開いてください。この旧Showcaseは従来のフォントを使用します。',
-      openEditor: 'レイアウトエディターを開く',
+      unavailable: '表示フォントを選ぶにはPlaygroundを開いてください。この旧Showcaseは従来のフォントを使用します。',
+      openEditor: 'Playgroundを開く',
       legacySummary: '従来フォント · このShowcase',
       summary: '{{preset}}（{{font}}）',
       fontNames: { neutral: 'Noto Sans JP', modern: 'M PLUS 1p', kawaii: 'にくまるフォント', gothic: '黒薔薇シンデレラ', starlight: '白光明朝', pixel: 'ベストテンCRT', neoRetro: '廻想体 ネクスト ユーピー（B）', electric: '851ゴチカクット' },

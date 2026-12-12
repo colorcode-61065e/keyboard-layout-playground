@@ -8,6 +8,9 @@ import { useTranslation } from 'react-i18next'
 import '../../../shared/i18n/i18n'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 
+/** The legend position name for a pivot (top-left → topLeft): the same nine points, named once. */
+const anchorPositionKey = (anchor: Anchor) => anchor.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) as 'topLeft'
+
 const ANCHORS: readonly Anchor[] = [
   'top-left', 'top-center', 'top-right',
   'center-left', 'center', 'center-right',
@@ -62,7 +65,7 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
     </div>}
   </>
   const anchorPicker = <div className="anchor-picker">{ANCHORS.map(item => <button key={item} type="button"
-    aria-label={t('transform.anchorValue', { anchor: item })} aria-pressed={anchor === item}
+    aria-label={t('transform.anchorValue', { anchor: t(`inspector.legend.positions.${anchorPositionKey(item)}`) })} aria-pressed={anchor === item}
     disabled={interactionActive} onClick={() => setAnchor(item)}><span aria-hidden="true" /></button>)}</div>
   return <div className="hud-transform hud-cluster hud-transform-phone" data-selection-kind={count === 1 ? 'single' : 'multi'}
     role="group" aria-label={t('transform.controls')}>

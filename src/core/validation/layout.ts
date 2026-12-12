@@ -92,7 +92,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id, { id: tagId })
       seenTags.add(tagId)
     })
-    if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'Switch Mount is unspecified', id)
+    if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'The switch type is not specified', id)
     if (key.shape.primary.width > 0 && key.shape.primary.width < 1 && key.switchMount !== 'choc-v1' && key.switchMount !== 'choc-v2') {
       add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id,
         { width: key.shape.primary.width, mount: key.switchMount ?? 'unset' })
@@ -160,7 +160,7 @@ export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: rea
   const more = missing.length - named.length
   const summary: ValidationIssue = {
     severity: 'warning', code: 'switch.missing', path: 'keys',
-    message: `${missing.length} ${missing.length === 1 ? 'Key has' : 'Keys have'} no Switch Mount (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
+    message: `${missing.length} ${missing.length === 1 ? 'key has' : 'keys have'} no switch type (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
     values: { count: missing.length, more, ...Object.fromEntries(named.map((label, index) => [`key${index + 1}`, label])) },
   }
   const result: ValidationIssue[] = []
