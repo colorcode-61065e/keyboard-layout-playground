@@ -26,8 +26,11 @@ it('renders Settings as a semantic third tab with five closed section headings a
   expect(html).toMatch(/role="tab"[^>]+aria-selected="true"[^>]*>Settings/)
   expect(html.match(/aria-expanded="false" aria-controls="[^"]+"><strong>/g)).toHaveLength(5)
   expect(html.indexOf('Layout info')).toBeLessThan(html.indexOf('Grid &amp; Units'))
-  expect(html).toContain('Starlight (Hakkou Mincho)')
+  // One-line summaries: the preset's name only; its Japanese font name shows once the section is open.
+  expect(html).toContain('<span class="selection-row-summary">Starlight</span>')
   expect(html).toContain('0.25 × 0.25 u')
+  // The tab already says Settings: no heading repeats it.
+  expect(html).not.toContain('<h3>Settings</h3>')
   expect(html).not.toContain('<input')
   expect(html).not.toContain('<select')
 })
@@ -157,8 +160,8 @@ it('formats every Display visibility combination in both locales and only shows 
 it('shows a separate localized background summary and reuses the shared raw color field', () => {
   const layout = createSettingsShowcaseLayout()
   for (const [locale, summary, label, picker] of [
-    ['en', 'Background #E8E8E8', 'Layout background color', 'Layout background color picker'],
-    ['ja', '背景色 #E8E8E8', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
+    ['en', '#E8E8E8</span></span>', 'Layout background color', 'Layout background color picker'],
+    ['ja', '#E8E8E8</span></span>', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
   ] as const) {
     const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
@@ -237,4 +240,19 @@ it('draws a noninteractive Editor-only marquee with screen-constant stroke', () 
   expect(html).toContain('width="4" height="6"')
   expect(html).toContain('stroke-width="0.015625"')
   expect(renderToStaticMarkup(<MarqueeOverlay pixelsPerU={64} />)).toBe('')
+})
+
+it('keeps each Settings summary to one short value: the layout name, the color, the preset', () => {
+  const layout = createSettingsShowcaseLayout()
+  layout.metadata.name = 'Split 42'
+  layout.metadata.author = 'kiyu'
+  const html = renderToStaticMarkup(<EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
+    disabled={false} commit={() => 'noop'} fontPreference={{ presetId: 'pixel', onChange: vi.fn() }} />)
+  const summaries = [...html.matchAll(/<span class="selection-row-summary">(.*?)<\/span><span class="inspector-accordion-chevron"/g)].map(match => match[1])
+  expect(summaries[0]).toBe('Split 42')
+  expect(summaries[1]).toBe('0.25 × 0.25 u')
+  expect(summaries[3]).toContain('settings-background-swatch')
+  expect(summaries[3]).not.toContain('Grid')
+  expect(summaries[4]).toBe('Pixel')
+  expect(html).not.toContain('kiyu')
 })

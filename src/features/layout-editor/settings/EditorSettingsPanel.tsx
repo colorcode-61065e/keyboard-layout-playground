@@ -4,7 +4,7 @@ import type { SettingsSection } from './settingsNavigation'
 import { InspectorAccordion } from '../inspector/InspectorAccordion'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
 import { NumericField } from '../inspector/DraftFields'
 import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
@@ -60,18 +60,17 @@ export function EditorSettingsContent({ layout, disabled, commit, preview = () =
   EditorSettingsPanelProps & { open: SettingsSection | undefined; onOpenChange: (open: SettingsSection | undefined) => void }) {
   const { t } = useTranslation()
   const settings = layout.editor
+  // One line each, on the right of the heading; the rest of a section's values show once it is open.
   const summary = (id: SettingsSection) => id === 'display'
     ? <span className="settings-display-summary">
-      <span><span className="settings-background-swatch" data-invalid={!isCanonicalColor(layout.appearance.backgroundColor) || undefined}
+      <span className="settings-background-swatch" data-invalid={!isCanonicalColor(layout.appearance.backgroundColor) || undefined}
         style={isCanonicalColor(layout.appearance.backgroundColor)
           ? { backgroundColor: layout.appearance.backgroundColor } : undefined} aria-hidden="true" />
-        {t('settings.display.backgroundSummary', { color: layout.appearance.backgroundColor })}</span>
-      <span>{settingsSummary(layout, id, fontPreference, t)}</span>
+      <span>{layout.appearance.backgroundColor}</span>
     </span>
-    : id === 'layout-info' ? <span className="settings-layout-info-summary">
-      <span>{t('settings.layoutInfo.nameSummary', { value: layout.metadata.name || t('settings.layoutInfo.unset') })}</span>
-      <span>{t('settings.layoutInfo.authorSummary', { value: layout.metadata.author || t('settings.layoutInfo.unset') })}</span>
-    </span> : settingsSummary(layout, id, fontPreference, t)
+    : id === 'layout-info' ? layout.metadata.name || t('settings.layoutInfo.unset')
+      : id === 'legend-font' && fontPreference ? resolveLegendFontPreset(fontPreference.presetId).label
+        : settingsSummary(layout, id, fontPreference, t)
   const content = (view: SettingsSection) => <div className="settings-panel">
     {view === 'layout-info' && <section className="settings-section"><h3>{t('settings.sections.layoutInfo')}</h3>
       <MetadataField label={t('settings.layoutInfo.name')} value={layout.metadata.name} disabled={disabled}
@@ -124,7 +123,7 @@ export function EditorSettingsContent({ layout, disabled, commit, preview = () =
       </fieldset> : <p className="settings-help"><a href="/?editor">{t('settings.legendFont.openEditor')}</a> · {t('settings.legendFont.unavailable')}</p>}
     </section>}
   </div>
-  return <section className="settings-root"><h3>{t('settings.title')}</h3>
+  return <section className="settings-root" aria-label={t('settings.title')}>
     <InspectorAccordion open={open} onOpenChange={onOpenChange} className="settings-accordion"
       items={SETTINGS_SECTIONS.map(item => ({ id: item.id, label: t(item.labelKey), summary: summary(item.id), content: () => content(item.id) }))} />
   </section>

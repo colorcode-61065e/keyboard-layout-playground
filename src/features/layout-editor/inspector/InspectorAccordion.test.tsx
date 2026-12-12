@@ -118,3 +118,24 @@ it('sticks the open heading under the sticky tabs', () => {
   expect(css).toMatch(/\.inspector-accordion-item\[data-open\] > \.inspector-accordion-heading \{[^}]*position: sticky;[^}]*top: var\(--inspector-sticky-top\);/)
   expect(css).toContain('--inspector-sticky-top: 44px')
 })
+
+it('draws one-line 48px headings, 8px apart, with the open content right under its heading', () => {
+  const css = readFileSync('src/features/layout-editor/inspector/inspectorAccordion.css', 'utf8')
+  expect(css).toMatch(/\.inspector-accordion \{[^}]*gap: var\(--ij-space-2\);/)
+  expect(css).toMatch(/\.inspector-accordion-heading button \{[^}]*height: 48px;/)
+  expect(css).toMatch(/\.key-inspector \.key-inspector-content \.inspector-accordion-heading \{ margin: 0; \}/)
+  expect(css).toMatch(/\.inspector-accordion-heading button \.selection-row-summary \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/)
+  expect(css).toContain('.inspector-accordion-panel { padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-2); }')
+  expect(css).toContain('.key-inspector .inspector-accordion-panel .inspector-geometry-box { margin-inline: calc(var(--ij-space-3) * -1); }')
+})
+
+it('shares the tab row by the length of the names, never breaking one', () => {
+  const css = readFileSync('src/features/layout-editor/phone/phone.css', 'utf8')
+  expect(css).toContain('.key-inspector.key-inspector-sheet .inspector-tabs { display: flex; }')
+  expect(css).toContain('.key-inspector.key-inspector-sheet .inspector-tabs button { flex: 1 1 auto; padding: 0 var(--ij-space-2); white-space: nowrap; }')
+})
+
+it('shows the count of several keys only in the heading chip, not again above the sections', async () => {
+  await render({ selectedKeyIds: ['a', 'b'], activeKeyId: 'b' })
+  expect(host.querySelector('.inspector-selection-summary')).toBeNull()
+})

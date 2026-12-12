@@ -376,6 +376,9 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   color: var(--ij-color-text-muted);
   white-space: nowrap;
 }
+/* The tabs share the row by the length of their names, and a name never breaks. */
+.key-inspector.key-inspector-sheet .inspector-tabs { display: flex; }
+.key-inspector.key-inspector-sheet .inspector-tabs button { flex: 1 1 auto; padding: 0 var(--ij-space-2); white-space: nowrap; }
 .key-inspector-sheet .inspector-tabs button[aria-selected="true"] { background: var(--ij-color-surface); color: var(--ij-color-text); box-shadow: var(--ij-shadow-card); }
 .key-inspector-sheet .key-inspector-content section { padding: 0 0 var(--ij-space-3); border-bottom: 0; }
 .key-inspector-sheet .selection-overview-rows { gap: var(--ij-space-2); }

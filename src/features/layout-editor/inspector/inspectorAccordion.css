@@ -9,6 +9,8 @@
 /* The items are sections: the inspector's own section padding and rule are for the content inside. */
 .key-inspector .key-inspector-content .inspector-accordion-item { padding: 0; border-bottom: 0; }
 .inspector-accordion-heading { margin: 0; font-size: inherit; font-weight: inherit; }
+/* Outranks the inspector's own h3 spacing: the content follows its heading directly. */
+.key-inspector .key-inspector-content .inspector-accordion-heading { margin: 0; }
 .inspector-accordion-item[data-open] > .inspector-accordion-heading {
   position: sticky;
   z-index: 1;
@@ -24,7 +26,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 52px;
+  height: 48px;
   padding: 0 var(--ij-space-3) 0 var(--ij-space-4);
   border: 0;
   border-radius: var(--ij-radius-control);
@@ -37,12 +39,30 @@
 }
 .inspector-accordion-heading button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
 .inspector-accordion-heading button[aria-expanded="true"] .selection-row-summary { color: var(--ij-color-accent-text); }
-.inspector-accordion-heading .selection-row-summary { font-size: 13px; }
+/* One line on the right: the value, the warnings and the chevron. A value too long for it ends in an ellipsis. */
+.inspector-accordion-heading button strong { white-space: nowrap; }
+.inspector-accordion-heading button .selection-row-summary {
+  grid-column: auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector-accordion-heading button .selection-row-warning { white-space: nowrap; }
 .inspector-accordion-heading button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .inspector-accordion-heading button:disabled { opacity: .5; cursor: default; }
 .inspector-accordion-chevron { display: inline-flex; color: var(--ij-color-text-muted); }
 .inspector-accordion-heading button[aria-expanded="true"] .inspector-accordion-chevron { color: inherit; }
-.inspector-accordion-panel { padding: var(--ij-space-3) var(--ij-space-1) var(--ij-space-2); }
+/*
+ * The open content follows its heading, 12px in from both sides, as the fields sit in the grey Geometry box; that
+ * box spans the full width so its fields line up with everything else. The end of the content is 8px further from
+ * the next heading than closed headings are from each other, so it reads as where the section ends.
+ */
+.inspector-accordion-panel { padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-2); }
+.key-inspector .inspector-accordion-panel .inspector-geometry-box { margin-inline: calc(var(--ij-space-3) * -1); }
 .inspector-accordion-panel[hidden] { display: none; }
 /* The heading names the section: a section's own heading inside would only repeat it. */
 .inspector-accordion-panel :is(.legend-editor, .multi-key-property-editor, .membership-section, .settings-section) > h3 { display: none; }

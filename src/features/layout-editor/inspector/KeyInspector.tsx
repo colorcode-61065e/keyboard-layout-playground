@@ -231,7 +231,8 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
   return <section className="selection-overview">
     {!sheet && <h3>{t('inspector.selection.title')}</h3>}
     {!sheet && key && <div className="selection-key-summary"><strong>{t('inspector.selection.key')}</strong><span>{key.id}</span></div>}
-    {!key && <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
+    {/* The sheet and the card show the count in their heading's chip. */}
+    {!key && !sheet && <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
     <InspectorAccordion open={open} onOpenChange={onOpenChange} items={(key ? INSPECTOR_SECTIONS : MULTI_SECTIONS).map(section => {
       const warnings = sectionIssues(keyIssues, section).length
       const label = t(`inspector.selection.sections.${section}`)
