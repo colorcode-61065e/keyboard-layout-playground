@@ -308,9 +308,18 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .phone-add-key-fab:disabled { opacity: .45; cursor: default; }
 .phone-add-key-fab:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 
-/* Sheets. On a wide screen, a tablet, the detail sheet keeps to 560px at the bottom right, leaving the canvas
-   on its left free. */
-.floating-sheet.phone-detail-sheet { left: auto; width: min(560px, calc(100vw - var(--ij-space-2) * 2)); }
+/* Sheets. On a wide screen, a tablet, the detail sheet keeps to the bottom right, at most 560px wide, and starts
+   right of the bottom toolbar so the toolbar stays whole and usable. The reserve is the toolbar (about 254px from
+   8px into the canvas, which is 8px from the screen edge) and an 8px gap on each side, with room for a wider
+   zoom figure. Where that would leave the sheet under 360px, it spans the screen as on a phone. */
+.floating-sheet.phone-detail-sheet {
+  --phone-toolbar-reserve: 296px;
+  left: auto;
+  width: min(560px, calc(100vw - var(--phone-toolbar-reserve)));
+}
+@media (max-width: 655px) {
+  .floating-sheet.phone-detail-sheet { left: var(--ij-space-2); width: auto; }
+}
 .phone-sheet-chip {
   flex: 0 1 auto;
   min-width: 0;

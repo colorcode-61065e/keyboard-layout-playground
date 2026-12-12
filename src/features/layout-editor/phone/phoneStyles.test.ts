@@ -108,8 +108,15 @@ it('rounds the name bubble and the tool description at 12px, leaving the 8px too
   expect(tokens).toContain('--ij-radius-control: 12px;')
 })
 
-it('keeps the detail sheet to 560px at the bottom right on a tablet', () => {
+it('keeps the detail sheet right of the toolbar on a tablet, and full width on a phone', () => {
   const sheet = rule(phone, '.floating-sheet.phone-detail-sheet')
   expect(sheet).toContain('left: auto')
-  expect(sheet).toContain('width: min(560px, calc(100vw - var(--ij-space-2) * 2))')
+  expect(sheet).toContain('--phone-toolbar-reserve: 296px')
+  expect(sheet).toContain('width: min(560px, calc(100vw - var(--phone-toolbar-reserve)))')
+  // 296px + 360px: narrower, the sheet would be too narrow beside the toolbar.
+  expect(phone).toMatch(/@media \(max-width: 655px\) \{\s*\.floating-sheet\.phone-detail-sheet \{ left: var\(--ij-space-2\); width: auto; \}/)
+})
+
+it('underlines the links of About this page in the link colour', () => {
+  expect(phone).toMatch(/\.editor-about :is\(a, a:visited\) \{[^}]*color: var\(--ij-color-link\);[^}]*text-decoration: underline;/)
 })
