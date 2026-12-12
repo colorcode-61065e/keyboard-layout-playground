@@ -100,7 +100,7 @@ function EditorTitle() {
   return <div className="toml-editor-title">
     <h1>{t('tomlEditor.title')}</h1>
     <button ref={trigger} type="button" className="toml-editor-icon-button" aria-label={t('tomlEditor.about')}
-      aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}><StudioIcon name="help" /></button>
+      aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}><StudioIcon name="info" /></button>
     <div ref={panel} id={id} className="toml-editor-about-popover" role="region" aria-label={t('tomlEditor.about')} hidden={!open}>
       <p>{t('tomlEditor.lead')}</p>
     </div>
@@ -221,7 +221,7 @@ export function TomlEditorPage() {
       menu={<>
         <SitePagesMenu page="toml-editor" />
         <MenuSection>
-          <MenuButton icon="help" onClick={() => { setMenuOpen(false); setSheet('about') }}>{t('tomlEditor.about')}</MenuButton>
+          <MenuButton icon="info" onClick={() => { setMenuOpen(false); setSheet('about') }}>{t('tomlEditor.about')}</MenuButton>
         </MenuSection>
         <SiteMenuFooter languageSelect={<LanguageSelect />} />
       </>}

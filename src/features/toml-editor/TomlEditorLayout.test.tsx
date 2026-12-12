@@ -173,6 +173,19 @@ describe('TOML Editor, side by side', () => {
   })
 })
 
+describe('TOML Editor icons', () => {
+  it('marks "About this editor" with the info icon, on a PC and in the phone menu', () => {
+    const infoPath = 'M12 11v6M12 7.5h.01'
+    render('wide')
+    expect(button('About this editor').querySelector(`path[d="${infoPath}"]`)).not.toBeNull()
+    act(() => root.unmount())
+    root = createRoot(host)
+    render('phone')
+    click(button('Menu'))
+    expect(button('About this editor').querySelector(`path[d="${infoPath}"]`)).not.toBeNull()
+  })
+})
+
 describe('TOML Editor on a phone', () => {
   it('shows the top bar, the preview, a grip, the text and the bottom row', () => {
     render('phone')
