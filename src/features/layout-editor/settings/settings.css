@@ -1,7 +1,6 @@
 [data-legend-position] { font-synthesis: none; }
 .settings-panel section + section { border-top: 1px solid var(--ij-color-border); }
 .settings-help { font-size: 12px; line-height: 1.5; color: var(--ij-color-text-muted); margin: 9px 0 0; }
-.settings-snap-description { margin: 8px 0 0; color: var(--ij-color-text-muted); font-size: 12px; line-height: 1.5; }
 .settings-snap-note { margin: 6px 0 0; color: var(--ij-color-text-subtle); font-size: 11px; line-height: 1.5; }
 .settings-panel input:not([type="radio"]):not([type="checkbox"]), .settings-panel select { min-height: 44px; }
 .settings-checkbox { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 13px; }
@@ -19,10 +18,10 @@
 .legend-font-choice small { margin-top: 3px; color: var(--ij-color-text-muted); font-size: 11px; }
 .legend-font-choice .legend-font-deployment-note { color: var(--ij-color-warning); }
 .font-choice-check { color: var(--ij-color-accent-text); }
-.settings-showcase, .layout-editor-page { max-width: 1440px; padding: 28px; margin: 0 auto; }
-.settings-showcase > header, .layout-editor-page > header { margin-bottom: 24px; }
-.settings-showcase h1, .layout-editor-page h1 { margin: 6px 0 12px; font-size: 28px; }
-.settings-showcase header p, .layout-editor-page header p { color: var(--ij-color-text-muted); line-height: 1.55; }
+.layout-editor-page { max-width: 1440px; padding: 28px; margin: 0 auto; }
+.layout-editor-page > header { margin-bottom: 24px; }
+.layout-editor-page h1 { margin: 6px 0 12px; font-size: 28px; }
+.layout-editor-page header p { color: var(--ij-color-text-muted); line-height: 1.55; }
 .layout-editor-page .editor-page-title { display: grid; gap: 3px; margin: 0 0 10px; line-height: 1.25; }
 .editor-page-brand-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; }
 .editor-page-brand { color: var(--ij-color-text-muted); font-size: 14px; font-weight: 400; }
@@ -35,45 +34,15 @@
 .layout-editor-page .editor-intro-lead { margin: 0 0 8px; }
 .editor-page-intro ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; font-size: 13px; }
 .editor-page-intro li { padding-left: 2px; }
-.i18n-notification-fixtures { display: grid; gap: 8px; padding: 0; list-style: none; }
-.i18n-notification-fixtures > li, .i18n-notification-fixtures details { min-width: 0; overflow-wrap: anywhere; }
-.settings-review-status { display: inline-block; padding: 5px 9px; border: 1px solid var(--ij-color-warning-border); border-radius: var(--ij-radius-control); background: var(--ij-color-warning-soft); font-size: 12px; color: var(--ij-color-warning); }
-.font-comparison-section { margin-top: 40px; }
-.font-comparison-section > p { color: #65616c; line-height: 1.55; }
-.font-comparison-index { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-.font-comparison-index a { padding: 12px; background: white; border: 1px solid #dedbe4; border-radius: 8px; color: #49435f; min-height: 44px; }
-.font-comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.font-comparison-card { min-width: 0; padding: 18px; border: 1px solid #dedbe4; border-radius: 12px; background: #fff; scroll-margin-top: 20px; }
-.font-comparison-card h3 { margin: 0; font-size: 18px; }
-.font-comparison-card p { color: #65616c; font-size: 12px; line-height: 1.5; margin: 8px 0 14px; }
-.font-comparison-scroll { overflow-x: auto; border-radius: 8px; }
-.font-comparison-scroll svg { display: block; width: 640px; height: 576px; }
-.font-comparison-caption { margin-top: 12px; font-size: 11px; color: #77717f; line-height: 1.7; }
-.settings-panel :is(input, select, textarea, a):focus-visible, .font-comparison-index a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-@media (max-width: 1000px) { .font-comparison-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .settings-showcase, .layout-editor-page { padding: 16px; } .editor-page-name { font-size: 22px; } .font-comparison-card { padding: 12px; } }
+.settings-panel :is(input, select, textarea, a):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+@media (max-width: 600px) { .layout-editor-page { padding: 16px; } .editor-page-name { font-size: 22px; } }
 
 .editor-viewport-svg[data-move-state="pending-marquee"], .editor-viewport-svg[data-move-state="active-marquee"] { cursor: crosshair; }
-.settings-root .selection-overview-row { grid-template-columns: minmax(0, 1fr) 20px; gap: 5px 8px; padding: 12px; }
 .settings-root .selection-row-summary { grid-column: 1; text-align: left; white-space: normal; line-height: 1.45; overflow-wrap: anywhere; }
-.settings-display-summary { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
-.settings-layout-info-summary { display: grid; gap: 3px; min-width: 0; }
-.settings-layout-info-summary > span { overflow-wrap: anywhere; white-space: pre-wrap; }
 .settings-metadata-field textarea { min-height: 40px; resize: none; white-space: pre; overflow: auto; }
-.settings-display-summary > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.settings-background-swatch { box-sizing: border-box; width: 12px; height: 12px; flex: 0 0 12px; border: 1px solid var(--ij-color-border-strong); border-radius: 50%; }
-.settings-background-swatch[data-invalid] { background: repeating-linear-gradient(135deg, var(--ij-color-surface) 0 3px, var(--ij-color-border-strong) 3px 6px); }
-.settings-root .settings-row-arrow { grid-column: 2; grid-row: 1 / 3; justify-self: end; align-self: center; text-align: right; }
 
 .multi-key-property-editor { display: grid; gap: 12px; min-width: 0; }
 .bulk-property-field { display: grid; gap: 6px; min-width: 0; }
 .multi-key-property-editor :is(input, select, button) { min-height: 44px; }
-.multi-property-case { margin: 32px 0; }
-.multi-property-case > label { max-width: 420px; margin-bottom: 16px; }
 
 /* Showcase-only creation-default check, using the existing control colors and target size. */
-.creation-default-review { margin-top: 18px; }
-.creation-default-review button { display: block; min-height: 44px; padding: 10px 14px; margin: 12px 0;
-  border: 1px solid #dedbe4; border-radius: 8px; background: white; color: #49435f; cursor: pointer; }
-.creation-default-review button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.creation-default-review svg { display: block; }

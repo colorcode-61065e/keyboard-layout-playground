@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { ProductionApp } from './App'
 import { findProductionPage } from './app/productionRouting'
 import './App.css'
+import './app/showcases.css'
 
 export default function DevelopmentApp() {
   const { t } = useTranslation()

@@ -1,10 +1,6 @@
-.document-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.document-toolbar button, .document-dialog button { min-height: 44px; padding: 8px 14px; }
-.document-toolbar button { border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; cursor: pointer; }
-@media (hover: hover) { .document-toolbar button:hover:not(:disabled) { background: var(--ij-color-accent-soft); } }
-.document-toolbar button:disabled { opacity: .5; cursor: default; }
+.document-dialog button { min-height: 44px; padding: 8px 14px; }
 .document-dialog input, .document-dialog select { min-height: 44px; }
-.document-toolbar button:focus-visible, .document-dialog :focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.document-dialog :focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .document-dialog { width: min(760px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); box-sizing: border-box; padding: 0; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-dialog); color: var(--ij-color-text); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-dialog); }
 .document-dialog::backdrop { background: color-mix(in srgb, var(--ij-color-inverse) 55%, transparent); }
 .document-dialog[open] { display: flex; flex-direction: column; }

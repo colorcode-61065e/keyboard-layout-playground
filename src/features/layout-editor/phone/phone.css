@@ -381,15 +381,6 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .key-inspector.key-inspector-sheet .inspector-tabs button { flex: 1 1 auto; padding: 0 var(--ij-space-2); white-space: nowrap; }
 .key-inspector-sheet .inspector-tabs button[aria-selected="true"] { background: var(--ij-color-surface); color: var(--ij-color-text); box-shadow: var(--ij-shadow-card); }
 .key-inspector-sheet .key-inspector-content section { padding: 0 0 var(--ij-space-3); border-bottom: 0; }
-.key-inspector-sheet .selection-overview-rows { gap: var(--ij-space-2); }
-.key-inspector-sheet .selection-overview-row {
-  min-height: 52px;
-  padding: 0 var(--ij-space-4);
-  border: 0;
-  border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface-subtle);
-  font-size: 14px;
-}
 .key-inspector-sheet .selection-row-summary { font-size: 13px; }
 .key-inspector-sheet .key-inspector-content .inspector-geometry-box { margin-bottom: var(--ij-space-2); padding: var(--ij-space-3); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); }
 .key-inspector-content .inspector-geometry-box h3 { margin: 0 0 var(--ij-space-2); color: var(--ij-color-text-muted); font-size: 12px; }
@@ -415,5 +406,4 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   .phone-add-key-fab:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
   .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
   :is(.phone-add-sheet, .editor-add-card) .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
-  .key-inspector-sheet .selection-overview-row:hover:not(:disabled) { background: var(--ij-color-secondary-soft); }
 }

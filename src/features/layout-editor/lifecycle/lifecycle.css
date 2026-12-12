@@ -9,10 +9,4 @@
 .lifecycle-group-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .lifecycle-group-actions button { width: 100%; min-width: 0; }
 
-@media (min-width: 801px) {
-  :is(.settings-showcase, .lifecycle-showcase) .editor-viewport-desk-with-detail .editor-viewport-svg {
-    height: clamp(28rem, calc(100dvh - 27rem), 44rem);
-  }
-}
-
-.lifecycle-panel, .editor-viewport-main { min-width: 0; }
+.editor-viewport-main { min-width: 0; }

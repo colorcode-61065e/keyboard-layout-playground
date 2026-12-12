@@ -85,9 +85,8 @@ it('keeps the Transform switch touch area 2px taller than drawn on a portrait ph
   expect(css('../features/layout-editor/io/io.css')).not.toContain('.document-menu-tooltip')
 })
 
-it('keeps shared ColorField, Settings arrows, Legend Move, and Group action layout roles', () => {
+it('keeps shared ColorField, Legend Move, and Group action layout roles', () => {
   const viewport = css('../features/layout-editor/viewport/viewport.css')
-  const settings = css('../features/layout-editor/settings/settings.css')
   const lifecycle = css('../features/layout-editor/lifecycle/lifecycle.css')
   const picker = css('../features/layout-editor/inspector/colorPicker.css')
   expect(viewport).toContain('grid-template-columns: minmax(0, 1fr) var(--color-control-size)')
@@ -95,8 +94,6 @@ it('keeps shared ColorField, Settings arrows, Legend Move, and Group action layo
   expect(rule(picker, '.color-picker-swatch')).toContain('inset: 3px')
   expect(rule(viewport, '.color-text-control')).toContain('display: contents')
   expect(rule(viewport, '.legend-move-controls')).toContain('gap: 10px')
-  expect(rule(settings, '.settings-root .selection-overview-row')).toContain('20px')
-  expect(rule(settings, '.settings-root .settings-row-arrow')).toContain('justify-self: end')
   expect(rule(lifecycle, '.lifecycle-group-actions')).toContain('repeat(2, minmax(0, 1fr))')
   expect(rule(viewport, '.entity-details .entity-group-delete-button')).toContain('calc((100% - 6px) / 2)')
 })
