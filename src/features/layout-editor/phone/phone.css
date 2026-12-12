@@ -343,6 +343,8 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .editor-about > p { margin: 0 0 var(--ij-space-2); }
 .editor-about .editor-page-intro { color: var(--ij-color-text-muted); }
 .editor-about .editor-page-intro ul { font-size: 14px; }
+/* Links in About this page, the phone sheet and the PC popover alike: underlined, in the link colour. */
+.editor-about :is(a, a:visited) { color: var(--ij-color-link); text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 2px; }
 
 /* The detail sheet's inspector: sunken tab track, filled rows, X/Y/W/H in a filled box. */
 .key-inspector-sheet.key-inspector { width: auto; max-height: none; overflow: visible; border: 0; border-radius: 0; background: transparent; }

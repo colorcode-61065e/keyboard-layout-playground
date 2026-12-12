@@ -21,7 +21,8 @@
   box-shadow: var(--ij-shadow-card);
   white-space: nowrap;
 }
-.site-nav a { display: inline-flex; align-items: center; color: var(--ij-color-text); text-decoration: none; }
+/* The navigation's own links; links in a popover from a slot (About this page) keep the running-text look. */
+.site-nav :is(.site-nav-links, .site-nav-trailing) a { display: inline-flex; align-items: center; color: var(--ij-color-text); text-decoration: none; }
 .site-nav :is(a, button, select):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .site-nav-brand-group { display: flex; flex: none; align-items: center; gap: var(--ij-space-1); margin-right: var(--ij-space-2); }
 .site-nav-brand { font-size: 16px; font-weight: 500; }

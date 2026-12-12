@@ -5,7 +5,7 @@ export const common = {
     editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyuのXプロフィール', guideSource: 'TOMLガイドの例', intro: {
       lead1: 'キーボードレイアウトを自由に試しながら、作成・編集できるページです。',
       lead2: 'PC・スマートフォンのどちらからでも操作できます。',
-      template: '左上のメニューから、テンプレートを使って新しいレイアウトを作成できます。',
+      template: '「ファイル」のメニューから、テンプレートを使って新しいレイアウトを作成できます。',
       edit: 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
       export: '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像としてエクスポート（保存）できます。',
       settings: '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
