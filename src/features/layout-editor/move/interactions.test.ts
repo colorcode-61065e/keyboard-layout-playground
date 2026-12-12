@@ -10,7 +10,8 @@ import { emit, matrix, testSvg } from '../viewport/testSvg'
 import { applyMoveCommit } from './document'
 import { attachEditorMoveInteractions } from './interactions'
 
-function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; snapMode?: 'free' | 'grid' | 'relative-grid'; grid?: { x: number; y: number }; multiSelect?: boolean } = {}) {
+function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; snapMode?: 'free' | 'grid' | 'relative-grid'; grid?: { x: number; y: number }; multiSelect?: boolean
+  onKeyTap?: (tap: { keyId: string; pointerType: string; wasSelected: boolean }) => void } = {}) {
   const ctm = options.ctm ?? matrix(64, 0, 0, 64, 400, 240)
   const { svg, raw } = testSvg(ctm)
   const keyboard = new EventTarget()
@@ -41,7 +42,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
     getLayout: () => layout, getGroupAreas: () => groupAreas, getSelection: () => selection,
     setSelection: next => { selection = next }, setHover: next => { hover = next },
     setPreview: next => { preview = next }, setMovePhase: phase => phases.push(phase),
-    getMultiSelectMode: () => options.multiSelect ?? false,
+    getMultiSelectMode: () => options.multiSelect ?? false, onKeyTap: options.onKeyTap,
     finishGesture: result => { const next = applyMoveCommit(layout, history, result); layout = next.layout; history = next.history },
     isEditorFocused: () => true })
   const pointer = (type: string, world: { x: number; y: number }, extras: Record<string, unknown> = {}) =>
@@ -53,6 +54,39 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
     preview: () => preview, history: () => history, hover: () => hover, viewport: () => viewport,
     detach: () => { controller.detach(); detachViewport() } }
 }
+
+describe('key taps reported to the page', () => {
+  const touch = { pointerType: 'touch' }
+  it('reports a finger tap on a key, saying whether it was already selected', () => {
+    const onKeyTap = vi.fn()
+    const h = setup({ selected: ['a'], onKeyTap })
+    h.pointer('pointerdown', { x: -.5, y: .5 }, touch)
+    h.pointer('pointerup', { x: -.5, y: .5 }, touch)
+    h.pointer('pointerdown', { x: 7.5, y: .5 }, touch)
+    h.pointer('pointerup', { x: 7.5, y: .5 }, touch)
+    expect(onKeyTap.mock.calls).toEqual([[{ keyId: 'a', pointerType: 'touch', wasSelected: true }],
+      [{ keyId: 'adjacent', pointerType: 'touch', wasSelected: false }]])
+  })
+
+  it('reports no tap when the finger drags the key', () => {
+    const onKeyTap = vi.fn()
+    const h = setup({ selected: ['a'], onKeyTap })
+    h.pointer('pointerdown', { x: -.5, y: .5 }, touch)
+    h.pointer('pointermove', { x: .5, y: .5 }, touch)
+    h.pointer('pointerup', { x: .5, y: .5 }, touch)
+    expect(onKeyTap).not.toHaveBeenCalled()
+    expect(h.layout().keys.find(key => key.id === 'a')!.position.x).toBe(0)
+  })
+
+  it('reports no tap with the Multi-select tool, which still toggles the key', () => {
+    const onKeyTap = vi.fn()
+    const h = setup({ selected: ['a', 'adjacent'], multiSelect: true, onKeyTap })
+    h.pointer('pointerdown', { x: -.5, y: .5 }, touch)
+    h.pointer('pointerup', { x: -.5, y: .5 }, touch)
+    expect(onKeyTap).not.toHaveBeenCalled()
+    expect(h.selection().selectedKeyIds).toEqual(['adjacent'])
+  })
+})
 
 describe('Phase 14C Multi-select Mode', () => {
   it('adds and toggles Keys on pointerup without changing geometry or History', () => {

@@ -71,6 +71,11 @@ interface Options {
   getMultiSelectMode?: () => boolean
   viewport?: LiveViewportBridge
   onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
+  /**
+   * A key tapped with the Select tool: pressed and lifted without reaching the drag threshold. `wasSelected`
+   * tells whether it was already selected when pressed. Not called for Multi-select or Shift taps.
+   */
+  onKeyTap?: (tap: { readonly keyId: string; readonly pointerType: string; readonly wasSelected: boolean }) => void
 }
 
 const isMarquee = (state: MoveInteractionState): state is MarqueeInteraction =>
@@ -330,6 +335,9 @@ export function attachEditorMoveInteractions(options: Options) {
         transition(IDLE)
         if (pending.target.type === 'key') {
           options.setSelection(applySelectionTarget(options.getLayout(), options.getSelection(), pending.target, false))
+          const keyId = pending.target.keyId
+          options.onKeyTap?.({ keyId, pointerType: pending.pointerType,
+            wasSelected: pending.selectionAtPointerDown.selectedKeyIds.includes(keyId) })
         }
         hoverAt(event)
       }

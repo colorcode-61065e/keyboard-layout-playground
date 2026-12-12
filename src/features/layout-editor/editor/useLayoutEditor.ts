@@ -42,6 +42,8 @@ interface LayoutEditorOptions {
   readonly getMultiSelectMode?: () => boolean
   readonly viewport?: LiveViewportBridge
   readonly onEdgeAutoPanChange?: (status: EdgeAutoPanStatus) => void
+  /** A key tapped with the Select tool, without a drag (see the move interactions). Keep it stable. */
+  readonly onKeyTap?: (tap: { readonly keyId: string; readonly pointerType: string; readonly wasSelected: boolean }) => void
 }
 
 const IDLE_CONTROL: ControlGestureAppearance = Object.freeze({ kind: 'idle', candidateValid: true })
@@ -243,6 +245,7 @@ export function useLayoutEditor(
       getMultiSelectMode: editorOptions.getMultiSelectMode,
       viewport: editorOptions.viewport,
       onEdgeAutoPanChange: editorOptions.onEdgeAutoPanChange,
+      onKeyTap: editorOptions.onKeyTap,
       onOwnershipChange: (kind, pointerId, owned) => {
         if (owned) editorOptions.pointerOwnership?.claim(kind, pointerId)
         else editorOptions.pointerOwnership?.release(kind, pointerId)
@@ -254,7 +257,7 @@ export function useLayoutEditor(
       controller.detach()
       if (moveController.current === controller) moveController.current = undefined
     }
-  }, [documentSession, editorOptions.getMultiSelectMode, editorOptions.onEdgeAutoPanChange,
+  }, [documentSession, editorOptions.getMultiSelectMode, editorOptions.onEdgeAutoPanChange, editorOptions.onKeyTap,
     editorOptions.pointerOwnership, editorOptions.viewport, finishGesture, getLayout, setHover, setMovePhase,
     setSelection, svgRef])
 

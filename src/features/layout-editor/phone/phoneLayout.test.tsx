@@ -203,6 +203,35 @@ describe('phone Playground layout', () => {
     expect(detailSheet().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Selected keys')
   })
 
+  describe('opening the closed detail sheet again on the selected key', () => {
+    const closeSheet = () => click(detailSheet().querySelector('.floating-sheet-actions > button:last-child')!)
+
+    it('opens it on a finger tap on the key that is still selected', () => {
+      render()
+      tapKey('a')
+      expect(detailSheet().hidden).toBe(false)
+      closeSheet()
+      expect(detailSheet().hidden).toBe(true)
+      tapKey('a')
+      expect(detailSheet().hidden).toBe(false)
+      expect(detailSheet().querySelector('.phone-sheet-chip')?.textContent).toBe('a')
+    })
+
+    it('keeps it closed when the finger drags the key instead', () => {
+      render()
+      tapKey('a')
+      closeSheet()
+      const key = host.querySelector('g[data-key-id="a"]')!
+      const svg = host.querySelector('.editor-viewport-svg')!
+      pointer(key, 'pointerdown', { clientX: 32, clientY: 32 })
+      pointer(svg, 'pointermove', { clientX: 60, clientY: 32 })
+      pointer(svg, 'pointermove', { clientX: 96, clientY: 32 })
+      pointer(svg, 'pointerup', { clientX: 96, clientY: 32 })
+      expect(currentLayout.keys.find(item => item.id === 'a')!.position.x).not.toBe(0)
+      expect(detailSheet().hidden).toBe(true)
+    })
+  })
+
   describe('Escape closes the open thing nearest the front, one per press', () => {
     const escape = (target: Element) => act(() => {
       target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))

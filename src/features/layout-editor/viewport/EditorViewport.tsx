@@ -247,10 +247,13 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (ownershipController.current === controller) ownershipController.current = undefined
     }
   }, [isPanTool, session, svgRef, viewport.getTouchNavigationController])
+  // Set once the phone sheets' state is known, further down.
+  const keyTapLive = useRef<(tap: { readonly pointerType: string; readonly wasSelected: boolean }) => void>(() => {})
+  const handleKeyTap = useCallback((tap: { readonly pointerType: string; readonly wasSelected: boolean }) => keyTapLive.current(tap), [])
   const editor = useLayoutEditor(svgRef, sessionLayout, initialSelection, initialHover, onLayoutChange,
     { documentSession: session, pixelsPerU: state.pixelsPerU, initialTransformMode, initialAnchor, legendFont,
       pointerOwnership: ownershipBridge,
-      getMultiSelectMode, viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange,
+      getMultiSelectMode, viewport: viewportBridge, onEdgeAutoPanChange: handleEdgeAutoPanChange, onKeyTap: handleKeyTap,
       isExternallyBlocked: () => !!modalLive.current || placementActive.current() || viewportInteractionIsActive() || isPanTool() })
   const { effectiveLayout, formalLayout, visual, selection, hover, movePhase, history, issues,
     controls, controlGesture, controlHover, interactionActive } = editor
@@ -382,6 +385,13 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (phoneLayout && sheet === 'detail' && inspectorTab === 'selection') setSheet(undefined)
     }
   }
+  // A finger tap on a key that was already selected opens the closed detail sheet again: the selection does
+  // not change, so the rule above would not. A drag is not a tap, and the Multi-select tool reports none.
+  useLayoutEffect(() => {
+    keyTapLive.current = tap => {
+      if (tap.pointerType === 'touch' && tap.wasSelected && phoneLayout && sheet !== 'detail') setDetailPending(true)
+    }
+  })
   const [revealRequest, setRevealRequest] = useState(0)
   if (detailPending && !busy) {
     setDetailPending(false)
