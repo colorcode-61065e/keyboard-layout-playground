@@ -6,7 +6,7 @@ import type { KeyboardLayout, KeyGroup, KeyTag } from '../../../core/model/layou
 import { isCanonicalColor } from '../../../core/validation/layout'
 import { ColorPickerTrigger } from '../inspector/StudioColorPicker'
 import type { ValidationIssue } from '../../../core/validation/layout'
-import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } from '../inspector/draft'
+import { acceptDraft, cancelDraft, createFieldDraft, failDraft, hasEditToCancel, typeInDraft } from '../inspector/draft'
 import { assignGroup, createGroup, createTag, deleteGroup, deleteTag, memberKeyIds, nextGroupDraft,
   nextTagDraft, selectEntityMembers, setEntityColor, setEntityName, setTagMembership, tagMembershipState } from './entityOperations'
 import type { EntityFocus, EntityKind } from './entityOperations'
@@ -48,7 +48,7 @@ function EntityDraftField({ label, value, disabled, discardBlur, commit }: {
     }}
     onKeyDown={event => {
       if (event.key === 'Enter') { event.preventDefault(); attempt() }
-      else if (event.key === 'Escape') { event.preventDefault(); setDraft(cancelDraft(draft)) }
+      else if (event.key === 'Escape' && hasEditToCancel(draft)) { event.preventDefault(); setDraft(cancelDraft(draft)) }
     }} />{draft.error && <small className="inspector-field-error">{draft.error}</small>}</label>
 }
 

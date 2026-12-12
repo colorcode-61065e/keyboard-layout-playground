@@ -3,7 +3,7 @@ import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../c
 import type { Key, LegendPosition } from '../../../core/model/layout'
 import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
-import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } from './draft'
+import { acceptDraft, cancelDraft, createFieldDraft, failDraft, hasEditToCancel, typeInDraft } from './draft'
 import { FRONT_LEGEND_POSITIONS, effectiveLegendValues, hasLegendPositionData,
   INITIAL_LEGEND_POSITION, LEGEND_SIZE_CHOICES,
   legendTextareaKeyIntent, TOP_LEGEND_POSITIONS } from './legendEditorState'
@@ -40,7 +40,7 @@ function DraftTextarea({ label, formalDisplay, disabled, oneLine = false, discar
       onKeyDown={event => {
         const intent = legendTextareaKeyIntent(event.key, event.ctrlKey, event.metaKey)
         if (intent === 'commit') { event.preventDefault(); attempt() }
-        else if (intent === 'discard') { event.preventDefault(); setState(cancelDraft(state)) }
+        else if (intent === 'discard' && hasEditToCancel(state)) { event.preventDefault(); setState(cancelDraft(state)) }
       }} />
     {state.error && <small className="inspector-field-error">{state.error}</small>}
   </label>

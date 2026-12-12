@@ -203,6 +203,71 @@ describe('phone Playground layout', () => {
     expect(detailSheet().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Selected keys')
   })
 
+  describe('Escape closes the open thing nearest the front, one per press', () => {
+    const escape = (target: Element) => act(() => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+    const picker = () => document.querySelector<HTMLDialogElement>('dialog.color-picker-dialog')
+    const heading = (name: string) => [...detailSheet().querySelectorAll<HTMLButtonElement>('.inspector-accordion-heading button')]
+      .find(item => item.querySelector('strong')?.textContent === name)!
+
+    it('closes the color picker and leaves the detail sheet open under it', async () => {
+      render()
+      tapKey('a')
+      expect(detailSheet().hidden).toBe(false)
+      click(heading('Style'))
+      const trigger = detailSheet().querySelector<HTMLButtonElement>('.inspector-color-picker')!
+      click(trigger)
+      expect(picker()).not.toBeNull()
+      // Pressed inside the picker, which React's tree puts inside the sheet.
+      escape(picker()!.querySelector('input')!)
+      expect(picker()).toBeNull()
+      expect(detailSheet().hidden).toBe(false)
+      await act(async () => { await Promise.resolve() })
+      expect(document.activeElement).toBe(trigger)
+      // The next Escape closes the sheet.
+      escape(trigger)
+      expect(detailSheet().hidden).toBe(true)
+    })
+
+    it('closes the fine controls even with focus on the button that opens them', () => {
+      render(true, ['a'])
+      click(fineToggle())
+      expect(finePanel()).not.toBeNull()
+      act(() => fineToggle().focus())
+      escape(fineToggle())
+      expect(finePanel()).toBeNull()
+      expect(fineToggle().getAttribute('aria-pressed')).toBe('false')
+      expect(document.activeElement).toBe(fineToggle())
+    })
+
+    it('first cancels an edit in progress, then closes the sheet', () => {
+      render()
+      tapKey('a')
+      const field = detailSheet().querySelector<HTMLInputElement>('.key-inspector-content:not([hidden]) input[inputmode="decimal"]')!
+      const before = field.value
+      act(() => field.focus())
+      type(field, '7')
+      escape(field)
+      expect(field.value).toBe(before)
+      expect(detailSheet().hidden).toBe(false)
+      escape(field)
+      expect(detailSheet().hidden).toBe(true)
+    })
+
+    it('closes a menu opened over the detail sheet before the sheet', () => {
+      render()
+      tapKey('a')
+      const more = button('More')
+      click(more)
+      expect(more.getAttribute('aria-expanded')).toBe('true')
+      escape(document.activeElement ?? document.body)
+      expect(more.getAttribute('aria-expanded')).toBe('false')
+      expect(detailSheet().hidden).toBe(false)
+      expect(document.activeElement).toBe(more)
+    })
+  })
+
   describe('names of icon-only buttons', () => {
     const tooltip = () => $('.icon-tooltip')
     const pressed = () => [...host.querySelectorAll('.phone-tool-button')].map(item => item.getAttribute('aria-pressed'))
