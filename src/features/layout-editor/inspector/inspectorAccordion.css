@@ -3,7 +3,7 @@
  * The open heading sticks under the sticky tabs: --inspector-sticky-top is where the tabs end within the scrolling
  * body. Tokens only.
  */
-.inspector-accordion { --inspector-sticky-top: 40px; display: grid; gap: var(--ij-space-2); }
+.inspector-accordion { --inspector-sticky-top: 44px; display: grid; gap: var(--ij-space-2); }
 .key-inspector:not(.key-inspector-sheet) .inspector-accordion { --inspector-sticky-top: 88px; }
 .inspector-accordion-item { min-width: 0; }
 /* The items are sections: the inspector's own section padding and rule are for the content inside. */

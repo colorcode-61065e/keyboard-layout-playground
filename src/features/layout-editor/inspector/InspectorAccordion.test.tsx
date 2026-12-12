@@ -116,5 +116,5 @@ it('opens the Settings sections in place, one at a time, with no Back control', 
 it('sticks the open heading under the sticky tabs', () => {
   const css = readFileSync('src/features/layout-editor/inspector/inspectorAccordion.css', 'utf8')
   expect(css).toMatch(/\.inspector-accordion-item\[data-open\] > \.inspector-accordion-heading \{[^}]*position: sticky;[^}]*top: var\(--inspector-sticky-top\);/)
-  expect(css).toContain('--inspector-sticky-top: 40px')
+  expect(css).toContain('--inspector-sticky-top: 44px')
 })
