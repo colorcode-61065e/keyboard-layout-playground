@@ -97,7 +97,7 @@ export function EditorSettingsContent({ layout, disabled, commit, preview = () =
           value, label: t(`settings.snap.value.${key}`), description: t(`settings.snap.description.${key}`) }))}
         onChange={value => commit(setEditorSetting('snapMode', value))} />
       <p className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
-    {view === 'display' && <section className="settings-section"><h3>{t('settings.sections.display')}</h3>
+    {view === 'display' && <section className="settings-section settings-display-section"><h3>{t('settings.sections.display')}</h3>
       <ColorField label={t('settings.display.backgroundColor')} value={layout.appearance.backgroundColor}
         disabled={disabled} commit={value => commit(setLayoutBackgroundColor(value))}
         ariaLabel={t('settings.display.backgroundColor')} />

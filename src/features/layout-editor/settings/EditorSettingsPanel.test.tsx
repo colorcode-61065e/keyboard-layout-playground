@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
@@ -39,7 +40,7 @@ it.each(SETTINGS_SECTIONS)('opens only $id in place, with no Back control', ({ i
     layout={createSettingsShowcaseLayout()} disabled={false} commit={() => 'noop'}
     fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
   expect(html.includes('Back to Settings')).toBe(false)
-  expect(html.match(/class="settings-section"/g)).toHaveLength(1)
+  expect(html.match(/class="settings-section[" ]/g)).toHaveLength(1)
   expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
   // Radio buttons: the legend fonts, the unit segment and the snap mode cards.
   const radios = { 'legend-font': 8, 'grid-units': 2, snap: 3 } as Partial<Record<string, number>>
@@ -255,4 +256,13 @@ it('keeps each Settings summary to one short value: the layout name, the color, 
   expect(summaries[3]).not.toContain('Grid')
   expect(summaries[4]).toBe('Pixel')
   expect(html).not.toContain('kiyu')
+})
+
+it('shows the background color as a round dot with a fine rim, in the heading and on the field', () => {
+  const css = readFileSync('src/features/layout-editor/settings/settings.css', 'utf8')
+  expect(css).toMatch(/\.settings-background-swatch \{[^}]*width: 12px;[^}]*border: 1px solid var\(--ij-color-border-strong\);[^}]*border-radius: 50%;/)
+  expect(css).toMatch(/\.settings-display-section \.color-picker-swatch \{[^}]*border-color: var\(--ij-color-border-strong\);[^}]*border-radius: 50%;/)
+  const detail = renderToStaticMarkup(<EditorSettingsContent open="display" onOpenChange={vi.fn()} layout={createSettingsShowcaseLayout()}
+    disabled={false} commit={() => 'noop'} />)
+  expect(detail).toContain('class="settings-section settings-display-section"')
 })
