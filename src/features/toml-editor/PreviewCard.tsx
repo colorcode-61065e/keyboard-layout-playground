@@ -46,7 +46,7 @@ export function PreviewCard({ id, headingId, layout, stale, status, statusText, 
       aria-hidden="true" focusable="false"
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`} preserveAspectRatio="xMidYMid meet">
       {showGrid && <GridLayer spacing={gridSpacing} pixelsPerU={pixelsPerU}
-        viewBox={viewBox} background={PREVIEW_BACKGROUND} patternId="toml-editor-grid" dots />}
+        viewBox={viewBox} background={PREVIEW_BACKGROUND} patternId="toml-editor-grid" />}
       {keys !== undefined && <g className="toml-editor-keys"><LayoutArtwork visual={keys.visual} resourceNamespace="toml-editor" /></g>}
     </svg>
     <header className="toml-editor-preview-header">

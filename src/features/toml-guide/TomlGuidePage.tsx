@@ -113,7 +113,7 @@ function LayoutPreview({ toml, marks, instance, className, align = 'center' }: {
       width={fills ? frameWidth : contentWidth} height={height * PREVIEW_PIXELS_PER_U}
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}>
       {editor.showGrid && <GridLayer spacing={editor.gridSpacing} pixelsPerU={pixelsPerU} viewBox={viewBox}
-        background={PREVIEW_CANVAS} patternId={'toml-guide-grid-' + instance} dots />}
+        background={PREVIEW_CANVAS} patternId={'toml-guide-grid-' + instance} />}
       <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
       {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
         x={x} y={y} width={width} height={height} rx={.06} />)}

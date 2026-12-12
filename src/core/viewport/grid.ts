@@ -11,8 +11,27 @@ export function computeRenderedGridSpacing(spacing: GridSpacing, pixelsPerU: num
   const multiplier = 2 ** Math.max(0, Math.ceil(Math.log2(VIEWPORT_TOKENS.minRenderedGridSpacingPx / smallestPx)))
   return { x: spacing.x * multiplier, y: spacing.y * multiplier, multiplier }
 }
-/** Effective Phase 8A background is a resolved six-digit hex color. */
-export function gridColor(background: string): string {
+/** How far a grid dot's luma sits from the background's, out of 255: the phone Playground's dots on #E8E8E8. */
+export const GRID_DOT_CONTRAST = 70
+
+/**
+ * The colour and opacity of a grid dot on `background`: black on a light background and white on a dark one, with
+ * the opacity chosen so the dot ends up GRID_DOT_CONTRAST luma steps from the background on any background. A
+ * fixed opacity would fade the dots on white and on near-black.
+ */
+/** `background` is a resolved six-digit hex colour. */
+export function gridDotStyle(background: string): { color: string; opacity: number } {
   const rgb = [1, 3, 5].map(offset => parseInt(background.slice(offset, offset + 2), 16))
-  return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2] < 128 ? '#FFFFFF' : '#000000'
+  const luma = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]
+  const light = luma >= 128
+  const room = light ? luma : 255 - luma
+  return { color: light ? '#000000' : '#FFFFFF', opacity: Math.min(.6, GRID_DOT_CONTRAST / room) }
+}
+
+/**
+ * A grid dot's radius in screen pixels. On a dense screen (a phone) 1.25px draws a crisp dot; on a 1x screen a dot
+ * that small antialiases into a faint smudge, so it gets 1.5px to read the same.
+ */
+export function gridDotRadiusPx(devicePixelRatio: number): number {
+  return devicePixelRatio >= 2 ? 1.25 : 1.5
 }

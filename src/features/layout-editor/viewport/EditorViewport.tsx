@@ -470,7 +470,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     data-resize-cursor={resizeCursor}
     style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
     {effectiveLayout.editor.showGrid && <GridLayer spacing={effectiveLayout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
-      viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} dots={phoneLayout} />}
+      viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
     <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
     <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
       pixelsPerU={state.pixelsPerU} />
