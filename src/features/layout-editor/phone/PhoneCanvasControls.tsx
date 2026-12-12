@@ -9,12 +9,17 @@ export type CanvasTool = 'select' | 'multi' | 'pan'
 /** How long the description of a tool just chosen stays above the toolbar. */
 export const TOOL_HINT_MS = 2500
 
-/** Floating toolbar at the bottom left of the phone canvas: the canvas tools, then the zoom button. */
-export function PhoneCanvasToolbar({ tool, setTool, busy, zoom }: {
+/**
+ * Floating toolbar at the bottom left of the canvas: the canvas tools, then the zoom. On a phone the zoom is a
+ * button opening its card (`zoomLayout="menu"`); on a PC it is zoom out, the zoom shown, zoom in and fit, in the
+ * toolbar itself (`"inline"`).
+ */
+export function PhoneCanvasToolbar({ tool, setTool, busy, zoom, zoomLayout = 'menu' }: {
   tool: CanvasTool
   setTool: (tool: CanvasTool) => void
   busy: boolean
   zoom: Parameters<typeof ZoomControl>[0]
+  zoomLayout?: 'menu' | 'inline'
 }) {
   const { t } = useTranslation()
   const helpId = useId()
@@ -44,9 +49,23 @@ export function PhoneCanvasToolbar({ tool, setTool, busy, zoom }: {
       <span id={helpId} className="visually-hidden">{t('selectionMode.help')}</span>
     </div>
     <span className="phone-toolbar-divider" aria-hidden="true" />
-    <ZoomControl {...zoom} />
+    {zoomLayout === 'menu' ? <ZoomControl {...zoom} /> : <InlineZoom {...zoom} />}
   </div>
   </>
+}
+
+/** Zoom out, the zoom shown (not a button), zoom in and fit, as the PC toolbar shows them. */
+function InlineZoom({ percent, disabled = false, zoomInDisabled, zoomOutDisabled, zoomIn, zoomOut, fit }: Parameters<typeof ZoomControl>[0]) {
+  const { t } = useTranslation()
+  return <div className="canvas-zoom-inline" role="group" aria-label={t('viewport.controls')}>
+    <button type="button" className="phone-tool-button" aria-label={t('viewport.zoomOut')} disabled={disabled || zoomOutDisabled}
+      onClick={zoomOut}><StudioIcon name="zoom-out" /></button>
+    <output className="canvas-zoom-value" aria-label={t('viewport.zoomScale')}>{percent}%</output>
+    <button type="button" className="phone-tool-button" aria-label={t('viewport.zoomIn')} disabled={disabled || zoomInDisabled}
+      onClick={zoomIn}><StudioIcon name="zoom-in" /></button>
+    <button type="button" className="phone-tool-button" aria-label={t('viewport.fit')} disabled={disabled}
+      onClick={fit}><StudioIcon name="fit" /></button>
+  </div>
 }
 
 /** "Place 1.50u" with its cancel button, at the top centre of the canvas so it never sits under a drag. */
@@ -56,6 +75,19 @@ export function PlacementBanner({ preset, cancel }: { preset: string; cancel: ()
     <span role="status">{t('palette.place', { preset })}</span>
     <button type="button" data-inspector-navigation="" data-lifecycle-intent="" onClick={cancel}>{t('palette.cancel')}</button>
   </div>
+}
+
+/**
+ * The PC add-key button at the bottom right of the canvas, with its text: lavender, and the deep accent with a
+ * close icon while its card is open.
+ */
+export function AddKeyButton({ open, disabled, onClick, buttonRef }: {
+  open: boolean; disabled: boolean; onClick: () => void; buttonRef?: React.Ref<HTMLButtonElement>
+}) {
+  const { t } = useTranslation()
+  return <button ref={buttonRef} type="button" className="editor-add-key-button" aria-expanded={open} disabled={disabled}
+    data-inspector-navigation="" data-lifecycle-intent="" onClick={onClick}>
+    <StudioIcon name={open ? 'close' : 'plus'} size={20} />{t('palette.add')}</button>
 }
 
 /** The add-key button at the bottom right of the canvas. */

@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -6,7 +6,6 @@ import { parseNumericRotationInput } from './numericRotation'
 import type { TransformMode } from './types'
 import { useTranslation } from 'react-i18next'
 import '../../../shared/i18n/i18n'
-import { HudIconButton } from '../viewport/HudIcon'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 
 const ANCHORS: readonly Anchor[] = [
@@ -15,29 +14,13 @@ const ANCHORS: readonly Anchor[] = [
   'bottom-left', 'bottom-center', 'bottom-right',
 ]
 
-export function HistoryHudControls({ interactionActive, canUndo, canRedo, undo, redo }: {
-  interactionActive: boolean
-  canUndo: boolean
-  canRedo: boolean
-  undo: () => void
-  redo: () => void
-}) {
-  const { t } = useTranslation()
-  return <div className="history-controls hud-cluster" role="group" aria-label={t('transform.history')}>
-    <HudIconButton label={t('transform.undo')} icon="undo" disabled={interactionActive || !canUndo} onClick={undo}/>
-    <HudIconButton label={t('transform.redo')} icon="redo" disabled={interactionActive || !canRedo} onClick={redo}/>
-  </div>
-}
-
 /**
- * `hud` is the PC layout, with the fine controls opened by a text toggle and closed with the selection.
- * `phone` puts the mode switch and an icon toggle on one floating row, with the fine controls in a card
- * below; whether they are open belongs to the caller (`fineOpen`), so they can stay open across selections.
+ * The mode switch on a floating row with the fine-controls toggle, an icon in a card of its own, beside it, and
+ * the fine controls in a card below, on a phone and a PC alike. Whether they are open belongs to the caller
+ * (`fineOpen`), so they can stay open across selections.
  */
 export function TransformHudControls({ layout, selection, mode, anchor, interactionActive,
-  setMode, setAnchor, applyNumericResize, applyNumericRotation, variant = 'hud', fineOpen: phoneFineOpen = false,
-  onFineOpenChange }: {
-  variant?: 'hud' | 'phone'
+  setMode, setAnchor, applyNumericResize, applyNumericRotation, fineOpen = false, onFineOpenChange }: {
   fineOpen?: boolean
   onFineOpenChange?: (open: boolean) => void
   layout: KeyboardLayout
@@ -52,17 +35,12 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
 }) {
   const { t } = useTranslation()
   const panelId = useId()
-  const toggleRef = useRef<HTMLButtonElement>(null)
   const selectionKey = JSON.stringify(selection.selectedKeyIds)
-  const [fineState, setFineState] = useState({ selectionKey, open: false })
-  if (fineState.selectionKey !== selectionKey) setFineState({ selectionKey, open: false })
-  const fineOpen = fineState.selectionKey === selectionKey && fineState.open
   const selectedKey = selection.selectedKeyIds.length === 1
     ? layout.keys.find(key => key.id === selection.selectedKeyIds[0]) : undefined
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
   if (count === 0) return null
-  const phone = variant === 'phone'
   const modeControls = <>
     {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
       <button type="button" aria-pressed={mode === 'resize'} disabled={interactionActive}
@@ -86,63 +64,35 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
   const anchorPicker = <div className="anchor-picker">{ANCHORS.map(item => <button key={item} type="button"
     aria-label={t('transform.anchorValue', { anchor: item })} aria-pressed={anchor === item}
     disabled={interactionActive} onClick={() => setAnchor(item)}><span aria-hidden="true" /></button>)}</div>
-  if (phone) return <div className="hud-transform hud-cluster hud-transform-phone" data-selection-kind={count === 1 ? 'single' : 'multi'}
+  return <div className="hud-transform hud-cluster hud-transform-phone" data-selection-kind={count === 1 ? 'single' : 'multi'}
     role="group" aria-label={t('transform.controls')}>
     <div className="hud-transform-bar">
       <div className="hud-transform-row">{modeControls}</div>
       <div className="hud-fine-toggle-card">
-        <button type="button" className="hud-fine-toggle-phone" aria-label={t('transform.fineControls')} aria-pressed={phoneFineOpen}
-          aria-controls={phoneFineOpen ? panelId : undefined} disabled={interactionActive}
-          onClick={() => onFineOpenChange?.(!phoneFineOpen)}><StudioIcon name="sliders" /></button>
+        <button type="button" className="hud-fine-toggle-phone" aria-label={t('transform.fineControls')} aria-pressed={fineOpen}
+          aria-controls={fineOpen ? panelId : undefined} disabled={interactionActive}
+          onClick={() => onFineOpenChange?.(!fineOpen)}><StudioIcon name="sliders" /></button>
       </div>
     </div>
-    {phoneFineOpen && <div id={panelId} className="hud-fine-panel-phone" role="group" aria-label={t('transform.fineControls')}
+    {fineOpen && <div id={panelId} className="hud-fine-panel-phone" role="group" aria-label={t('transform.fineControls')}
       data-fine-content={rotationMode ? 'rotate' : 'resize'}>
       {rotationMode && <>
         <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
           <span className="phone-fine-label" aria-hidden="true">{t('transform.pivot')}</span>
           {anchorPicker}
         </div>
-        <NumericRotationControls key={`${selectionKey}:${mode}`} variant="phone"
+        <NumericRotationControls key={`${selectionKey}:${mode}`}
           interactionActive={interactionActive} applyNumericRotation={applyNumericRotation} />
       </>}
-      {selectedKey && mode === 'resize' && <NumericResizeControls variant="phone"
+      {selectedKey && mode === 'resize' && <NumericResizeControls
         key={`${selectedKey.id}:${selectedKey.shape.primary.width}:${selectedKey.shape.primary.height}`}
         initialWidth={selectedKey.shape.primary.width} initialHeight={selectedKey.shape.primary.height}
         interactionActive={interactionActive} applyNumericResize={applyNumericResize} />}
     </div>}
   </div>
-  return <div className="hud-transform hud-cluster" data-selection-kind={count === 1 ? 'single' : 'multi'} role="group" aria-label={t('transform.controls')}>
-    {modeControls}
-    <button ref={toggleRef} type="button" className="hud-fine-toggle" aria-expanded={fineOpen} aria-controls={panelId}
-      disabled={interactionActive} onClick={() => setFineState({ selectionKey, open: !fineOpen })}>{t('transform.fineControls')}</button>
-    <div id={panelId} className="hud-fine-panel" role="group" aria-label={t('transform.fineControls')} hidden={!fineOpen}>
-    {fineOpen && <>
-      <button type="button" className="hud-fine-close" aria-label={t('transform.closeFineControls')}
-        onClick={() => { setFineState({ selectionKey, open: false }); toggleRef.current?.focus() }}><StudioIcon name="close" /></button>
-    {rotationMode && <div className="rotation-anchor-control" role="group" aria-label={t('transform.anchor')}>
-      <span>{t('transform.pivot')}</span>
-      {anchorPicker}
-    </div>}
-    {rotationMode && <NumericRotationControls
-      key={`${selectionKey}:${mode}`}
-      interactionActive={interactionActive}
-      applyNumericRotation={applyNumericRotation}
-    />}
-    {selectedKey && mode === 'resize' && <NumericResizeControls
-      key={`${selectedKey.id}:${selectedKey.shape.primary.width}:${selectedKey.shape.primary.height}`}
-      initialWidth={selectedKey.shape.primary.width}
-      initialHeight={selectedKey.shape.primary.height}
-      interactionActive={interactionActive}
-      applyNumericResize={applyNumericResize}
-    />}
-    </>}
-    </div>
-  </div>
 }
 
-function NumericRotationControls({ interactionActive, applyNumericRotation, variant = 'hud' }: {
-  variant?: 'hud' | 'phone'
+function NumericRotationControls({ interactionActive, applyNumericRotation }: {
   interactionActive: boolean
   applyNumericRotation: (deltaDegrees: number) => boolean
 }) {
@@ -160,7 +110,7 @@ function NumericRotationControls({ interactionActive, applyNumericRotation, vari
     }
   }
   const invalid = delta === undefined
-  if (variant === 'phone') return <div className="numeric-rotation-controls numeric-controls-phone" role="group" aria-label={t('transform.relative')}>
+  return <div className="numeric-rotation-controls numeric-controls-phone" role="group" aria-label={t('transform.relative')}>
     <div className="numeric-rotation-row">
       <PhoneNumberField label={t('transform.rotateBy')} unit="°">
         <input aria-label={t('transform.rotateByAria')} inputMode="decimal" value={value}
@@ -170,20 +120,9 @@ function NumericRotationControls({ interactionActive, applyNumericRotation, vari
     </div>
     {invalid && <output className="numeric-rotation-error">{t('transform.rotationError')}</output>}
   </div>
-  return <div className="numeric-rotation-controls" role="group" aria-label={t('transform.relative')}>
-    <div className="numeric-rotation-row">
-      <label>{t('transform.rotateBy')} <input aria-label={t('transform.rotateByAria')} inputMode="decimal" value={value}
-        aria-invalid={invalid || undefined} disabled={interactionActive}
-        onChange={event => setValue(event.target.value)} onKeyDown={keydown} /></label>
-      <span aria-hidden="true">deg</span>
-      <button type="button" disabled={interactionActive || invalid} onClick={apply}>{t('transform.apply')}</button>
-    </div>
-    {invalid && <output className="numeric-rotation-error">{t('transform.rotationError')}</output>}
-  </div>
 }
 
-function NumericResizeControls({ initialWidth, initialHeight, interactionActive, applyNumericResize, variant = 'hud' }: {
-  variant?: 'hud' | 'phone'
+function NumericResizeControls({ initialWidth, initialHeight, interactionActive, applyNumericResize }: {
   initialWidth: number
   initialHeight: number
   interactionActive: boolean
@@ -206,7 +145,7 @@ function NumericResizeControls({ initialWidth, initialHeight, interactionActive,
       apply()
     }
   }
-  if (variant === 'phone') return <div className="numeric-resize-controls numeric-controls-phone" role="group" aria-label={t('transform.primarySize')}>
+  return <div className="numeric-resize-controls numeric-controls-phone" role="group" aria-label={t('transform.primarySize')}>
     <PhoneNumberField label={t('inspector.fields.width')} unit="u">
       <input aria-label={t('transform.primaryWidth')} inputMode="decimal" value={width}
         aria-invalid={invalid || undefined} disabled={interactionActive}
@@ -216,17 +155,6 @@ function NumericResizeControls({ initialWidth, initialHeight, interactionActive,
         aria-invalid={invalid || undefined} disabled={interactionActive}
         onChange={event => { setHeight(event.target.value); setInvalid(false) }} onKeyDown={keydown} /></PhoneNumberField>
     <button type="button" className="phone-fine-apply" disabled={interactionActive} onClick={apply}>{t('transform.apply')}</button>
-    {invalid && <output className="numeric-resize-error">{t('transform.resizeError')}</output>}
-  </div>
-  return <div className="numeric-resize-controls" role="group" aria-label={t('transform.primarySize')}>
-    <label>W <input aria-label={t('transform.primaryWidth')} inputMode="decimal" value={width}
-      aria-invalid={invalid || undefined} disabled={interactionActive}
-      onChange={event => { setWidth(event.target.value); setInvalid(false) }} onKeyDown={keydown} /></label>
-    <label>H <input aria-label={t('transform.primaryHeight')} inputMode="decimal" value={height}
-      aria-invalid={invalid || undefined} disabled={interactionActive}
-      onChange={event => { setHeight(event.target.value); setInvalid(false) }} onKeyDown={keydown} /></label>
-    <span aria-hidden="true">u</span>
-    <button type="button" disabled={interactionActive} onClick={apply}>{t('transform.apply')}</button>
     {invalid && <output className="numeric-resize-error">{t('transform.resizeError')}</output>}
   </div>
 }

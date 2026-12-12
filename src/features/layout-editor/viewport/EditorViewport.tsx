@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { KeyPalette } from '../palette/KeyPalette'
-import { PaletteDisclosure } from '../palette/PaletteDisclosure'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
 import { PlacementPreview } from '../placement/PlacementPreview'
 import { useKeyLifecycle } from '../lifecycle/useKeyLifecycle'
@@ -26,39 +26,44 @@ import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
 import type { HoverTarget } from '../selection/interactions'
 import { useLayoutEditor } from '../editor/useLayoutEditor'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
-import { CanvasHud } from './CanvasHud'
 import { TransformHudControls } from '../controls/EditorTransformToolbar'
 import { KeyInspector } from '../inspector/KeyInspector'
 import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
 import { useViewport } from './useViewport'
 import './viewport.css'
+import './desk.css'
 import { DocumentDialog } from '../io/DocumentDialog'
 import type { ImportInput, ImportSample } from '../io/importSession'
 import { IssueMessage } from '../io/IssueList'
 import type { TomlImportIssue } from '../../../core/io/toml/types'
 import { ExportDialog } from '../io/ExportDialog'
-import type { DocumentAction } from '../io/DocumentMenu'
-import { CanvasControlDescription, ControlsCheatList, EditorUtilities } from './EditorUtilities'
+import { DOCUMENT_ACTION_ICONS, DOCUMENT_ACTIONS, type DocumentAction } from '../io/documentActions'
+import { CanvasControlDescription, ControlsCheatList } from './ControlsCheatSheet'
+import { AboutPopover, PlaygroundNavActions } from './PlaygroundChrome'
+import { useSiteNavSlots } from '../../../shared/ui/siteNavSlots'
 import { FloatingSheet } from '../../../shared/ui/FloatingSheet'
 import { MenuButton, MenuSection, MobileTopBar, PopupMenu } from '../../../shared/ui/MobileTopBar'
-import { StudioIcon, type StudioIconName } from '../../../shared/ui/StudioIcon'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { matchesMedia, PHONE_MEDIA_QUERY, useMediaQuery } from '../../../shared/ui/useMediaQuery'
-import { AddKeyFab, PhoneCanvasToolbar, PlacementBanner, type CanvasTool } from '../phone/PhoneCanvasControls'
+import { AddKeyButton, AddKeyFab, PhoneCanvasToolbar, PlacementBanner, type CanvasTool } from '../phone/PhoneCanvasControls'
 import '../phone/phone.css'
 import { TemplateDialog } from '../templates/TemplateDialog'
 import { createClipboardWriter } from '../io/browserIo'
 import type { ExportSnapshot } from '../io/exportSession'
 import { useTranslation } from 'react-i18next'
 import { useLanguageGuard } from '../../../shared/i18n/languageContext'
-import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 import { attachPointerOwnershipCoordinator } from '../pointer/ownership'
 import type { PointerOwnershipController, PointerOwnershipState, TouchNavigationCancelReason } from '../pointer/ownership'
 import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
 import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
 
-/** What the app gives the phone layout: the page name and the site's parts of the menu. */
+/**
+ * What the Playground page gives the editor: the page name and the site's parts of the phone menu, and the
+ * About contents (a sheet on a phone, a popover in the PC navigation). With it, the PC layout fills the screen
+ * below the site navigation and puts its actions there.
+ */
 export interface PhoneChrome {
   readonly pageTitle: string
   /** The menu's "Pages" section. */
@@ -70,14 +75,11 @@ export interface PhoneChrome {
 }
 
 type PhoneSheet = 'add' | 'detail' | 'help' | 'about'
-const DOCUMENT_ACTION_ICONS: Readonly<Record<DocumentAction, StudioIconName>> = {
-  new: 'file', template: 'layers', import: 'folder', export: 'download',
-}
 
 /** The file actions as items of the phone menu. */
 function DocumentMenuItems({ disabled, onChoose }: { disabled: boolean; onChoose: (action: DocumentAction) => void }) {
   const { t } = useTranslation()
-  return <>{(['new', 'template', 'import', 'export'] as const).map(action => <MenuButton key={action} icon={DOCUMENT_ACTION_ICONS[action]}
+  return <>{DOCUMENT_ACTIONS.map(action => <MenuButton key={action} icon={DOCUMENT_ACTION_ICONS[action]}
     disabled={disabled} data-inspector-navigation="" data-lifecycle-intent=""
     onClick={() => onChoose(action)}>{t(`document.menuItems.${action}`)}</MenuButton>)}</>
 }
@@ -91,7 +93,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   exportLegendFont = legendFont, exportFontPreset,
   label, showSelectionStatus = false, showMoveStatus = false, showTransformStatus = false,
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
-  onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport, initialImportIssues, phone }: {
+  onLayoutChange, importSamples = [], documentSession, initialImport, initialImportIssues, phone }: {
   documentSession?: object
   /** Enables the phone layout, used while the screen is at most 900px wide (PHONE_MEDIA_QUERY). */
   phone?: PhoneChrome
@@ -127,7 +129,6 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showLifecycleStatus?: boolean
   showTouchStatus?: boolean
   onLayoutChange?: (layout: KeyboardLayout) => void
-  utilityTrailing?: ReactNode
 }) {
   const { t } = useTranslation()
   const effectiveLabel = label ?? t('viewport.label')
@@ -346,11 +347,18 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [sheetMoreOpen, setSheetMoreOpen] = useState(false)
   const [sheet, setSheet] = useState<PhoneSheet | undefined>(undefined)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialInspectorTab ?? 'selection')
-  // Fine controls on a phone: one detail at a time. While they are open a new selection updates them
+  // The PC add-key card. As the old palette did, it opens by itself for a document with no keys.
+  const [addState, setAddState] = useState(() => ({ session, open: !phoneAtMount && sessionLayout.keys.length === 0 }))
+  if (addState.session !== session) setAddState({ session, open: sessionLayout.keys.length === 0 })
+  const addOpen = !phoneLayout && addState.session === session && addState.open
+  const addButtonRef = useRef<HTMLButtonElement>(null)
+  const addCardRef = useRef<HTMLElement>(null)
+  const navSlots = useSiteNavSlots()
+  // Fine controls: one detail at a time on a phone. While they are open a new selection updates them
   // instead of opening the detail sheet; opening them closes the sheet, and opening the sheet closes them.
   const [fineState, setFineState] = useState(() => ({ session, open: false }))
   if (fineState.session !== session) setFineState({ session, open: false })
-  const fineOpen = phoneLayout && fineState.session === session && fineState.open
+  const fineOpen = fineState.session === session && fineState.open
   // The detail sheet follows the selection: a new selection opens it on its first tab, and clearing the
   // selection closes it unless it is showing groups and tags or settings. Clearing it closes the fine controls.
   const selectionKey = selection.selectedKeyIds.join('\n')
@@ -583,7 +591,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         <div ref={canvasTopRef} className="phone-canvas-top">
           {placement.active && placement.appearance.preset
             ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
-            : <TransformHudControls key={document.number} variant="phone" layout={formalLayout} selection={selection}
+            : <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
               mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
               setMode={next => {
                 editor.setTransformMode(next)
@@ -640,41 +648,97 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     {secondaryControls}
   </div>
   if (phoneLayout && phone) return renderPhone(phone)
-  return <div className={`editor-viewport${showInspector ? ' editor-viewport-with-inspector' : ''}`} role="group" aria-label={effectiveLabel}
-    {...rootHandlers}>
-
+  const setAddOpen = (open: boolean) => {
+    setDraftRevision(value => value + 1)
+    if (!open) {
+      placement.cancel()
+      // Keeps keyboard context when a focused tile is about to disappear.
+      if (addCardRef.current?.contains(globalThis.document.activeElement)) addButtonRef.current?.focus({ preventScroll: true })
+    }
+    setAddState({ session, open })
+  }
+  const navActions = <PlaygroundNavActions fileDisabled={ioBusy} fileTriggerRef={menuTrigger} onChoose={openDocumentDialog}
+    busy={busy} canUndo={history.past.length > 0} canRedo={history.future.length > 0} undo={editor.undo} redo={editor.redo}
+    canPaste={lifecycle.canPaste} paste={lifecycle.paste} />
+  const about = phone && <AboutPopover>{phone.about}</AboutPopover>
+  // In the site navigation when there is one; otherwise (a showcase) in a bar above the canvas.
+  const inNav = !!navSlots.actions
+  const chromeActions = inNav
+    ? <>{createPortal(<div className="playground-nav-actions" key={document.number} inert={!!modal}>{navActions}</div>, navSlots.actions!)}
+      {about && navSlots.brand && createPortal(<div className="playground-nav-about" inert={!!modal}>{about}</div>, navSlots.brand)}</>
+    : <div className="editor-desk-bar" key={document.number} inert={!!modal}>{about}{navActions}</div>
+  const deskClass = ['editor-viewport', 'editor-viewport-desk', phone ? 'editor-viewport-page' : '',
+    showInspector ? 'editor-viewport-desk-with-detail' : ''].filter(Boolean).join(' ')
+  return <div className={deskClass} role="group" aria-label={effectiveLabel} data-icon-tooltips="" {...rootHandlers}>
     {dialogs}
-    <div className="editor-pre-canvas" inert={!!modal}>
-    <EditorUtilities key={document.number} disabled={ioBusy} triggerRef={menuTrigger} onChoose={openDocumentDialog} trailing={utilityTrailing} />
-    <UiMessage message={notification} className="io-notification" />
-    {importWarnings}
-    <PaletteDisclosure documentSession={session} initiallyOpen={sessionLayout.keys.length === 0}
-      disabled={interactionActive || viewportInteractionActive}
-      onNavigate={() => setDraftRevision(value => value + 1)} onCancel={placement.cancel}>
-      <KeyPalette selectedPresetId={placement.appearance.preset?.id}
-        placementLabel={placement.active ? placement.appearance.preset?.label : undefined} cancelPlacement={placement.cancel}
-        disabled={interactionActive || viewportInteractionActive}
-        legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
-        handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />
-    </PaletteDisclosure>
+    <IconTooltips />
+    {chromeActions}
+    <div className="editor-viewport-main editor-desk-canvas" inert={!!modal}>
+      <div className="canvas-region">
+        {canvasSvg}
+        <div ref={canvasTopRef} className="phone-canvas-top">
+          {placement.active && placement.appearance.preset
+            ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
+            : <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
+              mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
+              setMode={next => {
+                editor.setTransformMode(next)
+                if (fineOpen) setRevealRequest(value => value + 1)
+              }} setAnchor={editor.setAnchor} fineOpen={fineOpen} onFineOpenChange={setFineOpen}
+              applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation} />}
+          <PhoneToast message={notification} persist={!!importWarnings}>{importWarnings}</PhoneToast>
+          <PhoneToast message={lifecycle.message} />
+        </div>
+        <PhoneCanvasToolbar tool={canvasTool} setTool={setCanvasTool} busy={busy} zoomLayout="inline" zoom={{
+          percent: zoomPercent, disabled: !measured || busy,
+          zoomInDisabled: state.pixelsPerU >= T.maxPixelsPerU, zoomOutDisabled: state.pixelsPerU <= T.minPixelsPerU,
+          zoomIn: () => zoom(T.zoomFactor), zoomOut: () => zoom(1 / T.zoomFactor), reset: resetZoom, fit: fitLayout,
+        }} />
+        <div className="editor-add-key">
+          <section ref={addCardRef} id={id + '-add'} className="editor-add-card phone-floating" role="dialog" aria-modal="false"
+            aria-labelledby={id + '-add-title'} hidden={!addOpen} onKeyDown={event => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return
+              event.preventDefault()
+              setAddOpen(false)
+              addButtonRef.current?.focus({ preventScroll: true })
+            }}>
+            <header className="editor-card-header">
+              <h2 id={id + '-add-title'} className="editor-card-title">{t('palette.add')}</h2>
+              <button type="button" className="mobile-icon-button" aria-label={t('common.actions.close')}
+                data-inspector-navigation="" data-lifecycle-intent="" onClick={() => setAddOpen(false)}><StudioIcon name="close" /></button>
+            </header>
+            {addOpen && <KeyPalette selectedPresetId={placement.appearance.preset?.id}
+              disabled={interactionActive || viewportInteractionActive}
+              legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
+              handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}
+          </section>
+          <AddKeyButton buttonRef={addButtonRef} open={addOpen} disabled={interactionActive || viewportInteractionActive}
+            onClick={() => setAddOpen(!addOpen)} />
+        </div>
+      </div>
     </div>
-    <div className="editor-viewport-main" inert={!!modal}>
-    <div className="canvas-region">
-    {canvasSvg}
-    <CanvasHud key={document.number} layout={formalLayout} selection={selection}
-      multiSelectMode={multiSelectMode} toggleMultiSelect={() => setMultiSelectState({ session, enabled: !multiSelectMode })}
-      busy={busy} canUndo={history.past.length > 0} canRedo={history.future.length > 0}
-      undo={editor.undo} redo={editor.redo} measured={measured}
-      zoomInDisabled={state.pixelsPerU >= T.maxPixelsPerU} zoomOutDisabled={state.pixelsPerU <= T.minPixelsPerU}
-      zoomIn={() => zoom(T.zoomFactor)} zoomOut={() => zoom(1 / T.zoomFactor)}
-      fit={fitLayout}
-      canPaste={lifecycle.canPaste} duplicate={lifecycle.duplicate} copy={lifecycle.copy}
-      paste={lifecycle.paste} remove={lifecycle.remove} message={lifecycle.message}
-      mode={editor.transformMode} anchor={editor.anchor} setMode={editor.setTransformMode} setAnchor={editor.setAnchor}
-      applyNumericResize={editor.applyNumericResize} applyNumericRotation={editor.applyNumericRotation}/>
-    </div>
-    </div>
-    {showInspector && <KeyInspector {...inspectorProps} initialTab={initialInspectorTab} />}
+    {showInspector && <section className="editor-detail-card" aria-labelledby={id + '-detail-title'} inert={!!modal}>
+      <header className="editor-card-header">
+        <h2 id={id + '-detail-title'} className="editor-card-title">{t('inspector.title')}</h2>
+        {selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
+          ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
+        {selectedCount > 0 && <div className="editor-card-actions">
+          <button type="button" className="mobile-icon-button phone-delete-button" aria-label={t('lifecycle.delete')}
+            data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.remove}>
+            <StudioIcon name="delete" /></button>
+          <PopupMenu label={t('lifecycle.controls')} open={sheetMoreOpen} onOpenChange={setSheetMoreOpen}
+            triggerProps={{ 'data-inspector-navigation': '', 'data-lifecycle-intent': '' }}>
+            <MenuButton icon="duplicate" disabled={busy} data-inspector-navigation="" data-lifecycle-intent=""
+              onClick={() => { setSheetMoreOpen(false); lifecycle.duplicate() }}>{t('lifecycle.duplicate')}</MenuButton>
+            <MenuButton icon="copy" disabled={busy} data-inspector-navigation="" data-lifecycle-intent=""
+              onClick={() => { setSheetMoreOpen(false); lifecycle.copy() }}>{t('lifecycle.copy')}</MenuButton>
+          </PopupMenu>
+        </div>}
+      </header>
+      <div className="editor-detail-body">
+        <KeyInspector {...inspectorProps} variant="card" tab={inspectorTab} onTabChange={setInspectorTab} />
+      </div>
+    </section>}
     {secondaryControls}
   </div>
 }

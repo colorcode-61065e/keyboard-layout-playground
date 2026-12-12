@@ -25,6 +25,7 @@ import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as se
 import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
 import { IssueMessage } from '../io/IssueList'
 import { useTranslation } from 'react-i18next'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import '../../../shared/i18n/i18n'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = [
@@ -52,9 +53,10 @@ export interface KeyInspectorProps {
   readonly setSelection: (selection: SelectionState) => void
   /**
    * `sheet` is the phone detail sheet: the sheet supplies the heading, X/Y/W/H sit in the overview, and the
-   * geometry screen keeps the rest of the shape as "Shape details". `panel` is the PC side panel.
+   * geometry screen keeps the rest of the shape as "Shape details". `card` is the PC detail card, built the same
+   * way, with the empty state centred under a pointer icon. `panel` is the older side panel.
    */
-  readonly variant?: 'panel' | 'sheet'
+  readonly variant?: 'panel' | 'sheet' | 'card'
   /** Controlled tab, for opening the inspector on a given tab from outside. */
   readonly tab?: InspectorTab
   readonly onTabChange?: (tab: InspectorTab) => void
@@ -191,7 +193,7 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
 
 export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, preview, commitDocument, commitBulk,
   view, navigate, variant = 'panel' }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
-  const sheet = variant === 'sheet'
+  const sheet = variant !== 'panel'
   const { t } = useTranslation()
   const count = selection.selectedKeyIds.length
   const key = count === 1 ? layout.keys.find(item => item.id === selection.selectedKeyIds[0]) : undefined
@@ -208,7 +210,10 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
     tagCount: (group: string, tagCount: number) => t('inspector.selection.summaries.tagCount', { group, count: tagCount }),
     positionCount: (positionCount: number) => t('inspector.selection.summaries.positionCount', { count: positionCount }),
   }
-  if (count === 0 || (count === 1 && !key)) return <p className="inspector-empty">{t('inspector.selection.empty')}</p>
+  if (count === 0 || (count === 1 && !key)) return variant === 'card'
+    ? <div className="inspector-empty-state"><span className="inspector-empty-icon"><StudioIcon name="pointer" /></span>
+      <p className="inspector-empty">{t('inspector.selection.empty')}</p></div>
+    : <p className="inspector-empty">{t('inspector.selection.empty')}</p>
   return <>
     {view === 'overview' ? <section className="selection-overview">
       {!sheet && <h3>{t('inspector.selection.title')}</h3>}
@@ -257,13 +262,15 @@ export function KeyInspector(props: KeyInspectorProps) {
   if (draftContext.tab !== tab) setDraftContext({ tab, value: draftContext.value + 1 })
   const navigating = useRef(false)
   const id = useId()
-  const sheet = props.variant === 'sheet'
+  const sheet = props.variant === 'sheet' || props.variant === 'card'
   const switchTab = (next: InspectorTab) => {
     if (next === tab) return
     if (props.onTabChange) props.onTabChange(next)
     else setOwnTab(next)
   }
-  return <aside inert={props.modalBlocked} className={sheet ? 'key-inspector key-inspector-sheet' : 'key-inspector'} aria-label={t('inspector.title')}>
+  const className = props.variant === 'card' ? 'key-inspector key-inspector-sheet key-inspector-card'
+    : sheet ? 'key-inspector key-inspector-sheet' : 'key-inspector'
+  return <aside inert={props.modalBlocked} className={className} aria-label={t('inspector.title')}>
     {sheet ? interactionActive && <p className="inspector-locked">{t('inspector.gestureActive')}</p>
       : <div className="key-inspector-header">
         <span>{t('inspector.title')}</span>{interactionActive && <span className="inspector-locked">{t('inspector.gestureActive')}</span>}</div>}

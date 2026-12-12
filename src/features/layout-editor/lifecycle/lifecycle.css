@@ -10,11 +10,8 @@
 .lifecycle-group-actions button { width: 100%; min-width: 0; }
 
 @media (min-width: 801px) {
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector .editor-viewport-svg,
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector > .key-inspector {
+  :is(.settings-showcase, .lifecycle-showcase) .editor-viewport-desk-with-detail .editor-viewport-svg {
     height: clamp(28rem, calc(100dvh - 27rem), 44rem);
-    max-height: none;
-    min-height: 0;
   }
 }
 

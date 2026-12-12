@@ -1,43 +1,33 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NavPopover } from '../../../shared/ui/NavPopover'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { COLLAPSIBLE_LABEL } from '../../../shared/ui/IconTooltips'
 import './io.css'
 
-export type DocumentAction = 'new' | 'template' | 'import' | 'export'
+import { DOCUMENT_ACTION_ICONS, DOCUMENT_ACTIONS, type DocumentAction } from './documentActions'
 
-export function DocumentMenu({ disabled, triggerRef, onChoose, onOpen, closeWhen = false }: {
+export type { DocumentAction } from './documentActions'
+
+/**
+ * "File ▾" in the PC navigation: New, New from template, Import and Export, as the phone menu's File section
+ * lists them. The menu closes on a choice, Escape, a press outside or focus moving away.
+ */
+export function DocumentMenu({ disabled, triggerRef, onChoose }: {
   disabled: boolean
   triggerRef: RefObject<HTMLButtonElement | null>
   onChoose: (action: DocumentAction) => void
-  onOpen?: () => void
-  closeWhen?: boolean
 }) {
   const { t } = useTranslation()
-  const id = 'document-menu-' + useId()
-  const root = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
-  }, [open])
-  if ((disabled || closeWhen) && open) setOpen(false)
-  return <div ref={root} className="document-menu" onKeyDown={event => {
-    if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus() }
-  }} onBlur={event => {
-    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
-  }}>
-    <span className="document-menu-trigger-slot"><button ref={triggerRef} type="button" className="document-menu-trigger"
-      data-inspector-navigation data-lifecycle-intent aria-label={t('document.menu')} aria-expanded={open} aria-controls={id}
-      disabled={disabled} onClick={() => { if (!open) onOpen?.(); setOpen(value => !value) }}>
-      <StudioIcon name="menu" /></button><span className="document-menu-tooltip" aria-hidden="true">{t('document.menu')}</span></span>
-    <div id={id} className="document-menu-panel" hidden={!open}>
-      {(['new', 'template', 'import', 'export'] as const).map(action => <button key={action} type="button"
-        data-inspector-navigation data-lifecycle-intent disabled={disabled} onClick={() => { setOpen(false); onChoose(action) }}>
-        {t(`document.menuItems.${action}`)}</button>)}
-    </div>
-  </div>
+  return <NavPopover open={open} onOpenChange={setOpen} label={t('site.menu.file')} triggerRef={triggerRef}
+    triggerClassName="site-nav-button document-menu-trigger" disabled={disabled} focusFirst panelLabel={t('site.menu.file')}
+    panelClassName="document-menu-panel" triggerProps={{ 'data-inspector-navigation': '', 'data-lifecycle-intent': '' }}
+    trigger={<><StudioIcon name="file" size={20} /><span {...{ [COLLAPSIBLE_LABEL]: '' }}>{t('site.menu.file')}</span>
+      <StudioIcon name="chevron-down" size={18} /></>}>
+    <ul className="mobile-menu-list">{DOCUMENT_ACTIONS.map(action => <li key={action}><button type="button"
+      className="mobile-menu-item" data-inspector-navigation="" data-lifecycle-intent="" disabled={disabled}
+      onClick={() => { setOpen(false); onChoose(action) }}><StudioIcon name={DOCUMENT_ACTION_ICONS[action]} size={20} />
+      <span>{t(`document.menuItems.${action}`)}</span></button></li>)}</ul>
+  </NavPopover>
 }

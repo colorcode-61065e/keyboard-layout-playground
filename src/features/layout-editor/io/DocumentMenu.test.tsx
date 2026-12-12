@@ -20,15 +20,18 @@ beforeEach(async () => {
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals() })
 
-it('discloses native, tabbable actions and closes after selection', async () => {
+it('shows "File ▾" and discloses the four file actions, closing after a choice', async () => {
   await render()
-  expect(trigger().getAttribute('aria-label')).toBe('Document menu')
+  expect(trigger().textContent).toBe('File')
+  expect(trigger().getAttribute('aria-label')).toBe('File')
   expect(trigger().getAttribute('aria-expanded')).toBe('false')
   expect(trigger().getAttribute('aria-controls')).toBe(panel().id)
+  expect(trigger().querySelector('[data-collapsible-label]')?.textContent).toBe('File')
   expect(panel().hidden).toBe(true)
   await click(trigger())
   expect(trigger().getAttribute('aria-expanded')).toBe('true')
   expect(Array.from(panel().querySelectorAll('button'), button => button.textContent)).toEqual(['New', 'New from template…', 'Import…', 'Export…'])
+  expect(document.activeElement).toBe(panel().querySelector('button'))
   await click(panel().querySelectorAll('button')[1])
   expect(choose).toHaveBeenCalledExactlyOnceWith('template')
   expect(panel().hidden).toBe(true)
@@ -38,11 +41,12 @@ it('discloses native, tabbable actions and closes after selection', async () => 
 
 it('closes on Escape, focus exit and outside pointerdown without consuming the outside event', async () => {
   await render(); await click(trigger())
-  await act(async () => trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
+  await act(async () => panel().querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
   expect(panel().hidden).toBe(true)
+  expect(document.activeElement).toBe(trigger())
   await click(trigger())
   const outside = host.querySelector<HTMLButtonElement>('#outside')!
-  await act(async () => { trigger().focus(); outside.focus() })
+  await act(async () => { panel().querySelector('button')!.focus(); outside.focus() })
   expect(panel().hidden).toBe(true)
   await click(trigger())
   const reached = vi.fn()
@@ -58,7 +62,7 @@ it('closes on Escape, focus exit and outside pointerdown without consuming the o
 it('disables busy actions and localizes without changing disclosure state', async () => {
   await render(); await click(trigger())
   await act(async () => appI18n.changeLanguage('ja'))
-  expect(trigger().getAttribute('aria-label')).toBe('ドキュメントメニュー')
+  expect(trigger().getAttribute('aria-label')).toBe('ファイル')
   expect(trigger().getAttribute('aria-expanded')).toBe('true')
   await render(true)
   expect(trigger().disabled).toBe(true)

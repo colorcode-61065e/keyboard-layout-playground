@@ -17,7 +17,9 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   // Empty Documents now start with the 12-thumbnail Palette expanded.
   expect(svg.match(/<svg[^>]*class="editor-viewport-svg"/g)).toHaveLength(1)
   expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(12)
-  expect(svg.match(/<svg /g)).toHaveLength(19) // Canvas, Palette thumbnails, Document menu, and five HUD icons.
+  // Every other SVG is a decorative chrome icon.
+  expect(svg.match(/<svg [^>]*>/g)!.filter(tag => !tag.includes('class="editor-viewport-svg"') && !tag.includes('class="key-palette-thumbnail"'))
+    .every(tag => tag.includes('aria-hidden="true"'))).toBe(true)
   expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
@@ -25,12 +27,12 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
   expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
   for (const name of ['Zoom in', 'Zoom out', 'Fit layout']) {
-    expect(svg).toContain('type="button" aria-label="' + name + '"')
+    expect(svg).toMatch(new RegExp('<button type="button"[^>]*aria-label="' + name + '"'))
   }
   expect(svg).not.toContain('aria-label="Editor transform controls"') // No selected Key.
   expect(svg).toContain('aria-label="Undo"')
   expect(svg).toContain('aria-label="Redo"')
-  expect(svg).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Multi-select: off"/)
+  expect(svg).toMatch(/<button[^>]*aria-label="Multi-select"[^>]*aria-pressed="false"/)
   expect(svg).toContain('data-multi-select-mode="false"')
 })
 it('showGrid=false removes the layer, preserving Artwork and controls', () => {

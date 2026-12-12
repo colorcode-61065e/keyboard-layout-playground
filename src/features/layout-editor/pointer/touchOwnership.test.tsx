@@ -307,8 +307,8 @@ describe('production EditorViewport touch ownership', () => {
     const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
     Object.assign(document, { elementFromPoint: () => svg })
-    const palette = host.querySelector<HTMLButtonElement>('.palette-disclosure-toggle')!
-    await act(async () => palette.click())
+    const palette = host.querySelector<HTMLButtonElement>('.editor-add-key-button')!
+    if (palette.getAttribute('aria-expanded') !== 'true') await act(async () => palette.click())
     const preset = Array.from(host.querySelectorAll<HTMLButtonElement>('button')).find(button => button.getAttribute('aria-label') === 'Place 1.00u')!
     await act(async () => preset.click())
     await pointer(svg, 'pointerdown', { pointerId: 1 })

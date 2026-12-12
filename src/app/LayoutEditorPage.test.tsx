@@ -85,7 +85,7 @@ describe('TOML handed over from the guide', () => {
     const page = document.createElement('div')
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
     expect(page.querySelector('.document-dialog')).toBeNull()
-    expect(page.querySelector('.io-notification')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
+    expect(page.querySelector('.message-toast-message')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
     expect([...page.querySelectorAll('.io-import-warnings li')].map(item => item.textContent))
       .toEqual(['Warning · 5 Keys have no Switch Mount (switch_mount): Q, W, E and 2 more'])
   })

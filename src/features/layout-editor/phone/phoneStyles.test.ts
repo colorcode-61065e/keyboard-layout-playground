@@ -75,12 +75,13 @@ it('puts the fine controls toggle in its own white card, lavender when on, and t
   expect(card).toContain('background: var(--ij-color-surface)')
   expect(card).toContain('box-shadow: var(--ij-shadow-floating)')
   expect(card).toContain('border-radius: var(--ij-radius-panel)')
-  expect(rule(phone, '.editor-viewport-phone .hud-transform-bar')).toContain('gap: var(--ij-space-2)')
+  // Shared with the PC layout: the selector names both roots.
+  expect(phone).toMatch(/:is\(\.editor-viewport-phone, \.editor-viewport-desk\) \.hud-transform-bar \{[^}]*gap: var\(--ij-space-2\)/)
   const on = rule(phone, '.hud-fine-toggle-phone[aria-pressed="true"]')
   expect(on).toContain('background: var(--ij-color-accent-soft)')
   expect(on).not.toContain('border')
   expect(on).not.toMatch(/var\(--ij-color-accent\)/)
-  const panel = rule(phone, '.editor-viewport-phone .hud-fine-panel-phone')
+  const panel = phone.match(/:is\(\.editor-viewport-phone, \.editor-viewport-desk\) \.hud-fine-panel-phone \{([^}]*)\}/)![1]
   expect(panel).toContain('margin: 0 var(--ij-space-1)')
   expect(panel).toContain('padding: var(--ij-space-3)')
   expect(panel).toContain('border-radius: var(--ij-radius-panel)')

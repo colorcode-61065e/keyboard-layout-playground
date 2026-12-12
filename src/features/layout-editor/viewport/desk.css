@@ -1,0 +1,156 @@
+/*
+ * The Playground on a PC (EditorViewport wider than 900px): the canvas card on the left, the 360px detail card on
+ * the right, 12px apart. On the Playground page (`editor-viewport-page`) they fill the screen below the site
+ * navigation and the page does not scroll; in a showcase they keep the canvas's own height. The canvas carries
+ * the phone's floating parts: the switch and messages at the top centre, the toolbar at the bottom left, and
+ * "+ Add key" with its card at the bottom right. Tokens only.
+ */
+.editor-viewport-desk {
+  display: grid;
+  grid-template-areas: "bar" "canvas" "secondary";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: var(--ij-space-3);
+}
+.editor-viewport-desk-with-detail {
+  grid-template-areas: "bar bar" "canvas detail" "secondary secondary";
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.editor-desk-bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ij-space-1); }
+.editor-desk-canvas { grid-area: canvas; min-width: 0; min-height: 0; }
+.editor-viewport-desk > .editor-secondary-controls { grid-area: secondary; min-width: 0; }
+.editor-viewport-desk > .editor-secondary-controls:not(:has(> :not(.visually-hidden))) { display: none; }
+.editor-desk-canvas .canvas-region { overflow: hidden; border-radius: var(--ij-radius-panel); box-shadow: var(--ij-shadow-card); }
+.editor-viewport-desk .editor-viewport-svg { border-radius: inherit; }
+.editor-viewport-desk .editor-viewport-svg:focus { outline: none; }
+.editor-viewport-desk .editor-viewport-svg:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
+
+/* The Playground page: the editor fills the screen below the navigation, and only the cards scroll inside. */
+html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.layout-editor-page:has(.editor-viewport-page) { max-width: none; margin: 0; padding: 0; }
+.layout-editor-page:has(.editor-viewport-page) > header {
+  position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.layout-editor-page:has(.editor-viewport-page) > header .editor-page-intro { display: none; }
+.editor-viewport-page {
+  box-sizing: border-box;
+  height: calc(100dvh - var(--site-nav-block-size));
+  min-height: 480px;
+  padding: var(--ij-space-3);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.editor-viewport-page .canvas-region { height: 100%; }
+.editor-viewport-page .editor-viewport-svg { height: 100%; }
+
+/* The detail card: the heading row, then the inspector scrolling inside. */
+.editor-detail-card {
+  grid-area: detail;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-card);
+}
+.editor-card-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ij-space-2); min-height: 56px; padding: var(--ij-space-1) var(--ij-space-2) 0 var(--ij-space-4); }
+.editor-card-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
+.editor-card-actions { display: flex; align-items: center; margin-left: auto; }
+.editor-detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
+.editor-detail-body .key-inspector-card { display: flex; flex-direction: column; min-height: 100%; }
+.editor-detail-body .key-inspector-card > div:last-child { display: flex; flex: 1 1 auto; flex-direction: column; }
+.editor-detail-body .key-inspector-card .key-inspector-content:not([hidden]) { flex: 1 1 auto; }
+.key-inspector-card .inspector-tabs { top: calc(var(--ij-space-2) * -1); }
+.key-inspector.key-inspector-card .inspector-tabs button { white-space: nowrap; }
+/* No key selected: the pointer icon and the sentence, in the middle of the card. */
+.inspector-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ij-space-3);
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 240px;
+  padding: var(--ij-space-6) var(--ij-space-4);
+  text-align: center;
+}
+.inspector-empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); color: var(--ij-color-text); }
+.inspector-empty-state .inspector-empty { max-width: 220px; padding: 0; color: var(--ij-color-text-muted); font-size: 14px; line-height: 1.6; }
+
+/* Bottom right of the canvas: "+ Add key", lavender, deep accent while its card is open above it. */
+.editor-add-key {
+  position: absolute;
+  z-index: 3;
+  right: var(--ij-space-3);
+  bottom: var(--ij-space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ij-space-3);
+  max-width: calc(100% - var(--ij-space-3) * 2);
+  pointer-events: none;
+}
+.editor-add-key > * { pointer-events: auto; }
+.editor-add-key-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ij-space-2);
+  height: 56px;
+  padding: 0 var(--ij-space-6) 0 var(--ij-space-4);
+  border: 0;
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-accent-soft);
+  color: var(--ij-color-accent-text);
+  box-shadow: var(--ij-shadow-floating);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.editor-add-key-button[aria-expanded="true"] { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
+.editor-add-key-button:disabled { opacity: .45; cursor: default; }
+.editor-add-key-button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.editor-add-card {
+  box-sizing: border-box;
+  width: 376px;
+  max-width: 100%;
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--ij-space-3) var(--ij-space-3);
+}
+.editor-add-card[hidden] { display: none; }
+.editor-add-card .editor-card-header { padding: var(--ij-space-1) 0 0 var(--ij-space-2); }
+.editor-add-card .editor-card-header > button { margin-left: auto; }
+.editor-add-card .key-palette-instruction { padding: 0 var(--ij-space-2); }
+.editor-viewport-page .canvas-region { container-type: size; }
+.editor-viewport-page .editor-add-card { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3); }
+
+/* The fine controls card under the switch: as wide as a phone's, not the whole canvas. */
+.editor-viewport-desk .hud-transform-phone .hud-fine-panel-phone { justify-self: center; width: min(440px, 100%); }
+
+/* The toolbar's zoom on a PC: zoom out, the zoom shown, zoom in and fit. */
+.canvas-zoom-inline { display: flex; align-items: center; gap: var(--ij-space-1); }
+.canvas-zoom-value { min-width: 48px; color: var(--ij-color-text); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
+
+/* Popovers from the navigation: Controls and About this page, taller than the screen allows scroll inside. */
+.playground-popover-title { margin: var(--ij-space-1) var(--ij-space-2) var(--ij-space-3); font-size: 16px; font-weight: 500; }
+.playground-controls-popover, .playground-about-popover {
+  width: 400px;
+  max-height: calc(100dvh - var(--site-nav-block-size) - var(--ij-space-3) * 2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ij-space-3);
+  white-space: normal;
+}
+.playground-about-popover .editor-about { padding: 0 var(--ij-space-2) var(--ij-space-1); }
+.playground-nav-actions, .playground-nav-about { display: flex; align-items: center; gap: var(--ij-space-1); }
+.document-menu-panel { min-width: 240px; }
+
+@media (hover: hover) {
+  .editor-add-key-button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-accent-soft-hover); }
+  .editor-add-key-button[aria-expanded="true"]:hover:not(:disabled) { background: var(--ij-color-accent-hover); }
+}

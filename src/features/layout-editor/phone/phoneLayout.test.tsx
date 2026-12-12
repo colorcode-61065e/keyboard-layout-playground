@@ -387,7 +387,7 @@ describe('phone Playground layout', () => {
   it('keeps the PC layout without phone chrome or on a wider screen', () => {
     render(false)
     expect($('.editor-viewport-phone')).toBeNull()
-    expect($('.canvas-hud')).not.toBeNull()
+    expect($('.editor-viewport-desk')).not.toBeNull()
     phoneScreen = false
     render()
     expect($('.editor-viewport-phone')).toBeNull()

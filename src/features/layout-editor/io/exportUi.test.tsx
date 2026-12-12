@@ -32,7 +32,7 @@ function button(name: string) {
   return found[0]
 }
 async function click(name: string) {
-  if (name === 'Export') await act(async () => button('Document menu').click())
+  if (name === 'Export') await act(async () => button('File').click())
   await act(async () => { button(name === 'Export' ? 'Export…' : name).click(); await Promise.resolve() })
 }
 async function changeFormat(format: 'toml' | 'kle' | 'svg' | 'png') {
@@ -101,7 +101,7 @@ describe('Production Export dialog', () => {
     expect(panel.textContent).toContain('コメントや元の書式は保持しません。')
     expect(panel.textContent).toContain('ピクセル画像。')
     expect(readFileSync('src/features/layout-editor/io/io.css', 'utf8')).toContain('width: 44px; min-width: 44px; height: 44px')
-    await click('Export dialogを閉じる'); await click('ドキュメントメニュー'); await click('エクスポート…')
+    await click('Export dialogを閉じる'); await click('ファイル'); await click('エクスポート…')
     expect(host.querySelector<HTMLElement>('.export-format-info')?.hidden).toBe(true)
   })
 

@@ -45,7 +45,7 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   pointer-events: none;
 }
 .phone-canvas-top > * { pointer-events: auto; }
-.editor-viewport-phone .hud-transform-phone { position: static; display: grid; justify-items: center; gap: var(--ij-space-2); width: 100%; transform: none; }
+:is(.editor-viewport-phone, .editor-viewport-desk) .hud-transform-phone { position: static; display: grid; justify-items: center; gap: var(--ij-space-2); width: 100%; transform: none; }
 .hud-transform-row {
   display: flex;
   align-items: center;
@@ -82,9 +82,9 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-transform-row button[aria-pressed="true"] { background: var(--ij-color-accent); color: var(--ij-color-on-accent); }
 .hud-transform-row button:disabled { opacity: .45; cursor: default; }
 .hud-transform-row button:focus-visible { z-index: 1; outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-/* Outranks the older portrait-phone HUD sizing in viewport.css (72px wide, 6px padding). */
-.editor-viewport-phone .hud-transform-row .transform-mode-controls button { min-width: 88px; height: 40px; padding: 0 var(--ij-space-4); font-size: 14px; }
-.editor-viewport-phone [data-selection-kind="multi"] .hud-transform-row .transform-mode-controls button { min-width: 104px; padding: 0 var(--ij-space-3); }
+/* Outranks the base transform switch sizing in viewport.css. */
+:is(.editor-viewport-phone, .editor-viewport-desk) .hud-transform-row .transform-mode-controls button { min-width: 88px; height: 40px; padding: 0 var(--ij-space-4); font-size: 14px; }
+:is(.editor-viewport-phone, .editor-viewport-desk) [data-selection-kind="multi"] .hud-transform-row .transform-mode-controls button { min-width: 104px; padding: 0 var(--ij-space-3); }
 .hud-transform-row .transform-mode-label-full { display: none; }
 .hud-transform-row .transform-mode-label-compact { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.15; }
 .hud-transform-row .transform-mode-controls button:first-child, .hud-transform-row .transform-mode-controls button:last-child {
@@ -93,7 +93,7 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 
 /* Fine controls: an icon toggle in its own card beside the switch, and a card below it. Lavender when on,
    so the deep accent keeps meaning "the selected mode". */
-.editor-viewport-phone .hud-transform-bar { display: flex; align-items: center; justify-content: center; gap: var(--ij-space-2); max-width: 100%; }
+:is(.editor-viewport-phone, .editor-viewport-desk) .hud-transform-bar { display: flex; align-items: center; justify-content: center; gap: var(--ij-space-2); max-width: 100%; }
 .hud-fine-toggle-card { flex: none; padding: var(--ij-space-1); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); box-shadow: var(--ij-shadow-floating); }
 .hud-fine-toggle-phone {
   position: relative;
@@ -114,7 +114,7 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .hud-fine-toggle-phone[aria-pressed="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
 .hud-fine-toggle-phone:disabled { opacity: .45; cursor: default; }
 .hud-fine-toggle-phone:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.editor-viewport-phone .hud-fine-panel-phone {
+:is(.editor-viewport-phone, .editor-viewport-desk) .hud-fine-panel-phone {
   box-sizing: border-box;
   justify-self: stretch;
   margin: 0 var(--ij-space-1);
@@ -326,13 +326,13 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 }
 .phone-delete-button { color: var(--ij-color-danger); }
 
-.phone-add-sheet .key-palette { padding: 0; }
-.phone-add-sheet .key-palette-instruction { min-height: 0; margin-bottom: var(--ij-space-3); }
-.phone-add-sheet .key-palette-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: 0; }
-.phone-add-sheet .key-palette-preset { min-height: 72px; border-color: transparent; background: var(--ij-color-surface-subtle); }
-.phone-add-sheet .key-palette-preset[aria-pressed="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); }
-.phone-add-sheet .key-palette-preset span { font-family: var(--ij-font-mono); font-size: 12px; }
-.phone-add-sheet .key-palette-thumbnail { height: 28px; }
+:is(.phone-add-sheet, .editor-add-card) .key-palette { padding: 0; }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-instruction { min-height: 0; margin-bottom: var(--ij-space-3); }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: 0; }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-preset { min-height: 72px; border-color: transparent; background: var(--ij-color-surface-subtle); }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-preset[aria-pressed="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-preset span { font-family: var(--ij-font-mono); font-size: 12px; }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-thumbnail { height: 28px; }
 
 .phone-cheat-list dl { display: grid; gap: var(--ij-space-1); margin: 0; }
 .phone-cheat-list dl > div { padding: var(--ij-space-2) var(--ij-space-3); border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
@@ -400,6 +400,6 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   .phone-tool-button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--ij-color-surface-subtle); }
   .phone-add-key-fab:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
   .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
-  .phone-add-sheet .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
+  :is(.phone-add-sheet, .editor-add-card) .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
   .key-inspector-sheet .selection-overview-row:hover:not(:disabled) { background: var(--ij-color-secondary-soft); }
 }

@@ -23,7 +23,7 @@ function button(name: string) {
 }
 async function click(name: string) {
   const action = { New: 'New', Import: 'Import…', '新規': '新規作成', 'インポート': 'インポート…' }[name]
-  if (action) await act(async () => button(name === '新規' || name === 'インポート' ? 'ドキュメントメニュー' : 'Document menu').click())
+  if (action) await act(async () => button(name === '新規' || name === 'インポート' ? 'ファイル' : 'File').click())
   await act(async () => button(action ?? name).click())
 }
 async function input(element: HTMLInputElement, value: string) {
@@ -241,7 +241,7 @@ describe('production language selector and editor state boundary', () => {
     await act(async () => settingsButton.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true })))
     expect(language.value).toBe('en')
 
-    await click('Toggle key palette for adding keys')
+    await click('Add key')
     const preset = button('Place 1.00u')
     vi.spyOn(preset, 'focus').mockImplementation(() => undefined)
     Object.assign(preset, { setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn() })
@@ -264,7 +264,7 @@ describe('production language selector and editor state boundary', () => {
 
   it('allows switching while Palette placement is armed without cancelling it', async () => {
     await mount()
-    await click('Toggle key palette for adding keys')
+    await click('Add key')
     await click('Place 1.00u')
     expect(diagnostics()).toContain('Placement: armed')
     const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!

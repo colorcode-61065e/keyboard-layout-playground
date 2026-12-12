@@ -35,22 +35,24 @@ function entities(view: EntitiesInspectorView, disabled = false, lifecycleGroups
 }
 
 describe('Production Editor lifecycle entrances', () => {
-  it('provides Add/Copy/Paste/Duplicate/Delete in an independent Canvas toolbar with empty-state guards', () => {
+  it('provides Add on the canvas, Paste beside Undo and Redo, and Duplicate/Copy/Delete with a selection only', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
     expect(html).not.toContain('aria-label="Key lifecycle controls"')
-    expect(button(html, 'Toggle key palette for adding keys')).not.toContain('disabled')
-    for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(html).not.toContain(`aria-label="${name}"`)
+    expect(button(html, 'Add key')).not.toContain('disabled')
+    // Nothing copied yet: Paste shows, unavailable.
+    expect(button(html, 'Paste')).toContain('disabled=""')
+    for (const name of ['Duplicate keys', 'Copy keys', 'Delete keys']) expect(html).not.toContain(name)
     expect(html).not.toContain('Internal clipboard: Empty')
     expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('role="alertdialog"')
-    expect(html.indexOf('canvas-hud')).toBeLessThan(html.indexOf('key-inspector'))
+    expect(html.indexOf('editor-desk-canvas')).toBeLessThan(html.indexOf('key-inspector'))
   })
 
   it('enables selection actions for a live selected Key and marks draft-discard navigation intent', () => {
     const layout = fixture()
     const html = renderToStaticMarkup(<EditorViewport layout={layout} showInspector
       initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
-    for (const name of ['Toggle key palette for adding keys', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
+    for (const name of ['Add key', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
       const tag = button(html, name)
       expect(tag).not.toContain('disabled')
       expect(tag).toContain('data-inspector-navigation')
@@ -118,7 +120,7 @@ describe('Explicit Group copy entrances', () => {
       expect(html).not.toContain('Duplicate group')
       expect(html).not.toContain('Copy group')
     }
-    const html = renderToStaticMarkup(<EditorViewport layout={fixture()} initialSelection={{ selectedKeyIds: ['key-1'] }} />)
+    const html = renderToStaticMarkup(<EditorViewport layout={fixture()} initialSelection={{ selectedKeyIds: ['key-1'] }} showInspector />)
     expect(html).toContain('Duplicate keys')
     expect(html).not.toContain('Duplicate group')
   })

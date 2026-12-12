@@ -31,7 +31,7 @@ function button(name: string, parent: ParentNode = host) {
 }
 async function click(name: string, parent: ParentNode = host) {
   const action = { New: 'New', Import: 'Import…', Export: 'Export…' }[name]
-  if (action) await act(async () => button('Document menu', parent).click())
+  if (action) await act(async () => button('File', parent).click())
   await act(async () => { button(action ?? name, parent).click() })
 }
 async function enterText(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -111,18 +111,18 @@ describe('Production document UI / session boundary', () => {
   it('closes an open menu on external session replacement and keeps locale-only changes non-destructive', async () => {
     const layout = await mount()
     const before = history()
-    await click('Document menu')
-    expect(button('Document menu').getAttribute('aria-expanded')).toBe('true')
+    await click('File')
+    expect(button('File').getAttribute('aria-expanded')).toBe('true')
     await act(async () => appI18n.changeLanguage('ja'))
     expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('true')
     expect(history()).toBe(before)
     await act(async () => root.render(<EditorViewport layout={layout} documentSession={{}} showInspector showMoveStatus showLifecycleStatus />))
     expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('false')
-    expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-label')).toBe('ドキュメントメニュー')
+    expect(host.querySelector<HTMLButtonElement>('.document-menu-trigger')?.getAttribute('aria-label')).toBe('ファイル')
   })
   it('traps Template chooser focus, honors Escape, and returns to the persistent menu trigger', async () => {
     await mount()
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     expect(host.querySelector<HTMLDialogElement>('.template-dialog')?.open).toBe(true)
     const close = button('Close document dialog')
     expect(document.activeElement).toBe(close)
@@ -134,11 +134,11 @@ describe('Production document UI / session boundary', () => {
     await key(button('Cancel'), 'Escape')
     expect(host.querySelector('.template-dialog')).toBeNull()
     await act(async () => frames.splice(0).forEach(callback => callback(0)))
-    expect(document.activeElement).toBe(button('Document menu'))
+    expect(document.activeElement).toBe(button('File'))
   })
   it('offers three keyboard tabs, clears hidden radio selection, and resets on reopen', async () => {
     await mount()
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     const dialog = host.querySelector<HTMLDialogElement>('.template-dialog')!
     const tabs = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
     expect(dialog.querySelector('[role="tablist"]')).not.toBeNull()
@@ -174,7 +174,7 @@ describe('Production document UI / session boundary', () => {
     expect(dialog.querySelectorAll('input[type="radio"]')).toHaveLength(8)
     expect(button('Create from template').disabled).toBe(true)
     await click('Cancel')
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     expect(host.querySelectorAll('.template-dialog [role="tab"][aria-selected="true"]')).toHaveLength(1)
     expect(host.querySelector('.template-dialog [role="tab"][aria-selected="true"]')?.textContent).toBe('1u')
     expect(button('Create from template').disabled).toBe(true)
@@ -187,7 +187,7 @@ describe('Production document UI / session boundary', () => {
     await measure()
     await click('Copy keys'); await click('Duplicate keys'); await click('Undo')
     changes.mockClear()
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     expect(host.querySelector('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('false')
     const dialog = host.querySelector<HTMLDialogElement>('.template-dialog')!
     expect(dialog.open).toBe(true)
@@ -199,7 +199,7 @@ describe('Production document UI / session boundary', () => {
     await click('Cancel')
     expect(changes).not.toHaveBeenCalled()
     expect(history()).toContain('0 undo / 1 redo')
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     const radio = host.querySelector<HTMLInputElement>('input[value="ansi-65"]')!
     await act(async () => radio.click())
     expect(radio.checked).toBe(true)
@@ -213,10 +213,10 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Selection: none')
     expect(diagnostics()).toContain('Internal clipboard: Empty')
     expect(history()).toContain('0 undo / 0 redo')
-    expect(button('Toggle key palette for adding keys').getAttribute('aria-expanded')).toBe('false')
+    expect(button('Add key').getAttribute('aria-expanded')).toBe('false')
     await act(async () => frames.splice(0).forEach(callback => callback(0)))
-    expect(document.activeElement).toBe(button('Document menu'))
-    await click('Toggle key palette for adding keys'); await click('Place 1.00u')
+    expect(document.activeElement).toBe(button('File'))
+    await click('Add key'); await click('Place 1.00u')
     const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
     Object.assign(document, { elementFromPoint: () => svg })
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
@@ -232,7 +232,7 @@ describe('Production document UI / session boundary', () => {
     await measure()
     await click('Copy keys'); await click('Duplicate keys'); await click('Undo')
     changes.mockClear()
-    await click('Document menu'); await click('New from template…')
+    await click('File'); await click('New from template…')
     await click('16 mm')
     expect(button('Create from template').disabled).toBe(true)
     expect(current.keys).toHaveLength(1)
@@ -245,7 +245,7 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Internal clipboard: Empty')
     expect(history()).toContain('0 undo / 0 redo')
     expect(diagnostics()).toContain('Document session: 2')
-    await click('Toggle key palette for adding keys'); await click('Place 1.00u')
+    await click('Add key'); await click('Place 1.00u')
     const svg = host.querySelector<SVGSVGElement>('.editor-viewport-svg')!
     Object.assign(document, { elementFromPoint: () => svg })
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
@@ -322,9 +322,9 @@ describe('Production document UI / session boundary', () => {
     expect(button('Replace current layout and import').disabled).toBe(true)
   })
   it('armed Placement is cancelled on open and not rearmed on Cancel', async () => {
-    await mount(); await click('Toggle key palette for adding keys'); await click('Place 1.00u')
+    await mount(); await click('Add key'); await click('Place 1.00u')
     expect(diagnostics()).toContain('Placement: armed')
-    expect(button('Document menu').disabled).toBe(false)
+    expect(button('File').disabled).toBe(false)
     await click('Import'); await click('Cancel')
     expect(diagnostics()).toContain('Placement: idle')
     expect(history()).toContain('0 undo / 0 redo')
@@ -335,14 +335,14 @@ describe('Production document UI / session boundary', () => {
     vi.spyOn(svg, 'focus').mockImplementation(() => undefined)
     Object.assign(document, { elementFromPoint: () => svg })
     if (operation === 'palette' || operation === 'touch-pending') {
-      await click('Toggle key palette for adding keys')
+      await click('Add key')
       const preset = button('Place 1.00u')
       vi.spyOn(preset, 'focus').mockImplementation(() => undefined)
       Object.assign(preset, { setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn() })
       await pointer(preset, 'pointerdown', operation === 'touch-pending' ? { pointerType: 'touch' } : {})
     } else await pointer(svg, 'pointerdown', operation === 'pan' ? { button: 1 } : { clientX: operation === 'move' ? 20 : 500 })
-    expect(button('Document menu').disabled).toBe(true)
-    await act(async () => button('Document menu').click())
+    expect(button('File').disabled).toBe(true)
+    await act(async () => button('File').click())
     expect(host.querySelector('dialog')).toBeNull()
     const next = createDefaultLayout({ name: 'External session' })
     await act(async () => root.render(<StrictMode><EditorViewport layout={next} documentSession={{}} showInspector showMoveStatus showLifecycleStatus /></StrictMode>))
@@ -367,7 +367,7 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Selection: none')
     expect(diagnostics()).toContain('Paste count: 0')
     expect(diagnostics()).toContain('Internal clipboard: Empty')
-    expect(button('Toggle key palette for adding keys').getAttribute('aria-expanded')).toBe('true')
+    expect(button('Add key').getAttribute('aria-expanded')).toBe('true')
     await click('New'); await click('Replace current layout with an empty layout')
     expect(diagnostics()).toContain('Document session: 3')
   })
@@ -415,7 +415,7 @@ describe('Production document UI / session boundary', () => {
     expect(diagnostics()).toContain('Internal clipboard: Empty')
     await importText(text); await confirm()
     expect(diagnostics()).toContain('Document session: 3')
-    await click('Toggle key palette for adding keys')
+    await click('Add key')
     const preset = host.querySelector<HTMLButtonElement>('[aria-label="Place 1.00u"]') ?? Array.from(host.querySelectorAll<HTMLButtonElement>('.key-palette-preset')).find(value => value.textContent?.includes('1.00u'))!
     expect(preset).toBeDefined()
     await act(async () => { preset.click() })
@@ -440,12 +440,12 @@ describe('Production document UI / session boundary', () => {
   })
   it.each(['New', 'Import', 'Export'])('pointer intent from dirty Inspector to %s discards draft without losing click', async name => {
     await mount()
-    await click('Open Geometry')
+    // X, Y, W and H sit in the detail card's overview.
     const field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus())
     await enterText(field, '9')
     await act(async () => {
-      const target = button('Document menu')
+      const target = button('File')
       target.dispatchEvent(new Event('pointerdown', { bubbles: true }))
       target.focus()
       target.dispatchEvent(new Event('pointerup', { bubbles: true }))
@@ -458,10 +458,10 @@ describe('Production document UI / session boundary', () => {
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('1')
   })
   it('keyboard navigation suppresses dirty blur, but ordinary dirty blur still commits', async () => {
-    await mount(); await click('Open Geometry')
+    await mount()
     let field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus()); await enterText(field, '4')
-    await act(async () => button('Document menu').focus()); await click('Import'); await click('Cancel')
+    await act(async () => button('File').focus()); await click('Import'); await click('Cancel')
     expect(history()).toContain('0 undo / 0 redo')
     field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus()); await enterText(field, '2')
@@ -469,7 +469,7 @@ describe('Production document UI / session boundary', () => {
     expect(history()).toContain('1 undo / 0 redo')
   })
   it('keeps a dirty Inspector draft unchanged when opening or closing Controls', async () => {
-    await mount(); await click('Open Geometry')
+    await mount()
     const field = host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')!
     await act(async () => field.focus()); await enterText(field, '4')
     await act(async () => {
@@ -479,7 +479,7 @@ describe('Production document UI / session boundary', () => {
       target.dispatchEvent(new Event('pointerup', { bubbles: true }))
       target.click()
     })
-    expect(host.querySelector('.controls-cheat-panel')?.hasAttribute('hidden')).toBe(false)
+    expect(host.querySelector('.playground-controls-popover')?.hasAttribute('hidden')).toBe(false)
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('4')
     await click('Controls')
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Width (u)"]')?.value).toBe('4')
@@ -505,7 +505,7 @@ describe('Production document UI / session boundary', () => {
     expect(document.activeElement).toBe(button('Cancel'))
     await key(button('Cancel'), 'Escape')
     await act(async () => frames.splice(0).forEach(callback => callback(0)))
-    expect(document.activeElement).toBe(button('Document menu'))
+    expect(document.activeElement).toBe(button('File'))
     expect(history()).toBe(before)
   })
   it('Fit occurs once per replacement, not on validate/cancel/edit/resize; zero-size Fit waits for current session', async () => {
@@ -552,8 +552,8 @@ describe('Production document UI / session boundary', () => {
     await click('New'); await click('Replace current layout with an empty layout')
     expect(settings.getAttribute('aria-selected')).toBe('true')
     expect(localStorage.getItem('indivijewel.display.legendFontPreset')).toBe('pixel')
-    expect(button('Toggle key palette for adding keys').getAttribute('aria-expanded')).toBe('true')
-    await click('Toggle key palette for adding keys'); await click('Import'); await click('Cancel')
-    expect(button('Toggle key palette for adding keys').getAttribute('aria-expanded')).toBe('false')
+    expect(button('Add key').getAttribute('aria-expanded')).toBe('true')
+    await click('Add key'); await click('Import'); await click('Cancel')
+    expect(button('Add key').getAttribute('aria-expanded')).toBe('false')
   })
 })
