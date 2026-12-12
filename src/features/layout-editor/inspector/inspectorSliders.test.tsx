@@ -39,6 +39,9 @@ const render = (layout: KeyboardLayout) => {
 }
 const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')]
   .find(item => item.getAttribute('aria-label') === label || item.textContent?.trim() === label)!
+/** A detail section's heading, by its name. */
+const section = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('.inspector-accordion-heading button')]
+  .find(item => item.querySelector('strong')?.textContent === name)!
 const click = (target: Element) => act(() => { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
 const slider = (label: string) => host.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${label}"]`)!
 const drawn = (label: string) => slider(label).closest<HTMLElement>('.slider')!
@@ -55,7 +58,7 @@ const keyTransform = () => host.querySelector('g[data-key-id="a"]')!.getAttribut
 describe('inspector sliders', () => {
   it('shows a rotation drag on the canvas at once, then makes it one change that one Undo reverts', () => {
     render(fixture())
-    click(button('Open Rotation'))
+    click(section('Rotation'))
     move('Rotation', 20)
     move('Rotation', 45)
     // The canvas follows each position; the document and History do not yet.
@@ -73,7 +76,7 @@ describe('inspector sliders', () => {
 
   it('shows a rotation from -180° to 180° and keeps storing it from 0° to 360°', () => {
     render(fixture(345))
-    click(button('Open Rotation'))
+    click(section('Rotation'))
     expect(slider('Rotation').value).toBe('-15')
     expect(slider('Rotation').getAttribute('aria-valuetext')).toBe('-15°')
     expect(host.querySelector<HTMLInputElement>('input[aria-label="Rotation"]')!.value).toBe('-15')
@@ -87,7 +90,7 @@ describe('inspector sliders', () => {
     const layout = fixture()
     layout.keys[0].legend.defaultSize = undefined
     render(layout)
-    click(button('Open Legend'))
+    click(section('Legend'))
     const size = slider('Position legend size')
     // Unset: a hollow thumb at the size that applies, the default's built-in 3.
     expect(drawn('Position legend size').classList.contains('slider-inherited')).toBe(true)
@@ -112,7 +115,7 @@ describe('inspector sliders', () => {
     const layout = fixture()
     layout.keys[0].legend.defaultSize = 5
     render(layout)
-    click(button('Open Legend'))
+    click(section('Legend'))
     expect(slider('Position legend size').value).toBe('5')
     expect(slider('Position legend size').closest('.legend-size-field')!.querySelector('.inspector-slider-value')!.textContent).toBe('Use default (5)')
     expect(drawn('Default legend size').classList.contains('slider-inherited')).toBe(false)
@@ -122,7 +125,7 @@ describe('inspector sliders', () => {
     const layout = fixture()
     layout.keys[0].legend.defaultSize = 3.5
     render(layout)
-    click(button('Open Legend'))
+    click(section('Legend'))
     const field = slider('Default legend size').closest('.legend-size-field')!
     expect(field.querySelector('.inspector-slider-value')!.textContent).toBe('3.5')
     expect(current.keys[0].legend.defaultSize).toBe(3.5)
@@ -133,12 +136,11 @@ describe('inspector sliders', () => {
     const layout = fixture()
     layout.keys[0] = { ...layout.keys[0], keycapStyle: { profile: 'SA', color: '#FFFFFF' } }
     render(layout)
-    click(button('Open Switch'))
+    click(section('Switch'))
     const tile = (name: string) => [...host.querySelectorAll<HTMLElement>('.choice-name')].find(item => item.textContent === name)!
     click(tile('Choc v1'))
     expect(current.keys[0].switchMount).toBe('choc-v1')
-    click(button('‹ Key'))
-    click(button('Open Style'))
+    click(section('Style'))
     // SA has rows 1–4, after Unset.
     expect([...host.querySelectorAll('.choice-group-segment .choice-name')].map(item => item.textContent)).toContain('4')
     expect([...host.querySelectorAll('.choice-group-segment .choice-name')].map(item => item.textContent)).not.toContain('5')
@@ -151,7 +153,7 @@ describe('inspector sliders', () => {
   it('shows the group color strength from 0 to 100% and keeps storing it from 0 to 1, one Undo per drag', () => {
     render(fixture())
     click([...host.querySelectorAll<HTMLElement>('[role="tab"]')].find(item => item.textContent === 'Settings')!)
-    click(button('Open Settings Display'))
+    click(section('Display'))
     const before = current.editor.groupOpacity
     expect(slider('Group color strength').value).toBe(String(before * 100))
     move('Group color strength', 30)
@@ -173,14 +175,13 @@ describe('inspector sliders', () => {
     current = layout
     act(() => root.render(<EditorViewport layout={layout} showInspector showMoveStatus
       initialSelection={{ selectedKeyIds: ['a', 'b'], activeKeyId: 'a' }} onLayoutChange={next => { current = next }} />))
-    click(button('Open Legend'))
+    click(section('Legend'))
     expect(drawn('Default legend size').classList.contains('slider-mixed')).toBe(true)
     expect(host.querySelectorAll('.slider-dots i')).toHaveLength(2)
     move('Default legend size', 6)
     change('Default legend size')
     expect(current.keys.map(key => key.legend.defaultSize)).toEqual([6, 6])
-    click(button('‹ Selected keys'))
-    click(button('Open Switch'))
+    click(section('Switch'))
     expect([...host.querySelectorAll('.choice[data-held]')].map(item => item.textContent)).toEqual(['MX', 'ALPS'])
     expect([...host.querySelectorAll<HTMLInputElement>('.choice input')].some(input => input.checked)).toBe(false)
     click([...host.querySelectorAll<HTMLElement>('.choice-name')].find(item => item.textContent === 'Other')!)

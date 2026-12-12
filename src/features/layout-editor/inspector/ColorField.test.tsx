@@ -19,12 +19,12 @@ const multi = (layout: ReturnType<typeof fixture>, view: 'style' | 'legend' = 's
 const inspector = (count: number, view: SelectionInspectorView) => {
   const layout = fixture(count)
   return renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:layout.keys.map(key=>key.id)}}
-    view={view} navigate={()=>undefined} interactionActive={false} issues={[]} commit={()=>'noop'} commitBulk={()=>'noop'}
+    open={view === 'overview' ? undefined : view} onOpenChange={()=>undefined} interactionActive={false} issues={[]} commit={()=>'noop'} commitBulk={()=>'noop'}
     commitDocument={()=>'noop'} setSelection={()=>undefined} />)
 }
 it.each([1,3])('uses Style and consistent field names for %s selected keys', count => {
   const overview = inspector(count, 'overview'), style = inspector(count, 'style'), mount = inspector(count, 'switch')
-  expect(overview.includes('Open Style')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
+  expect(overview.includes('<strong>Style</strong>')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
   expect(style.includes('>Style')).toBe(true); expect(style.includes('aria-label="Profile"')).toBe(true)
   expect(style.includes('aria-label="Color"')).toBe(true)
   // The switch type is a group of tiles named by its legend.
@@ -36,7 +36,7 @@ it.each([1,3])('uses Style and consistent field names for %s selected keys', cou
 })
 it('uses Default legend color as the accessible name for both Single and Multi', () => {
   const layout = fixture(1); layout.keys[0].legend.defaultColor = '#ABCDEF'
-  const single = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:['key-0']}} view="legend" navigate={()=>undefined}
+  const single = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:['key-0']}} open="legend" onOpenChange={()=>undefined}
     interactionActive={false} issues={[]} commit={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
   for (const html of [single, multi(fixture(),'legend')]) {
     expect(html.includes('aria-label="Default legend color"')).toBe(true)

@@ -19,7 +19,7 @@ function layout() {
 const render = (selectedKeyIds: string[], view: SelectionInspectorView = 'overview', locale: 'en' | 'ja' = 'en') => {
   const value = layout()
   return renderToStaticMarkup(<I18nextProvider i18n={createAppI18n(locale)}><SelectionInspectorContent layout={value}
-    view={view} navigate={() => undefined} selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }}
+    open={view === 'overview' ? undefined : view} onOpenChange={() => undefined} selection={{ selectedKeyIds, activeKeyId: selectedKeyIds.at(-1) }}
     issues={validateKeyboardLayout(value)} interactionActive={false} commit={() => 'noop'} {...entityProps} />
   </I18nextProvider>)
 }
@@ -31,11 +31,11 @@ describe('Key Inspector selection contract', () => {
     expect(html).not.toContain('Rotation (absolute)')
   })
 
-  it('shows Overview and non-editable Key summary for Selection 1', () => {
+  it('shows the closed section headings and the Key summary for Selection 1', () => {
     const html = render(['key-17'])
     expect(html).not.toContain('Rotation (absolute)')
     expect(html).toContain('key-17')
-    expect(html).toContain('aria-label="Open Geometry"')
+    expect(html).toMatch(/<button type="button" id="[^"]+" aria-expanded="false" aria-controls="[^"]+"><strong>Geometry<\/strong>/)
     expect(html).toContain('Legend')
     expect(html).toContain('Membership')
     expect(html).not.toContain('New Group')
@@ -55,7 +55,7 @@ describe('Key Inspector selection contract', () => {
     value.keys[0].legend = { text: { center: '<b>Esc</b>', 'top-left': 'Caps\nLock' },
       defaultColor: 'invalid\ncolor', defaultSize: 0, colors: { center: '#222222' }, sizes: { center: 2.5 },
       kleHtml: { center: '<script>window.evil=1</script>', 'front-right': '<i>FR</i>' } }
-    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="legend" navigate={() => undefined}
+    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} open="legend" onOpenChange={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
       interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('&lt;b&gt;Esc&lt;/b&gt;')
@@ -87,7 +87,7 @@ describe('Key Inspector selection contract', () => {
       interactionActive commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('Gesture active')
     expect(html).toContain('aria-selected="true"')
-    const detail = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="geometry" navigate={() => undefined}
+    const detail = renderToStaticMarkup(<SelectionInspectorContent layout={value} open="geometry" onOpenChange={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
       interactionActive commit={() => 'noop'} {...entityProps} />)
     expect((detail.match(/disabled=""/g) ?? []).length).toBeGreaterThan(4)
@@ -97,14 +97,14 @@ describe('Key Inspector selection contract', () => {
     const value = layout()
     value.keys[0].keycapStyle = { profile: 'DSA', profileRow: 4, color: 'red' }
     value.keys[0].switchMount = 'mx'
-    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="style" navigate={() => undefined}
+    const html = renderToStaticMarkup(<SelectionInspectorContent layout={value} open="style" onOpenChange={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
       interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('value="red"')
     expect(html).not.toContain('aria-label="Color picker"')
     expect(html).toContain('Expected canonical #RRGGBB color')
     expect(html).toContain('This profile row is ignored by the current profile.')
-    const overview = renderToStaticMarkup(<SelectionInspectorContent layout={value} view="overview" navigate={() => undefined}
+    const overview = renderToStaticMarkup(<SelectionInspectorContent layout={value} open={undefined} onOpenChange={() => undefined}
       selection={{ selectedKeyIds: ['key-17'], activeKeyId: 'key-17' }} issues={validateKeyboardLayout(value)}
       interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(overview).toContain('Style: 2 warnings')
@@ -145,37 +145,46 @@ describe('Key Inspector selection contract', () => {
       }
     })
 
-  it.each(['geometry', 'rotation', 'style', 'switch', 'legend', 'membership'] as const)('renders only %s Detail with a Back button', view => {
+  it.each(['geometry', 'rotation', 'style', 'switch', 'legend', 'membership'] as const)('opens only %s in place, with no Back button', view => {
     const html = render(['key-17'], view)
-    expect(html).toContain('aria-label="Back to selected keys overview"')
-    expect(html).not.toContain('aria-label="Open Geometry"')
+    expect(html).not.toContain('Back to selected keys overview')
+    // Every heading stays; only the open one is expanded, its content a region named by the heading.
+    expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
+    expect(html.match(/aria-expanded="false" aria-controls="[^"]+"><strong>/g)).toHaveLength(5)
+    const open = html.match(/id="([^"]+)" aria-expanded="true" aria-controls="([^"]+)"/)!
+    expect(html).toContain(`id="${open[2]}" class="inspector-accordion-panel" role="region" aria-labelledby="${open[1]}"`)
     if (view !== 'geometry') expect(html).not.toContain('aria-label="Position X (u)"')
     if (view !== 'legend') expect(html).not.toContain('aria-label="Legend text"')
     if (view !== 'membership') expect(html).not.toContain('aria-label="Group membership"')
   })
 
+  it('puts X/Y/W/H, the secondary shape and stepped in one Geometry section, in that order', () => {
+    const html = render(['key-17'], 'geometry')
+    const order = ['aria-label="Position X (u)"', 'aria-label="Height (u)"', 'Add Secondary', 'Stepped'].map(text => html.indexOf(text))
+    expect(order.every(index => index >= 0)).toBe(true)
+    expect([...order].sort((first, second) => first - second)).toEqual(order)
+    expect(html).not.toContain('Shape details')
+  })
+
   it('shows Multi Property sections and existing Membership in the multi-selection Overview', () => {
     const html = render(['key-17', 'key-18', 'key-19'])
-    expect((html.match(/class="selection-overview-row"/g) ?? [])).toHaveLength(5)
-    expect(html).toContain('aria-label="Open Legend"')
-    expect(html).toContain('aria-label="Open Membership"')
-    expect(html).toContain('Open Style')
-    expect(html).not.toContain('Open Appearance')
+    expect((html.match(/class="inspector-accordion-item"/g) ?? [])).toHaveLength(5)
+    expect(html).toContain('<strong>Legend</strong>')
+    expect(html).toContain('<strong>Membership</strong>')
+    expect(html).toContain('<strong>Style</strong>')
+    expect(html).not.toContain('<strong>Rotation</strong>')
   })
 
   it('uses the specific Japanese Membership section name while preserving English and field labels', () => {
     const jaOverview = render(['key-17'], 'overview', 'ja')
-    expect(jaOverview).toContain('>所属グループ・タグ<')
-    expect(jaOverview).toContain('aria-label="所属グループ・タグを開く"')
+    expect(jaOverview).toContain('<strong>所属グループ・タグ</strong>')
     const jaDetail = render(['key-17'], 'membership', 'ja')
-    expect(jaDetail).toContain('<h3>所属グループ・タグ</h3>')
     expect(jaDetail).toContain('グループ所属')
     expect(jaDetail).toContain('タグ所属')
 
     const enOverview = render(['key-17'])
-    expect(enOverview).toContain('>Membership<')
-    expect(enOverview).toContain('aria-label="Open Membership"')
-    expect(render(['key-17'], 'membership')).toContain('<h3>Membership</h3>')
+    expect(enOverview).toContain('<strong>Membership</strong>')
+    expect(render(['key-17'], 'membership')).toContain('Group membership')
   })
 
   it.each([{ ids: ['key-17'] }, { ids: ['key-17', 'key-18', 'key-19'] }])('explains the Membership apply target for $ids', ({ ids }) => {

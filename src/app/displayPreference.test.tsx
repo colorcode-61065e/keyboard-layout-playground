@@ -40,7 +40,7 @@ describe('Display Preference storage and document boundary', () => {
     expect(output).toContain('font-weight="600"')
     expect(output).toContain('aria-label="Undo" disabled=""')
     expect(output).not.toContain('History: 0 undo / 0 redo')
-    expect(output).toContain('Open Settings Grid &amp; Units')
+    expect(output).toContain('<strong>Grid &amp; Units</strong>')
     expect(layout).toEqual(before)
     expect(JSON.stringify(layout)).not.toContain('legendFontPreset')
   })

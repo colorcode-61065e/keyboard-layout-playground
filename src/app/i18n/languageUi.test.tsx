@@ -21,6 +21,17 @@ function button(name: string) {
   expect(found.length, name).toBe(1)
   return found[0]
 }
+/** A detail section's heading, by its name. */
+function section(name: string) {
+  const found = [...host.querySelectorAll<HTMLButtonElement>('.inspector-accordion-heading button')].find(item => item.querySelector('strong')?.textContent === name)
+  expect(found, name).toBeDefined()
+  return found!
+}
+/** Presses a section heading as a pointer does: focus moves to it, then it is clicked. */
+async function pressSection(name: string) {
+  const heading = section(name)
+  await act(async () => { heading.focus(); heading.click() })
+}
 async function click(name: string) {
   const action = { New: 'New', Import: 'Import…', '新規': '新規作成', 'インポート': 'インポート…' }[name]
   if (action) await act(async () => button(name === '新規' || name === 'インポート' ? 'ファイル' : 'File').click())
@@ -106,7 +117,7 @@ describe('production language selector and editor state boundary', () => {
     const fontFamiliesBefore = Array.from(host.querySelectorAll<SVGTextElement>('text[font-family]'))
       .map(element => element.getAttribute('font-family'))
     expect(fontFamiliesBefore.some(value => value?.includes('Legend Kurobara Cinderella'))).toBe(true)
-    await click('Open Settings Legend Font')
+    await pressSection('Legend Font')
     expect(host.querySelector<HTMLInputElement>('input[value="gothic"]')!.checked).toBe(true)
     expect(host.textContent).toContain('Kurobara Cinderella')
     expect(host.textContent).not.toContain('黒薔薇シンデレラ')
@@ -125,7 +136,7 @@ describe('production language selector and editor state boundary', () => {
   it('preserves an unfinished layout background color draft while translating its label', async () => {
     const source = await mount()
     const formalBefore = structuredClone(source)
-    await click('Open Settings Display')
+    await pressSection('Display')
     const english = host.querySelector<HTMLInputElement>('[aria-label="Layout background color"]')!
     await input(english, '#12')
     const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!
@@ -139,7 +150,7 @@ describe('production language selector and editor state boundary', () => {
     const source = await mount()
     const formalBefore = structuredClone(source)
     await click('Copy keys'); await click('Paste'); await click('Undo'); await click('Zoom in')
-    await click('Open Settings Grid & Units')
+    await pressSection('Grid & Units')
     const field = host.querySelector<HTMLInputElement>('[aria-label="Grid spacing X (u)"]')!
     await input(field, '0.4')
     const before = { diagnostics: diagnostics(), history: history(), viewBox: host.querySelector('.editor-viewport-svg')!.getAttribute('viewBox') }
@@ -199,7 +210,7 @@ describe('production language selector and editor state boundary', () => {
 
   it('limits blur suppression to the language intent and leaves later commit and discard behavior intact', async () => {
     await mount()
-    await click('Open Settings Grid & Units')
+    await pressSection('Grid & Units')
     const findGridX = () => host.querySelector<HTMLInputElement>('[aria-label="Grid spacing X (u)"]')!
     await input(findGridX(), '0.4')
     const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!
@@ -225,15 +236,17 @@ describe('production language selector and editor state boundary', () => {
 
     await act(async () => findGridX().focus())
     await input(findGridX(), '0.8')
-    await click('Back to Settings')
-    await click('Open Settings Grid & Units')
-    expect(findGridX().value).toBe('0.7')
+    // Closing the section from its heading commits the half-typed value, as any blur does.
+    await pressSection('Grid & Units')
+    expect(host.querySelector('[aria-label="Grid spacing X (u)"]')).toBeNull()
+    await pressSection('Grid & Units')
+    expect(findGridX().value).toBe('0.8')
   })
 
   it('rejects IME, Palette pointer, and Modal-time changes without delayed application', async () => {
     await mount()
     const language = host.querySelector<HTMLSelectElement>('.app-language-select select')!
-    const settingsButton = button('Open Settings Grid & Units')
+    const settingsButton = section('Grid & Units')
     await act(async () => settingsButton.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true })))
     expect(language.disabled).toBe(true)
     await changeLanguage('ja')

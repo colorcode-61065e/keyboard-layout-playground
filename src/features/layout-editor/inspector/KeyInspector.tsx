@@ -22,7 +22,9 @@ import { profileRowLimit } from '../../../core/validation/layout'
 import { EntityManager, MembershipSection } from '../entities/EntityManager'
 import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as sectionIssues,
   selectionContext, selectionSectionSummary } from './inspectorNavigation'
-import type { InspectorTab, SelectionInspectorView } from './inspectorNavigation'
+import type { SettingsSection } from '../settings/settingsNavigation'
+import type { InspectorSection, InspectorTab } from './inspectorNavigation'
+import { InspectorAccordion } from './InspectorAccordion'
 import { IssueMessage } from '../io/IssueList'
 import { useTranslation } from 'react-i18next'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
@@ -131,23 +133,21 @@ function RotationField({ keyId, rotation, disabled, run, preview }: {
   </div>
 }
 
-function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, preview = () => {}, view, compactGeometry = false }: {
+function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, preview = () => {}, section }: {
   keyValue: Key; layout: KeyboardLayout; issues: readonly ValidationIssue[]; interactionActive: boolean
   commit: KeyInspectorProps['commit']
   preview?: NonNullable<KeyInspectorProps['preview']>
-  view: SelectionInspectorView
-  /** X/Y/W/H are already in the overview (phone sheet), so the geometry screen shows the rest. */
-  compactGeometry?: boolean
+  section: InspectorSection
 }) {
   const { t } = useTranslation()
   const unit = layout.editor.measurementUnit
   const keyId = keyValue.id
   const run = (operation: KeyPropertyOperation) => commit(operation)
   const secondary = keyValue.shape.secondary
-  return <div className="key-inspector-content">
-    {view === 'geometry' && <section><h3>{t(compactGeometry ? 'inspector.selection.shapeDetails' : 'inspector.selection.sections.geometry')}</h3>
-    {!compactGeometry && <PrimaryGeometryFields keyValue={keyValue} unit={unit} interactionActive={interactionActive} run={run} />}
-    <div className={compactGeometry ? 'inspector-subsection inspector-subsection-first' : 'inspector-subsection'}><div className="inspector-subsection-heading"><h4>{t('inspector.fields.secondary')}</h4>{secondary
+  // Shape and position: X/Y/W/H, then the secondary shape, then stepped, then the section's issues.
+  if (section === 'geometry') return <section className="inspector-section inspector-geometry-section">
+    <div className="inspector-geometry-box"><PrimaryGeometryFields keyValue={keyValue} unit={unit} interactionActive={interactionActive} run={run} /></div>
+    <div className="inspector-subsection inspector-subsection-first"><div className="inspector-subsection-heading"><h4>{t('inspector.fields.secondary')}</h4>{secondary
       ? <button type="button" disabled={interactionActive} onClick={() => run(removeSecondary(keyId))}>{t('inspector.fields.removeSecondary')}</button>
       : <button type="button" disabled={interactionActive} onClick={() => run(addSecondary(keyId))}>{t('inspector.fields.addSecondary')}</button>}</div>
       {secondary && <div className="inspector-field-grid">
@@ -163,36 +163,42 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
     </div>
     <label className="inspector-checkbox"><input type="checkbox" checked={keyValue.shape.stepped}
       disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> {t('inspector.fields.stepped')}</label>
-    <IssueList issues={sectionIssues(issues, 'geometry')} /></section>}
-    {view === 'rotation' && <section><h3>{t('inspector.fields.rotation')}</h3>
-      <RotationField keyId={keyId} rotation={keyValue.rotation} disabled={interactionActive} run={run} preview={preview} />
-      <span className="inspector-unit-note">{t('inspector.fields.rotationHelp')}</span>
-      <IssueList issues={sectionIssues(issues, 'rotation')} /></section>}
-    {view === 'style' && <section><h3>{t('inspector.fields.style')}</h3><label className="inspector-field"><span>{t('inspector.fields.profile')}</span><select aria-label={t('inspector.fields.profile')}
-      value={keyValue.keycapStyle.profile} disabled={interactionActive}
-      onChange={event => run(setProfile(keyId, event.target.value as StandardKeycapProfile | 'JEWEL'))}>
-      {PROFILES.map(profile => <option key={profile}>{profile}</option>)}</select></label>
-      <ProfileRowField keyId={keyId} profile={keyValue.keycapStyle.profile} row={keyValue.keycapStyle.profileRow}
-        disabled={interactionActive} run={run} />
-      {keyValue.keycapStyle.profile === 'JEWEL' ? <>
-        <ColorField label={t('inspector.fields.baseColor')} value={keyValue.keycapStyle.baseColor} disabled={interactionActive}
-          commit={value => run(setJewelColor(keyId, 'baseColor', value))} />
-        <ColorField label={t('inspector.fields.stoneColor')} value={keyValue.keycapStyle.stoneColor} disabled={interactionActive}
-          commit={value => run(setJewelColor(keyId, 'stoneColor', value))} />
-      </> : <ColorField label={t('inspector.fields.color')} value={keyValue.keycapStyle.color} disabled={interactionActive}
-        commit={value => run(setStandardColor(keyId, value))} />}
-      <IssueList issues={sectionIssues(issues, 'style')} /></section>}
-    {view === 'legend' && <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} preview={preview} />}
-    {view === 'switch' && <section><h3>{t('inspector.fields.switch')}</h3>
-      <ChoiceGroup variant="grid" columns={3} label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? UNSET}
-        options={switchMountChoices(t)} disabled={interactionActive}
-        onChange={value => run(setSwitchMount(keyId, value === UNSET ? undefined : value))} />
-      <IssueList issues={sectionIssues(issues, 'switch')} /></section>}
-  </div>
+    <IssueList issues={sectionIssues(issues, 'geometry')} /></section>
+  if (section === 'rotation') return <section className="inspector-section">
+    <RotationField keyId={keyId} rotation={keyValue.rotation} disabled={interactionActive} run={run} preview={preview} />
+    <span className="inspector-unit-note">{t('inspector.fields.rotationHelp')}</span>
+    <IssueList issues={sectionIssues(issues, 'rotation')} /></section>
+  if (section === 'style') return <section className="inspector-section"><label className="inspector-field"><span>{t('inspector.fields.profile')}</span><select aria-label={t('inspector.fields.profile')}
+    value={keyValue.keycapStyle.profile} disabled={interactionActive}
+    onChange={event => run(setProfile(keyId, event.target.value as StandardKeycapProfile | 'JEWEL'))}>
+    {PROFILES.map(profile => <option key={profile}>{profile}</option>)}</select></label>
+    <ProfileRowField keyId={keyId} profile={keyValue.keycapStyle.profile} row={keyValue.keycapStyle.profileRow}
+      disabled={interactionActive} run={run} />
+    {keyValue.keycapStyle.profile === 'JEWEL' ? <>
+      <ColorField label={t('inspector.fields.baseColor')} value={keyValue.keycapStyle.baseColor} disabled={interactionActive}
+        commit={value => run(setJewelColor(keyId, 'baseColor', value))} />
+      <ColorField label={t('inspector.fields.stoneColor')} value={keyValue.keycapStyle.stoneColor} disabled={interactionActive}
+        commit={value => run(setJewelColor(keyId, 'stoneColor', value))} />
+    </> : <ColorField label={t('inspector.fields.color')} value={keyValue.keycapStyle.color} disabled={interactionActive}
+      commit={value => run(setStandardColor(keyId, value))} />}
+    <IssueList issues={sectionIssues(issues, 'style')} /></section>
+  if (section === 'legend') return <LegendEditor keyValue={keyValue} issues={sectionIssues(issues, 'legend')} disabled={interactionActive} commit={commit} preview={preview} />
+  return <section className="inspector-section">
+    <ChoiceGroup variant="grid" columns={3} label={t('inspector.fields.switchMount')} value={keyValue.switchMount ?? UNSET}
+      options={switchMountChoices(t)} disabled={interactionActive}
+      onChange={value => run(setSwitchMount(keyId, value === UNSET ? undefined : value))} />
+    <IssueList issues={sectionIssues(issues, 'switch')} /></section>
 }
 
+/** The sections of a multi-key selection; rotation has no shared value. */
+const MULTI_SECTIONS: readonly InspectorSection[] = ['geometry', 'style', 'switch', 'legend', 'membership']
+
+/**
+ * The selected keys' sections, opening in place one at a time. `open` is the open section (none: undefined);
+ * the inspector holds it, so it stays open while another key is selected.
+ */
 export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, preview, commitDocument, commitBulk,
-  view, navigate, variant = 'panel' }: KeyInspectorProps & { view: SelectionInspectorView; navigate: (view: SelectionInspectorView) => void }) {
+  open, onOpenChange, variant = 'panel' }: KeyInspectorProps & { open: InspectorSection | undefined; onOpenChange: (open: InspectorSection | undefined) => void }) {
   const sheet = variant !== 'panel'
   const { t } = useTranslation()
   const count = selection.selectedKeyIds.length
@@ -214,48 +220,38 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
     ? <div className="inspector-empty-state"><span className="inspector-empty-icon"><StudioIcon name="pointer" /></span>
       <p className="inspector-empty">{t('inspector.selection.empty')}</p></div>
     : <p className="inspector-empty">{t('inspector.selection.empty')}</p>
-  return <>
-    {view === 'overview' ? <section className="selection-overview">
-      {!sheet && <h3>{t('inspector.selection.title')}</h3>}
-      {sheet && key ? <section className="inspector-geometry-box" aria-labelledby={`${key.id}-geometry-heading`}>
-        <h3 id={`${key.id}-geometry-heading`}>{t('inspector.selection.sections.geometry')}</h3>
-        <PrimaryGeometryFields keyValue={key} unit={layout.editor.measurementUnit} interactionActive={interactionActive}
-          run={operation => commit(operation)} />
-      </section>
-        : key ? <div className="selection-key-summary"><strong>{t('inspector.selection.key')}</strong><span>{key.id}</span></div>
-        : <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
-      <div className="selection-overview-rows">{(key ? INSPECTOR_SECTIONS : ['geometry', 'style', 'switch', 'legend', 'membership'] as const).map(section => {
-        const warnings = sectionIssues(keyIssues, section).length
-        const label = sheet && key && section === 'geometry' ? t('inspector.selection.shapeDetails') : t(`inspector.selection.sections.${section}`)
-        return <button type="button" className="selection-overview-row" key={section} data-inspector-navigation
-          onClick={() => navigate(section)} aria-label={t('inspector.selection.open', { section: label })}>
-          <strong>{label}</strong><span className="selection-row-summary">{selectionSectionSummary(layout, selection, section, summaryLabels)}</span>
-          {warnings > 0 && <small className="selection-row-warning" aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small>}
-          <span aria-hidden="true">›</span></button>
-      })}</div>
-      {keyIssues.length > 0 && <p className="selection-warning-total">⚠ {t('inspector.selection.warningTotal', { count: t('common.warningCount', { count: keyIssues.length }) })}</p>}
-    </section> : <>
-      <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
-        aria-label={t('inspector.selection.back')} onClick={() => navigate('overview')}>‹ {key ? t('inspector.selection.key') : t('inspector.selection.title')}</button></div>
-      {view === 'membership' ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
-        : !key && view !== 'rotation' ? <><MultiKeyPropertyEditor keys={layout.keys.filter(item => selected.has(item.id))}
-          view={view} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} preview={preview} />
-          <IssueList issues={sectionIssues(keyIssues, view)} /></>
-        : key && <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} view={view}
-          interactionActive={interactionActive} commit={commit} preview={preview} compactGeometry={sheet} />}
-    </>}
-  </>
-}
-
-function SelectionInspectorPanel(props: KeyInspectorProps) {
-  const [view, navigate] = useState<SelectionInspectorView>('overview')
-  return <SelectionInspectorContent key={props.draftRevision} {...props} view={view} navigate={navigate} />
+  const keys = layout.keys.filter(item => selected.has(item.id))
+  const content = (section: InspectorSection) => section === 'membership'
+    ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
+    : key ? <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} section={section}
+      interactionActive={interactionActive} commit={commit} preview={preview} />
+      : section === 'rotation' ? null : <><MultiKeyPropertyEditor keys={keys}
+        view={section} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} preview={preview} />
+        <IssueList issues={sectionIssues(keyIssues, section)} /></>
+  return <section className="selection-overview">
+    {!sheet && <h3>{t('inspector.selection.title')}</h3>}
+    {!sheet && key && <div className="selection-key-summary"><strong>{t('inspector.selection.key')}</strong><span>{key.id}</span></div>}
+    {!key && <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
+    <InspectorAccordion open={open} onOpenChange={onOpenChange} items={(key ? INSPECTOR_SECTIONS : MULTI_SECTIONS).map(section => {
+      const warnings = sectionIssues(keyIssues, section).length
+      const label = t(`inspector.selection.sections.${section}`)
+      return {
+        id: section, label, summary: selectionSectionSummary(layout, selection, section, summaryLabels),
+        warnings: warnings > 0 ? <small className="selection-row-warning" aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small> : undefined,
+        content: () => content(section),
+      }
+    })} />
+    {keyIssues.length > 0 && <p className="selection-warning-total">⚠ {t('inspector.selection.warningTotal', { count: t('common.warningCount', { count: keyIssues.length }) })}</p>}
+  </section>
 }
 
 export function KeyInspector(props: KeyInspectorProps) {
   const { t } = useTranslation()
   const { layout, selection, issues, interactionActive, commitDocument, setSelection } = props
   const [ownTab, setOwnTab] = useState<InspectorTab>(props.initialTab ?? 'selection')
+  // The open sections stay open across selections. The first key selected opens with its shape and position.
+  const [selectionOpen, setSelectionOpen] = useState<InspectorSection | undefined>('geometry')
+  const [settingsOpen, setSettingsOpen] = useState<SettingsSection | undefined>(undefined)
   const tab = props.tab ?? ownTab
   const [draftContext, setDraftContext] = useState({ tab, value: 0 })
   // A tab change from outside starts a new draft context, as a click on the tab does.
@@ -301,14 +297,16 @@ export function KeyInspector(props: KeyInspectorProps) {
           }
         }}>{sheet ? String(t(`inspector.tabs.${item}`)).replace('\n', '') : t(`inspector.tabs.${item}`)}</button>)}</div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
-      {tab === 'selection' && <SelectionInspectorPanel key={selectionContext(selection) + ':' + (props.sessionNumber ?? 0)} {...props} />}
+      {tab === 'selection' && <SelectionInspectorContent key={selectionContext(selection) + ':' + (props.sessionNumber ?? 0) + ':' + (props.draftRevision ?? 0)}
+        {...props} open={selectionOpen} onOpenChange={setSelectionOpen} />}
     </div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-entities-panel`} aria-labelledby={`${id}-entities-tab`} hidden={tab !== 'entities'}>
       <EntityManager key={props.sessionNumber} layout={layout} selection={selection} issues={issues} disabled={interactionActive} active={tab === 'entities'}
         draftContext={draftContext.value + (props.draftRevision ?? 0)} lifecycleGroups={props.lifecycleGroups} commit={commitDocument} setSelection={setSelection} />
     </div>
     <div className="key-inspector-content" role="tabpanel" id={id + '-settings-panel'} aria-labelledby={id + '-settings-tab'} hidden={tab !== 'settings'}>
-      {tab === 'settings' && <EditorSettingsPanel key={props.draftRevision} layout={layout} disabled={interactionActive} commit={commitDocument}
+      {tab === 'settings' && <EditorSettingsPanel key={props.draftRevision} open={settingsOpen} onOpenChange={setSettingsOpen}
+        layout={layout} disabled={interactionActive} commit={commitDocument}
         preview={props.previewDocument} fontPreference={props.fontPreference} />}
     </div>
     </div>

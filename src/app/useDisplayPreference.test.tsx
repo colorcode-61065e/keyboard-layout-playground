@@ -26,7 +26,7 @@ it('keeps the real Editor usable with a changed session preference after storage
   expect(html).toContain('Starlight (Hakkou Mincho)')
   expect(html).toContain('font-weight="600"')
   expect(html).toContain('History: 0 undo / 0 redo')
-  expect(html).toContain('Open Settings Grid &amp; Units')
+  expect(html).toContain('<strong>Grid &amp; Units</strong>')
   expect(layout).toEqual(before)
 })
 it('initializes the real hook to neutral when accessing storage throws', () => {

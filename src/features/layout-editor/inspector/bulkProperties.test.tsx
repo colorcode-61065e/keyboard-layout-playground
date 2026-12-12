@@ -158,11 +158,12 @@ it.each(['TOML','KLE'])('preserves moved slots through %s adapters', format => {
   expect(imported.layout.keys[0].legend.colors['top-right'] ?? imported.layout.keys[0].legend.defaultColor).toBe('#123456')
   expect(imported.layout.keys[0].legend.sizes['top-right'] ?? imported.layout.keys[0].legend.defaultSize).toBe(2)
 })
-it.each(['geometry','style','switch','legend'] as const)('renders multi %s detail with Back and no single-Key geometry controls', view => {
+it.each(['geometry','style','switch','legend'] as const)('opens multi %s in place, with no Back and no single-Key geometry controls', view => {
   const layout = fixture(); const selection = {selectedKeyIds:layout.keys.map(key => key.id), activeKeyId:'k2'}
-  const html = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={selection} view={view} navigate={()=>undefined}
+  const html = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={selection} open={view} onOpenChange={()=>undefined}
     issues={[]} interactionActive={false} commit={()=>'noop'} commitBulk={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
-  expect(html.includes('Back to selected keys overview')).toBe(true)
+  expect(html.includes('Back to selected keys overview')).toBe(false)
+  expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
   expect(html.includes('Position X')).toBe(false); expect(html.includes('Profile Row')).toBe(false)
   expect(html.includes('3 keys')).toBe(true)
 })
