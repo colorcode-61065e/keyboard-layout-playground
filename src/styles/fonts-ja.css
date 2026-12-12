@@ -1,6 +1,6 @@
 /*
  * Noto Sans JP is split into ~120 unicode-range faces per weight, which makes its @font-face
- * rules alone about 70 kB (gzip). main.tsx loads this file after the first render so they stay
+ * rules alone about 70 kB (gzip). main.tsx loads this file after the first contentful paint so they stay
  * out of the first stylesheet; Japanese text shows in the system font until it arrives.
  */
 @import '@fontsource/noto-sans-jp/400.css';

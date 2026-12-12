@@ -7,6 +7,7 @@ import { appI18n } from './shared/i18n/i18n'
 import { readLanguagePreference } from './shared/i18n/languagePreference'
 import { PRODUCTION_PAGES, normalizeProductionLocation } from './app/productionRouting'
 import { initializeGoogleAnalytics } from './app/googleAnalytics'
+import { afterFirstPaint } from './app/afterFirstPaint'
 
 const initialLocale = readLanguagePreference()
 void appI18n.changeLanguage(initialLocale)
@@ -18,8 +19,9 @@ function renderApplication(application: ReactNode) {
       <LanguageProvider initialLocale={initialLocale}>{application}</LanguageProvider>
     </StrictMode>,
   )
-  // Japanese text faces load after the first render (see styles/fonts-ja.css).
-  void import('./styles/fonts-ja.css')
+  // Japanese text faces load once the page has painted for the first time (see styles/fonts-ja.css): until
+  // then Japanese text shows in the system font.
+  afterFirstPaint(() => { void import('./styles/fonts-ja.css') })
 }
 
 if (import.meta.env.DEV) {
