@@ -17,6 +17,7 @@ import { scrollItemToTop } from '../inspector/accordionScroll'
 import { GROUP_COLOR_PRESETS } from './tokens'
 import { groupMembershipLabel, missingGroupMembershipLabel } from './membershipPresentation'
 import { useTranslation } from 'react-i18next'
+import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import '../../../shared/i18n/i18n'
 
 type Commit = (operation: DocumentOperation) => DocumentTransactionStatus
@@ -158,7 +159,7 @@ function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, comm
   return <div className="entity-create-panel" role="region" aria-labelledby={headingId} onKeyDown={event => {
     if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close() }
   }}><strong id={headingId}>{t(kind === 'group' ? 'entities.newGroup' : 'entities.newTag')}</strong>
-    <label className="inspector-field"><span>{t('entities.id')}</span><input aria-label={t('entities.newId', { kind: kindLabel })} value={draft.id} readOnly /></label>
+    <dl className="inspector-readonly-field"><dt>{t('entities.newId', { kind: kindLabel })}</dt><dd>{draft.id}</dd></dl>
     <label className="inspector-field"><span>{t('entities.name')}</span><input aria-label={t('entities.newName', { kind: kindLabel })} value={name} disabled={disabled}
       onChange={event => setName(event.target.value)} /></label>
     <div className="inspector-color-field"><label className="inspector-field"><span>{t('entities.color')}</span>
@@ -194,7 +195,7 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
     if (status === 'committed') deleted()
   }
   return <div className="entity-details" key={`${focus.kind}:${entity.id}`}>
-    <label className="inspector-field"><span>{t('entities.id')}</span><input aria-label={t('entities.entityId')} value={entity.id} readOnly /></label>
+    <dl className="inspector-readonly-field"><dt>{t('entities.id')}</dt><dd>{entity.id}</dd></dl>
     <EntityDraftField key={`name:${entity.name}`} label={t('entities.name')} value={entity.name} disabled={disabled}
       discardBlur={discardBlur} commit={name => commit(setEntityName(focus.kind, entity.id, name))} />
     <EntityColorField kind={focus.kind} id={entity.id} value={entity.color} disabled={disabled}
@@ -281,9 +282,12 @@ export function EntityManagerContent({ layout, selection, issues, disabled, comm
           onClick={() => setListOpen('group', { type: 'create', selected: true })}>{t('entities.groupSelected')}</button>}
       </div>
       <label className="entity-search"><span className="visually-hidden">{t('entities.search', { target: label })}</span>
+        <span className="entity-search-icon" aria-hidden="true"><StudioIcon name="search" size={20} /></span>
         <input type="search" aria-label={t('entities.search', { target: label })} placeholder={t('entities.searchPlaceholder', { target: label })}
           value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <p className="entity-search-summary" aria-live="polite">{query.trim() === '' ? t('entities.showingAll') : t('entities.matches', { count: matches })}</p>
+      {/* Not searching, the line is only for screen readers: shown, "Showing all" read like a button. */}
+      <p className={query.trim() === '' ? 'entity-search-summary visually-hidden' : 'entity-search-summary'} aria-live="polite">
+        {query.trim() === '' ? t('entities.showingAll') : t('entities.matches', { count: matches })}</p>
       {open?.type === 'create' && <CreateEntityPanel key={`${draftContext}:${kind}:${open.selected}:${kind === 'group' ? nextGroupDraft(layout, lifecycleGroups?.nextGroupId).id : nextTagDraft(layout).id}`}
         layout={layout} kind={kind} groupId={lifecycleGroups?.nextGroupId} selectedKeyIds={open.selected ? selection.selectedKeyIds : []} disabled={disabled}
         close={() => setListOpen(kind, undefined)} commit={commit} created={next => setState(current => openEntity(current, next))} />}
@@ -315,7 +319,7 @@ export function EntityManagerContent({ layout, selection, issues, disabled, comm
     const count = (kind === 'group' ? layout.groups : layout.tags).length
     const warnings = entityWarnings(issues, kind).length
     return {
-      id: kind, label, summary: t(kind === 'group' ? 'common.groupCount' : 'common.tagCount', { count }),
+      id: kind, label, summary: t('entities.count', { count }),
       warnings: warnings > 0 ? <small className="selection-row-warning" aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small> : undefined,
       content: () => list(kind),
     }

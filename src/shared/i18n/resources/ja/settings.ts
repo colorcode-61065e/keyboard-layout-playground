@@ -42,7 +42,7 @@ export const settings = {
     },
     display: {
       backgroundColor: 'レイアウト背景色',
-      backgroundSummary: '背景色 {{color}}',
+      backgroundSummary: '背景 {{color}}',
       showGrid: 'グリッドを表示',
       showGroups: 'グループを表示',
       groupOpacity: 'グループ色の濃さ',

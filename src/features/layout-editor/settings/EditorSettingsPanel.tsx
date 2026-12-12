@@ -9,7 +9,6 @@ import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/r
 import { NumericField } from '../inspector/DraftFields'
 import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
 import { ColorField } from '../inspector/ColorField'
-import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
 import { MetadataField } from './MetadataField'
@@ -62,12 +61,8 @@ export function EditorSettingsContent({ layout, disabled, commit, preview = () =
   const settings = layout.editor
   // One line each, on the right of the heading; the rest of a section's values show once it is open.
   const summary = (id: SettingsSection) => id === 'display'
-    ? <span className="settings-display-summary">
-      <span className="settings-background-swatch" data-invalid={!isCanonicalColor(layout.appearance.backgroundColor) || undefined}
-        style={isCanonicalColor(layout.appearance.backgroundColor)
-          ? { backgroundColor: layout.appearance.backgroundColor } : undefined} aria-hidden="true" />
-      <span>{layout.appearance.backgroundColor}</span>
-    </span>
+    // Text only: a swatch of a pale background on the grey heading read as an empty checkbox or radio.
+    ? t('settings.display.backgroundSummary', { color: layout.appearance.backgroundColor })
     : id === 'layout-info' ? layout.metadata.name || t('settings.layoutInfo.unset')
       : id === 'legend-font' && fontPreference ? resolveLegendFontPreset(fontPreference.presetId).label
         : settingsSummary(layout, id, fontPreference, t)

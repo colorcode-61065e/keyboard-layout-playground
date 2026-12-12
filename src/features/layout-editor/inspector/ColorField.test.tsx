@@ -46,7 +46,7 @@ it('uses Default legend color as the accessible name for both Single and Multi',
 it('summarizes Style colors and spells Switch Mount / Default Color / Default Size consistently', () => {
   const layout = fixture(), selection = {selectedKeyIds:layout.keys.map(key=>key.id)}
   expect(selectionSectionSummary(layout, selection,'style')).toBe('Profile DSA · Color Mixed')
-  expect(selectionSectionSummary(layout, selection,'switch')).toBe('Switch Mount mx')
+  expect(selectionSectionSummary(layout, selection,'switch')).toBe('MX')
   expect(selectionSectionSummary(layout, selection,'legend')).toBe('Default Size 5 · Default Color Unset')
 })
 it('renders a shared app-owned picker and raw input for same valid color', () => {

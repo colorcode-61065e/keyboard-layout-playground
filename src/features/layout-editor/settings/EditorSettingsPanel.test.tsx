@@ -161,15 +161,16 @@ it('formats every Display visibility combination in both locales and only shows 
 it('shows a separate localized background summary and reuses the shared raw color field', () => {
   const layout = createSettingsShowcaseLayout()
   for (const [locale, summary, label, picker] of [
-    ['en', '#E8E8E8</span></span>', 'Layout background color', 'Layout background color picker'],
-    ['ja', '#E8E8E8</span></span>', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
+    ['en', '<span class="selection-row-summary">Background #E8E8E8</span>', 'Layout background color', 'Layout background color picker'],
+    ['ja', '<span class="selection-row-summary">背景 #E8E8E8</span>', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
   ] as const) {
     const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     const detail = renderInLocale(locale, <EditorSettingsContent open="display" onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     expect(root).toContain(summary)
-    expect(root).toContain('settings-background-swatch')
+    // No swatch in the heading: a pale color on the grey heading read as an empty checkbox or radio.
+    expect(root).not.toContain('settings-background-swatch')
     expect(detail).toContain(`aria-label="${label}"`)
     expect(detail).toContain(`aria-label="${picker}"`)
     expect(detail).toContain('value="#E8E8E8"')
@@ -252,17 +253,12 @@ it('keeps each Settings summary to one short value: the layout name, the color, 
   const summaries = [...html.matchAll(/<span class="selection-row-summary">(.*?)<\/span><span class="inspector-accordion-chevron"/g)].map(match => match[1])
   expect(summaries[0]).toBe('Split 42')
   expect(summaries[1]).toBe('0.25 × 0.25 u')
-  expect(summaries[3]).toContain('settings-background-swatch')
-  expect(summaries[3]).not.toContain('Grid')
+  expect(summaries[3]).toBe('Background #E8E8E8')
   expect(summaries[4]).toBe('Pixel')
   expect(html).not.toContain('kiyu')
 })
 
-it('shows the background color as a round dot with a fine rim, in the heading and on the field', () => {
+it('shows the background field with the same square swatch as every other color field', () => {
   const css = readFileSync('src/features/layout-editor/settings/settings.css', 'utf8')
-  expect(css).toMatch(/\.settings-background-swatch \{[^}]*width: 12px;[^}]*border: 1px solid var\(--ij-color-border-strong\);[^}]*border-radius: 50%;/)
-  expect(css).toMatch(/\.settings-display-section \.color-picker-swatch \{[^}]*border-color: var\(--ij-color-border-strong\);[^}]*border-radius: 50%;/)
-  const detail = renderToStaticMarkup(<EditorSettingsContent open="display" onOpenChange={vi.fn()} layout={createSettingsShowcaseLayout()}
-    disabled={false} commit={() => 'noop'} />)
-  expect(detail).toContain('class="settings-section settings-display-section"')
+  expect(css).not.toContain('.color-picker-swatch')
 })

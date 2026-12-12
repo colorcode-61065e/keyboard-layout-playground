@@ -49,7 +49,7 @@ function render(view: View, groupQuery = '', tagQuery = '') {
 describe('Entities Inspector hierarchy', () => {
   it('shows Groups and Tags as closed section headings with counts and the warning aggregate', () => {
     const html = render({ type: 'overview' })
-    expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+"><strong>Groups<\/strong><span class="selection-row-summary">2 groups<\/span>/)
+    expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+"><strong>Groups<\/strong><span class="selection-row-summary">2<\/span>/)
     expect(html).toContain('Groups: 1 warning')
     expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+"><strong>Tags<\/strong>/)
     expect(html).not.toContain('Thumb Cluster')
@@ -86,7 +86,8 @@ describe('Entities Inspector hierarchy', () => {
     expect(group).not.toContain('Back to')
     expect(group.match(/aria-expanded="true" aria-controls="([^"]+)"><span class="entity-dot/g)).toHaveLength(1)
     expect(group).toContain('Thumb Cluster')
-    expect(group).toContain('value="group-thumb"')
+    // The ID cannot be edited: text paired with its label, not a field.
+    expect(group).toContain('<dl class="inspector-readonly-field"><dt>ID</dt><dd>group-thumb</dd></dl>')
     expect(group).toContain('Select members')
     expect(group).toContain('Delete group')
   })
@@ -97,6 +98,12 @@ describe('Entities Inspector hierarchy', () => {
     expect(html.indexOf('entity-create-panel')).toBeLessThan(html.indexOf('entity-accordion'))
     expect(html).toContain('aria-expanded="true">+ New group')
     expect(render({ type: 'tag-create' })).toContain('New tag')
+  })
+
+  it('says "Showing all" only to screen readers, and shows the match count while searching', () => {
+    expect(render({ type: 'groups-list' })).toContain('<p class="entity-search-summary visually-hidden" aria-live="polite">Showing all</p>')
+    expect(render({ type: 'groups-list' }, 'thumb')).toContain('<p class="entity-search-summary" aria-live="polite">1 matches</p>')
+    expect(render({ type: 'groups-list' })).toContain('class="entity-search-icon" aria-hidden="true"')
   })
 
   it('keeps an open item listed, marked, when the search no longer matches it', () => {

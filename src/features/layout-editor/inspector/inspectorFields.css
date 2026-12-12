@@ -1,0 +1,33 @@
+/*
+ * The fields of the detail sheet and card, all in the design system's filled form, as X/Y/W/H already were: the
+ * label above, a light fill, only a bottom line in --ij-color-border-strong, 2px in the focus colour while
+ * editing and in the danger colour when invalid. Numbers, text, several lines, color values and search alike.
+ * Dialogs keep their own fields. Tokens only.
+ */
+.key-inspector.key-inspector-sheet :is(.inspector-field, .entity-search) :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: var(--ij-space-2) var(--ij-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
+  background: var(--ij-color-surface-subtle);
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+}
+.key-inspector.key-inspector-sheet :is(.inspector-field, .entity-search) :is(input, textarea):focus { border-bottom: 2px solid var(--ij-color-focus); }
+.key-inspector.key-inspector-sheet :is(.inspector-field, .entity-search) :is(input, textarea)[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
+/* In the grey Geometry box the fields are white, so they stand out from the box. */
+.key-inspector.key-inspector-sheet .inspector-geometry-box .inspector-field input { background: var(--ij-color-surface); }
+/* Several lines: no resize grip; the field grows with its lines where the browser can. */
+.key-inspector.key-inspector-sheet .inspector-field textarea { height: auto; resize: none; field-sizing: content; }
+/* Search: a magnifier in front of the text. */
+.key-inspector.key-inspector-sheet .entity-search { position: relative; display: block; }
+.key-inspector.key-inspector-sheet .entity-search input { padding-left: calc(var(--ij-space-3) + 20px + var(--ij-space-2)); }
+.entity-search-icon { position: absolute; top: 50%; left: var(--ij-space-3); display: inline-flex; color: var(--ij-color-text-muted); transform: translateY(-50%); pointer-events: none; }
+/* A value that cannot be edited is text beside its label, not a field. */
+.inspector-readonly-field { display: grid; gap: 2px; margin: 0; }
+.inspector-readonly-field dt { color: var(--ij-color-text-muted); font-size: 12px; }
+.inspector-readonly-field dd { margin: 0; color: var(--ij-color-text); font-family: var(--ij-font-mono); font-size: 14px; overflow-wrap: anywhere; }

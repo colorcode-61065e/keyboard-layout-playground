@@ -25,6 +25,7 @@ import { discardNavigationBlur, INSPECTOR_SECTIONS, inspectorSectionIssues as se
 import type { SettingsSection } from '../settings/settingsNavigation'
 import type { InspectorSection, InspectorTab } from './inspectorNavigation'
 import { InspectorAccordion } from './InspectorAccordion'
+import './inspectorFields.css'
 import { IssueMessage } from '../io/IssueList'
 import { useTranslation } from 'react-i18next'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'

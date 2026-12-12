@@ -143,7 +143,7 @@ describe('Explicit Group copy entrances', () => {
 
   it('uses the session reservation for ordinary Group create without adding model counters', () => {
     const html = entities({ type: 'group-create', selected: false })
-    expect(html).toContain('aria-label="New group ID" readOnly="" value="group-20"')
+    expect(html).toContain('<dl class="inspector-readonly-field"><dt>New group ID</dt><dd>group-20</dd></dl>')
     expect(html).toContain('value="Group 20"')
     expect(fixture().groups.map(group => group.id)).toEqual(['group-1', 'group-2'])
   })

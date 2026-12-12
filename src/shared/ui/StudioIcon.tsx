@@ -2,7 +2,7 @@ export type StudioIconName = 'zoom-in' | 'zoom-out' | 'fit' | 'undo' | 'redo'
   | 'duplicate' | 'copy' | 'paste' | 'delete' | 'menu' | 'info' | 'close'
   | 'pointer' | 'multi-select' | 'pan' | 'more' | 'chevron-up' | 'chevron-down' | 'chevron-right'
   | 'keyboard' | 'book' | 'code' | 'file' | 'layers' | 'folder' | 'download' | 'help' | 'external'
-  | 'plus' | 'reset' | 'tag' | 'sliders' | 'settings' | 'check-circle' | 'alert-circle' | 'list'
+  | 'plus' | 'reset' | 'tag' | 'sliders' | 'settings' | 'check-circle' | 'alert-circle' | 'list' | 'search'
 
 /**
  * Decorative Studio chrome icon; the containing control supplies its accessible name.
@@ -45,6 +45,7 @@ export function StudioIcon({ name, size = 24 }: { name: StudioIconName; size?: 1
     {name === 'settings' && <><path d="M9.87 5.02L10.35 2.64L13.65 2.64L14.13 5.02A7.3 7.3 0 0 1 15.43 5.55L17.45 4.22L19.78 6.55L18.45 8.57A7.3 7.3 0 0 1 18.98 9.87L21.36 10.35L21.36 13.65L18.98 14.13A7.3 7.3 0 0 1 18.45 15.43L19.78 17.45L17.45 19.78L15.43 18.45A7.3 7.3 0 0 1 14.13 18.98L13.65 21.36L10.35 21.36L9.87 18.98A7.3 7.3 0 0 1 8.57 18.45L6.55 19.78L4.22 17.45L5.55 15.43A7.3 7.3 0 0 1 5.02 14.13L2.64 13.65L2.64 10.35L5.02 9.87A7.3 7.3 0 0 1 5.55 8.57L4.22 6.55L6.55 4.22L8.57 5.55A7.3 7.3 0 0 1 9.87 5.02z"/><circle cx="12" cy="12" r="3"/></>}
     {name === 'check-circle' && <><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></>}
     {name === 'alert-circle' && <><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></>}
+    {name === 'search' && <><circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4.5 4.5"/></>}
     {name === 'list' && <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>}
     {name === 'sliders' && <path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1M15 4v4M9 10v4M17 16v4"/>}
   </svg>
