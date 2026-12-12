@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './iconTooltips.css'
 
 /** How long a finger rests on an icon button before its name shows. */
@@ -11,14 +11,34 @@ const EDGE = 8
 /** The scope attribute: icon-only buttons inside an element carrying it get a name bubble. */
 export const ICON_TOOLTIP_SCOPE = 'data-icon-tooltips'
 
-/** An icon-only button in a scope: a button with an accessible name from aria-label and no visible text. */
+/**
+ * Marks a button's text that can be hidden on a narrow screen, leaving the icon: while it is not drawn, the
+ * button counts as icon-only and shows its aria-label in the bubble.
+ */
+export const COLLAPSIBLE_LABEL = 'data-collapsible-label'
+
+const drawn = (element: Element) => element.getClientRects().length > 0
+
+/**
+ * An icon-only button in a scope: a button with an accessible name from aria-label and no visible text, or
+ * whose only text is a collapsible label that is not drawn now.
+ */
 function iconButtonAt(target: EventTarget | null): HTMLButtonElement | undefined {
   if (!(target instanceof Element)) return undefined
   const button = target.closest('button')
-  if (!button || !button.closest(`[${ICON_TOOLTIP_SCOPE}]`)) return undefined
-  if (!button.getAttribute('aria-label') || button.textContent?.trim()) return undefined
+  if (!button || !button.closest(`[${ICON_TOOLTIP_SCOPE}]`) || !button.getAttribute('aria-label')) return undefined
+  const collapsible = button.querySelector(`[${COLLAPSIBLE_LABEL}]`)
+  if (collapsible) return drawn(collapsible) ? undefined : button
+  if (button.textContent?.trim()) return undefined
   return button
 }
+
+// One instance listens at a time, the first mounted: a page can mount one per part (the navigation and the
+// editor, or several editors in a showcase) without showing two bubbles.
+const instances: object[] = []
+const leaderListeners = new Set<() => void>()
+const subscribeLeader = (listener: () => void) => { leaderListeners.add(listener); return () => { leaderListeners.delete(listener) } }
+const notifyLeader = () => { for (const listener of leaderListeners) listener() }
 
 type Shown = { button: HTMLButtonElement; text: string; source: 'press' | 'hover' | 'focus' }
 
@@ -36,12 +56,20 @@ const focusVisible = (element: Element) => {
  * until the pointer or focus leaves. A button with aria-expanded="true" gets no name while it is open.
  */
 export function IconTooltips() {
+  const [token] = useState(() => ({}))
+  useLayoutEffect(() => {
+    instances.push(token)
+    notifyLeader()
+    return () => { instances.splice(instances.indexOf(token), 1); notifyLeader() }
+  }, [token])
+  const leader = useSyncExternalStore(subscribeLeader, () => instances[0] === token, () => false)
   const [shown, setShown] = useState<Shown>()
   const bubble = useRef<HTMLDivElement>(null)
   const live = useRef<Shown | undefined>(undefined)
   useLayoutEffect(() => { live.current = shown }, [shown])
 
   useEffect(() => {
+    if (!leader) return
     let press: { pointerId: number; button: HTMLButtonElement; timer: number; shown: boolean } | undefined
     let lingerTimer = 0
     let suppressClick = false
@@ -136,7 +164,7 @@ export function IconTooltips() {
       window.clearTimeout(lingerTimer)
       window.clearTimeout(suppressTimer)
     }
-  }, [])
+  }, [leader])
 
   // Above the button by 8px; below it when there is no room above, as for the top bar. Never off screen.
   useLayoutEffect(() => {
@@ -166,7 +194,7 @@ export function IconTooltips() {
     return () => { window.clearInterval(check); opened.disconnect() }
   }, [shown])
 
-  if (!shown) return null
+  if (!shown || !leader) return null
   return <div ref={bubble} key={shown.text + shown.source} className="icon-tooltip" aria-hidden="true" data-source={shown.source}
     style={{ top: 0, left: 0, visibility: 'hidden' }}>{shown.text}</div>
 }

@@ -1,0 +1,22 @@
+/* A card opening right below a button in the site navigation or a page's chrome. Tokens only. */
+.nav-popover { position: relative; display: inline-flex; }
+.nav-popover-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + var(--ij-space-2));
+  box-sizing: border-box;
+  min-width: 220px;
+  max-width: min(420px, calc(100vw - var(--ij-space-3) * 2));
+  padding: var(--ij-space-2);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-floating);
+  color: var(--ij-color-text);
+}
+.nav-popover-start { left: 0; }
+.nav-popover-end { right: 0; }
+.nav-popover-panel[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-popover-panel:not([hidden]) { animation: nav-popover-pop 120ms ease-out; }
+}
+@keyframes nav-popover-pop { from { opacity: 0; transform: translateY(4px); } }
