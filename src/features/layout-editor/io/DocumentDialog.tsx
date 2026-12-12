@@ -97,7 +97,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
           }} /></label>
         <p>{t('document.dialog.source', { source: state.source ?? t('document.dialog.textInput'), format: state.format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</p>
         <label className="inspector-field"><span>{t('document.dialog.layoutText')}</span><textarea rows={9} spellCheck={false} value={state.text}
-          onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
+          aria-invalid={state.result?.ok === false || undefined} onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
         <button type="button" disabled={state.phase === 'reading' || state.phase === 'validating'} onClick={controller.validate}>{t('document.dialog.validate')}</button>
         <p role="status">{state.phase === 'reading' ? t('document.dialog.reading') : state.phase === 'validating' ? t('document.dialog.validating')
           : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })

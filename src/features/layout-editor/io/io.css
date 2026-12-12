@@ -114,8 +114,9 @@
   border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
   background: var(--ij-color-surface-subtle);
 }
-.document-dialog :is(.inspector-field, .io-export-filename) :is(input, textarea:not([readonly])):focus { border-bottom: 2px solid var(--ij-color-focus); }
-.document-dialog :is(.inspector-field, .io-export-filename) :is(input, textarea:not([readonly]))[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
+/* The same selector as the rule above, so these states outrank it. */
+.document-dialog :is(.inspector-field, .io-export-filename) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea:not([readonly])):focus { border-bottom: 2px solid var(--ij-color-focus); }
+.document-dialog :is(.inspector-field, .io-export-filename) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea:not([readonly]))[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
 /* The generated output is text to read, select and copy, not a field: no field outline, the code surface's
    monospace on the page's light grey. It stays a read-only text area so Select output and copying keep working. */
 .document-dialog .io-export-output textarea[readonly] {

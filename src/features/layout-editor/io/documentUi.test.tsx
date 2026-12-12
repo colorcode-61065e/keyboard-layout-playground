@@ -310,6 +310,14 @@ describe('Production document UI / session boundary', () => {
     await click('Cancel'); await click('Import')
     expect(textInput().value).toBe('')
   })
+  it('marks the layout text as an error after a failed validation, until it is edited', async () => {
+    await mount(); await importText('[["Q"', 'kle')
+    expect(textInput().getAttribute('aria-invalid')).toBe('true')
+    await enterText(textInput(), '[["Q"]]')
+    expect(textInput().hasAttribute('aria-invalid')).toBe(false)
+    await click('Validate input')
+    expect(textInput().hasAttribute('aria-invalid')).toBe(false)
+  })
   it('text returned to original and format toggled back still require revalidation', async () => {
     await mount(); await importText('version = 1')
     await enterText(textInput(), 'version = 2'); await enterText(textInput(), 'version = 1')

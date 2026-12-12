@@ -45,5 +45,8 @@ it('draws the dialog and color picker fields in the filled form, with the genera
     expect(source).toContain(':focus { border-bottom: 2px solid var(--ij-color-focus); }')
     expect(source).toContain('[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }')
   }
+  // The focus and error states must outrank the base rule, so they repeat its selector.
+  expect(io).toContain(':not([type="file"]), textarea:not([readonly])):focus { border-bottom: 2px solid var(--ij-color-focus); }')
+  expect(io).toContain(':not([type="file"]), textarea:not([readonly]))[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }')
   expect(io).toMatch(/\.io-export-output textarea\[readonly\] \{[^}]*border: 0;[^}]*font-family: var\(--ij-font-mono\);/)
 })
