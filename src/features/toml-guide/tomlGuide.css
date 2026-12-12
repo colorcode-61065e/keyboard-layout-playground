@@ -74,6 +74,14 @@
 .toml-guide-contents-sheet .toml-guide-contents-list a { min-height: 48px; align-items: center; }
 
 .toml-guide-section { padding-top: 8px; margin-bottom: 36px; scroll-margin-top: 16px; }
+/* Sections off screen are not styled or laid out until they come near (content-visibility), which takes most
+   of the guide's work off its first paint. Until a section has been drawn once it counts as the estimated
+   height, about the mean of the sections; after that, as its last drawn height. */
+.toml-guide-section { content-visibility: auto; contain-intrinsic-size: auto 1600px; }
+/* The containment keeps the last element's bottom margin inside the section, where it used to fold into the
+   section's 36px: drop it so the space between sections stays as it was. */
+.toml-guide-section > :last-child,
+.toml-guide-section > .toml-guide-subsection:last-child > :last-child { margin-bottom: 0; }
 .toml-guide-section h2 { margin: 0 0 10px; font-size: 22px; font-weight: 500; line-height: 1.35; }
 .toml-guide-section p { margin: 0 0 10px; }
 .toml-guide-subsection { margin-top: 24px; scroll-margin-top: 16px; }
@@ -320,6 +328,7 @@ body:has(.toml-guide-phone) .site-nav { display: none; }
 .toml-guide-phone .toml-guide-snippet-copy { grid-column: 2; grid-row: 1; }
 .toml-guide-phone .toml-guide-snippet-open { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; justify-content: stretch; }
 .toml-guide-phone .toml-guide-snippet-open a { flex: 1 1 0; justify-content: center; min-width: 0; text-align: center; }
+.toml-guide-phone .toml-guide-section { contain-intrinsic-size: auto 1900px; }
 /* A section jumped to stops below the fixed bar: its height, 56px, and the gaps above and below it. */
 .toml-guide-phone :is(.toml-guide-section, .toml-guide-subsection) { scroll-margin-top: calc(56px + var(--ij-space-2) * 3 + env(safe-area-inset-top)); }
 
