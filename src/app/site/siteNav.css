@@ -1,40 +1,106 @@
-/* Shared by the Playground and the guide. */
-.site-nav { border-bottom: 1px solid var(--ij-color-border); background: var(--ij-color-surface); }
-.site-nav-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 16px;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 0 28px;
+/*
+ * The site navigation on a PC: a card floating 12px from the top and the sides of the screen. The phone layouts
+ * (at most 900px wide) hide it. Tokens only.
+ */
+:root {
+  /* What the navigation takes from the top of the screen: its 12px margin and its 56px card. Pages that fill
+     the screen below it subtract this. */
+  --site-nav-block-size: calc(var(--ij-space-3) + 56px);
 }
-.site-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ij-color-text); text-decoration: none; }
-.site-nav a:hover { color: var(--ij-color-accent-text); }
-.site-nav a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; border-radius: var(--ij-radius-tooltip); }
-.site-nav-brand { font-weight: 500; font-size: 15px; }
-.site-nav-links { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.site-nav-links a { padding: 0 10px; border-bottom: 2px solid transparent; color: var(--ij-color-text-muted); font-size: 14px; }
-.site-nav-links a[aria-current] { border-bottom-color: var(--ij-color-accent); color: var(--ij-color-accent-text); font-weight: 500; }
-.site-nav-trailing { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.site-nav-trailing .app-language-select { display: flex; align-items: center; gap: 6px; padding: 4px 0; color: var(--ij-color-text-muted); font-size: 12px; white-space: nowrap; }
+.site-nav { padding: var(--ij-space-3) var(--ij-space-3) 0; }
+.site-nav-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ij-space-2);
+  height: 56px;
+  padding: 0 var(--ij-space-2) 0 var(--ij-space-6);
+  border-radius: var(--ij-radius-panel);
+  background: var(--ij-color-surface);
+  box-shadow: var(--ij-shadow-card);
+  white-space: nowrap;
+}
+.site-nav a { display: inline-flex; align-items: center; color: var(--ij-color-text); text-decoration: none; }
+.site-nav :is(a, button, select):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.site-nav-brand-group { display: flex; flex: none; align-items: center; gap: var(--ij-space-1); margin-right: var(--ij-space-2); }
+.site-nav-brand { font-size: 16px; font-weight: 500; }
+.site-nav-slot { display: flex; align-items: center; gap: var(--ij-space-1); }
+.site-nav-slot:empty { display: none; }
+.site-nav-links { display: flex; flex: none; gap: var(--ij-space-1); margin: 0; padding: 0; list-style: none; }
+.site-nav-links a {
+  height: 40px;
+  padding: 0 var(--ij-space-3);
+  border-radius: var(--ij-radius-control);
+  color: var(--ij-color-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.site-nav-links a[aria-current="page"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.site-nav-actions { margin-left: auto; }
+.site-nav-trailing { display: flex; flex: none; align-items: center; gap: var(--ij-space-2); margin-left: auto; }
+.site-nav-actions:not(:empty) + .site-nav-trailing { margin-left: 0; }
+.site-nav-divider { width: 1px; height: 24px; margin: 0 var(--ij-space-1); background: var(--ij-color-border); }
+/* The divider keeps the page's actions apart from the language; with no actions it has nothing to divide. */
+.site-nav-actions:empty + .site-nav-trailing .site-nav-divider { display: none; }
+.site-nav-trailing .app-language-select { display: flex; align-items: center; padding: 0; }
+/* The select names itself; its visible label would only repeat the language. */
+.site-nav-trailing .app-language-select > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .site-nav-trailing .app-language-select select {
-  min-height: 36px;
-  padding: 4px 8px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ij-space-2) 0 var(--ij-space-3);
   border: 1px solid var(--ij-color-border-strong);
   border-radius: var(--ij-radius-control);
-  background: var(--ij-color-surface);
+  background-color: var(--ij-color-surface);
   color: var(--ij-color-text);
   font: inherit;
   font-size: 14px;
 }
-.site-nav-trailing .app-language-select select:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .site-nav-trailing .app-language-select select:disabled { opacity: .5; }
+.site-nav-external { gap: var(--ij-space-1); height: 40px; padding: 0 var(--ij-space-3); border-radius: var(--ij-radius-control); font-size: 14px; font-weight: 500; }
 
-@media (max-width: 600px) {
-  .site-nav-inner { gap: 0 8px; padding: 0 16px; }
-  .site-nav-brand { font-size: 14px; }
-  .site-nav-links a { padding: 0 8px; }
-  .site-nav-trailing .app-language-select > span { display: none; }
+/* The page's actions in the navigation: text buttons and icon buttons, 40px tall. */
+.site-nav-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ij-space-2);
+  height: 40px;
+  min-width: 40px;
+  padding: 0 var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
-.site-nav-external { padding: 0 10px; color: var(--ij-color-text-muted); font-size: 14px; }
+.site-nav-icon-button { width: 40px; padding: 0; }
+.site-nav-button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.site-nav-button:disabled { opacity: .4; cursor: default; }
+/* A narrow PC: the text of the page's actions gives way to their icons, and their names show on hover. */
+@media (max-width: 1279px) {
+  .site-nav-button [data-collapsible-label] { display: none; }
+  .site-nav-button:has([data-collapsible-label]) { gap: 0; padding: 0 var(--ij-space-2); }
+  .site-nav-links a { padding: 0 var(--ij-space-2); }
+  .site-nav-inner { padding-left: var(--ij-space-4); }
+}
+/* Narrower still, with page actions in the bar: the product name is left to screen readers; the lavender
+   current page beside it still says where this is. */
+@media (max-width: 1099px) {
+  .site-nav-inner { gap: var(--ij-space-1); }
+  .site-nav-inner:has(.site-nav-actions:not(:empty)) .site-nav-brand {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .site-nav-inner:has(.site-nav-actions:not(:empty)) .site-nav-brand-group { margin-right: 0; }
+}
+
+@media (hover: hover) {
+  .site-nav-links a:hover:not([aria-current="page"]), .site-nav-external:hover,
+  .site-nav-button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-surface-subtle); color: var(--ij-color-text); }
+}

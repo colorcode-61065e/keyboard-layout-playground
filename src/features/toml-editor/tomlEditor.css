@@ -1,12 +1,12 @@
 /*
- * The TOML Editor in the Amethyst design. Tokens only, except the measured site navigation height.
+ * The TOML Editor in the Amethyst design. Tokens only; the site navigation height comes from siteNav.css.
  * - Wider than 900px: the title row, then the text on the left and the preview and its issues on the right,
  *   split by a grip.
  * - At most 900px: the phone layout, filling the screen: the top bar, the preview, a grip, the text and a
  *   bottom row with the issues summary and "Open in Playground".
  */
 .toml-editor-page {
-  --toml-editor-nav-height: 45px;
+  --toml-editor-nav-height: var(--site-nav-block-size, 68px);
   --toml-editor-gap: var(--ij-space-3);
   display: flex;
   flex-direction: column;

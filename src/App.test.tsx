@@ -33,7 +33,6 @@ describe('production entry', () => {
     expect(host.querySelectorAll('.app-language-select select')).toHaveLength(1)
     expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select select')).not.toBeNull()
     expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select + .site-nav-external')).not.toBeNull()
-    expect(host.querySelector('.editor-utility-row .app-language-select')).toBeNull()
   })
 
   it.each([
@@ -45,13 +44,14 @@ describe('production entry', () => {
     const host = renderRoute(route)
     expect(window.location.pathname).toBe(path)
     const nav = host.querySelector('.site-nav nav')!
+    expect(nav.querySelector('.site-nav-brand')?.textContent).toBe('Keyboard Layout Playground')
     expect([...nav.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent])).toEqual([
-      ['/', 'Keyboard Layout Playground'],
+      ['/', 'Playground'],
       ['/guide', 'TOML Guide'],
       ['/toml-editor', 'TOML Editor'],
       ['https://github.com/colorcode-61065e/keyboard-layout-playground', 'GitHub'],
     ])
-    expect(nav.querySelector('.site-nav-brand')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
+    expect(nav.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
     expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
     // One language select per page, in the navigation, whichever page it is.
