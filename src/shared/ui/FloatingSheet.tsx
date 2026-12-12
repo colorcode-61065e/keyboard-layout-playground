@@ -9,7 +9,8 @@ import './mobile.css'
  * Escape closes it once nothing in front of it is open, and focus goes back to what opened it, or to
  * `returnFocus()` when that is gone.
  */
-export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef, returnFocus }: {
+export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef, returnFocus,
+  textOnly = false }: {
   open: boolean
   title: ReactNode
   titleExtra?: ReactNode
@@ -20,6 +21,11 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
   className?: string
   sheetRef?: RefObject<HTMLElement | null>
   returnFocus?: () => HTMLElement | SVGElement | null | undefined
+  /**
+   * Content with nothing to focus, only text to read. Its scrolling body then takes focus itself, so the
+   * keyboard can reach and scroll it (WCAG 2.1.1).
+   */
+  textOnly?: boolean
 }) {
   const headingId = useId()
   const opener = useRef<Element | null>(null)
@@ -58,6 +64,6 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
           <StudioIcon name="close" /></button>
       </div>
     </header>
-    <div className="floating-sheet-body">{children}</div>
+    <div className="floating-sheet-body" {...textOnly && { tabIndex: 0, role: 'region', 'aria-labelledby': headingId }}>{children}</div>
   </section>
 }

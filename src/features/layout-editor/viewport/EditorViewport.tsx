@@ -657,7 +657,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         <KeyInspector {...inspectorProps} variant="sheet" tab={inspectorTab} onTabChange={setInspectorTab} />
       </FloatingSheet>
       <FloatingSheet open={sheet === 'help'} title={t('viewport.cheatSheet.open')} closeLabel={t('common.actions.close')}
-        onClose={closeSheet} className="phone-help-sheet"><div className="phone-cheat-list"><ControlsCheatList /></div></FloatingSheet>
+        onClose={closeSheet} className="phone-help-sheet" textOnly><div className="phone-cheat-list"><ControlsCheatList /></div></FloatingSheet>
       <FloatingSheet open={sheet === 'about'} title={t('site.menu.about')} closeLabel={t('common.actions.close')}
         onClose={closeSheet} className="phone-about-sheet">{chrome.about}</FloatingSheet>
     </div>

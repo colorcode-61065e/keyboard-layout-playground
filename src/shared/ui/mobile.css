@@ -122,6 +122,7 @@
 .floating-sheet-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
 .floating-sheet-actions { display: flex; align-items: center; margin-left: auto; }
 .floating-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
+.floating-sheet-body:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; border-radius: var(--ij-radius-control); }
 
 /* Zoom button and its card. */
 .zoom-control { position: relative; }

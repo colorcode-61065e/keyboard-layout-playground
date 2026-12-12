@@ -64,3 +64,15 @@ describe('clicks inside a floating sheet', () => {
     expect(radio('b').checked).toBe(true)
   })
 })
+
+describe('a sheet of text only', () => {
+  it('lets the keyboard reach its scrolling body, named by the title, and keeps a sheet with controls as it is', () => {
+    expect($('.floating-sheet-body').hasAttribute('tabindex')).toBe(false)
+    act(() => root.render(<FloatingSheet open title="Controls" closeLabel="Close" onClose={() => {}} textOnly>
+      <p>Drag a key to move it.</p></FloatingSheet>))
+    const body = $('.floating-sheet-body')
+    expect(body.tabIndex).toBe(0)
+    expect(body.getAttribute('role')).toBe('region')
+    expect(document.getElementById(body.getAttribute('aria-labelledby')!)?.textContent).toBe('Controls')
+  })
+})
