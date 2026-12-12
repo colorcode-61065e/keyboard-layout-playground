@@ -56,6 +56,9 @@ describe('production entry', () => {
     const github = nav.querySelector('.site-nav-external')!
     expect(github.getAttribute('aria-label')).toBe('GitHub')
     expect(github.querySelector('[data-collapsible-label]')?.textContent).toBe('GitHub')
+    // The GitHub mark stands in for "GitHub ↗" when only an icon fits.
+    expect(github.querySelector('svg.site-nav-github-mark')?.getAttribute('aria-hidden')).toBe('true')
+    expect(github.textContent).toBe('GitHub')
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
     expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
     // One language select per page, in the navigation, whichever page it is.
