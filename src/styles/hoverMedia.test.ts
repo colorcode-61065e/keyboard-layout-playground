@@ -36,3 +36,14 @@ it('changes color, fill or shadow on hover only where a pointer can hover, so a 
   expect(files.length).toBeGreaterThan(20)
   expect(files.flatMap(hoverRulesOutsideHoverMedia)).toEqual([])
 })
+
+it('draws the dialog and color picker fields in the filled form, with the generated output as text', () => {
+  const io = readFileSync('src/features/layout-editor/io/io.css', 'utf8')
+  const picker = readFileSync('src/features/layout-editor/inspector/colorPicker.css', 'utf8')
+  for (const source of [io, picker]) {
+    expect(source).toMatch(/border: 0;\s*border-bottom: 1px solid var\(--ij-color-border-strong\);[^}]*background: var\(--ij-color-surface-subtle\);/)
+    expect(source).toContain(':focus { border-bottom: 2px solid var(--ij-color-focus); }')
+    expect(source).toContain('[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }')
+  }
+  expect(io).toMatch(/\.io-export-output textarea\[readonly\] \{[^}]*border: 0;[^}]*font-family: var\(--ij-font-mono\);/)
+})

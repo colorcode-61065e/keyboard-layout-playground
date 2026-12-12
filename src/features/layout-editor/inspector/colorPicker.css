@@ -59,3 +59,16 @@
 @media (hover: hover) { .color-picker-dialog button.color-picker-apply:hover { background: var(--ij-color-accent-hover); } }
 .color-picker-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-height: 440px) { .color-picker-dialog { max-height: calc(100dvh - 12px); } .color-picker-sv { height: 110px; } }
+
+/* The picker's number and HEX fields in the filled form, labels above, as everywhere else. */
+.color-picker-dialog input:not([type="range"]):not([type="radio"]) {
+  min-height: 40px;
+  padding: var(--ij-space-2) var(--ij-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
+  background: var(--ij-color-surface-subtle);
+}
+.color-picker-dialog input:not([type="range"]):not([type="radio"]):focus { border-bottom: 2px solid var(--ij-color-focus); }
+.color-picker-dialog input:not([type="range"]):not([type="radio"])[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
+.color-picker-hex, .color-picker-rgb label { display: grid; gap: var(--ij-space-1); color: var(--ij-color-text-muted); font-size: 12px; }

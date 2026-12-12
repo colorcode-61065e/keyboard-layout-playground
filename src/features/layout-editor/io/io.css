@@ -98,3 +98,35 @@
   .io-export-output textarea { min-height: min(360px, 42vh); }
   .export-format-info dl { grid-template-columns: minmax(0, 1fr); }
 }
+
+/*
+ * Fields in the dialogs, in the design system's filled form, as in the detail sheet and card: the label above, a
+ * light fill, only a bottom line in --ij-color-border-strong, 2px in the focus colour while editing and in the
+ * danger colour when invalid. The file picker and the choice lists keep their own look.
+ */
+.document-dialog :is(.inspector-field, .io-export-filename) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea:not([readonly])) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--ij-space-2) var(--ij-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--ij-color-border-strong);
+  border-radius: var(--ij-radius-tooltip) var(--ij-radius-tooltip) 0 0;
+  background: var(--ij-color-surface-subtle);
+}
+.document-dialog :is(.inspector-field, .io-export-filename) :is(input, textarea:not([readonly])):focus { border-bottom: 2px solid var(--ij-color-focus); }
+.document-dialog :is(.inspector-field, .io-export-filename) :is(input, textarea:not([readonly]))[aria-invalid="true"] { border-bottom: 2px solid var(--ij-color-danger); }
+/* The generated output is text to read, select and copy, not a field: no field outline, the code surface's
+   monospace on the page's light grey. It stays a read-only text area so Select output and copying keep working. */
+.document-dialog .io-export-output textarea[readonly] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--ij-space-3);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+  color: var(--ij-color-text);
+  font-family: var(--ij-font-mono);
+  font-size: 13px;
+  resize: none;
+}
