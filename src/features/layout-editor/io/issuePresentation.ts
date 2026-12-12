@@ -178,10 +178,56 @@ function summarizedSwitchMissing(issue: PresentableIssue, t: TFunction): IssuePr
   return { summary, ...(issue.message.trim() === summary.trim() ? {} : { detail: issue.message }), translated: true }
 }
 
+/**
+ * The TOML parser (toml-eslint-parser) reports a syntax error only as an English sentence from its fixed table,
+ * so the sentence is matched back to its kind here. The match must be exact: a sentence the parser changes in a
+ * later version falls through to the English original, never to a wrong translation.
+ */
+const TOML_SYNTAX_MESSAGES: readonly (readonly [RegExp, string])[] = [
+  [/^Must be a newline$/, 'missingNewline'],
+  [/^Unterminated string constant$/, 'unterminatedString'],
+  [/^Unterminated table-key$/, 'unterminatedTableKey'],
+  [/^Unterminated array$/, 'unterminatedArray'],
+  [/^Unterminated inline table$/, 'unterminatedInlineTable'],
+  [/^Empty bare keys are not allowed$/, 'missingKey'],
+  [/^Expected equal \(=\) token$/, 'missingEqualsSign'],
+  [/^Unspecified values are invalid$/, 'missingValue'],
+  [/^Expected comma \(,\) token$/, 'missingComma'],
+  [/^Defining a key multiple times is invalid$/, 'duplicateKey'],
+  [/^Unexpected character$/, 'unexpectedChar'],
+  [/^Unexpected token$/, 'unexpectedToken'],
+  [/^Control characters \(codes < 0x1f and 0x7f\) are not allowed$/, 'controlCharacter'],
+  [/^Invalid code point (?<cp>\S+)(?: within comments)?$/, 'invalidCodePoint'],
+  [/^The key, equals sign, and value must be on the same line$/, 'keyValueNewline'],
+  [/^No newlines are allowed between the curly braces unless they are valid within a value$/, 'inlineTableNewline'],
+  [/^Underscores are allowed between digits$/, 'underscore'],
+  [/^Unexpected spaces$/, 'unexpectedSpace'],
+  [/^Three or more quotes are not permitted$/, 'threeQuotes'],
+  [/^Unexpected invalid date$/, 'invalidDate'],
+  [/^Unexpected invalid time$/, 'invalidTime'],
+  [/^Leading zeros are not allowed$/, 'leadingZero'],
+  [/^Trailing comma is not permitted in an inline table$/, 'trailingComma'],
+  [/^Invalid character in escape sequence$/, 'escapeSequence'],
+  [/^(?:Consecutive dots are not permitted in keys|Keys cannot end with a dot|Keys cannot start with a dot)$/, 'dotInKey'],
+]
+
+/** A TOML syntax error: the matched sentence in the reader's language, the English one as the original. */
+function presentTomlSyntax(issue: PresentableIssue, t: TFunction): IssuePresentation {
+  const original = (issue.details ?? issue.message).trim()
+  for (const [pattern, kind] of TOML_SYNTAX_MESSAGES) {
+    const match = pattern.exec(original)
+    if (!match) continue
+    const summary: string = t(`issue.syntax.${kind}` as TranslationKey, { cp: match.groups?.cp })
+    return { summary, detail: original, translated: true }
+  }
+  return { summary: original, translated: false }
+}
+
 /** Translate only from stable code and structured values; message remains the final fallback. */
 export function presentIssue(issue: PresentableIssue, t: TFunction): IssuePresentation {
   const summarized = summarizedSwitchMissing(issue, t)
   if (summarized !== undefined) return summarized
+  if (issue.code === 'toml.syntax') return presentTomlSyntax(issue, t)
   const descriptor = KNOWN_ISSUE_DESCRIPTORS[issue.code]
   if (!descriptor || !hasRequired(issue, descriptor.required)) return { summary: issue.message, translated: false }
   const summary: string = t(descriptor.key, { entityId: issue.entityId, ...issue.values })

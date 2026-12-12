@@ -26,7 +26,8 @@ describe('known issue registry', () => {
   it('renders every known code in ja and en without unresolved placeholders', async () => {
     for (const locale of ['ja', 'en'] as const) {
       await appI18n.changeLanguage(locale)
-      for (const code of Object.keys(KNOWN_ISSUE_DESCRIPTORS)) {
+      // A syntax error is translated from the parser's sentence, tested on its own (tomlSyntaxPresentation).
+      for (const code of Object.keys(KNOWN_ISSUE_DESCRIPTORS).filter(code => code !== 'toml.syntax')) {
         const result = presentIssue({ code, message: 'Original fallback.', entityId: '<key-1>', values: completeValues }, appI18n.t)
         expect(result.translated, code).toBe(true)
         expect(result.summary, code).not.toContain('{{')
