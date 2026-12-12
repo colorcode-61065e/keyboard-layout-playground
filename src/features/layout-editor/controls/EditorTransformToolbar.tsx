@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -7,6 +7,7 @@ import type { TransformMode } from './types'
 import { useTranslation } from 'react-i18next'
 import '../../../shared/i18n/i18n'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { ESCAPE_RANK, useEscapeLayer } from '../../../shared/ui/escapeLayers'
 
 /** The legend position name for a pivot (top-left → topLeft): the same nine points, named once. */
 const anchorPositionKey = (anchor: Anchor) => anchor.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()) as 'topLeft'
@@ -43,6 +44,9 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
     ? layout.keys.find(key => key.id === selection.selectedKeyIds[0]) : undefined
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
+  const fineToggle = useRef<HTMLButtonElement>(null)
+  // Escape closes the panel, wherever focus is, once nothing in front of it is open.
+  useEscapeLayer(fineOpen && count > 0, ESCAPE_RANK.fineControls, () => onFineOpenChange?.(false), () => fineToggle.current)
   if (count === 0) return null
   const modeControls = <>
     {count === 1 && <div className="transform-mode-controls" role="group" aria-label={t('transform.mode')}>
@@ -72,7 +76,7 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
     <div className="hud-transform-bar">
       <div className="hud-transform-row">{modeControls}</div>
       <div className="hud-fine-toggle-card">
-        <button type="button" className="hud-fine-toggle-phone" aria-label={t('transform.fineControls')} aria-pressed={fineOpen}
+        <button ref={fineToggle} type="button" className="hud-fine-toggle-phone" aria-label={t('transform.fineControls')} aria-pressed={fineOpen}
           aria-controls={fineOpen ? panelId : undefined} disabled={interactionActive}
           onClick={() => onFineOpenChange?.(!fineOpen)}><StudioIcon name="sliders" /></button>
       </div>

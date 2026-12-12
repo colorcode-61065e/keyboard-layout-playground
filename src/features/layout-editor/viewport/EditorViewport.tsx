@@ -59,6 +59,7 @@ import { attachPointerOwnershipCoordinator } from '../pointer/ownership'
 import type { PointerOwnershipController, PointerOwnershipState, TouchNavigationCancelReason } from '../pointer/ownership'
 import type { CancelablePointerInteractionController } from '../pointer/cancelReason'
 import type { EdgeAutoPanStatus, LiveViewportBridge } from './edgeAutoPan'
+import { ESCAPE_RANK, useEscapeLayer } from '../../../shared/ui/escapeLayers'
 
 /**
  * What the Playground page gives the editor: the page name and the site's parts of the phone menu, and the
@@ -628,7 +629,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
           handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}
       </FloatingSheet>
       <FloatingSheet open={sheet === 'detail'} title={t('inspector.title')} closeLabel={t('common.actions.close')} onClose={closeSheet}
-        className="phone-detail-sheet" sheetRef={detailSheetRef}
+        className="phone-detail-sheet" sheetRef={detailSheetRef} returnFocus={() => svgRef.current}
         titleExtra={selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
           ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
         actions={selectedCount > 0 && <>
@@ -652,7 +653,6 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </div>
     {secondaryControls}
   </div>
-  if (phoneLayout && phone) return renderPhone(phone)
   const setAddOpen = (open: boolean) => {
     setDraftRevision(value => value + 1)
     if (!open) {
@@ -662,6 +662,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     }
     setAddState({ session, open })
   }
+  // The add-key card is a popup on the Escape stack: Escape closes it and focus goes back to its button.
+  useEscapeLayer(addOpen, ESCAPE_RANK.popup, () => setAddOpen(false), () => addButtonRef.current)
+  if (phoneLayout && phone) return renderPhone(phone)
   const navActions = <PlaygroundNavActions fileDisabled={ioBusy} fileTriggerRef={menuTrigger} onChoose={openDocumentDialog}
     busy={busy} canUndo={history.past.length > 0} canRedo={history.future.length > 0} undo={editor.undo} redo={editor.redo}
     canPaste={lifecycle.canPaste} paste={lifecycle.paste} />
@@ -701,12 +704,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         }} />
         <div className="editor-add-key">
           <section ref={addCardRef} id={id + '-add'} className="editor-add-card phone-floating" role="dialog" aria-modal="false"
-            aria-labelledby={id + '-add-title'} hidden={!addOpen} onKeyDown={event => {
-              if (event.key !== 'Escape' || event.defaultPrevented) return
-              event.preventDefault()
-              setAddOpen(false)
-              addButtonRef.current?.focus({ preventScroll: true })
-            }}>
+            aria-labelledby={id + '-add-title'} hidden={!addOpen}>
             <header className="editor-card-header">
               <h2 id={id + '-add-title'} className="editor-card-title">{t('palette.add')}</h2>
               <button type="button" className="mobile-icon-button" aria-label={t('common.actions.close')}

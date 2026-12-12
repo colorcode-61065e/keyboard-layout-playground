@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { ESCAPE_RANK, useEscapeLayer } from '../../../shared/ui/escapeLayers'
 import type { CSSProperties, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -65,6 +66,9 @@ function ColorPickerDialog({ original, stateLabel, title, onDismiss, onApply }: 
   })
   const [valid, setValid] = useState(true)
 
+  // In front of everything on the Escape stack. The picker is drawn on the body but sits inside a sheet in
+  // React's tree, so Escape must not reach the sheet's handling: the stack closes only the picker.
+  useEscapeLayer(true, ESCAPE_RANK.dialog, onDismiss)
   useEffect(() => {
     const node = dialog.current
     if (node?.showModal && !node.open) node.showModal()

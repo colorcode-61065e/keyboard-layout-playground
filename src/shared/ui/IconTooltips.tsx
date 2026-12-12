@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import './iconTooltips.css'
+import { hasEscapeLayer } from './escapeLayers'
 
 /** How long a finger rests on an icon button before its name shows. */
 export const LONG_PRESS_MS = 500
@@ -151,10 +152,12 @@ export function IconTooltips() {
     const focusout = (event: FocusEvent) => { if (live.current?.source === 'focus' && live.current.button === event.target) hide() }
     const keydown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !live.current) return
-      // The first Escape only hides the name, so a sheet or menu around the button stays open.
+      hide()
+      // With something open, the same Escape goes on to close the thing nearest the front, wherever focus is
+      // (escapeLayers). With nothing open, it only hides the name.
+      if (hasEscapeLayer()) return
       event.preventDefault()
       event.stopPropagation()
-      hide()
     }
     const listeners = [['pointerdown', pointerdown], ['pointermove', pointermove], ['pointerup', pointerup],
       ['pointercancel', pointercancel], ['click', click], ['contextmenu', contextmenu], ['pointerover', pointerover],

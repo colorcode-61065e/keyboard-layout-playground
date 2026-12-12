@@ -1,14 +1,15 @@
-import { useId, useRef, type ReactNode, type RefObject } from 'react'
+import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { ESCAPE_RANK, openerToFocus, useEscapeLayer } from './escapeLayers'
 import { StudioIcon } from './StudioIcon'
 import './mobile.css'
-
-const TEXT_ENTRY = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
 
 /**
  * A sheet floating at the bottom of a phone screen: half its height, scrolling inside, with no scrim, so the
  * canvas above stays usable. It stays mounted while closed (`hidden`) so drafts and tab state inside survive.
+ * Escape closes it once nothing in front of it is open, and focus goes back to what opened it, or to
+ * `returnFocus()` when that is gone.
  */
-export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef }: {
+export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef, returnFocus }: {
   open: boolean
   title: ReactNode
   titleExtra?: ReactNode
@@ -18,8 +19,13 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
   children: ReactNode
   className?: string
   sheetRef?: RefObject<HTMLElement | null>
+  returnFocus?: () => HTMLElement | SVGElement | null | undefined
 }) {
   const headingId = useId()
+  const opener = useRef<Element | null>(null)
+  // Read before the browser paints the opened sheet, while focus is still on what opened it.
+  useLayoutEffect(() => { if (open) opener.current = document.activeElement }, [open])
+  useEscapeLayer(open, ESCAPE_RANK.sheet, onClose, () => openerToFocus(opener.current) ?? returnFocus?.())
   const pressedInside = useRef(false)
   // The control a label inside the sheet hands its click to: the browser clicks it right after the label,
   // as part of the same tap.
@@ -42,12 +48,6 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
       pressedInside.current = false
       const label = event.target instanceof Element ? event.target.closest('label') : null
       if (label?.control && label.control !== event.target && !label.control.contains(event.target as Node)) labelledControl.current = label.control
-    }}
-    onKeyDown={event => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (event.target instanceof Element && event.target.closest(TEXT_ENTRY)) return
-      event.preventDefault()
-      onClose()
     }}>
     <header className="floating-sheet-header">
       <h2 id={headingId} className="floating-sheet-title">{title}</h2>
