@@ -8,7 +8,7 @@ import { TomlEditorPage } from './TomlEditorPage'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-type Screen = 'phone' | 'stacked' | 'wide'
+type Screen = 'phone' | 'wide'
 let screen: Screen
 let host: HTMLDivElement
 let root: Root
@@ -24,7 +24,7 @@ beforeEach(async () => {
   screen = 'wide'
   frame = { width: 600, height: 400 }
   vi.stubGlobal('matchMedia', (media: string) => ({ media,
-    matches: (media === '(max-width: 600px)' && screen === 'phone') || (media === '(max-width: 900px)' && screen !== 'wide'),
+    matches: media === '(max-width: 900px)' && screen === 'phone',
     addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   // Every measured element reports the same size: enough for the preview frame and the split.
   vi.stubGlobal('ResizeObserver', class {
@@ -170,20 +170,6 @@ describe('TOML Editor, side by side', () => {
     click(button('About this editor'))
     await act(async () => {})
     expect($('.icon-tooltip')).toBeNull()
-  })
-})
-
-describe('TOML Editor, 601–900px', () => {
-  it('stacks the preview, a horizontal grip and the text, with the issues below', () => {
-    render('stacked')
-    expect($('.toml-editor-header h1')).not.toBeNull()
-    const split = $('.toml-editor-split-stacked')!
-    expect([...split.children].map(child => child.getAttribute('role') ?? child.classList[1]))
-      .toEqual(['toml-editor-preview', 'separator', 'toml-editor-source'])
-    expect(separator().getAttribute('aria-orientation')).toBe('horizontal')
-    expect(labelOf(separator())).toBe('Preview')
-    expect(separator().getAttribute('aria-valuenow')).toBe('36')
-    expect(split.nextElementSibling?.classList.contains('toml-editor-issues')).toBe(true)
   })
 })
 

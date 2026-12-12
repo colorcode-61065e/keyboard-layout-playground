@@ -1,7 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
-/** Phones, as the rest of the CSS treats them. */
-export const PHONE_MEDIA_QUERY = '(max-width: 600px)'
+/**
+ * The phone layouts of all three pages: at most 900px wide. Tablets get them too, so at one width every page
+ * has the same top of the screen.
+ */
+export const PHONE_MEDIA_QUERY = '(max-width: 900px)'
 
 function query(media: string): MediaQueryList | undefined {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(media) : undefined

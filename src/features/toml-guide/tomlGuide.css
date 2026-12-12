@@ -42,7 +42,7 @@
 
 .toml-guide-page a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
 
-/* Table of contents: numbered entries in three columns (two below 900px); the section being read is lavender. */
+/* Table of contents: numbered entries in three columns; the section being read is lavender. */
 .toml-guide-contents { margin-bottom: 32px; padding: var(--ij-space-4) var(--ij-space-3) var(--ij-space-3); }
 .toml-guide-contents h2 { margin: 0 var(--ij-space-3) var(--ij-space-2); font-size: 15px; font-weight: 500; line-height: 1.4; }
 .toml-guide-contents-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ij-space-1); margin: 0; padding: 0; list-style: none; }
@@ -292,10 +292,6 @@
 @media (hover: hover) {
   .toml-guide-secondary-link:hover { background: var(--ij-color-surface-subtle); }
   .toml-guide-contents-list a:hover:not([aria-current]) { background: var(--ij-color-surface-subtle); }
-}
-
-@media (max-width: 900px) {
-  .toml-guide-contents-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* The phone: the shared top bar fixed at the top instead of the site navigation; the cards span the screen. */

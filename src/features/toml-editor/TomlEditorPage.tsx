@@ -66,9 +66,7 @@ function downloadText(text: string, name: string) {
   URL.revokeObjectURL(url)
 }
 
-/** Below this width the preview and the text are stacked; at most PHONE_MEDIA_QUERY, the phone layout. */
-const STACKED_MEDIA_QUERY = '(max-width: 900px)'
-// The grip remembers where it was: one place for the stacked layouts (phone and narrow), one for side by side.
+// The grip remembers where it was: one place for the phone layout, stacked, and one for side by side.
 const STACKED_SPLIT = { storageKey: 'indivijewel-box:toml-editor-split-stacked', initial: .36, minPx: 120, gripPx: 8 }
 const SIDE_BY_SIDE_SPLIT = { storageKey: 'indivijewel-box:toml-editor-split-side', initial: .5, minPx: 320, gripPx: 12 }
 
@@ -174,9 +172,8 @@ export function TomlEditorPage() {
 
 
   const phone = useMediaQuery(PHONE_MEDIA_QUERY)
-  const stacked = useMediaQuery(STACKED_MEDIA_QUERY)
-  const [setSplitContainer, split] = useSplitPosition({ ...(stacked ? STACKED_SPLIT : SIDE_BY_SIDE_SPLIT),
-    orientation: stacked ? 'horizontal' : 'vertical' })
+  const [setSplitContainer, split] = useSplitPosition({ ...(phone ? STACKED_SPLIT : SIDE_BY_SIDE_SPLIT),
+    orientation: phone ? 'horizontal' : 'vertical' })
   const [menuOpen, setMenuOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [sheet, setSheet] = useState<'about' | 'issues'>()
@@ -213,8 +210,8 @@ export function TomlEditorPage() {
   const fileInputElement = <input ref={fileInput} type="file" accept=".toml,text/plain,application/toml" hidden
     onChange={event => { void openFile(event.target.files?.[0]); event.target.value = '' }} />
   const splitStyle = { '--toml-editor-split': split.fraction } as React.CSSProperties
-  // Stacked, the preview is the primary pane; side by side, the text is.
-  const separator = stacked
+  // Stacked on a phone, the preview is the primary pane; side by side, the text is.
+  const separator = phone
     ? <ResizeSeparator split={split} labelledBy={ids.previewHeading} controls={ids.preview} />
     : <ResizeSeparator split={split} labelledBy={ids.sourceHeading} controls={ids.source} />
 
@@ -259,7 +256,7 @@ export function TomlEditorPage() {
     {presented.length === 0 ? <p className="toml-editor-no-issues"><StudioIcon name="check-circle" size={20} />{t('tomlEditor.issues.none')}</p>
       : <IssueList presented={presented} onJump={jump} />}
   </section>
-  return <main className={`toml-editor-page${stacked ? ' toml-editor-stacked' : ''}`} data-icon-tooltips="">
+  return <main className="toml-editor-page" data-icon-tooltips="">
     <header className="toml-editor-header">
       <EditorTitle />
       <div className="toml-editor-actions" role="group" aria-label={t('tomlEditor.actions.label')}>
@@ -274,13 +271,9 @@ export function TomlEditorPage() {
       {fileInputElement}
       <div className="toml-editor-toast-slot">{fileToast}</div>
     </header>
-    {stacked
-      ? <><div ref={setSplitContainer} className="toml-editor-split toml-editor-split-stacked" style={splitStyle}>
-        {preview}{separator}{source}
-      </div>{issuesCard}</>
-      : <div ref={setSplitContainer} className="toml-editor-split toml-editor-split-side" style={splitStyle}>
-        {source}{separator}<div className="toml-editor-output">{preview}{issuesCard}</div>
-      </div>}
+    <div ref={setSplitContainer} className="toml-editor-split toml-editor-split-side" style={splitStyle}>
+      {source}{separator}<div className="toml-editor-output">{preview}{issuesCard}</div>
+    </div>
     <IconTooltips />
   </main>
 }

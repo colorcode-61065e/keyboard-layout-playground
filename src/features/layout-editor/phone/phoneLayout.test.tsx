@@ -40,7 +40,7 @@ beforeEach(async () => {
   phoneScreen = true
   reducedMotion = false
   vi.stubGlobal('matchMedia', (media: string) => ({ media,
-    matches: (phoneScreen && media === '(max-width: 600px)') || (reducedMotion && media === '(prefers-reduced-motion: reduce)'),
+    matches: (phoneScreen && media === '(max-width: 900px)') || (reducedMotion && media === '(prefers-reduced-motion: reduce)'),
     addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   // One u is 64 client px from the canvas origin, whatever the view: enough to tap a key.
   Object.assign(SVGSVGElement.prototype, {

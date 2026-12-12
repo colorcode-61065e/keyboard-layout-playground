@@ -2,8 +2,7 @@
  * The TOML Editor in the Amethyst design. Tokens only, except the measured site navigation height.
  * - Wider than 900px: the title row, then the text on the left and the preview and its issues on the right,
  *   split by a grip.
- * - 601–900px: the title row (wrapping), then the preview, a grip and the text, and the issues below.
- * - At most 600px: the phone layout, filling the screen: the top bar, the preview, a grip, the text and a
+ * - At most 900px: the phone layout, filling the screen: the top bar, the preview, a grip, the text and a
  *   bottom row with the issues summary and "Open in Playground".
  */
 .toml-editor-page {
@@ -181,11 +180,6 @@
   a.toml-editor-primary:hover { background: var(--ij-color-accent-hover); }
   .toml-editor-issue-list button:hover { background: var(--ij-color-accent-soft); }
 }
-
-/* 601–900px: the preview, the grip and the text stacked in one block, the issues below. */
-.toml-editor-stacked { height: auto; min-height: 0; }
-.toml-editor-stacked .toml-editor-split-stacked { flex: none; height: max(480px, calc(100dvh - var(--toml-editor-nav-height) - 140px)); }
-.toml-editor-stacked .toml-editor-issues { max-height: none; overflow: visible; }
 
 /* The phone: the whole screen, no site navigation, and the gaps of a phone. */
 html:has(.toml-editor-phone), body:has(.toml-editor-phone) { height: 100%; overflow: hidden; overscroll-behavior: none; }

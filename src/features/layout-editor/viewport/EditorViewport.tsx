@@ -93,7 +93,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   showInspector = false, showLifecycleStatus = false, showTouchStatus = false,
   onLayoutChange, importSamples = [], documentSession, utilityTrailing, initialImport, initialImportIssues, phone }: {
   documentSession?: object
-  /** Enables the phone layout, used while the screen is at most 600px wide. */
+  /** Enables the phone layout, used while the screen is at most 900px wide (PHONE_MEDIA_QUERY). */
   phone?: PhoneChrome
   /**
    * Opens the Import dialog with this input already validated, so replacing still needs confirmation:

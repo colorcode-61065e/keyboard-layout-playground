@@ -106,3 +106,9 @@ it('rounds the name bubble and the tool description at 12px, leaving the 8px too
   expect(tokens).toContain('--ij-radius-tooltip: 8px;')
   expect(tokens).toContain('--ij-radius-control: 12px;')
 })
+
+it('keeps the detail sheet to 560px at the bottom right on a tablet', () => {
+  const sheet = rule(phone, '.floating-sheet.phone-detail-sheet')
+  expect(sheet).toContain('left: auto')
+  expect(sheet).toContain('width: min(560px, calc(100vw - var(--ij-space-2) * 2))')
+})

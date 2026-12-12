@@ -16,7 +16,7 @@ beforeEach(async () => {
   await appI18n.changeLanguage('en')
   phone = false
   window.localStorage.clear()
-  vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: phone && media === '(max-width: 600px)',
+  vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: phone && media === '(max-width: 900px)',
     addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   host = document.createElement('div')
   document.body.append(host)
