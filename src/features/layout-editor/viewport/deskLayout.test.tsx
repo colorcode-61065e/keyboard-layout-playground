@@ -271,9 +271,25 @@ describe('PC name bubbles', () => {
     expect(bubble()?.textContent).toBe(name)
     await escape()
     expect(bubble()).toBeNull()
+    // Focus that Escape itself moves back gets no name; this is a new focus, a moment later.
+    await act(() => new Promise(resolve => setTimeout(resolve)))
     await focusVisible(target)
     expect(bubble()?.textContent).toBe(name)
     await escape()
+    expect(bubble()).toBeNull()
+  })
+
+  it('shows no name on the button that Escape moves focus back to', async () => {
+    await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' }, { inNav: true })
+    const toggle = button('Fine controls')
+    await click(toggle)
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    // Focus sits elsewhere; Escape closes the panel and moves focus back to its toggle.
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    vi.spyOn(toggle, 'matches').mockImplementation(selector => selector === ':focus-visible' || Element.prototype.matches.call(toggle, selector))
+    await escape()
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+    expect(document.activeElement).toBe(toggle)
     expect(bubble()).toBeNull()
   })
 
