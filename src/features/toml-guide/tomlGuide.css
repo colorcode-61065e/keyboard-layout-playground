@@ -38,7 +38,7 @@
   text-decoration: none;
 }
 .toml-guide-sandbox-link:visited { color: var(--ij-color-inverse-text); }
-.toml-guide-sandbox-link:hover { background: var(--ij-color-accent-hover); }
+@media (hover: hover) { .toml-guide-sandbox-link:hover { background: var(--ij-color-accent-hover); } }
 
 .toml-guide-page a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
 
@@ -187,7 +187,7 @@
   cursor: pointer;
 }
 .toml-guide-snippet-actions a:visited { color: var(--toml-guide-dark-button); }
-.toml-guide-snippet-actions button:hover, .toml-guide-snippet-actions a:hover { background: var(--toml-guide-dark-background); border-color: var(--toml-guide-dark-muted); }
+@media (hover: hover) { .toml-guide-snippet-actions button:hover, .toml-guide-snippet-actions a:hover { background: var(--toml-guide-dark-background); border-color: var(--toml-guide-dark-muted); } }
 /* The page focus colour is too dark on the dark header, so focus rings there use the light table colour. */
 .toml-guide-snippet-actions button:focus-visible, .toml-guide-page .toml-guide-snippet-actions a:focus-visible { outline: 3px solid var(--toml-guide-code-table); outline-offset: -3px; border-radius: var(--ij-radius-control); }
 .toml-guide-copy-status { color: var(--toml-guide-dark-muted); font-size: 12px; }

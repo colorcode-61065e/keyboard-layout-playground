@@ -8,7 +8,7 @@
 :where(code, kbd, samp, pre) { font-family: var(--ij-font-mono); }
 /* Links in running text. Zero specificity, so navigation, buttons and other links styled by their own rules keep them. */
 :where(a), :where(a):visited { color: var(--ij-color-link); text-underline-offset: 2px; }
-:where(a):hover { text-decoration-thickness: 2px; }
+@media (hover: hover) { :where(a):hover { text-decoration-thickness: 2px; } }
 :where(a):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }

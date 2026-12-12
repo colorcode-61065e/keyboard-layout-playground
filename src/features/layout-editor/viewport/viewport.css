@@ -56,7 +56,7 @@
 .transform-status { display: block; margin-top: 4px; font-size: 12px; color: var(--ij-color-text-muted); overflow-wrap: anywhere; }
 .showcase-nav { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 32px 0; max-width: 1440px; margin: auto; }
 .showcase-nav a { color: var(--ij-color-text); }
-.showcase-nav a:hover { color: var(--ij-color-accent-text); }
+@media (hover: hover) { .showcase-nav a:hover { color: var(--ij-color-accent-text); } }
 .showcase-nav a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .selection-showcase { max-width: 1440px; margin: 0 auto; padding: 32px; }
 .selection-showcase h1 { font-size: 28px; margin: 8px 0; }
@@ -133,7 +133,7 @@
 .inspector-subsection { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ij-color-border); }
 .inspector-subsection-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
 .key-inspector button { min-height: var(--ij-control-height-compact); padding: 5px 9px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 12px; cursor: pointer; }
-.key-inspector button:hover:not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]):not(.entity-delete-button) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .key-inspector button:hover:not(:disabled):not([aria-selected="true"]):not([aria-pressed="true"]):not(.entity-delete-button) { background: var(--ij-color-accent-soft); } }
 .key-inspector button:disabled, .key-inspector input:disabled, .key-inspector select:disabled, .key-inspector textarea:disabled { opacity: .5; cursor: default; }
 .key-inspector button:focus-visible, .key-inspector :is(input, select, textarea):focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .inspector-tabs { position: sticky; top: 44px; z-index: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 10px; border-bottom: 1px solid var(--ij-color-border); background: var(--ij-color-surface); }
@@ -255,7 +255,7 @@
 .entity-custom-color { color: var(--ij-color-warning); font-size: 10px; line-height: 1.35; }
 .entity-members { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); font-size: 11px; }
 .entity-delete-button { justify-self: start; color: var(--ij-color-danger) !important; border-color: var(--ij-color-danger-border) !important; }
-.key-inspector .entity-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
+@media (hover: hover) { .key-inspector .entity-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); } }
 .entity-delete-confirm { display: grid; gap: 7px; padding: 10px; border: 1px solid var(--ij-color-danger-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-danger-soft); }
 .entity-delete-confirm p { margin: 0 0 2px; color: var(--ij-color-danger); font-size: 11px; line-height: 1.35; }
 .entity-delete-confirm button { width: 100%; text-align: left; }

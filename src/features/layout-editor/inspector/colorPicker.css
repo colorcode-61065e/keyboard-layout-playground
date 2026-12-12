@@ -54,8 +54,8 @@
 .color-picker-error { margin: 0; color: var(--ij-color-danger); font-size: 12px; }
 .color-picker-dialog footer { position: sticky; bottom: 0; justify-content: flex-end; gap: 8px; background: var(--ij-color-surface); border-top: 1px solid var(--ij-color-border); }
 .color-picker-dialog button { min-height: 44px; padding: 0 14px; color: var(--ij-color-text); background: var(--ij-color-surface); border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); font: inherit; font-size: 13px; cursor: pointer; }
-.color-picker-dialog button:hover { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .color-picker-dialog button:hover { background: var(--ij-color-accent-soft); } }
 .color-picker-dialog button.color-picker-apply { color: var(--ij-color-inverse-text); background: var(--ij-color-accent); border-color: var(--ij-color-accent); }
-.color-picker-dialog button.color-picker-apply:hover { background: var(--ij-color-accent-hover); }
+@media (hover: hover) { .color-picker-dialog button.color-picker-apply:hover { background: var(--ij-color-accent-hover); } }
 .color-picker-dialog button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-height: 440px) { .color-picker-dialog { max-height: calc(100dvh - 12px); } .color-picker-sv { height: 110px; } }

@@ -1,7 +1,7 @@
 .document-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .document-toolbar button, .document-dialog button { min-height: 44px; padding: 8px 14px; }
 .document-toolbar button { border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; cursor: pointer; }
-.document-toolbar button:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .document-toolbar button:hover:not(:disabled) { background: var(--ij-color-accent-soft); } }
 .document-toolbar button:disabled { opacity: .5; cursor: default; }
 .document-dialog input, .document-dialog select { min-height: 44px; }
 .document-toolbar button:focus-visible, .document-dialog :focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
@@ -14,7 +14,7 @@
 .document-dialog h2 { margin: 0; font-size: 1.3rem; }
 .document-dialog footer { display: block; }
 .document-dialog button:where(:not(.export-format-info-trigger):not(.io-loss-review)) { border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; cursor: pointer; }
-.document-dialog button:where(:not(.export-format-info-trigger):not(.io-loss-review)):hover:not(:disabled):not([aria-selected="true"]) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .document-dialog button:where(:not(.export-format-info-trigger):not(.io-loss-review)):hover:not(:disabled):not([aria-selected="true"]) { background: var(--ij-color-accent-soft); } }
 .document-dialog :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; }
 .document-dialog :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ij-color-accent); }
 .document-dialog :is(input, textarea)[aria-invalid="true"] { border-color: var(--ij-color-danger); }
@@ -38,7 +38,7 @@
 .io-issues [data-severity=warning] { color: var(--ij-color-warning); }
 .io-replacement-notice { padding: 12px; border: 1px solid var(--ij-color-warning-border); background: var(--ij-color-warning-soft); border-radius: var(--ij-radius-panel); color: var(--ij-color-warning); }
 .document-dialog button.io-confirm { border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); }
-.document-dialog button.io-confirm:hover:not(:disabled) { border-color: var(--ij-color-accent-hover); background: var(--ij-color-accent-hover); }
+@media (hover: hover) { .document-dialog button.io-confirm:hover:not(:disabled) { border-color: var(--ij-color-accent-hover); background: var(--ij-color-accent-hover); } }
 .document-dialog button.io-confirm:active:not(:disabled) { border-color: var(--ij-color-accent-active); background: var(--ij-color-accent-active); }
 .io-confirm:disabled { opacity: .45; }
 .io-notification { overflow-wrap: anywhere; }

@@ -2,7 +2,7 @@
 .key-palette-help { margin: 0; color: var(--ij-color-text-muted); font-size: 12px; line-height: 1.5; }
 .key-palette-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .key-palette-preset { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; min-width: 0; min-height: 82px; padding: 8px 5px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 11px; cursor: grab; touch-action: pan-x pinch-zoom; user-select: none; }
-.key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--ij-color-border-strong); background: var(--ij-color-surface-subtle); }
+@media (hover: hover) { .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--ij-color-border-strong); background: var(--ij-color-surface-subtle); } }
 .key-palette-preset[aria-pressed="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
 .key-palette-preset:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .key-palette-preset:disabled { opacity: .5; cursor: default; }
@@ -10,7 +10,7 @@
 
 .palette-disclosure { min-width: 0; margin: 0 0 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); }
 .palette-disclosure-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-radius: var(--ij-radius-panel); background: transparent; color: var(--ij-color-text); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
-.palette-disclosure-toggle:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .palette-disclosure-toggle:hover:not(:disabled) { background: var(--ij-color-accent-soft); } }
 .palette-disclosure-toggle:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .palette-disclosure-toggle:disabled { opacity: .5; cursor: default; }
 .palette-disclosure-label { min-width: 0; overflow-wrap: anywhere; }
@@ -18,7 +18,7 @@
 .palette-disclosure-toggle[aria-expanded="true"] .palette-chevron { transform: rotate(45deg); }
 .key-palette-instruction { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; }
 .palette-cancel { min-height: 44px; padding: 6px 10px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 12px; cursor: pointer; }
-.palette-cancel:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .palette-cancel:hover:not(:disabled) { background: var(--ij-color-accent-soft); } }
 .palette-cancel:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 @media (max-width: 720px) { .key-palette-presets { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 600px), (orientation: landscape) and (max-height: 600px) {

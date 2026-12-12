@@ -8,9 +8,9 @@
 .settings-checkbox input, .legend-font-choice input { margin: 0; width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--ij-color-accent); }
 .legend-font-picker { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; border: 0; min-width: 0; }
 .legend-font-choice { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 9px 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); cursor: pointer; }
-.legend-font-choice:hover:not(:has(input:checked)) { border-color: var(--ij-color-border-strong); }
+@media (hover: hover) { .legend-font-choice:hover:not(:has(input:checked)) { border-color: var(--ij-color-border-strong); } }
 .legend-font-choice[data-unavailable] { cursor: not-allowed; opacity: .68; }
-.legend-font-choice[data-unavailable]:hover { border-color: var(--ij-color-border); }
+@media (hover: hover) { .legend-font-choice[data-unavailable]:hover { border-color: var(--ij-color-border); } }
 .legend-font-choice:has(input:checked) { background: var(--ij-color-accent-soft); border-color: var(--ij-color-accent); color: var(--ij-color-accent-text); }
 .legend-font-choice:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .legend-font-choice > span:not(.font-choice-check) { min-width: 0; flex: 1; }
@@ -28,7 +28,7 @@
 .editor-page-brand { color: var(--ij-color-text-muted); font-size: 14px; font-weight: 400; }
 .editor-page-credit { color: var(--ij-color-text-muted); font-size: 12px; font-weight: 400; }
 .editor-page-credit a, .editor-page-credit a:visited { color: var(--ij-color-text-muted); text-decoration: underline; text-decoration-color: var(--ij-color-border-strong); text-underline-offset: 2px; }
-.editor-page-credit a:hover { color: var(--ij-color-accent-text); text-decoration-color: currentColor; }
+@media (hover: hover) { .editor-page-credit a:hover { color: var(--ij-color-accent-text); text-decoration-color: currentColor; } }
 .editor-page-credit a:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; border-radius: var(--ij-radius-tooltip); }
 .editor-page-name { font-size: 28px; }
 .editor-page-intro { color: var(--ij-color-text-muted); line-height: 1.5; }
