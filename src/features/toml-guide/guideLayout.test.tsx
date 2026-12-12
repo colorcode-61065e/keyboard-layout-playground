@@ -89,6 +89,13 @@ describe('the guide on a phone', () => {
     expect(button('Contents').getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('puts Copy beside the code caption and the two open links on a row of their own', () => {
+    render(true)
+    const header = $('.toml-guide-snippet-header')!
+    expect([...header.querySelectorAll('.toml-guide-snippet-copy button')].map(item => item.textContent)).toEqual(['Copy'])
+    expect([...header.querySelectorAll('.toml-guide-snippet-open a')].map(item => item.textContent)).toEqual(['Open in Editor', 'Open in Playground'])
+  })
+
   it('starts the contents card closed, with the number of sections', () => {
     render(true)
     const card = $('.toml-guide-contents-collapsible details')!

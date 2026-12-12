@@ -158,13 +158,19 @@ function TomlActions({ toml }: { toml: string }) {
     clearTimeout(reset.current)
     reset.current = setTimeout(() => setCopy('idle'), 2000)
   }
+  // Copy, and the two ways to open the example: one row on a wide screen; on a phone, Copy beside the
+  // caption and the two open links on a row of their own.
   return <div className="toml-guide-snippet-actions">
-    <span className="toml-guide-copy-status" role="status">
-      {copy === 'copied' ? t('tomlGuide.copied') : copy === 'failed' ? t('tomlGuide.copyFailed') : ''}
-    </span>
-    <button type="button" onClick={() => void copyToml()}><StudioIcon name="copy" size={18} />{t('tomlGuide.copy')}</button>
-    <a href={tomlHandoffUrl(EDITOR_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInEditor')}</a>
-    <a href={tomlHandoffUrl(SANDBOX_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInSandbox')}</a>
+    <div className="toml-guide-snippet-copy">
+      <span className="toml-guide-copy-status" role="status">
+        {copy === 'copied' ? t('tomlGuide.copied') : copy === 'failed' ? t('tomlGuide.copyFailed') : ''}
+      </span>
+      <button type="button" onClick={() => void copyToml()}><StudioIcon name="copy" size={18} />{t('tomlGuide.copy')}</button>
+    </div>
+    <div className="toml-guide-snippet-open">
+      <a href={tomlHandoffUrl(EDITOR_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInEditor')}</a>
+      <a href={tomlHandoffUrl(SANDBOX_PATH, toml)} target="_blank" rel="noopener">{t('tomlGuide.openInSandbox')}</a>
+    </div>
   </div>
 }
 
