@@ -11,7 +11,7 @@
 .inspector-accordion-heading { margin: 0; font-size: inherit; font-weight: inherit; }
 /* Outranks the inspector's own h3 spacing: the content follows its heading directly. */
 .key-inspector .key-inspector-content .inspector-accordion-heading { margin: 0; }
-.inspector-accordion-item[data-open] > .inspector-accordion-heading {
+.inspector-accordion:not([data-sticky="false"]) > .inspector-accordion-item[data-open] > .inspector-accordion-heading {
   position: sticky;
   z-index: 1;
   top: var(--inspector-sticky-top);
@@ -71,3 +71,25 @@
   .inspector-accordion-heading button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-secondary-soft); }
   .inspector-accordion-heading button[aria-expanded="true"]:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
 }
+
+/* Groups & tags: an open section's create buttons, search and items; each item opens in place, without sticking. */
+.entity-list-section { display: grid; gap: var(--ij-space-2); }
+.entity-create-buttons { display: flex; flex-wrap: wrap; gap: var(--ij-space-2); }
+.key-inspector .entity-create-buttons button { flex: 1 1 auto; min-height: 40px; }
+.key-inspector .entity-create-buttons .group-selected-button { width: auto; margin: 0; }
+.key-inspector .entity-create-buttons button[aria-expanded="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.entity-list-section .entity-search { padding: 0; }
+.entity-list-section .entity-search-summary { margin: 0; }
+.entity-list-section .entity-create-panel { margin-top: 0; }
+.key-inspector .entity-accordion .inspector-accordion-heading button {
+  grid-template-columns: 14px minmax(0, 1fr) auto auto auto;
+  height: auto;
+  min-height: 48px;
+  padding-block: var(--ij-space-1);
+}
+.entity-accordion .entity-list-label { display: grid; min-width: 0; gap: 2px; }
+.entity-accordion .entity-list-label strong { font-size: 13px; font-weight: 500; }
+.entity-accordion .entity-list-label small { color: var(--ij-color-text-muted); font-size: 11px; }
+.entity-accordion .entity-list-label .entity-outside-search { color: var(--ij-color-text-muted); font-style: italic; white-space: normal; }
+.entity-accordion .entity-member-count { font-size: 13px; }
+.key-inspector .entity-accordion .entity-details { margin-top: 0; padding: 0; border: 0; background: transparent; }

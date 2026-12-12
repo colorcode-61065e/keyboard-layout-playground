@@ -7,9 +7,25 @@ import { createHistory } from '../../../core/editor/history'
 import { createDefaultGroup, createDefaultKey, createDefaultLayout, createDefaultTag } from '../../../core/model/defaults'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { EntityManagerContent, MembershipSection } from './EntityManager'
-import type { EntitiesInspectorView } from './entityInspectorState'
+import { INITIAL_ENTITIES_STATE, type EntitiesInspectorState } from './entityInspectorState'
 import { assignGroup } from './entityOperations'
 import { createMassMembershipShowcaseLayout } from './showcaseFixtures'
+
+
+/** The old page names, as the open sections and items they now are. */
+type View = { type: 'overview' } | { type: 'groups-list' } | { type: 'tags-list' } | { type: 'group-detail'; groupId: string }
+  | { type: 'tag-detail'; tagId: string } | { type: 'group-create'; selected: boolean } | { type: 'tag-create' }
+function stateOf(view: View): EntitiesInspectorState {
+  switch (view.type) {
+    case 'overview': return INITIAL_ENTITIES_STATE
+    case 'groups-list': return { ...INITIAL_ENTITIES_STATE, section: 'group' }
+    case 'tags-list': return { ...INITIAL_ENTITIES_STATE, section: 'tag' }
+    case 'group-detail': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'item', id: view.groupId } }
+    case 'tag-detail': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'item', id: view.tagId } }
+    case 'group-create': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'create', selected: view.selected } }
+    case 'tag-create': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'create', selected: false } }
+  }
+}
 
 function fixture() {
   const layout = createDefaultLayout({ name: 'Entities UI' })
@@ -22,34 +38,36 @@ function fixture() {
   return layout
 }
 
-function render(view: EntitiesInspectorView, groupQuery = '', tagQuery = '') {
+function render(view: View, groupQuery = '', tagQuery = '') {
   const layout = fixture()
   return renderToStaticMarkup(<EntityManagerContent layout={layout} selection={{ selectedKeyIds: [] }}
     issues={validateKeyboardLayout(layout)} disabled={false} commit={() => 'noop'} setSelection={() => undefined}
-    view={view} navigate={() => undefined} groupQuery={groupQuery} setGroupQuery={() => undefined}
+    state={stateOf(view)} setState={() => undefined} groupQuery={groupQuery} setGroupQuery={() => undefined}
     tagQuery={tagQuery} setTagQuery={() => undefined} draftContext={0} />)
 }
 
 describe('Entities Inspector hierarchy', () => {
-  it('shows only Groups and Tags entrances with counts and warning aggregate in Overview', () => {
+  it('shows Groups and Tags as closed section headings with counts and the warning aggregate', () => {
     const html = render({ type: 'overview' })
-    expect(html).toContain('aria-label="Open Groups"')
-    expect(html).toContain('2 groups')
+    expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+"><strong>Groups<\/strong><span class="selection-row-summary">2 groups<\/span>/)
     expect(html).toContain('Groups: 1 warning')
-    expect(html).toContain('aria-label="Open Tags"')
+    expect(html).toMatch(/aria-expanded="false" aria-controls="[^"]+"><strong>Tags<\/strong>/)
     expect(html).not.toContain('Thumb Cluster')
     expect(html).not.toContain('New Group')
   })
 
-  it('renders an ordered compact Groups List with search, counts, row warning and New above the scroll region', () => {
+  it('lists the create buttons, search and the closed items of an open section, with no Back button', () => {
     const html = render({ type: 'groups-list' })
-    expect(html).toContain('aria-label="Back to Groups &amp; tags"')
+    expect(html).not.toContain('Back to')
     expect(html).toContain('+ New group')
     expect(html).toContain('placeholder="Search Groups…"')
     expect(html.indexOf('Thumb Cluster')).toBeLessThan(html.indexOf('Imported Group'))
     expect(html).toContain('aria-label="1 member"')
     expect(html).toContain('aria-label="1 warning"')
-    expect(html.indexOf('+ New group')).toBeLessThan(html.indexOf('class="entity-list-scroll"'))
+    expect(html.indexOf('+ New group')).toBeLessThan(html.indexOf('class="inspector-accordion entity-accordion"'))
+    // Items are headings that open in place, and do not stick inside the sticking section heading.
+    expect(html).toContain('class="inspector-accordion entity-accordion" data-sticky="false"')
+    expect(html.match(/aria-expanded="false" aria-controls="[^"]+"><span class="entity-dot entity-dot-group"/g)).toHaveLength(2)
   })
 
   it('filters Groups by name and id without sorting', () => {
@@ -60,21 +78,32 @@ describe('Entities Inspector hierarchy', () => {
     expect(clear.indexOf('Thumb Cluster')).toBeLessThan(clear.indexOf('Imported Group'))
   })
 
-  it('renders Tags List and the correct Entity Detail with matching Back destination', () => {
+  it('renders the Tags list, and an item open in place with its details', () => {
     const list = render({ type: 'tags-list' })
     expect(list).toContain('+ New tag')
     expect(list).toContain('placeholder="Search Tags…"')
     const group = render({ type: 'group-detail', groupId: 'group-thumb' })
-    expect(group).toContain('aria-label="Back to Groups"')
+    expect(group).not.toContain('Back to')
+    expect(group.match(/aria-expanded="true" aria-controls="([^"]+)"><span class="entity-dot/g)).toHaveLength(1)
     expect(group).toContain('Thumb Cluster')
     expect(group).toContain('value="group-thumb"')
     expect(group).toContain('Select members')
     expect(group).toContain('Delete group')
   })
 
-  it('uses a Detail-like create view whose success target is represented by entity Detail state', () => {
-    expect(render({ type: 'group-create', selected: false })).toContain('New group')
+  it('opens the create card at the top of the list, as a named region', () => {
+    const html = render({ type: 'group-create', selected: false })
+    expect(html).toMatch(/class="entity-create-panel" role="region" aria-labelledby="([^"]+)"><strong id="\1">New group<\/strong>/)
+    expect(html.indexOf('entity-create-panel')).toBeLessThan(html.indexOf('entity-accordion'))
+    expect(html).toContain('aria-expanded="true">+ New group')
     expect(render({ type: 'tag-create' })).toContain('New tag')
+  })
+
+  it('keeps an open item listed, marked, when the search no longer matches it', () => {
+    const html = render({ type: 'group-detail', groupId: 'group-thumb' }, 'imported')
+    expect(html).toContain('Thumb Cluster')
+    expect(html).toContain('Shown because it is open, though it does not match the search')
+    expect(html).toContain('1 matches')
   })
 })
 

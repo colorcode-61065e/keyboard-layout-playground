@@ -3,12 +3,28 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDefaultGroup, createDefaultKey, createDefaultLayout, createDefaultTag } from '../../../core/model/defaults'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { EntityManagerContent } from '../entities/EntityManager'
-import type { EntitiesInspectorView } from '../entities/entityInspectorState'
+import { INITIAL_ENTITIES_STATE, type EntitiesInspectorState } from '../entities/entityInspectorState'
 import { KeyPalette } from '../palette/KeyPalette'
 import { KEY_PALETTE_PRESETS, createKeyFromPalettePreset } from '../palette/presets'
 import { PlacementPreview } from '../placement/PlacementPreview'
 import { EditorViewport } from '../viewport/EditorViewport'
 import type { LifecycleGroupActions } from './useKeyLifecycle'
+
+
+/** The old page names, as the open sections and items they now are. */
+type View = { type: 'overview' } | { type: 'groups-list' } | { type: 'tags-list' } | { type: 'group-detail'; groupId: string }
+  | { type: 'tag-detail'; tagId: string } | { type: 'group-create'; selected: boolean } | { type: 'tag-create' }
+function stateOf(view: View): EntitiesInspectorState {
+  switch (view.type) {
+    case 'overview': return INITIAL_ENTITIES_STATE
+    case 'groups-list': return { ...INITIAL_ENTITIES_STATE, section: 'group' }
+    case 'tags-list': return { ...INITIAL_ENTITIES_STATE, section: 'tag' }
+    case 'group-detail': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'item', id: view.groupId } }
+    case 'tag-detail': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'item', id: view.tagId } }
+    case 'group-create': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'create', selected: view.selected } }
+    case 'tag-create': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'create', selected: false } }
+  }
+}
 
 function fixture() {
   const layout = createDefaultLayout({ name: 'Lifecycle UI' })
@@ -24,13 +40,13 @@ function button(markup: string, name: string): string {
   expect(match, `Expected semantic button ${name}`).toBeDefined()
   return match!
 }
-function entities(view: EntitiesInspectorView, disabled = false, lifecycleGroups: LifecycleGroupActions | undefined = {
+function entities(view: View, disabled = false, lifecycleGroups: LifecycleGroupActions | undefined = {
   nextGroupId: 'group-20', copyGroup: vi.fn(), duplicateGroup: vi.fn(),
 }) {
   const layout = fixture()
   return renderToStaticMarkup(<EntityManagerContent layout={layout} selection={{ selectedKeyIds: [] }}
     issues={validateKeyboardLayout(layout)} disabled={disabled} commit={() => 'noop'} setSelection={() => undefined}
-    view={view} navigate={() => undefined} groupQuery="" setGroupQuery={() => undefined} tagQuery="" setTagQuery={() => undefined}
+    state={stateOf(view)} setState={() => undefined} groupQuery="" setGroupQuery={() => undefined} tagQuery="" setTagQuery={() => undefined}
     draftContext={0} lifecycleGroups={lifecycleGroups} />)
 }
 

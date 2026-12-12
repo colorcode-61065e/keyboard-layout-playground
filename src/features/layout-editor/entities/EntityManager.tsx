@@ -1,5 +1,5 @@
 import type { LifecycleGroupActions } from '../lifecycle/useKeyLifecycle'
-import { useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyboardLayout, KeyGroup, KeyTag } from '../../../core/model/layout'
@@ -10,8 +10,10 @@ import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } fr
 import { assignGroup, createGroup, createTag, deleteGroup, deleteTag, memberKeyIds, nextGroupDraft,
   nextTagDraft, selectEntityMembers, setEntityColor, setEntityName, setTagMembership, tagMembershipState } from './entityOperations'
 import type { EntityFocus, EntityKind } from './entityOperations'
-import { entityDetailView, entityFocusFromView, entityListView, entityWarnings, filterEntities,
-  reconcileEntitiesView, type EntitiesInspectorView } from './entityInspectorState'
+import { entityWarnings, INITIAL_ENTITIES_STATE, openEntity, reconcileEntitiesState, visibleEntities,
+  type EntitiesInspectorState, type EntityListOpen } from './entityInspectorState'
+import { InspectorAccordion } from '../inspector/InspectorAccordion'
+import { scrollItemToTop } from '../inspector/accordionScroll'
 import { GROUP_COLOR_PRESETS } from './tokens'
 import { groupMembershipLabel, missingGroupMembershipLabel } from './membershipPresentation'
 import { useTranslation } from 'react-i18next'
@@ -152,10 +154,13 @@ function CreateEntityPanel({ layout, kind, selectedKeyIds, disabled, close, comm
     if (status === 'committed') created({ kind, id: draft.id })
   }
   const kindLabel = t(kind === 'group' ? 'entities.groupNoun' : 'entities.tagNoun')
-  return <div className="entity-create-panel"><strong>{t(kind === 'group' ? 'entities.newGroup' : 'entities.newTag')}</strong>
+  const headingId = useId()
+  return <div className="entity-create-panel" role="region" aria-labelledby={headingId} onKeyDown={event => {
+    if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); close() }
+  }}><strong id={headingId}>{t(kind === 'group' ? 'entities.newGroup' : 'entities.newTag')}</strong>
     <label className="inspector-field"><span>{t('entities.id')}</span><input aria-label={t('entities.newId', { kind: kindLabel })} value={draft.id} readOnly /></label>
     <label className="inspector-field"><span>{t('entities.name')}</span><input aria-label={t('entities.newName', { kind: kindLabel })} value={name} disabled={disabled}
-      onChange={event => setName(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') close() }} /></label>
+      onChange={event => setName(event.target.value)} /></label>
     <div className="inspector-color-field"><label className="inspector-field"><span>{t('entities.color')}</span>
       <input aria-label={t('entities.newColor', { kind: kindLabel })} value={color} disabled={disabled} onChange={event => setColor(event.target.value)} /></label>
       {isCanonicalColor(color) && <ColorPickerTrigger value={color} disabled={disabled}
@@ -223,8 +228,8 @@ interface EntityManagerContentProps {
   disabled: boolean
   commit: Commit
   setSelection: (selection: SelectionState) => void
-  view: EntitiesInspectorView
-  navigate: (view: EntitiesInspectorView) => void
+  state: EntitiesInspectorState
+  setState: (update: (state: EntitiesInspectorState) => EntitiesInspectorState) => void
   groupQuery: string
   setGroupQuery: (query: string) => void
   tagQuery: string
@@ -233,110 +238,108 @@ interface EntityManagerContentProps {
   lifecycleGroups?: LifecycleGroupActions
 }
 
-function EntityBack({ label, destination, navigate }: {
-  label: string
-  destination: EntitiesInspectorView
-  navigate: (view: EntitiesInspectorView) => void
-}) {
-  const { t } = useTranslation()
-  return <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
-    aria-label={t('common.backTo', { target: label })} onClick={() => navigate(destination)}>‹ {label}</button></div>
-}
-
-export function EntityManagerContent({ layout, selection, issues, disabled, commit, setSelection, view, navigate,
+/**
+ * Groups and Tags as two sections that open in place, one at a time, like the other tabs. An open section lists
+ * its create buttons, its search and its items; each item opens in place too, one per list, with its details.
+ * A create button opens the create card at the top of the list instead of an item; creating closes it and opens
+ * the new item. The headings are not marked as inspector navigation, so a half-typed name or color commits when
+ * focus moves to one.
+ */
+export function EntityManagerContent({ layout, selection, issues, disabled, commit, setSelection, state, setState,
   groupQuery, setGroupQuery, tagQuery, setTagQuery, draftContext, lifecycleGroups }: EntityManagerContentProps) {
   const { t } = useTranslation()
   const focusChanging = useRef(false)
-  const choose = (next: Exclude<EntityFocus, undefined>) => {
-    navigate(entityDetailView(next))
-  }
-  const startCreate = (kind: EntityKind, selected: boolean) => {
-    navigate(kind === 'group' ? { type: 'group-create', selected } : { type: 'tag-create' })
-  }
-  const overviewRow = (kind: EntityKind, count: number) => {
-    const label = t(kind === 'group' ? 'entities.groups' : 'entities.tags')
-    const warnings = entityWarnings(issues, kind).length
-    return <button type="button" className="entity-overview-row" data-inspector-navigation
-      aria-label={t('entities.open', { target: label })} onClick={() => navigate(entityListView(kind))}>
-      <strong>{label}</strong><span>{t(kind === 'group' ? 'common.groupCount' : 'common.tagCount', { count })}</span>
-      {warnings > 0 && <small aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small>}
-      <span aria-hidden="true">›</span></button>
-  }
-  const list = (kind: EntityKind, entities: readonly (KeyGroup | KeyTag)[], query: string,
-    setQuery: (query: string) => void) => {
+  const root = useRef<HTMLElement>(null)
+  // An item opened from elsewhere (created, duplicated) comes into view, below its section's sticking heading.
+  const revealed = useRef(state.reveal)
+  useLayoutEffect(() => {
+    if (revealed.current === state.reveal) return
+    revealed.current = state.reveal
+    const open = state.section && state[state.section]
+    if (open?.type !== 'item') return
+    const item = [...root.current?.querySelectorAll<HTMLElement>(`.entity-accordion > [data-section]`) ?? []]
+      .find(element => element.dataset.section === open.id)
+    if (item) scrollItemToTop(item)
+  })
+  const setListOpen = (kind: EntityKind, open: EntityListOpen) => setState(current => ({ ...current, [kind]: open }))
+  const list = (kind: EntityKind) => {
+    const entities: readonly (KeyGroup | KeyTag)[] = kind === 'group' ? layout.groups : layout.tags
+    const query = kind === 'group' ? groupQuery : tagQuery
+    const setQuery = kind === 'group' ? setGroupQuery : setTagQuery
     const label = t(kind === 'group' ? 'entities.groups' : 'entities.tags')
     const singular = t(kind === 'group' ? 'entities.groupNoun' : 'entities.tagNoun')
-    const filtered = filterEntities(entities, query)
-    return <section className="entities-section entity-list-view">
-      <EntityBack label={t('entities.title')} destination={{ type: 'overview' }} navigate={navigate} />
-      <div className="entity-list-header"><div><h3>{label}</h3><p>{t(kind === 'group' ? 'common.groupCount' : 'common.tagCount', { count: entities.length })}</p></div>
-        <button type="button" data-inspector-navigation disabled={disabled}
-          onClick={() => startCreate(kind, false)}>{t('entities.newEntity', { kind: singular })}</button></div>
-      {kind === 'group' && <button className="group-selected-button" type="button" data-inspector-navigation
-        disabled={disabled || selection.selectedKeyIds.length === 0}
-        onClick={() => startCreate('group', true)}>{t('entities.groupSelected')}</button>}
+    const open = state[kind]
+    const openId = open?.type === 'item' ? open.id : undefined
+    const shown = visibleEntities(entities, query, openId)
+    const matches = shown.filter(item => !item.outside).length
+    return <div className="entities-section entity-list-section">
+      <div className="entity-create-buttons">
+        <button type="button" disabled={disabled} aria-expanded={open?.type === 'create' && !open.selected}
+          onClick={() => setListOpen(kind, { type: 'create', selected: false })}>{t('entities.newEntity', { kind: singular })}</button>
+        {kind === 'group' && <button className="group-selected-button" type="button" aria-expanded={open?.type === 'create' && open.selected}
+          disabled={disabled || selection.selectedKeyIds.length === 0}
+          onClick={() => setListOpen('group', { type: 'create', selected: true })}>{t('entities.groupSelected')}</button>}
+      </div>
       <label className="entity-search"><span className="visually-hidden">{t('entities.search', { target: label })}</span>
         <input type="search" aria-label={t('entities.search', { target: label })} placeholder={t('entities.searchPlaceholder', { target: label })}
           value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <p className="entity-search-summary" aria-live="polite">{query.trim() === '' ? t('entities.showingAll') : t('entities.matches', { count: filtered.length })}</p>
-      <div className="entity-list-scroll">{filtered.length === 0 ? <p className="entity-empty-state">{t('entities.noMatches', { target: label })}</p>
-        : <div className="entity-list">{filtered.map((entity, index) => {
-          const entityFocus = { kind, id: entity.id } as Exclude<EntityFocus, undefined>
-          const members = memberKeyIds(layout, entityFocus).length
-          const warnings = entityWarnings(issues, kind, entity.id).length
-          return <button type="button" key={`${kind}:${entity.id}:${index}`} data-inspector-navigation disabled={disabled}
-            onClick={() => choose(entityFocus)}>
-            <span className={`entity-dot entity-dot-${kind}`} style={{ '--entity-color': isCanonicalColor(entity.color) ? entity.color : '#FFFFFF' } as React.CSSProperties} />
-            <span className="entity-list-label"><strong>{entityLabel(entity, t('common.states.unnamed'))}</strong><small>{entity.id}</small></span>
-            <span className="entity-member-count" aria-label={t('common.memberCount', { count: members })}>{members}</span>
-            {warnings > 0 && <small className="entity-warning-count" aria-label={t('common.warningCount', { count: warnings })}>⚠ {warnings}</small>}
-            <span aria-hidden="true">›</span></button>
-        })}</div>}</div>
-    </section>
+      <p className="entity-search-summary" aria-live="polite">{query.trim() === '' ? t('entities.showingAll') : t('entities.matches', { count: matches })}</p>
+      {open?.type === 'create' && <CreateEntityPanel key={`${draftContext}:${kind}:${open.selected}:${kind === 'group' ? nextGroupDraft(layout, lifecycleGroups?.nextGroupId).id : nextTagDraft(layout).id}`}
+        layout={layout} kind={kind} groupId={lifecycleGroups?.nextGroupId} selectedKeyIds={open.selected ? selection.selectedKeyIds : []} disabled={disabled}
+        close={() => setListOpen(kind, undefined)} commit={commit} created={next => setState(current => openEntity(current, next))} />}
+      {shown.length === 0 ? <p className="entity-empty-state">{t('entities.noMatches', { target: label })}</p>
+        : <InspectorAccordion className="entity-accordion" sticky={false} open={openId}
+          onOpenChange={next => setListOpen(kind, next === undefined ? undefined : { type: 'item', id: next })}
+          items={shown.map(({ entity, outside }) => {
+            const focus = { kind, id: entity.id } as Exclude<EntityFocus, undefined>
+            const members = memberKeyIds(layout, focus).length
+            const warnings = entityWarnings(issues, kind, entity.id).length
+            return {
+              id: entity.id, label: entityLabel(entity, t('common.states.unnamed')),
+              headingContent: <>
+                <span className={`entity-dot entity-dot-${kind}`} style={{ '--entity-color': isCanonicalColor(entity.color) ? entity.color : '#FFFFFF' } as React.CSSProperties} />
+                <span className="entity-list-label"><strong>{entityLabel(entity, t('common.states.unnamed'))}</strong><small>{entity.id}</small>
+                  {outside && <small className="entity-outside-search">{t('entities.outsideSearch')}</small>}</span>
+                <span className="entity-member-count" aria-label={t('common.memberCount', { count: members })}>{members}</span>
+              </>,
+              warnings: warnings > 0 ? <small className="entity-warning-count" aria-label={t('common.warningCount', { count: warnings })}>⚠ {warnings}</small> : undefined,
+              content: () => <EntityDetails key={`${draftContext}:${kind}:${entity.id}`} layout={layout} focus={focus} issues={issues} disabled={disabled}
+                discardBlur={focusChanging} commit={commit} lifecycleGroups={lifecycleGroups} selectMembers={() => setSelection(selectEntityMembers(layout, focus))}
+                deleted={() => setListOpen(kind, undefined)} />,
+            }
+          })} />}
+    </div>
   }
-
-  if (view.type === 'overview') return <section className="entities-section entity-overview"><h3>{t('entities.title')}</h3>
-    <div className="entity-overview-rows">{overviewRow('group', layout.groups.length)}{overviewRow('tag', layout.tags.length)}</div>
-  </section>
-  if (view.type === 'groups-list') return list('group', layout.groups, groupQuery, setGroupQuery)
-  if (view.type === 'tags-list') return list('tag', layout.tags, tagQuery, setTagQuery)
-  if (view.type === 'group-create' || view.type === 'tag-create') {
-    const kind = view.type === 'group-create' ? 'group' : 'tag'
-    const selected = view.type === 'group-create' && view.selected
-    const listDestination = entityListView(kind)
-    return <section className="entities-section"><EntityBack label={t(kind === 'group' ? 'entities.groups' : 'entities.tags')}
-      destination={listDestination} navigate={navigate} /><h3>{t(kind === 'group' ? 'entities.newGroup' : 'entities.newTag')}</h3>
-      <CreateEntityPanel key={`${draftContext}:${view.type}:${selected}:${kind === 'group' ? nextGroupDraft(layout, lifecycleGroups?.nextGroupId).id : nextTagDraft(layout).id}`}
-        layout={layout} kind={kind} groupId={lifecycleGroups?.nextGroupId} selectedKeyIds={selected ? selection.selectedKeyIds : []} disabled={disabled}
-        close={() => navigate(listDestination)} commit={commit} created={next => navigate(entityDetailView(next))} /></section>
+  const section = (kind: EntityKind) => {
+    const label = t(kind === 'group' ? 'entities.groups' : 'entities.tags')
+    const count = (kind === 'group' ? layout.groups : layout.tags).length
+    const warnings = entityWarnings(issues, kind).length
+    return {
+      id: kind, label, summary: t(kind === 'group' ? 'common.groupCount' : 'common.tagCount', { count }),
+      warnings: warnings > 0 ? <small className="selection-row-warning" aria-label={`${label}: ${t('common.warningCount', { count: warnings })}`}>⚠ {warnings}</small> : undefined,
+      content: () => list(kind),
+    }
   }
-  const focus = entityFocusFromView(view)
-  if (!focus) return null
-  const entity = focus.kind === 'group' ? layout.groups.find(group => group.id === focus.id)
-    : layout.tags.find(tag => tag.id === focus.id)
-  if (!entity) return null
-  return <section className="entities-section"><EntityBack label={t(focus.kind === 'group' ? 'entities.groups' : 'entities.tags')}
-    destination={entityListView(focus.kind)} navigate={navigate} />
-    <h3 className="entity-detail-title">{entityLabel(entity, t('common.states.unnamed'))}</h3>
-    <EntityDetails key={`${draftContext}:${focus.kind}:${focus.id}`} layout={layout} focus={focus} issues={issues} disabled={disabled}
-      discardBlur={focusChanging} commit={commit} lifecycleGroups={lifecycleGroups} selectMembers={() => setSelection(selectEntityMembers(layout, focus))}
-      deleted={() => navigate(entityListView(focus.kind))} />
+  return <section ref={root} className="entities-section entity-overview" aria-label={t('entities.title')}>
+    <InspectorAccordion open={state.section} onOpenChange={next => setState(current => ({ ...current, section: next }))}
+      items={[section('group'), section('tag')]} />
   </section>
 }
 
 export function EntityManager({ active = true, ...props }: Omit<EntityManagerContentProps,
-  'view' | 'navigate' | 'groupQuery' | 'setGroupQuery' | 'tagQuery' | 'setTagQuery'> & { active?: boolean }) {
-  const [storedView, navigate] = useState<EntitiesInspectorView>({ type: 'overview' })
+  'state' | 'setState' | 'groupQuery' | 'setGroupQuery' | 'tagQuery' | 'setTagQuery'> & { active?: boolean }) {
+  const [storedState, setState] = useState<EntitiesInspectorState>(INITIAL_ENTITIES_STATE)
   const [groupQuery, setGroupQuery] = useState('')
   const [tagQuery, setTagQuery] = useState('')
   const externalFocus = props.lifecycleGroups?.focus
   const [previousFocus, setPreviousFocus] = useState(externalFocus)
   if (externalFocus !== previousFocus) {
     setPreviousFocus(externalFocus)
-    if (externalFocus) navigate(entityDetailView({ kind: 'group', id: externalFocus.id }))
+    // A group just duplicated opens in place.
+    if (externalFocus) setState(current => openEntity(current, { kind: 'group', id: externalFocus.id }))
   }
-  const view = reconcileEntitiesView(storedView, props.layout.groups, props.layout.tags)
+  const state = reconcileEntitiesState(storedState, props.layout.groups, props.layout.tags)
   if (!active) return null
-  return <EntityManagerContent {...props} view={view} navigate={navigate} groupQuery={groupQuery}
+  return <EntityManagerContent {...props} state={state} setState={setState} groupQuery={groupQuery}
     setGroupQuery={setGroupQuery} tagQuery={tagQuery} setTagQuery={setTagQuery} />
 }

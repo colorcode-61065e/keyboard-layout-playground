@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { scrollItemToTop } from './accordionScroll'
 import './inspectorAccordion.css'
 
 export interface InspectorAccordionItem<Id extends string> {
@@ -9,30 +10,9 @@ export interface InspectorAccordionItem<Id extends string> {
   readonly summary?: ReactNode
   /** The warning count, as a small mark before the chevron. */
   readonly warnings?: ReactNode
+  /** Replaces the name and the summary in the heading, for a richer row (a group's mark, name, ID and members). */
+  readonly headingContent?: ReactNode
   readonly content: () => ReactNode
-}
-
-/** The nearest ancestor that scrolls vertically: the sheet's or the card's body. */
-function scrollParent(element: Element): HTMLElement | undefined {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    const overflow = getComputedStyle(node).overflowY
-    if (overflow === 'auto' || overflow === 'scroll') return node
-  }
-  return undefined
-}
-
-/**
- * Brings an item that just opened to the top of what scrolls, under the sticky tabs: where its heading sticks.
- * Without it, opening an item below a long open one (the legends) would close that one, the content above would
- * shrink and the heading just pressed would jump out of sight.
- */
-function scrollItemToTop(item: HTMLElement) {
-  const container = scrollParent(item)
-  const heading = item.firstElementChild
-  if (!container || !heading) return
-  const stickyTop = Number.parseFloat(getComputedStyle(heading).top) || 0
-  const natural = item.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
-  container.scrollTop = Math.max(0, natural - stickyTop)
 }
 
 /**
@@ -45,11 +25,13 @@ function scrollItemToTop(item: HTMLElement) {
  * The headings are not marked as inspector navigation: a field left half-typed commits on the blur that moving
  * to a heading causes, as it does when focus leaves it for anything else.
  */
-export function InspectorAccordion<Id extends string>({ items, open, onOpenChange, className = '' }: {
+export function InspectorAccordion<Id extends string>({ items, open, onOpenChange, className = '', sticky = true }: {
   items: readonly InspectorAccordionItem<Id>[]
   open: Id | undefined
   onOpenChange: (open: Id | undefined) => void
   className?: string
+  /** Whether the open heading sticks; a list inside an open section does not, so two headings never stack. */
+  sticky?: boolean
 }) {
   const id = useId()
   const itemRefs = useRef(new Map<Id, HTMLElement>())
@@ -61,7 +43,7 @@ export function InspectorAccordion<Id extends string>({ items, open, onOpenChang
     const item = itemRefs.current.get(requested)
     if (item) scrollItemToTop(item)
   }, [open])
-  return <div className={`inspector-accordion ${className}`.trim()}>
+  return <div className={`inspector-accordion ${className}`.trim()} data-sticky={sticky ? undefined : 'false'}>
     {items.map(item => {
       const expanded = item.id === open
       const headingId = `${id}-${item.id}-heading`
@@ -75,8 +57,8 @@ export function InspectorAccordion<Id extends string>({ items, open, onOpenChang
               scrollRequest.current = next
               onOpenChange(next)
             }}>
-            <strong>{item.label}</strong>
-            {item.summary !== undefined && <span className="selection-row-summary">{item.summary}</span>}
+            {item.headingContent ?? <><strong>{item.label}</strong>
+              {item.summary !== undefined && <span className="selection-row-summary">{item.summary}</span>}</>}
             {item.warnings}
             <span className="inspector-accordion-chevron" aria-hidden="true"><StudioIcon name={expanded ? 'chevron-up' : 'chevron-down'} size={18} /></span>
           </button>
