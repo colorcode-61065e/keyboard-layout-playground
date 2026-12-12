@@ -40,7 +40,8 @@
 .editor-viewport-svg[data-move-state="active"] { cursor: grabbing; }
 .editor-viewport-svg[data-pan-armed="true"] { cursor: grab; }
 .editor-viewport-svg[data-pan-active="true"] { cursor: grabbing; }
-.editor-viewport-svg:focus-visible { outline: 2px solid var(--ij-color-focus); outline-offset: 2px; }
+.editor-viewport-svg:focus-visible:not([data-pointer-focus]) { outline: 2px solid var(--ij-color-focus); outline-offset: 2px; }
+.editor-viewport-svg[data-pointer-focus]:focus { outline: none; }
 .history-controls, .numeric-resize-controls, .numeric-rotation-controls, .rotation-anchor-control { display: flex; align-items: center; gap: 6px; }
 .rotation-anchor-control, .numeric-rotation-controls { flex-shrink: 0; }
 .rotation-anchor-control > span { color: var(--ij-color-text-muted); font-size: 12px; }

@@ -23,7 +23,7 @@
 .editor-desk-canvas .canvas-region { overflow: hidden; border-radius: var(--ij-radius-panel); box-shadow: var(--ij-shadow-card); }
 .editor-viewport-desk .editor-viewport-svg { border-radius: inherit; }
 .editor-viewport-desk .editor-viewport-svg:focus { outline: none; }
-.editor-viewport-desk .editor-viewport-svg:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
+.editor-viewport-desk .editor-viewport-svg:focus-visible:not([data-pointer-focus]) { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
 
 /* The Playground page: the editor fills the screen below the navigation, and only the cards scroll inside. */
 html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%; overflow: hidden; overscroll-behavior: none; }

@@ -31,6 +31,7 @@ import { KeyInspector } from '../inspector/KeyInspector'
 import type { TransformMode } from '../controls/types'
 import { GridLayer } from './GridLayer'
 import { useViewport } from './useViewport'
+import { attachPointerFocusMark } from './pointerFocus'
 import './viewport.css'
 import './desk.css'
 import { DocumentDialog } from '../io/DocumentDialog'
@@ -265,6 +266,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     placementActive.current = placement.isActive
     interactionControllers.current = { getMove: editor.getMoveController, getControl: editor.getControlController }
   }, [editor.getControlController, editor.getMoveController, placement.isActive])
+  useEffect(() => {
+    const svg = svgRef.current
+    return svg ? attachPointerFocusMark(svg) : undefined
+  }, [session, svgRef])
   const editorInteractionIsActive = editor.isInteractionActive
   useEffect(() => {
     const svg = svgRef.current

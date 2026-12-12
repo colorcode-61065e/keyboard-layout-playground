@@ -24,7 +24,7 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 .editor-phone-main .canvas-region { height: 100%; overflow: hidden; border-radius: var(--ij-radius-panel); box-shadow: var(--ij-shadow-card); }
 .editor-viewport-phone .editor-viewport-svg { height: 100%; border-radius: inherit; }
 .editor-viewport-phone .editor-viewport-svg:focus { outline: none; }
-.editor-viewport-phone .editor-viewport-svg:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
+.editor-viewport-phone .editor-viewport-svg:focus-visible:not([data-pointer-focus]) { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; }
 .editor-viewport-svg[data-pan-tool] { cursor: grab; }
 .editor-viewport-svg[data-pan-tool][data-pan-active="true"] { cursor: grabbing; }
 
