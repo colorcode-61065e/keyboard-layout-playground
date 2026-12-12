@@ -52,6 +52,10 @@ describe('production entry', () => {
       ['https://github.com/colorcode-61065e/keyboard-layout-playground', 'GitHub'],
     ])
     expect(nav.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
+    // On a narrow PC, GitHub shows only its icon, its name then in the bubble.
+    const github = nav.querySelector('.site-nav-external')!
+    expect(github.getAttribute('aria-label')).toBe('GitHub')
+    expect(github.querySelector('[data-collapsible-label]')?.textContent).toBe('GitHub')
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
     expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
     // One language select per page, in the navigation, whichever page it is.

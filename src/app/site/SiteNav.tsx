@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { PRODUCTION_PAGES, type ProductionPage } from '../productionRouting'
 import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { StudioIcon } from '../../shared/ui/StudioIcon'
-import { ICON_TOOLTIP_SCOPE } from '../../shared/ui/IconTooltips'
+import { COLLAPSIBLE_LABEL, ICON_TOOLTIP_SCOPE } from '../../shared/ui/IconTooltips'
 
 export const REPOSITORY_URL = 'https://github.com/colorcode-61065e/keyboard-layout-playground'
 
@@ -38,8 +38,8 @@ export function SiteNav({ page, brandSlotRef, actionsSlotRef }: {
       <div className="site-nav-trailing">
         <span className="site-nav-divider" aria-hidden="true" />
         <LanguageSelect />
-        <a className="site-nav-external" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub
-          <StudioIcon name="external" size={18} /></a>
+        <a className="site-nav-external" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <span {...{ [COLLAPSIBLE_LABEL]: '' }}>GitHub</span><StudioIcon name="external" size={18} /></a>
       </div>
     </nav>
   </header>

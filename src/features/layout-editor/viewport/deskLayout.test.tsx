@@ -301,6 +301,16 @@ describe('PC name bubbles', () => {
     expect(bubble()).toBeNull()
   })
 
+  it('names a link only when its text is collapsed (GitHub in a narrow navigation)', async () => {
+    await mount({ selectedKeyIds: [] }, { inNav: true })
+    nav.insertAdjacentHTML('beforeend', '<a id="gh" href="https://example.com" aria-label="GitHub"><span data-collapsible-label>GitHub</span></a><a id="plain" href="/" aria-label="Plain"></a>')
+    await hover(nav.querySelector('#gh')!)
+    expect(bubble()?.textContent).toBe('GitHub')
+    await escape()
+    await hover(nav.querySelector('#plain')!)
+    expect(bubble()).toBeNull()
+  })
+
   it('shows one bubble even with two editors on the page', async () => {
     await act(async () => root.render(<><EditorViewport layout={fixture()} showInspector /><EditorViewport layout={fixture()} showInspector /></>))
     await hover(all().filter(item => item.getAttribute('aria-label') === 'Zoom in')[1])

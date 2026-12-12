@@ -91,10 +91,15 @@
   .site-nav-links a { padding: 0 var(--ij-space-2); }
   .site-nav-inner { padding-left: var(--ij-space-4); }
 }
-/* Narrower still, with page actions in the bar: the product name is left to screen readers; the lavender
-   current page beside it still says where this is. */
+/* Narrower still: GitHub gives way to its icon too, its name in the bubble. */
 @media (max-width: 1099px) {
   .site-nav-inner { gap: var(--ij-space-1); }
+  .site-nav-external [data-collapsible-label] { display: none; }
+  .site-nav-external { width: 40px; justify-content: center; padding: 0; }
+}
+/* Only where even that leaves no room (below 994px, measured with the Japanese labels), with page actions in the bar: the product name is left to screen readers;
+   the lavender current page beside it still says where this is. */
+@media (max-width: 993px) {
   .site-nav-inner:has(.site-nav-actions:not(:empty)) .site-nav-brand {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
   }

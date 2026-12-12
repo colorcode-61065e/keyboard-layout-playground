@@ -21,14 +21,16 @@ const drawn = (element: Element) => element.getClientRects().length > 0
 
 /**
  * An icon-only button in a scope: a button with an accessible name from aria-label and no visible text, or
- * whose only text is a collapsible label that is not drawn now.
+ * whose only text is a collapsible label that is not drawn now. A link counts only with a collapsible label
+ * (GitHub in a narrow navigation).
  */
-function iconButtonAt(target: EventTarget | null): HTMLButtonElement | undefined {
+function iconButtonAt(target: EventTarget | null): HTMLElement | undefined {
   if (!(target instanceof Element)) return undefined
-  const button = target.closest('button')
+  const button = target.closest<HTMLElement>('button, a[href]')
   if (!button || !button.closest(`[${ICON_TOOLTIP_SCOPE}]`) || !button.getAttribute('aria-label')) return undefined
   const collapsible = button.querySelector(`[${COLLAPSIBLE_LABEL}]`)
   if (collapsible) return drawn(collapsible) ? undefined : button
+  if (button instanceof HTMLAnchorElement) return undefined
   if (button.textContent?.trim()) return undefined
   return button
 }
@@ -40,9 +42,9 @@ const leaderListeners = new Set<() => void>()
 const subscribeLeader = (listener: () => void) => { leaderListeners.add(listener); return () => { leaderListeners.delete(listener) } }
 const notifyLeader = () => { for (const listener of leaderListeners) listener() }
 
-type Shown = { button: HTMLButtonElement; text: string; source: 'press' | 'hover' | 'focus' }
+type Shown = { button: HTMLElement; text: string; source: 'press' | 'hover' | 'focus' }
 
-const isOpen = (button: HTMLButtonElement) => button.getAttribute('aria-expanded') === 'true'
+const isOpen = (button: HTMLElement) => button.getAttribute('aria-expanded') === 'true'
 const inside = (rect: DOMRect, x: number, y: number) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 const focusVisible = (element: Element) => {
   try { return element.matches(':focus-visible') } catch { return false }
@@ -70,7 +72,7 @@ export function IconTooltips() {
 
   useEffect(() => {
     if (!leader) return
-    let press: { pointerId: number; button: HTMLButtonElement; timer: number; shown: boolean } | undefined
+    let press: { pointerId: number; button: HTMLElement; timer: number; shown: boolean } | undefined
     let lingerTimer = 0
     let suppressClick = false
     let suppressTimer = 0
@@ -100,7 +102,7 @@ export function IconTooltips() {
       const button = iconButtonAt(event.target)
       const target = event.target instanceof Node ? event.target : null
       if (live.current && !(target && (live.current.button.contains(target) || bubble.current?.contains(target)))) hide()
-      if (!button || event.pointerType === 'mouse' || button.disabled) return
+      if (!button || event.pointerType === 'mouse' || (button instanceof HTMLButtonElement && button.disabled)) return
       endPress(true)
       const current = { pointerId: event.pointerId, button, timer: 0, shown: false }
       current.timer = window.setTimeout(() => {
