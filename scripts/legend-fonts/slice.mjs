@@ -120,12 +120,13 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 async function sliceFont(ttf, codepoints, folder) {
   const files = []
   const left = new Set(codepoints)
-  // Some ranges overlap (latin and latin-ext): a character goes to the first range that holds it.
-  const groups = RANGES.map(range => {
+  // Some ranges overlap (ASCII is in latin and in [118]/[119]): a character goes to the last range that holds
+  // it, as CSS draws it from the last of the matching @font-face rules.
+  const groups = [...RANGES].reverse().map(range => {
     const held = [...range.codepoints].filter(codepoint => left.has(codepoint))
     for (const codepoint of held) left.delete(codepoint)
     return { name: range.name, codepoints: held }
-  })
+  }).reverse()
   groups.push({ name: 'rest', codepoints: [...left] })
   for (const group of groups) {
     if (group.codepoints.length === 0) continue
@@ -214,9 +215,12 @@ for (const font of SLICED) {
   const covered = new Set()
   for (const range of RANGES) {
     const path = `node_modules/${FONTSOURCE}/files/noto-sans-jp-${range.name}-400-normal.woff2`
-    const held = [...unicodesOf(await woff2.decompress(read(path)))]
-    shared.push({ range: range.name, codepoints: held })
-    for (const codepoint of held) covered.add(codepoint)
+    // Each file under the range @fontsource declares for it, as the body text's faces: the files also hold a
+    // few characters outside it (the space, quotes), which the range does not claim.
+    const held = unicodesOf(await woff2.decompress(read(path)))
+    const declared = [...range.codepoints].filter(codepoint => held.has(codepoint))
+    shared.push({ range: range.name, codepoints: [...range.codepoints] })
+    for (const codepoint of declared) covered.add(codepoint)
   }
   const missing = [...source].filter(codepoint => !covered.has(codepoint))
   const extraTtf = subset(ttf, missing)

@@ -83,7 +83,8 @@ export function legendFontFilesFor(set: LegendFontSliceSet, codepoints: readonly
   const used = new Set<LegendFontSliceFile>()
   const missing: number[] = []
   for (const codepoint of codepoints) {
-    const file = set.files.find(item => rangesHave(rangesOf(item), codepoint))
+    // Where ranges overlap, CSS draws from the last matching @font-face rule.
+    const file = set.files.findLast(item => rangesHave(rangesOf(item), codepoint))
     if (file) used.add(file)
     else missing.push(codepoint)
   }
