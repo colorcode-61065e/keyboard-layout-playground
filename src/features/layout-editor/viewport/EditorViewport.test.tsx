@@ -114,7 +114,7 @@ it('measurementUnit never changes Grid geometry and renders without model mutati
 it('grid pattern remains origin-anchored through negative regions with a constant screen-size dot', () => {
   const markup = renderToStaticMarkup(<GridLayer spacing={{ x: .125, y: .25 }} pixelsPerU={16}
     viewBox={{ x: -20, y: -30, width: 10, height: 8 }} background="#E8E8E8" patternId="grid-test" />)
-  expect(markup).toContain('<pattern id="grid-test" x="0" y="0" width="1" height="2" patternUnits="userSpaceOnUse" overflow="visible">')
+  expect(markup).toContain('<pattern id="grid-test" x="0" y="0" width="0.5" height="1" patternUnits="userSpaceOnUse" overflow="visible">')
   // 1.5 screen pixels at 16px/u on a 1x screen.
   expect(markup).toContain('<circle cx="0" cy="0" r="0.09375"')
   expect(markup).toContain('<rect x="-20" y="-30" width="10" height="8"')
