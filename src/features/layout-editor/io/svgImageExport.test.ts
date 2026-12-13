@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
+import { legendFontExternalRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { generateSvgImage } from './svgImageExport'
+
+/**
+ * jsdom has no SVG geometry, so these tests stand in for the browser's getBBox and getCTM.
+ * Every element measures as the unit box of the one key, except the element a test picks,
+ * which gets the box under test. The point is how the measurement treats that box.
+ */
+const MARK = 'MARK'
+const UNIT = { x: 0, y: 0, width: 1, height: 1 }
+
+interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+type Picker = (element: Element) => Box | undefined
+
+class IdentityMatrix {
+  readonly a = 1; readonly b = 0; readonly c = 0; readonly d = 1; readonly e = 0; readonly f = 0
+  inverse() { return this }
+  multiply() { return this }
+}
+
+class TestPoint {
+  readonly x: number
+  readonly y: number
+  constructor(x = 0, y = 0) { this.x = x; this.y = y }
+  matrixTransform(m: IdentityMatrix) { return new TestPoint(m.a * this.x + m.c * this.y + m.e, m.b * this.x + m.d * this.y + m.f) }
+}
+
+let pick: Picker = () => undefined
+
+function layoutWithLegend(text: string) {
+  const layout = createDefaultLayout({ name: 'Measure' })
+  const key = createDefaultKey({ id: 'key', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })
+  key.legend.text.center = text
+  layout.keys = [key]
+  return layout
+}
+
+function exportWith(text: string, picker: Picker) {
+  pick = picker
+  const layout = layoutWithLegend(text)
+  return generateSvgImage(layout, createInitialImageExportSettings(layout), legendFontExternalRenderSpec(resolveLegendFontPreset('neutral')))
+}
+
+/** The legend's own text and tspan, which carry the legend characters. */
+const legendText = (box: Box): Picker => element =>
+  (element.tagName === 'text' || element.tagName === 'tspan') && element.textContent === MARK ? box : undefined
+
+function isStroked(element: Element) {
+  const stroke = element.getAttribute('stroke')
+  return stroke !== null && stroke !== 'none' && Number(element.getAttribute('stroke-opacity') ?? 1) !== 0
+}
+
+describe('image export measurement', () => {
+  beforeEach(() => {
+    vi.stubGlobal('DOMPoint', TestPoint)
+    const proto = window.SVGElement.prototype as unknown as Record<string, unknown>
+    proto.getBBox = function getBBox(this: Element) { return pick(this) ?? UNIT }
+    proto.getCTM = () => new IdentityMatrix()
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:measure')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    ;(window.HTMLImageElement.prototype as unknown as Record<string, unknown>).decode = async () => {}
+  })
+
+  afterEach(() => {
+    const proto = window.SVGElement.prototype as unknown as Record<string, unknown>
+    delete proto.getBBox
+    delete proto.getCTM
+    delete (window.HTMLImageElement.prototype as unknown as Record<string, unknown>).decode
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    pick = () => undefined
+  })
+
+  /** The bounds when every element, the legend included, measures as the key's unit box. */
+  const plainBounds = async () => (await exportWith(MARK, () => undefined)).bounds.artwork
+
+  it('measures the plain key, stroked outlines included, when every element has an area', async () => {
+    const bounds = await plainBounds()
+    expect(bounds.minX).toBeLessThan(0)
+    expect(bounds.maxX).toBeGreaterThan(1)
+  })
+
+  it('skips unstroked text with a positive width and no height, such as a legend of only spaces', async () => {
+    const result = await exportWith(MARK, legendText({ x: 5, y: 5, width: 0.3, height: 0 }))
+    expect(result.bounds.artwork).toEqual(await plainBounds())
+  })
+
+  it('skips unstroked text with no width and a positive height', async () => {
+    const result = await exportWith(MARK, legendText({ x: 5, y: 5, width: 0, height: 0.3 }))
+    expect(result.bounds.artwork).toEqual(await plainBounds())
+  })
+
+  it('still skips an unstroked element with no width and no height', async () => {
+    const result = await exportWith(MARK, legendText({ x: 5, y: 5, width: 0, height: 0 }))
+    expect(result.bounds.artwork).toEqual(await plainBounds())
+  })
+
+  it('keeps a stroked element with no height inside the bounds, stroke included', async () => {
+    let strokeWidth = Number.NaN
+    let target: Element | undefined
+    const result = await exportWith(MARK, element => {
+      if (target === undefined && element.tagName === 'path' && isStroked(element)) {
+        target = element
+        strokeWidth = Number(element.getAttribute('stroke-width') ?? 1)
+      }
+      return element === target ? { x: 0, y: 3, width: 1, height: 0 } : undefined
+    })
+    expect(target).toBeDefined()
+    expect(strokeWidth).toBeGreaterThan(0)
+    expect(result.bounds.artwork.maxY).toBeCloseTo(3 + strokeWidth / 2)
+  })
+
+  it('keeps a stroked element with no width inside the bounds, stroke included', async () => {
+    let strokeWidth = Number.NaN
+    let target: Element | undefined
+    const result = await exportWith(MARK, element => {
+      if (target === undefined && element.tagName === 'path' && isStroked(element)) {
+        target = element
+        strokeWidth = Number(element.getAttribute('stroke-width') ?? 1)
+      }
+      return element === target ? { x: 4, y: 0, width: 0, height: 1 } : undefined
+    })
+    expect(target).toBeDefined()
+    expect(result.bounds.artwork.maxX).toBeCloseTo(4 + strokeWidth / 2)
+  })
+
+  it.each([
+    ['a NaN value', { x: 0, y: 0, width: Number.NaN, height: 1 }],
+    ['an infinite value', { x: 0, y: Number.POSITIVE_INFINITY, width: 1, height: 1 }],
+    ['a negative width', { x: 0, y: 0, width: -1, height: 1 }],
+    ['a negative height', { x: 0, y: 0, width: 1, height: -0.5 }],
+  ])('still fails with image.measurement_failed for %s', async (_name, box) => {
+    await expect(exportWith(MARK, legendText(box))).rejects.toMatchObject({
+      issues: [expect.objectContaining({ code: 'image.measurement_failed' })],
+    })
+  })
+})

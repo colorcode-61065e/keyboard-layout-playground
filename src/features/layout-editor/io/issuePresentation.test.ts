@@ -46,6 +46,22 @@ describe('known issue registry', () => {
     await appI18n.changeLanguage('en')
   })
 
+  it('names no file format for image making failures that PNG and SVG share, keeping the English original as detail', async () => {
+    const failures = [
+      ['image.measurement_failed', 'An artwork element could not be measured safely.'],
+      ['image.serialize_failed', 'SVG serialization failed: Unsafe or incomplete SVG output.'],
+      ['image.decode_failed', 'The generated SVG could not be decoded as an independent image: blocked'],
+    ] as const
+    for (const [locale, summary] of [['ja', '画像を作れませんでした。'], ['en', 'The image could not be made.']] as const) {
+      await appI18n.changeLanguage(locale)
+      for (const [code, message] of failures) {
+        expect(presentIssue({ code, message }, appI18n.t), `${locale} ${code}`)
+          .toEqual({ summary, detail: message, translated: true })
+      }
+    }
+    await appI18n.changeLanguage('en')
+  })
+
   it('receives structured values directly from Semantic, TOML, and KLE producers', () => {
     const duplicateLayout = createDefaultLayout({ name: '' })
     duplicateLayout.keys = []

@@ -135,10 +135,10 @@ export const issue = {
       imagePngDimensionMismatch: 'The generated PNG dimensions do not match the measured output size.',
       imageInvalidResolution: 'PNG resolution must be 64, 128, or 256 px/u.',
       imagePngSizeLimit: 'The PNG size {{width}} × {{height}} px is over the limit (longest side {{maxLongEdge}} px, {{maxPixels}} pixels in all). Choose a lower resolution or SVG.',
-      imageMeasurementFailed: 'The SVG could not be made.',
+      imageMeasurementFailed: 'The image could not be made.',
       imageInvalidBounds: 'The measured image bounds or output dimensions are invalid.',
-      imageSerializeFailed: 'The SVG could not be made.',
-      imageDecodeFailed: 'The SVG could not be made.',
+      imageSerializeFailed: 'The image could not be made.',
+      imageDecodeFailed: 'The image could not be made.',
     },
   },
 } as const
