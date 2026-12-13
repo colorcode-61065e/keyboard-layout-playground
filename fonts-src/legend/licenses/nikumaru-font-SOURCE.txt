@@ -1,0 +1,65 @@
+Font:
+にくまるフォント / 07NikumaruFont
+
+Version:
+Version 1.00 (local OTF and TTF nameID 5).
+
+Author / Distributor:
+Local ReadMe credits Fontna.com / Kato Masashi; current BOOTH distributor: フロップデザインフォント (FLOP DESIGN).
+
+Official / Distribution source:
+https://booth.pm/ja/items/4571432 ; local ReadMe points to http://www.fontna.com/
+
+License:
+M+ license, explicitly adopted by ReadMe_Windows.txt and ReadMe_Mac.txt. Not OFL.
+
+License source:
+mplus-TESTFLIGHT-058/LICENSE_J ; mplus-TESTFLIGHT-058/LICENSE_E ; ReadMe_Windows.txt ; ReadMe_Mac.txt ; distribution page above.
+
+Copyright notice:
+Local ReadMe: Copyright (C) 2002-2014 M+ FONTS PROJECT
+Copyright (C) 2014 Fontna.com
+Copyright (C) 2014 Kato Masashi
+Local LICENSE_J/E: Copyright (C) 2002-2014 M+ FONTS PROJECT
+Embedded nameID 0: www.fontna.com/Copyright(c) 2014 M+ FONTS PROJECT
+BOOTH uses a 2014-only M+ notice; it is less complete than the local notices. Preserve each original notice; do not replace them.
+
+Upstream / derived fonts:
+ReadMe identifies M+ outline fonts / M+ TESTFLIGHT. Bundled provenance directory: mplus-TESTFLIGHT-058 (README_J/E and LICENSE_J/E).
+
+Web font use:
+Yes, audit conclusion under the local M+ unlimited use/copy/distribution/with-or-without-modification grant. Webfont is not separately named in LICENSE_E; this is not inferred from commercial-use permission alone.
+
+Font file redistribution:
+Yes. Explicitly permitted in local LICENSE_J/E, commercially or noncommercially, with or without modification.
+
+Format conversion:
+Yes under the express unrestricted modification grant; conversion is not individually named.
+
+Subsetting:
+Yes under the express unrestricted modification grant; subsetting is not individually named.
+
+Modified font redistribution:
+Yes. Explicit with-or-without-modification distribution grant.
+
+Commercial use:
+Yes. Local license and BOOTH.
+
+Attribution / credit:
+No mandatory credit clause found in the local M+ license. BOOTH requests video credit optionally. Retaining local copyright/license notices is the project provenance recommendation, not an invented additional license condition.
+
+Other restrictions:
+Local license disclaims warranty. Reserved Font Name declaration: not found in inspected local materials/name records; no RFN inferred.
+
+Notes:
+Candidate: 07にくまるフォント.otf (static OS/2 weight 800, name subfamily Regular). The TTF under その他ファイル（サポート外） is weight 400 with different UPM/cmap; it is not an equivalent 400 face. Prefer the main OTF and retain real weight 800. QA 75/75 mapped with nonempty outlines. OTF head timestamps are zero; parser warns, no bytes changed. fsType=0x0008 in both; local M+ terms remain authoritative. Webfont build GO; preserve metadata and notices.
+
+Local source files:
+07にくまるフォント.otf
+その他ファイル（サポート外）/07にくまるフォント.ttf
+
+Downloaded:
+Not confirmed. Download timestamp was not inferred from filesystem dates. Files were already present before this audit.
+
+Verified:
+2026-09-18 (Asia/Tokyo). Local files plus the listed upstream pages; SOURCE is a provenance record, not a replacement license.

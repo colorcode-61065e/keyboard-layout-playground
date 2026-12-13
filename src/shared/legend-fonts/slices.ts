@@ -1,0 +1,126 @@
+import type { LegendFontPreset, LegendFontPresetId } from './registry'
+
+/** One woff2 file of a Legend Font and the characters it holds (a CSS unicode-range value). */
+export interface LegendFontSliceFile {
+  readonly url: string
+  readonly unicodeRange: string
+}
+
+/**
+ * The files of one preset, made by `npm run fonts:slice` (src/shared/legend-fonts/generated/). A sliced preset
+ * has one file per Unicode range; a whole preset has its single file, listed with its characters so that the PNG
+ * export knows which characters it draws.
+ */
+export interface LegendFontSliceSet {
+  readonly preset: LegendFontPresetId
+  readonly delivery: 'slices' | 'whole'
+  /** Neutral only: the @fontsource/noto-sans-jp version whose 400 files it uses. */
+  readonly fontsourceVersion?: string
+  readonly files: readonly LegendFontSliceFile[]
+}
+
+const SETS: Partial<Record<LegendFontPresetId, () => Promise<{ default: LegendFontSliceSet }>>> = {
+  neutral: () => import('./generated/neutral'),
+  modern: () => import('./generated/modern'),
+  kawaii: () => import('./generated/kawaii'),
+  gothic: () => import('./generated/gothic'),
+  pixel: () => import('./generated/pixel'),
+  starlight: () => import('./generated/starlight'),
+  electric: () => import('./generated/electric'),
+}
+
+/** Presets drawn from slices; the others keep one whole file in LEGEND_FONT_FACE_CSS. */
+export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
+
+export const isSlicedLegendFontPreset = (id: LegendFontPresetId) => SLICED_LEGEND_FONT_PRESETS.includes(id)
+
+/** The files of a preset, from its own code chunk; none for Neo Retro, which is not sliced or listed. */
+export async function legendFontSliceSet(id: LegendFontPresetId): Promise<LegendFontSliceSet | undefined> {
+  const load = SETS[id]
+  return load ? (await load()).default : undefined
+}
+
+export type CodepointRanges = readonly (readonly [number, number])[]
+
+/** "U+20-7e,U+a0" → [[0x20, 0x7e], [0xa0, 0xa0]], ascending. */
+export function parseUnicodeRange(value: string): CodepointRanges {
+  return value.split(',').map(part => {
+    const [start, end = start] = part.trim().replace(/^U\+/i, '').split('-').map(hex => parseInt(hex, 16))
+    return [start, end] as const
+  }).sort((a, b) => a[0] - b[0])
+}
+
+export function rangesHave(ranges: CodepointRanges, codepoint: number): boolean {
+  let low = 0, high = ranges.length - 1
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    const [start, end] = ranges[middle]
+    if (codepoint < start) high = middle - 1
+    else if (codepoint > end) low = middle + 1
+    else return true
+  }
+  return false
+}
+
+const parsed = new WeakMap<LegendFontSliceFile, CodepointRanges>()
+const rangesOf = (file: LegendFontSliceFile) => {
+  let ranges = parsed.get(file)
+  if (!ranges) parsed.set(file, ranges = parseUnicodeRange(file.unicodeRange))
+  return ranges
+}
+
+/** The characters of `text`, once each, as code points; spaces and line breaks included. */
+export function codepointsOf(text: string): number[] {
+  return [...new Set(Array.from(text, character => character.codePointAt(0)!))]
+}
+
+/**
+ * The files of `set` that hold any of `codepoints`, in the set's order, and the code points none of them holds
+ * (left to the next font of the family list).
+ */
+export function legendFontFilesFor(set: LegendFontSliceSet, codepoints: readonly number[]):
+  { readonly files: readonly LegendFontSliceFile[]; readonly missing: readonly number[] } {
+  const used = new Set<LegendFontSliceFile>()
+  const missing: number[] = []
+  for (const codepoint of codepoints) {
+    const file = set.files.find(item => rangesHave(rangesOf(item), codepoint))
+    if (file) used.add(file)
+    else missing.push(codepoint)
+  }
+  return { files: set.files.filter(file => used.has(file)), missing }
+}
+
+/**
+ * The @font-face rules of a sliced preset: one per file, under the preset's App-only family name, with the
+ * file's characters as its unicode-range, so the browser loads only the files holding characters it draws.
+ */
+export function legendFontFaceCss(preset: LegendFontPreset, files: readonly LegendFontSliceFile[],
+  options: { readonly fontDisplay?: 'swap' | 'block'; readonly unicodeRange?: boolean } = {}): string {
+  const display = options.fontDisplay ?? 'swap'
+  return files.map(file => '@font-face{font-family:"' + preset.cssFamily + '";src:url("' + file.url +
+    '") format("woff2");font-weight:' + preset.fontWeight + ';font-style:normal;font-display:' + display +
+    (options.unicodeRange === false ? '' : ';unicode-range:' + file.unicodeRange) + ';}').join('\n')
+}
+
+const injected = new Map<LegendFontPresetId, Promise<void>>()
+
+/**
+ * Adds the @font-face rules of a sliced preset to the page, once. Neutral's are added after the first paint,
+ * with the body's Japanese text faces (main.tsx); another preset's when it is chosen or opened with.
+ */
+export function loadLegendFontFaces(preset: LegendFontPreset): Promise<void> {
+  if (!isSlicedLegendFontPreset(preset.id) || typeof document === 'undefined') return Promise.resolve()
+  let loading = injected.get(preset.id)
+  if (!loading) {
+    loading = legendFontSliceSet(preset.id).then(set => {
+      if (!set) return
+      const style = document.createElement('style')
+      style.dataset.legendFontFaces = preset.id
+      style.textContent = legendFontFaceCss(preset, set.files)
+      document.head.append(style)
+    })
+    loading.catch(() => injected.delete(preset.id))
+    injected.set(preset.id, loading)
+  }
+  return loading
+}
