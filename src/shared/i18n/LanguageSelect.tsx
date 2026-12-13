@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { AppLocale } from './languagePreference'
 import { useAppLanguage } from './languageContext'
+import './languageSelect.css'
 
 export function LanguageSelect() {
   const { t } = useTranslation()

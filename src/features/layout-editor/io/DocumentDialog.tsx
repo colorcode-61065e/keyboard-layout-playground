@@ -7,6 +7,7 @@ import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
 import { UiMessage } from '../feedback/UiMessage'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export const REPLACEMENT_NOTICE = 'This replaces the current layout and operation history. You cannot undo this operation.'
@@ -78,10 +79,9 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
       <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
     <div className="document-dialog-body">
       {kind === 'import' && <>
-        <label className="inspector-field"><span>{t('document.dialog.inputFormat')}</span><select value={state.format}
-          onChange={event => controller.edit(event.target.value as ImportFormat, state.text, state.source)}>
-          <option value="toml">KLP TOML</option><option value="kle">{t('document.dialog.kleStandard')}</option>
-        </select></label>
+        <ChoiceGroup variant="segment" label={t('document.dialog.inputFormat')} value={state.format}
+          options={[{ value: 'toml', label: 'KLP TOML' }, { value: 'kle', label: t('document.dialog.kleStandard') }]}
+          onChange={format => controller.edit(format as ImportFormat, state.text, state.source)} />
         {samples.length > 0 && <label className="inspector-field"><span>{t('document.dialog.sampleLabel')}</span>
           <select defaultValue="" onChange={event => {
             const sample = samples[Number(event.target.value)]
@@ -97,7 +97,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
           }} /></label>
         <p>{t('document.dialog.source', { source: state.source ?? t('document.dialog.textInput'), format: state.format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</p>
         <label className="inspector-field"><span>{t('document.dialog.layoutText')}</span><textarea rows={9} spellCheck={false} value={state.text}
-          onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
+          aria-invalid={state.result?.ok === false || undefined} onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
         <button type="button" disabled={state.phase === 'reading' || state.phase === 'validating'} onClick={controller.validate}>{t('document.dialog.validate')}</button>
         <p role="status">{state.phase === 'reading' ? t('document.dialog.reading') : state.phase === 'validating' ? t('document.dialog.validating')
           : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })

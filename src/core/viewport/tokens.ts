@@ -6,5 +6,6 @@ export const VIEWPORT_TOKENS = {
   zoomFactor: 1.25,
   fitPaddingPx: 48,
   fitMaxPixelsPerU: 96,
-  minRenderedGridSpacingPx: 10,
+  /** Grid dots closer than this on screen are thinned out, doubling the spacing as often as needed. */
+  minRenderedGridSpacingPx: 8,
 } as const

@@ -72,7 +72,9 @@ export function selectionSectionSummary(layout: KeyboardLayout, selection: Selec
           + ' · ' + labels.stoneColor + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.stoneColor)), labels)
       return labels.profile + ' ' + labelBulk(bulkValue(keys.map(item => item.keycapStyle.profile)), labels) + ' · ' + color
     }
-    if (section === 'switch') return labels.switchMount + ' ' + labelBulk(bulkValue(keys.map(item => item.switchMount)), labels)
+    // The heading already says Switch: the value alone, as for one key.
+    if (section === 'switch') return labelBulk(bulkValue(keys.map(item => item.switchMount)), labels, mount => mount === undefined ? labels.unspecified
+      : ({ mx: 'MX', 'choc-v1': 'Choc v1', 'choc-v2': 'Choc v2', alps: 'ALPS', other: labels.other })[mount])
     if (section === 'legend') return labels.defaultSize + ' ' + labelBulk(bulkValue(keys.map(item => item.legend.defaultSize)), labels)
       + ' · ' + labels.defaultColor + ' ' + labelBulk(bulkValue(keys.map(item => item.legend.defaultColor)), labels)
     return ''

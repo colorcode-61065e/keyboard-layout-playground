@@ -7,7 +7,8 @@ import { appI18n } from '../../shared/i18n/i18n'
 import { readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PREVIEW_BACKGROUND, TomlEditorPage } from './TomlEditorPage'
+import { TomlEditorPage } from './TomlEditorPage'
+import { PREVIEW_BACKGROUND } from './previewBackground'
 import { PAST_TOML_EDITOR_SAMPLES, TOML_EDITOR_SAMPLE } from './sample'
 
 const DRAFT_KEY = 'indivijewel-box:toml-editor-draft'
@@ -18,6 +19,8 @@ beforeEach(() => {
   // jsdom has no layout; CodeMirror only measures text when it scrolls the cursor into view.
   Range.prototype.getClientRects ??= () => [] as unknown as DOMRectList
   Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+  // The preview's view measures its frame, as browsers do; a test that needs a size stubs its own.
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.useFakeTimers()
   window.localStorage.clear()
@@ -147,8 +150,8 @@ it('keeps the scale and the origin as the first keys are written', () => {
 
 it('passes the frame background to the grid as hex', () => {
   const tokens = readFileSync(resolve(process.cwd(), 'src/styles/design-tokens.css'), 'utf8')
-  const subtle = /--ij-color-surface-subtle:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]
-  expect(subtle?.toUpperCase()).toBe(PREVIEW_BACKGROUND)
+  const canvas = /--ij-color-canvas:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1]
+  expect(canvas?.toUpperCase()).toBe(PREVIEW_BACKGROUND)
 })
 
 it('follows the text and keeps the last layout while the text is broken', () => {
@@ -156,8 +159,10 @@ it('follows the text and keeps the last layout while the text is broken', () => 
   type('version = 1\n\n[[run]]\nstart = [0, 0]\nkeys = ["A", "B", "C"]\n')
   expect(status()).toBe('3 keys')
   type('version = 1\n\n[[run]]\nstart = [0, 0]\nkeys = ["A", "B", "C"\n')
-  expect(status()).toMatch(/^1 error · /)
+  expect(status()).toBe('1 error')
   expect(host.querySelector('.toml-editor-artwork')?.hasAttribute('data-stale')).toBe(true)
+  // The last layout that loaded is said in a band at the bottom of the preview.
+  expect(host.querySelector('.toml-editor-preview .toml-editor-stale')?.textContent).toMatch(/last layout/)
   // The issue names its line and moves the cursor there.
   const issue = host.querySelector<HTMLButtonElement>('.toml-editor-issues li[data-severity="error"] button')!
   expect(issue.textContent).toMatch(/^Line \d+/)

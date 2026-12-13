@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next'
 import { ProductionApp } from './App'
 import { findProductionPage } from './app/productionRouting'
 import './App.css'
+import './app/showcases.css'
 
 export default function DevelopmentApp() {
   const { t } = useTranslation()
@@ -63,7 +64,7 @@ export default function DevelopmentApp() {
       <a href="/?showcase=property" aria-current={property ? 'page' : undefined}>{t('app.nav.details')}</a>
       <a href="/?showcase=legend" aria-current={legend ? 'page' : undefined}>{t('app.nav.legend')}</a>
       <a href="/?showcase=entities" aria-current={entities ? 'page' : undefined}>{t('app.nav.entities')}</a>
-    </nav>{!editor && <LanguageSelect />}</header>
+    </nav><LanguageSelect /></header>
     {editor ? <LayoutEditorPage /> : visualDesign ? <VisualDesignShowcase /> : touch ? <TouchShowcase /> : imageExport ? <ImageExportShowcase /> : i18n ? <I18nShowcase /> : io ? <IoShowcase /> : lifecycle ? <LifecycleShowcase /> : settings ? <SettingsShowcase /> : entities ? <EntityShowcase /> : legend ? <LegendShowcase /> : property ? <PropertyShowcase /> : transform ? <TransformShowcase /> : move ? <MoveShowcase /> : selection ? <SelectionShowcase /> : viewport ? <ViewportShowcase /> : <RenderingShowcase />}
   </>
 }

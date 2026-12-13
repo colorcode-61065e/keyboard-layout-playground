@@ -36,7 +36,13 @@ export function replaceDraft(_state: FieldDraft, formalDisplay: string): FieldDr
 export type DraftEvent = 'enter' | 'blur' | 'escape'
 export type DraftIntent = 'commit' | 'discard' | 'none'
 
+/** Something Escape can take back: an edit not yet applied, or the error left by a rejected one. */
+export function hasEditToCancel(state: FieldDraft): boolean {
+  return state.dirty || state.error !== undefined
+}
+
+/** Escape discards only an edit in progress; with none, it is left to close what the field sits in. */
 export function draftIntent(state: FieldDraft, event: DraftEvent): DraftIntent {
-  if (event === 'escape') return 'discard'
+  if (event === 'escape') return hasEditToCancel(state) ? 'discard' : 'none'
   return state.dirty ? 'commit' : 'none'
 }

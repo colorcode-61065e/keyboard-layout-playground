@@ -1,6 +1,7 @@
 export const tomlEditor = {
   tomlEditor: {
     title: 'KLP TOML Editor',
+    about: 'このエディタについて',
     lead: 'KLP TOML を書くと、そのままレイアウトが表示されます。できたレイアウトは Playground で開いて、キーを直接動かして仕上げられます。',
     editorLabel: 'KLP TOML',
     placeholder: 'version = 1 から書き始めます',

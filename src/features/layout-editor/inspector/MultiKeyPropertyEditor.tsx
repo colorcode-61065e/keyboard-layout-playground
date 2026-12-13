@@ -1,19 +1,21 @@
 import { ColorField } from './ColorField'
 import { useState } from 'react'
 import type { Key, LegendPosition, MeasurementUnit, StandardKeycapProfile, SwitchMount } from '../../../core/model/layout'
-import { LEGEND_POSITIONS } from '../../../core/model/layout'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import { DraftTextField } from './DraftFields'
-import { formatMeasurement, parseFiniteDraft, parseMeasurement } from './measurement'
+import { formatMeasurement, parseMeasurement } from './measurement'
 import { bulkLegendSizeOperations, bulkColorKind, bulkGeometryValue, bulkValue, forSelectedKeys, planLegendMove } from './bulkProperties'
 import type { BulkValue } from './bulkProperties'
 import { setJewelColor, setPrimarySize, setProfile, setStandardColor, setSwitchMount } from './keyPropertyOperations'
 import { setLegendDefaultColor } from './legendOperations'
 import { useTranslation } from 'react-i18next'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { Slider } from '../../../shared/ui/Slider'
+import { legendPositionLabel, legendPositionSections, switchMountChoices, UNSET } from './choiceOptions'
 import '../../../shared/i18n/i18n'
 
 const PROFILES: readonly (StandardKeycapProfile | 'JEWEL')[] = ['SA', 'DSA', 'DCS', 'OEM', 'CHICKLET', 'FLAT', 'DOYS', 'LAK', 'LCK', 'JEWEL']
-const MOUNTS: readonly SwitchMount[] = ['mx', 'choc-v1', 'choc-v2', 'alps', 'other']
+const BUILT_IN_LEGEND_SIZE = 3
 export type BulkCommit = (operations: readonly KeyPropertyOperation[]) => PropertyTransactionStatus
 
 type FieldProps = { label: string; ariaLabel?: string; state: BulkValue<string | number>; disabled: boolean
@@ -49,25 +51,60 @@ function BulkSelect({ label, state, disabled, options, commit, allowUnset = fals
     {options.map(option => <option key={option} value={option}>{option}</option>)}
   </select>{error && <small role="alert">{t('settings.error.rejected')}</small>}</label>
 }
-const POSITION_KEYS: Record<LegendPosition, string> = {
-  'top-left': 'topLeft', 'top-center': 'topCenter', 'top-right': 'topRight', 'center-left': 'centerLeft', center: 'center',
-  'center-right': 'centerRight', 'bottom-left': 'bottomLeft', 'bottom-center': 'bottomCenter', 'bottom-right': 'bottomRight',
-  'front-left': 'frontLeft', 'front-center': 'frontCenter', 'front-right': 'frontRight',
+/** The switch type of every selected Key, as tiles; differing types show as dots, with nothing chosen. */
+function BulkSwitchMount({ keys, disabled, commit }: {
+  keys: readonly Key[]; disabled: boolean; commit: (value: SwitchMount | typeof UNSET) => PropertyTransactionStatus
+}) {
+  const { t } = useTranslation()
+  const [error, setError] = useState(false)
+  const held = keys.map(key => key.switchMount ?? UNSET)
+  return <div className="inspector-choice-field">
+    <ChoiceGroup variant="grid" columns={3} label={t('inspector.fields.switchMount')} value={held[0]} mixed={held}
+      options={switchMountChoices(t)} disabled={disabled} onChange={value => setError(commit(value) === 'rejected')} />
+    {error && <small role="alert">{t('settings.error.rejected')}</small>}
+  </div>
 }
+
+/**
+ * The default legend size of every selected Key, as a 1–9 slider. Differing sizes show as dots with no
+ * thumb ("Mixed values"), all unset as a hollow thumb at the built-in 3; moving it sets every Key.
+ */
+function BulkLegendSize({ keys, disabled, commit, preview }: {
+  keys: readonly Key[]; disabled: boolean; commit: (value: number) => PropertyTransactionStatus
+  preview: (value: number | undefined) => void
+}) {
+  const { t } = useTranslation()
+  const state = bulkValue(keys.map(key => key.legend.defaultSize))
+  const label = t('inspector.legend.defaultSize')
+  const held = keys.map(key => key.legend.defaultSize ?? BUILT_IN_LEGEND_SIZE)
+  const shown = state.kind === 'same' ? String(state.value) : state.kind === 'unset' ? t('inspector.legend.builtInSize') : t('common.states.mixed')
+  return <div className="inspector-field legend-size-field">
+    <div className="inspector-slider-heading">
+      <span>{t('inspector.selection.summaries.defaultSize')}</span>
+      <output className="inspector-slider-value" aria-hidden="true" data-inherited={state.kind !== 'same' || undefined}>{shown}</output>
+    </div>
+    <Slider label={label} min={1} max={9} step={1} ticks disabled={disabled}
+      value={state.kind === 'same' ? state.value : BUILT_IN_LEGEND_SIZE} inherited={state.kind === 'unset'}
+      mixed={state.kind === 'mixed' ? held : undefined}
+      valueText={value => value === undefined || (state.kind === 'unset' && value === BUILT_IN_LEGEND_SIZE) ? shown : String(value)}
+      onInput={value => preview(value)} onCancel={() => preview(undefined)} onCommit={value => commit(value)} />
+    <div className="inspector-slider-scale" aria-hidden="true"><span>1</span><span>9</span></div>
+  </div>
+}
+
 function MoveLegend({ keys, disabled, commit }: { keys: readonly Key[]; disabled: boolean; commit: BulkCommit }) {
   const { t } = useTranslation()
   const [from, setFrom] = useState<LegendPosition>('center')
   const [to, setTo] = useState<LegendPosition>('top-left')
   const [message, setMessage] = useState<'rejected' | 'noop' | 'moved'>()
   const plan = planLegendMove(keys, from, to)
-  const positionLabel = (position: LegendPosition) => t(`inspector.legend.positions.${POSITION_KEYS[position]}`)
+  const positionLabel = (position: LegendPosition) => legendPositionLabel(position, t)
   return <section className="inspector-subsection"><h4>{t('inspector.legend.moveTitle')}</h4>
     <div className="legend-move-controls">
-      {(['from', 'to'] as const).map(field => <label className="inspector-field" key={field}><span>{t(`inspector.legend.${field}`)}</span>
-        <select aria-label={t('inspector.legend.moveAria', { field: t(`inspector.legend.${field}`) })} value={field === 'from' ? from : to} disabled={disabled}
-          onChange={event => { (field === 'from' ? setFrom : setTo)(event.target.value as LegendPosition); setMessage(undefined) }}>
-          {LEGEND_POSITIONS.map(position => <option value={position} key={position}>{positionLabel(position)}</option>)}
-        </select></label>)}
+      {(['from', 'to'] as const).map(field => <ChoiceGroup key={field} variant="grid" columns={3}
+        label={t(`inspector.legend.${field}`)} value={field === 'from' ? from : to} disabled={disabled}
+        sections={legendPositionSections(t)}
+        onChange={next => { (field === 'from' ? setFrom : setTo)(next); setMessage(undefined) }} />)}
       <button type="button" disabled={disabled || plan.collisionKeyIds.length > 0} onClick={() => {
         const status = commit(plan.operations)
         setMessage(status === 'rejected' ? 'rejected' : status === 'noop' ? 'noop' : 'moved')
@@ -79,8 +116,10 @@ function MoveLegend({ keys, disabled, commit }: { keys: readonly Key[]; disabled
   </section>
 }
 
-export function MultiKeyPropertyEditor({ keys, view, unit, disabled, commit }: {
+export function MultiKeyPropertyEditor({ keys, view, unit, disabled, commit, preview = () => {} }: {
   keys: readonly Key[]; view: 'geometry' | 'style' | 'switch' | 'legend'; unit: MeasurementUnit; disabled: boolean; commit?: BulkCommit
+  /** Shows a size being dragged on the canvas for every selected Key; `undefined` stops it. */
+  preview?: (operations: readonly KeyPropertyOperation[] | undefined) => void
 }) {
   const { t } = useTranslation()
   const locked = disabled || !commit
@@ -108,14 +147,12 @@ export function MultiKeyPropertyEditor({ keys, view, unit, disabled, commit }: {
           : (['baseColor', 'stoneColor'] as const).map(field => <BulkColorField key={field} label={t(field === 'baseColor' ? 'inspector.fields.baseColor' : 'inspector.fields.stoneColor')}
             state={bulkValue(keys.map(key => key.keycapStyle[field]))} disabled={locked} commit={value => apply(id => setJewelColor(id, field, value))} />)}
     </>}
-    {view === 'switch' && <BulkSelect label={t('inspector.fields.switchMount')} state={bulkValue(keys.map(key => key.switchMount))}
-      options={MOUNTS} allowUnset disabled={locked} commit={value => apply(id => setSwitchMount(id, (value || undefined) as SwitchMount | undefined))} />}
+    {view === 'switch' && <BulkSwitchMount keys={keys} disabled={locked}
+      commit={value => apply(id => setSwitchMount(id, value === UNSET ? undefined : value))} />}
     {view === 'legend' && <><BulkColorField label={t('inspector.selection.summaries.defaultColor')} ariaLabel={t('inspector.legend.defaultColor')} state={bulkValue(keys.map(key => key.legend.defaultColor))}
       disabled={locked} commit={value => apply(id => setLegendDefaultColor(id, value))} />
-      <BulkField label={t('inspector.selection.summaries.defaultSize')} ariaLabel={t('inspector.legend.defaultSize')} state={bulkValue(keys.map(key => key.legend.defaultSize))} disabled={locked}
-        parse={draft => { const n = parseFiniteDraft(draft); return n === undefined || !Number.isInteger(n) || n < 1 || n > 9
-          ? { ok: false, message: 'Use an integer from 1 to 9.' } : { ok: true, value: String(n) } }}
-        commit={value => run(bulkLegendSizeOperations(keys, Number(value)))} />
+      <BulkLegendSize keys={keys} disabled={locked} commit={value => run(bulkLegendSizeOperations(keys, value))}
+        preview={value => preview(value === undefined ? undefined : bulkLegendSizeOperations(keys, value))} />
       <p className="settings-help">{t('inspector.fields.legendOverridesHelp')}</p>
       <MoveLegend keys={keys} disabled={locked} commit={run} /></>}
   </section>

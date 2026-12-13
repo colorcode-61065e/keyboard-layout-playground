@@ -18,6 +18,7 @@ import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
@@ -229,16 +230,15 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     <div className="document-dialog-body">
       <span className="visually-hidden" id={id + '-scope'}>{t('document.dialog.exportScope')}</span>
       <div className="inspector-field export-format-field"><div className="export-format-heading">
-        <label htmlFor={id + '-format'}>{t('document.dialog.outputFormat')}</label>
+        <span id={id + '-format'} aria-hidden="true">{t('document.dialog.outputFormat')}</span>
         <button type="button" className="export-format-info-trigger" aria-label={t('document.dialog.formatInfoLabel')}
           aria-expanded={formatInfoOpen} aria-controls={id + '-format-info'} onClick={() => setFormatInfoOpen(value => !value)}>
-          <StudioIcon name="info" /></button></div><select id={id + '-format'} value={format}
-        onChange={event => changeFormat(event.target.value as OutputFormat)}>
-        <option value="toml">{t('document.dialog.tomlOption')}</option>
-        <option value="kle">{t('document.dialog.kleOption')}</option>
-        <option value="svg">{t('imageExport.format')}</option>
-        <option value="png">{t('imageExport.formatPng')}</option>
-      </select></div>
+          <StudioIcon name="info" /></button></div>
+        {/* Each format is a card with its name and what it is for. */}
+        <ChoiceGroup variant="cards" hideLabel label={t('document.dialog.outputFormat')} value={format}
+          options={(['toml', 'kle', 'svg', 'png'] as const).map(item => ({ value: item,
+            label: t(`document.dialog.formatChoice.${item}.name`), description: t(`document.dialog.formatChoice.${item}.description`) }))}
+          onChange={changeFormat} /></div>
       <section id={id + '-format-info'} className="export-format-info" aria-label={t('document.dialog.formatInfoLabel')} hidden={!formatInfoOpen}>
         <dl>{(['toml', 'kle', 'svg', 'png'] as const).map(item => <div key={item}>
           <dt>{item === 'kle' ? 'KLE JSON' : item === 'toml' ? 'KLP TOML' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
@@ -256,11 +256,9 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             }} /></label>
           <p className="image-export-help">{t('imageExport.paddingHelp')}</p>
           {!paddingValid && <p role="alert" className="inspector-field-error">{t('imageExport.invalidDraft')}</p>}
-          <label className="inspector-field"><span>{t('imageExport.background')}</span><select value={imageSettings.background}
-            onChange={event => updateImageSettings({ ...imageSettings, background: event.target.value as ImageExportSettings['background'] })}>
-            <option value="document">{t('imageExport.backgroundDocument')}</option>
-            <option value="transparent">{t('imageExport.backgroundTransparent')}</option>
-          </select></label>
+          <ChoiceGroup variant="segment" label={t('imageExport.background')} value={imageSettings.background}
+            options={[{ value: 'document', label: t('imageExport.backgroundDocument') }, { value: 'transparent', label: t('imageExport.backgroundTransparent') }]}
+            onChange={background => updateImageSettings({ ...imageSettings, background })} />
           <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showGroups}
             onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
           <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showLegends}
@@ -279,18 +277,14 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <p>{t('imageExport.groupStrength', { strength: Math.round(imageSettings.groupOpacity * 100) })}</p>
           <p>{t('imageExport.font', { preset: exportFontPreset.label, font: legendFontDisplayName(exportFontPreset.id, t) })}</p>
           {format === 'png' && <>
-            <label className="inspector-field"><span>{t('imageExport.resolution')}</span><select value={pngResolution}
-              onChange={event => {
-                setPngResolution(Number(event.target.value) as PngResolution)
+            <ChoiceGroup variant="segment" label={t('imageExport.resolution')} value={String(pngResolution)}
+              options={PNG_RESOLUTIONS.map(resolution => ({ value: String(resolution), label: resolution === DEFAULT_PNG_RESOLUTION
+                ? t('imageExport.resolutionStandard', { resolution }) : t('imageExport.resolutionValue', { resolution }) }))}
+              onChange={value => {
+                setPngResolution(Number(value) as PngResolution)
                 imageController.invalidate()
                 setOperationStatus(undefined)
-              }}>
-              {PNG_RESOLUTIONS.map(resolution => <option key={resolution} value={resolution}>
-                {resolution === DEFAULT_PNG_RESOLUTION
-                  ? t('imageExport.resolutionStandard', { resolution })
-                  : t('imageExport.resolutionValue', { resolution })}
-              </option>)}
-            </select></label>
+              }} />
             <p className="image-export-help image-export-limit-warning">{t('imageExport.pngLimit')}</p>
             <p className="image-export-help">{t('imageExport.backgroundSettingsHelp')}</p>
           </>}

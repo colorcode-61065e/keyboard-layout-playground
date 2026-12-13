@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
-import { acceptDraft, cancelDraft, createFieldDraft, failDraft, typeInDraft } from '../inspector/draft'
+import { acceptDraft, cancelDraft, createFieldDraft, failDraft, hasEditToCancel, typeInDraft } from '../inspector/draft'
 
 export function MetadataField({ label, value, disabled, commit }: {
   label: string
@@ -36,7 +36,7 @@ function MetadataFieldDraft({ label, value, disabled, commit }: {
       }}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing || event.keyCode === 229) return
-        if (event.key === 'Escape') { event.preventDefault(); setState(cancelDraft(state)) }
+        if (event.key === 'Escape' && hasEditToCancel(state)) { event.preventDefault(); setState(cancelDraft(state)) }
         else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); attempt() }
       }} />
     {state.error && <small className="inspector-field-error">{state.error}</small>}

@@ -17,20 +17,22 @@ it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay
   // Empty Documents now start with the 12-thumbnail Palette expanded.
   expect(svg.match(/<svg[^>]*class="editor-viewport-svg"/g)).toHaveLength(1)
   expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(12)
-  expect(svg.match(/<svg /g)).toHaveLength(19) // Canvas, Palette thumbnails, Document menu, and five HUD icons.
+  // Every other SVG is a decorative chrome icon.
+  expect(svg.match(/<svg [^>]*>/g)!.filter(tag => !tag.includes('class="editor-viewport-svg"') && !tag.includes('class="key-palette-thumbnail"'))
+    .every(tag => tag.includes('aria-hidden="true"'))).toBe(true)
   expect(svg).toContain('viewBox="-0.0078125 -0.0078125 0.015625 0.015625"')
   expect(svg.match(/data-layer="world-artwork"/g)).toHaveLength(1)
   expect(svg.indexOf('data-layer="grid"')).toBeLessThan(svg.indexOf('data-layer="world-artwork"'))
   expect(svg.indexOf('data-layer="world-artwork"')).toBeLessThan(svg.indexOf('data-layer="editor-selection-overlay"'))
   expect(svg.indexOf('data-layer="editor-selection-overlay"')).toBeLessThan(svg.indexOf('data-layer="editor-control-overlay"'))
-  expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="Viewport controls"'))
+  expect(svg.indexOf('</svg>', svg.indexOf('class="editor-viewport-svg"'))).toBeLessThan(svg.indexOf('aria-label="View controls"'))
   for (const name of ['Zoom in', 'Zoom out', 'Fit layout']) {
-    expect(svg).toContain('type="button" aria-label="' + name + '"')
+    expect(svg).toMatch(new RegExp('<button type="button"[^>]*aria-label="' + name + '"'))
   }
   expect(svg).not.toContain('aria-label="Editor transform controls"') // No selected Key.
   expect(svg).toContain('aria-label="Undo"')
   expect(svg).toContain('aria-label="Redo"')
-  expect(svg).toMatch(/<button[^>]*aria-pressed="false"[^>]*aria-label="Multi-select: off"/)
+  expect(svg).toMatch(/<button[^>]*aria-label="Multi-select"[^>]*aria-pressed="false"/)
   expect(svg).toContain('data-multi-select-mode="false"')
 })
 it('showGrid=false removes the layer, preserving Artwork and controls', () => {
@@ -74,7 +76,7 @@ it('shows single-key Primary resize handles and a closed precision toggle outsid
   expect(markup.match(/data-control-resize-handle=/g)).toHaveLength(8)
   expect(markup).toContain('aria-pressed="true">Resize</button>')
   expect(markup).toContain('aria-expanded="false"')
-  expect(markup).not.toContain('aria-label="Primary width in u"')
+  expect(markup).not.toContain('aria-label="Width in u"')
   const artworkStart = markup.indexOf('<g data-layer="world-artwork">')
   const artworkEnd = markup.indexOf('</g><g data-layer="editor-selection-overlay"', artworkStart)
   expect(markup.slice(artworkStart, artworkEnd)).not.toContain('data-control-')
@@ -88,7 +90,7 @@ it('keeps relative Numeric Rotation and Anchor behind the closed Rotation fine c
   expect(rotation).toContain('aria-pressed="true">Rotate</button>')
   expect(rotation).toContain('aria-expanded="false"')
   expect(rotation).not.toContain('aria-label="Rotate by degrees"')
-  expect(rotation).not.toContain('aria-label="Rotation anchor top-left"')
+  expect(rotation).not.toContain('aria-label="Rotation pivot Top left"')
   const resize = renderToStaticMarkup(<EditorViewport layout={item.layout}
     initialSelection={{ selectedKeyIds: [key.id], activeKeyId: key.id }} initialTransformMode="resize" />)
   expect(resize).not.toContain('aria-label="Rotate by degrees"')
@@ -109,14 +111,15 @@ it('measurementUnit never changes Grid geometry and renders without model mutati
   expect(Object.keys(layout.editor)).not.toContain('centerWorld')
   expect(Object.keys(layout.editor)).not.toContain('pixelsPerU')
 })
-it('grid pattern remains origin-anchored through negative regions with constant CSS stroke width', () => {
+it('grid pattern remains origin-anchored through negative regions with a constant screen-size dot', () => {
   const markup = renderToStaticMarkup(<GridLayer spacing={{ x: .125, y: .25 }} pixelsPerU={16}
     viewBox={{ x: -20, y: -30, width: 10, height: 8 }} background="#E8E8E8" patternId="grid-test" />)
-  expect(markup).toContain('<pattern id="grid-test" x="0" y="0" width="1" height="2" patternUnits="userSpaceOnUse" overflow="visible">')
-  expect(markup).toContain('stroke-width="0.0625"')
+  expect(markup).toContain('<pattern id="grid-test" x="0" y="0" width="0.5" height="1" patternUnits="userSpaceOnUse" overflow="visible">')
+  // 1.5 screen pixels at 16px/u on a 1x screen.
+  expect(markup).toContain('<circle cx="0" cy="0" r="0.09375"')
   expect(markup).toContain('<rect x="-20" y="-30" width="10" height="8"')
-  expect(markup.match(/<path/g)).toHaveLength(1)
-  expect(markup).not.toContain('<line')
+  expect(markup.match(/<circle/g)).toHaveLength(1)
+  expect(markup).not.toContain('<path')
 })
 it('fit includes rotated primary / secondary geometry and excludes visual decorations', () => {
   const layout = createViewportCases()[0].layout

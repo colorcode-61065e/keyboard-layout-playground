@@ -1,21 +1,12 @@
 .placement-notice button, .key-inspector .lifecycle-group-actions button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; cursor: pointer; }
-.placement-notice button:hover:not(:disabled), .key-inspector .lifecycle-group-actions button:hover:not(:disabled) { background: var(--ij-color-accent-soft); }
+@media (hover: hover) { .placement-notice button:hover:not(:disabled), .key-inspector .lifecycle-group-actions button:hover:not(:disabled) { background: var(--ij-color-accent-soft); } }
 .placement-notice button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .placement-notice { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); color: var(--ij-color-text-muted); background: var(--ij-color-surface-subtle); font-size: 13px; }
 .editor-viewport-svg[data-placement-active="true"] { cursor: crosshair; }
 .editor-viewport-svg[data-placement-active="true"][data-pan-active="true"] { cursor: grabbing; }
-.lifecycle-diagnostics { display: grid; gap: 5px; margin: 12px 0; padding: 10px; border: 1px solid #dedbe4; border-radius: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.lifecycle-diagnostics { display: grid; gap: 5px; margin: 12px 0; padding: 10px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-control); font-size: 12px; overflow-wrap: anywhere; }
 .lifecycle-diagnostics ul { max-height: 180px; overflow: auto; padding-left: 20px; }
 .lifecycle-group-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .lifecycle-group-actions button { width: 100%; min-width: 0; }
 
-@media (min-width: 801px) {
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector .editor-viewport-svg,
-  :is(.layout-editor-page, .settings-showcase, .lifecycle-showcase) .editor-viewport-with-inspector > .key-inspector {
-    height: clamp(28rem, calc(100dvh - 27rem), 44rem);
-    max-height: none;
-    min-height: 0;
-  }
-}
-
-.lifecycle-panel, .editor-viewport-main { min-width: 0; }
+.editor-viewport-main { min-width: 0; }

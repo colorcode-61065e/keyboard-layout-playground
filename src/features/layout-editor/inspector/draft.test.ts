@@ -25,6 +25,12 @@ describe('Inspector field draft lifecycle', () => {
     expect(cancelDraft(dirty)).toEqual(createFieldDraft('30'))
   })
 
+  it('Escape on a field with nothing to take back is left to close what the field sits in', () => {
+    const clean = createFieldDraft('30')
+    expect(draftIntent(clean, 'escape')).toBe('none')
+    expect(draftIntent(failDraft(clean, 'bad'), 'escape')).toBe('discard')
+  })
+
   it('selection/Formal replacement discards an old dirty or invalid draft', () => {
     const old = failDraft(typeInDraft(createFieldDraft('1'), 'broken'), 'Enter a finite number.')
     expect(replaceDraft(old, '7.5')).toEqual(createFieldDraft('7.5'))

@@ -14,15 +14,15 @@ afterEach(async () => { await appI18n.changeLanguage('en') })
 it.each([
   ['ja', 'kiyuのXプロフィール',
     ['キーボードレイアウトを自由に試しながら、作成・編集できるページです。', 'PC・スマートフォンのどちらからでも操作できます。'],
-    ['左上のメニューから、テンプレートを使って新しいレイアウトを作成できます。', 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
-      '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像としてエクスポート（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
+    ['「ファイル」のメニューから、テンプレートを使って新しいレイアウトを作成できます。', 'キャンバス上のキーを直接選択して、位置の調整や回転ができます。さらに細かな編集は「詳細」から行えます。',
+      '作成したレイアウトは、KLE JSONをはじめ、KLP TOML、PNG画像、SVG画像として書き出し（保存）できます。', '「詳細」の設定タブでは、グリッドサイズや印字フォントなど、編集環境の設定を変更できます。',
       'KLP TOMLの書き方はTOMLガイドで紹介しています。',
       'Keyboard Layout Playgroundへのご意見・ご要望がありましたら、フィードバックフォームからお知らせください。'],
     '新規作成', 'テンプレートから新規作成…', 'フィードバックフォーム',
     'https://docs.google.com/forms/d/e/1FAIpQLSeDshS5aq7DSN7V9MySteTbAzmjWxIZHg2tlpduuZX40bnycw/viewform'],
   ['en', 'kiyu on X',
     ['Experiment with, create, and edit keyboard layouts freely.', 'You can use this page on both desktop computers and smartphones.'],
-    ['Open the menu at the top left to create a new layout from a template.', 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
+    ['Use the File menu to create a new layout from a template.', 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
       'Export (save) your layout as KLE JSON, KLP TOML, a PNG image, or an SVG image.', 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
       'To write layouts as text, see the KLP TOML guide.',
       'Have feedback or suggestions for Keyboard Layout Playground? Let us know through the feedback form.'],
@@ -85,9 +85,9 @@ describe('TOML handed over from the guide', () => {
     const page = document.createElement('div')
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
     expect(page.querySelector('.document-dialog')).toBeNull()
-    expect(page.querySelector('.io-notification')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
+    expect(page.querySelector('.message-toast-message')?.textContent).toBe('Layout imported · 5 keys · 0 groups · 0 tags')
     expect([...page.querySelectorAll('.io-import-warnings li')].map(item => item.textContent))
-      .toEqual(['Warning · 5 Keys have no Switch Mount (switch_mount): Q, W, E and 2 more'])
+      .toEqual(['Warning · 5 keys have no switch type (switch_mount): Q, W, E and 2 more'])
   })
 
   it('asks before replacing a layout this tab is working on', () => {

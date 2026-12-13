@@ -1,0 +1,95 @@
+/*
+ * Detail sections that open in place (the phone detail sheet, the PC detail card and the older side panel).
+ * The open heading sticks under the sticky tabs: --inspector-sticky-top is where the tabs end within the scrolling
+ * body. Tokens only.
+ */
+.inspector-accordion { --inspector-sticky-top: 44px; display: grid; gap: var(--ij-space-2); }
+.key-inspector:not(.key-inspector-sheet) .inspector-accordion { --inspector-sticky-top: 88px; }
+.inspector-accordion-item { min-width: 0; }
+/* The items are sections: the inspector's own section padding and rule are for the content inside. */
+.key-inspector .key-inspector-content .inspector-accordion-item { padding: 0; border-bottom: 0; }
+.inspector-accordion-heading { margin: 0; font-size: inherit; font-weight: inherit; }
+/* Outranks the inspector's own h3 spacing: the content follows its heading directly. */
+.key-inspector .key-inspector-content .inspector-accordion-heading { margin: 0; }
+.inspector-accordion:not([data-sticky="false"]) > .inspector-accordion-item[data-open] > .inspector-accordion-heading {
+  position: sticky;
+  z-index: 1;
+  top: var(--inspector-sticky-top);
+  background: var(--ij-color-surface);
+}
+.key-inspector .inspector-accordion-heading button,
+.inspector-accordion-heading button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--ij-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--ij-space-3) 0 var(--ij-space-4);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: var(--ij-color-surface-subtle);
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.inspector-accordion-heading button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.inspector-accordion-heading button[aria-expanded="true"] .selection-row-summary { color: var(--ij-color-accent-text); }
+/* One line on the right: the value, the warnings and the chevron. A value too long for it ends in an ellipsis. */
+.inspector-accordion-heading button strong { white-space: nowrap; }
+.inspector-accordion-heading button .selection-row-summary {
+  grid-column: auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inspector-accordion-heading button .selection-row-warning { white-space: nowrap; }
+.inspector-accordion-heading button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
+.inspector-accordion-heading button:disabled { opacity: .5; cursor: default; }
+.inspector-accordion-chevron { display: inline-flex; color: var(--ij-color-text-muted); }
+.inspector-accordion-heading button[aria-expanded="true"] .inspector-accordion-chevron { color: inherit; }
+/*
+ * The open content follows its heading, 12px in from both sides, as the fields sit in the grey Geometry box; that
+ * box spans the full width so its fields line up with everything else. The end of the content is 8px further from
+ * the next heading than closed headings are from each other, so it reads as where the section ends.
+ */
+.inspector-accordion-panel { padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-2); }
+.key-inspector .inspector-accordion-panel .inspector-geometry-box { margin-inline: calc(var(--ij-space-3) * -1); }
+.inspector-accordion-panel[hidden] { display: none; }
+/* The heading names the section: a section's own heading inside would only repeat it. */
+.inspector-accordion-panel :is(.legend-editor, .multi-key-property-editor, .membership-section, .settings-section) > h3 { display: none; }
+.key-inspector .inspector-accordion-panel section { padding: 0; border-bottom: 0; }
+@media (hover: hover) {
+  .inspector-accordion-heading button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-secondary-soft); }
+  .inspector-accordion-heading button[aria-expanded="true"]:hover:not(:disabled) { background: var(--ij-color-accent-soft-hover); }
+}
+
+/* Groups & tags: an open section's create buttons, search and items; each item opens in place, without sticking. */
+.entity-list-section { display: grid; gap: var(--ij-space-2); }
+.entity-create-buttons { display: flex; flex-wrap: wrap; gap: var(--ij-space-2); }
+.key-inspector .entity-create-buttons button { flex: 1 1 auto; min-height: 40px; }
+.key-inspector .entity-create-buttons .group-selected-button { width: auto; margin: 0; }
+.key-inspector .entity-create-buttons button[aria-expanded="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
+.entity-list-section .entity-search { padding: 0; }
+.entity-list-section .entity-search-summary { margin: 0; }
+.entity-list-section .entity-create-panel { margin-top: 0; }
+.key-inspector .entity-accordion .inspector-accordion-heading button {
+  grid-template-columns: 14px minmax(0, 1fr) auto auto auto;
+  height: auto;
+  min-height: 48px;
+  padding-block: var(--ij-space-1);
+}
+.entity-accordion .entity-list-label { display: grid; min-width: 0; gap: 2px; }
+.entity-accordion .entity-list-label strong { font-size: 13px; font-weight: 500; }
+.entity-accordion .entity-list-label small { color: var(--ij-color-text-muted); font-size: 11px; }
+.entity-accordion .entity-list-label .entity-outside-search { color: var(--ij-color-text-muted); font-style: italic; white-space: normal; }
+.entity-accordion .entity-member-count { font-size: 13px; }
+.key-inspector .entity-accordion .entity-details { margin-top: 0; padding: 0; border: 0; background: transparent; }

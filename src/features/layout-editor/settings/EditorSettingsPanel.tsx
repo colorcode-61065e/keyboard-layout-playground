@@ -1,87 +1,98 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
-import type { SettingsView } from './settingsNavigation'
+import type { SettingsSection } from './settingsNavigation'
+import { InspectorAccordion } from '../inspector/InspectorAccordion'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
-import { NumericField, NumberField } from '../inspector/DraftFields'
+import { NumericField } from '../inspector/DraftFields'
 import { setEditorSetting, setGridSpacing, setLayoutBackgroundColor, setLayoutMetadata } from './editorSettingsOperations'
 import { ColorField } from '../inspector/ColorField'
-import { isCanonicalColor } from '../../../core/validation/layout'
 import './settings.css'
 import { useTranslation } from 'react-i18next'
 import { MetadataField } from './MetadataField'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { Slider } from '../../../shared/ui/Slider'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 
 export interface EditorSettingsPanelProps {
   layout: KeyboardLayout
   disabled: boolean
   commit: (operation: DocumentOperation) => DocumentTransactionStatus
+  /** Shows a setting being dragged (the group opacity) on the canvas; `undefined` stops it. */
+  preview?: (operation: DocumentOperation | undefined) => void
   fontPreference?: LegendFontPreferenceControl
 }
 
-export function EditorSettingsPanel(props: EditorSettingsPanelProps) {
-  const [view, navigate] = useState<SettingsView>('root')
-  return <EditorSettingsContent {...props} view={view} navigate={navigate} />
-}
-export function EditorSettingsContent({ layout, disabled, commit, fontPreference, view, navigate }:
-  EditorSettingsPanelProps & { view: SettingsView; navigate: (view: SettingsView) => void }) {
+/**
+ * The group opacity as a 0–100% slider in 1% steps, its value beside the label. It is stored as 0–1, as
+ * before; a stored value between the percent steps is shown as it is until moved.
+ */
+function GroupOpacityField({ opacity, disabled, commit, preview }: {
+  opacity: number; disabled: boolean
+  commit: (percent: number) => DocumentTransactionStatus
+  preview: (percent: number | undefined) => void
+}) {
   const { t } = useTranslation()
-  const snapDescriptionId = useId()
-  const snapNoteId = useId()
+  const percent = opacity * 100
+  const shown = `${Number(percent.toFixed(2))}%`
+  return <div className="inspector-field legend-size-field">
+    <div className="inspector-slider-heading"><span>{t('settings.display.groupOpacity')}</span>
+      <output className="inspector-slider-value" aria-hidden="true">{shown}</output></div>
+    <Slider label={t('settings.display.groupOpacity')} min={0} max={100} step={1} value={percent} disabled={disabled}
+      valueText={value => value === undefined || value === percent ? shown : `${value}%`}
+      onInput={value => preview(value)} onCancel={() => preview(undefined)} onCommit={value => commit(value)} />
+    <div className="inspector-slider-scale" aria-hidden="true"><span>0%</span><span>100%</span></div>
+  </div>
+}
+
+/** The settings sections, opening in place one at a time; the caller may hold which one is open. */
+export function EditorSettingsPanel({ open: controlledOpen, onOpenChange, ...props }: EditorSettingsPanelProps & {
+  open?: SettingsSection; onOpenChange?: (open: SettingsSection | undefined) => void
+}) {
+  const [ownOpen, setOwnOpen] = useState<SettingsSection | undefined>(undefined)
+  const controlled = onOpenChange !== undefined
+  return <EditorSettingsContent {...props} open={controlled ? controlledOpen : ownOpen} onOpenChange={controlled ? onOpenChange : setOwnOpen} />
+}
+export function EditorSettingsContent({ layout, disabled, commit, preview = () => {}, fontPreference, open, onOpenChange }:
+  EditorSettingsPanelProps & { open: SettingsSection | undefined; onOpenChange: (open: SettingsSection | undefined) => void }) {
+  const { t } = useTranslation()
   const settings = layout.editor
-  if (view === 'root') return <section className="settings-root"><h3>{t('settings.title')}</h3>
-    <div className="selection-overview-rows">{SETTINGS_SECTIONS.map(item =>
-      <button type="button" key={item.id} className="selection-overview-row" data-inspector-navigation
-        aria-label={t('settings.open', { section: t(item.labelKey) })} onClick={() => navigate(item.id)}>
-        <strong>{t(item.labelKey)}</strong>{item.id === 'display'
-          ? <span className="selection-row-summary settings-display-summary">
-            <span><span className="settings-background-swatch" data-invalid={!isCanonicalColor(layout.appearance.backgroundColor) || undefined}
-              style={isCanonicalColor(layout.appearance.backgroundColor)
-                ? { backgroundColor: layout.appearance.backgroundColor } : undefined} aria-hidden="true" />
-              {t('settings.display.backgroundSummary', { color: layout.appearance.backgroundColor })}</span>
-            <span>{settingsSummary(layout, item.id, fontPreference, t)}</span>
-          </span>
-          : item.id === 'layout-info' ? <span className="selection-row-summary settings-layout-info-summary">
-            <span>{t('settings.layoutInfo.nameSummary', { value: layout.metadata.name || t('settings.layoutInfo.unset') })}</span>
-            <span>{t('settings.layoutInfo.authorSummary', { value: layout.metadata.author || t('settings.layoutInfo.unset') })}</span>
-          </span> : <span className="selection-row-summary">{settingsSummary(layout, item.id, fontPreference, t)}</span>}
-        <span className="settings-row-arrow" aria-hidden="true">›</span>
-      </button>)}</div></section>
-  return <div className="settings-panel">
-    <div className="inspector-detail-heading"><button type="button" data-inspector-navigation
-      aria-label={t('common.backTo', { target: t('settings.title') })} onClick={() => navigate('root')}>‹ {t('settings.back')}</button></div>
-    {view === 'layout-info' && <section><h3>{t('settings.sections.layoutInfo')}</h3>
+  // One line each, on the right of the heading; the rest of a section's values show once it is open.
+  const summary = (id: SettingsSection) => id === 'display'
+    // Text only: a swatch of a pale background on the grey heading read as an empty checkbox or radio.
+    ? t('settings.display.backgroundSummary', { color: layout.appearance.backgroundColor })
+    : id === 'layout-info' ? layout.metadata.name || t('settings.layoutInfo.unset')
+      : id === 'legend-font' && fontPreference ? resolveLegendFontPreset(fontPreference.presetId).label
+        : settingsSummary(layout, id, fontPreference, t)
+  const content = (view: SettingsSection) => <div className="settings-panel">
+    {view === 'layout-info' && <section className="settings-section"><h3>{t('settings.sections.layoutInfo')}</h3>
       <MetadataField label={t('settings.layoutInfo.name')} value={layout.metadata.name} disabled={disabled}
         commit={value => commit(setLayoutMetadata('name', value))} />
       <MetadataField label={t('settings.layoutInfo.author')} value={layout.metadata.author ?? ''} disabled={disabled}
         commit={value => commit(setLayoutMetadata('author', value))} />
       <p className="settings-help">{t('settings.layoutInfo.help')}</p>
     </section>}
-    {view === 'grid-units' && <section><h3>{t('settings.sections.gridUnits')}</h3>
-      <label className="inspector-field"><span>{t('settings.gridUnits.measurementUnit')}</span>
-        <select value={settings.measurementUnit} disabled={disabled}
-          onChange={event => commit(setEditorSetting('measurementUnit', event.target.value as 'u' | 'mm'))}>
-          <option value="u">{t('settings.gridUnits.unitU')}</option><option value="mm">{t('settings.gridUnits.unitMm')}</option>
-        </select></label>
+    {view === 'grid-units' && <section className="settings-section"><h3>{t('settings.sections.gridUnits')}</h3>
+      <ChoiceGroup variant="segment" label={t('settings.gridUnits.measurementUnit')} value={settings.measurementUnit} disabled={disabled}
+        options={[{ value: 'u', label: 'u', ariaLabel: t('settings.gridUnits.unitU') }, { value: 'mm', label: 'mm', ariaLabel: t('settings.gridUnits.unitMm') }]}
+        onChange={value => commit(setEditorSetting('measurementUnit', value))} />
       <div className="inspector-field-grid">{(['x', 'y'] as const).map(axis =>
         <NumericField key={axis + ':' + settings.measurementUnit} label={t(axis === 'x' ? 'settings.gridUnits.spacingX' : 'settings.gridUnits.spacingY')}
           valueU={settings.gridSpacing[axis]} unit={settings.measurementUnit} minU={.05} disabled={disabled}
           onCommit={value => commit(setGridSpacing(axis, value))} />)}</div>
       <p className="settings-help">{t('settings.gridUnits.help')}</p>
     </section>}
-    {view === 'snap' && <section><h3>{t('settings.sections.snap')}</h3><label className="inspector-field"><span>{t('settings.snap.mode')}</span>
-      <select value={settings.snapMode} disabled={disabled} aria-describedby={`${snapDescriptionId} ${snapNoteId}`}
-        onChange={event => commit(setEditorSetting('snapMode', event.target.value as typeof settings.snapMode))}>
-        <option value="grid">{t('settings.snap.grid')}</option>
-        <option value="relative-grid">{t('settings.snap.relativeGrid')}</option>
-        <option value="free">{t('settings.snap.free')}</option>
-      </select></label><p id={snapDescriptionId} className="settings-snap-description" aria-live="polite">{t({
-        grid: 'settings.snap.description.grid', 'relative-grid': 'settings.snap.description.relativeGrid',
-        free: 'settings.snap.description.free',
-      }[settings.snapMode])}</p><p id={snapNoteId} className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
-    {view === 'display' && <section><h3>{t('settings.sections.display')}</h3>
+    {view === 'snap' && <section className="settings-section"><h3>{t('settings.sections.snap')}</h3>
+      {/* Each mode is a card with its description. The group's name repeats the heading right above, so it is
+          kept for screen readers only. */}
+      <ChoiceGroup variant="cards" hideLabel label={t('settings.snap.mode')} value={settings.snapMode} disabled={disabled}
+        options={([['grid', 'grid'], ['relative-grid', 'relativeGrid'], ['free', 'free']] as const).map(([value, key]) => ({
+          value, label: t(`settings.snap.value.${key}`), description: t(`settings.snap.description.${key}`) }))}
+        onChange={value => commit(setEditorSetting('snapMode', value))} />
+      <p className="settings-snap-note">{t('settings.snap.positionOnlyHelp')}</p></section>}
+    {view === 'display' && <section className="settings-section settings-display-section"><h3>{t('settings.sections.display')}</h3>
       <ColorField label={t('settings.display.backgroundColor')} value={layout.appearance.backgroundColor}
         disabled={disabled} commit={value => commit(setLayoutBackgroundColor(value))}
         ariaLabel={t('settings.display.backgroundColor')} />
@@ -89,11 +100,12 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
         onChange={event => commit(setEditorSetting('showGrid', event.target.checked))} />{t('settings.display.showGrid')}</label>
       <label className="settings-checkbox"><input type="checkbox" checked={settings.showGroups} disabled={disabled}
         onChange={event => commit(setEditorSetting('showGroups', event.target.checked))} />{t('settings.display.showGroups')}</label>
-      <NumberField label={t('settings.display.groupOpacity')} value={settings.groupOpacity} disabled={disabled}
-        onCommit={value => commit(setEditorSetting('groupOpacity', value))} />
+      <GroupOpacityField opacity={settings.groupOpacity} disabled={disabled}
+        commit={percent => commit(setEditorSetting('groupOpacity', percent / 100))}
+        preview={percent => preview(percent === undefined ? undefined : setEditorSetting('groupOpacity', percent / 100))} />
       <p className="settings-help">{t('settings.display.help')}</p>
     </section>}
-    {view === 'legend-font' && <section><h3>{t('settings.sections.legendFont')}</h3>
+    {view === 'legend-font' && <section className="settings-section"><h3>{t('settings.sections.legendFont')}</h3>
       <p className="settings-help">{t('settings.legendFont.help')}</p>
       {fontPreference ? <fieldset className="legend-font-picker"><legend className="visually-hidden">{t('settings.legendFont.preset')}</legend>
         {LEGEND_FONT_PRESETS.map(font => <label key={font.id} className="legend-font-choice" data-unavailable={!font.isAvailable || undefined}>
@@ -106,4 +118,8 @@ export function EditorSettingsContent({ layout, disabled, commit, fontPreference
       </fieldset> : <p className="settings-help"><a href="/?editor">{t('settings.legendFont.openEditor')}</a> · {t('settings.legendFont.unavailable')}</p>}
     </section>}
   </div>
+  return <section className="settings-root" aria-label={t('settings.title')}>
+    <InspectorAccordion open={open} onOpenChange={onOpenChange} className="settings-accordion"
+      items={SETTINGS_SECTIONS.map(item => ({ id: item.id, label: t(item.labelKey), summary: summary(item.id), content: () => content(item.id) }))} />
+  </section>
 }

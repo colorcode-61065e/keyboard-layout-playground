@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { HudIcon } from '../features/layout-editor/viewport/HudIcon'
+import { StudioIcon as HudIcon } from '../shared/ui/StudioIcon'
 import type { AppLocale } from '../shared/i18n/languagePreference'
 import { ACCENT_CANDIDATES, contrastRatio } from './accentCandidates'
 import type { AccentCandidate } from './accentCandidates'

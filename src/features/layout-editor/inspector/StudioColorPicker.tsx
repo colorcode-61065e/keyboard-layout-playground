@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { ESCAPE_RANK, useEscapeLayer } from '../../../shared/ui/escapeLayers'
 import type { CSSProperties, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import '../../../shared/i18n/i18n'
+import { Slider } from '../../../shared/ui/Slider'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { hexToRgb, hsvToHex, hsvToRgb, rgbToHex, rgbToHsv } from './colorConversion'
 import type { HsvColor, RgbColor } from './colorConversion'
@@ -42,6 +44,9 @@ export function ColorPickerTrigger({ value, stateLabel, disabled, ariaLabel, des
   </span>
 }
 
+/** The hue circle laid out from 0° to 360°, set in colorPicker.css. */
+const HUE_RAMP = 'var(--color-picker-hue-ramp)'
+
 function ColorPickerDialog({ original, stateLabel, title, onDismiss, onApply }: {
   original?: string; stateLabel?: string; title: string
   onDismiss: () => void; onApply: (color: string) => void
@@ -61,6 +66,9 @@ function ColorPickerDialog({ original, stateLabel, title, onDismiss, onApply }: 
   })
   const [valid, setValid] = useState(true)
 
+  // In front of everything on the Escape stack. The picker is drawn on the body but sits inside a sheet in
+  // React's tree, so Escape must not reach the sheet's handling: the stack closes only the picker.
+  useEscapeLayer(true, ESCAPE_RANK.dialog, onDismiss)
   useEffect(() => {
     const node = dialog.current
     if (node?.showModal && !node.open) node.showModal()
@@ -117,14 +125,30 @@ function ColorPickerDialog({ original, stateLabel, title, onDismiss, onApply }: 
         <span className="color-picker-sv-white" /><span className="color-picker-sv-black" />
         <span className="color-picker-sv-indicator" style={indicator} />
       </div>
-      <label className="color-picker-hue"><span>{t('colorPicker.hue')}</span><input type="range" min="0" max="359" step="1"
-        aria-label={t('colorPicker.hue')} value={Math.round(hsv.h) % 360}
-        onChange={event => fromHsv({ ...hsv, h: Number(event.target.value) })} /></label>
+      {/* Hue, saturation and value as sliders on their own colour ramps; saturation and value also take exact numbers. */}
+      <div className="color-picker-hue">
+        <div className="inspector-slider-heading"><span aria-hidden="true">{t('colorPicker.hue')}</span>
+          <output className="inspector-slider-value" aria-hidden="true">{Math.round(hsv.h) % 360}°</output></div>
+        <Slider label={t('colorPicker.hue')} min={0} max={359} step={1} value={Math.round(hsv.h) % 360}
+          trackBackground={HUE_RAMP} thumbColor={hueColor} valueText={value => `${value ?? Math.round(hsv.h) % 360}°`}
+          onInput={value => fromHsv({ ...hsv, h: value })} onCommit={value => fromHsv({ ...hsv, h: value })} />
+      </div>
       <div className="color-picker-sv-values">
-        <label>{t('colorPicker.saturation')}<input type="number" min="0" max="100" value={Math.round(hsv.s)}
-          onChange={event => fromHsv({ ...hsv, s: Number(event.target.value) })} /></label>
-        <label>{t('colorPicker.value')}<input type="number" min="0" max="100" value={Math.round(hsv.v)}
-          onChange={event => fromHsv({ ...hsv, v: Number(event.target.value) })} /></label>
+        {(['s', 'v'] as const).map(channel => {
+          const label = t(channel === 's' ? 'colorPicker.saturation' : 'colorPicker.value')
+          const ramp = channel === 's'
+            ? `linear-gradient(to right, ${hsvToHex({ ...hsv, s: 0 })}, ${hsvToHex({ ...hsv, s: 100 })})`
+            : `linear-gradient(to right, #000000, ${hsvToHex({ ...hsv, v: 100 })})`
+          const set = (value: number) => fromHsv({ ...hsv, [channel]: value })
+          return <div key={channel} className="color-picker-channel">
+            <span className="color-picker-channel-label" aria-hidden="true">{label}</span>
+            <Slider label={label} min={0} max={100} step={1} value={Math.round(hsv[channel])} trackBackground={ramp} thumbColor={validHex}
+              valueText={value => `${value ?? Math.round(hsv[channel])}%`} onInput={set} onCommit={set} />
+            <label><span className="color-picker-channel-unit" aria-hidden="true">%</span>
+              <input type="number" min="0" max="100" aria-label={label} value={Math.round(hsv[channel])}
+                onChange={event => set(Number(event.target.value))} /></label>
+          </div>
+        })}
       </div>
       <div className="color-picker-previews">
         <div><span>{t('colorPicker.current')}</span><span className={`color-picker-preview${stateLabel ? ' color-mixed-swatch' : ''}`}

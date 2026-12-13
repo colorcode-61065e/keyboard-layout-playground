@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { I18nextProvider } from 'react-i18next'
@@ -18,38 +19,46 @@ const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStat
 
 beforeEach(async () => { await appI18n.changeLanguage('en') })
 
-it('renders Settings as a semantic third tab with five ordered overview buttons and no detail controls', () => {
+it('renders Settings as a semantic third tab with five closed section headings and no detail controls', () => {
   const html = renderToStaticMarkup(<KeyInspector layout={createSettingsShowcaseLayout()} selection={{ selectedKeyIds: [] }} issues={[]}
     interactionActive={false} commit={() => 'noop'} commitDocument={() => 'noop'} setSelection={vi.fn()}
     initialTab="settings" fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
   expect(html.match(/role="tab"/g)).toHaveLength(3)
   expect(html).toMatch(/role="tab"[^>]+aria-selected="true"[^>]*>Settings/)
-  expect(html.match(/aria-label="Open Settings /g)).toHaveLength(5)
+  expect(html.match(/aria-expanded="false" aria-controls="[^"]+"><strong>/g)).toHaveLength(5)
   expect(html.indexOf('Layout info')).toBeLessThan(html.indexOf('Grid &amp; Units'))
-  expect(html).toContain('Starlight (Hakkou Mincho)')
+  // One-line summaries: the preset's name only; its Japanese font name shows once the section is open.
+  expect(html).toContain('<span class="selection-row-summary">Starlight</span>')
   expect(html).toContain('0.25 × 0.25 u')
+  // The tab already says Settings: no heading repeats it.
+  expect(html).not.toContain('<h3>Settings</h3>')
   expect(html).not.toContain('<input')
   expect(html).not.toContain('<select')
 })
-it.each(SETTINGS_SECTIONS)('shows only $id detail and a semantic Back control', ({ id }) => {
-  const html = renderToStaticMarkup(<EditorSettingsContent view={id} navigate={vi.fn()}
+it.each(SETTINGS_SECTIONS)('opens only $id in place, with no Back control', ({ id }) => {
+  const html = renderToStaticMarkup(<EditorSettingsContent open={id} onOpenChange={vi.fn()}
     layout={createSettingsShowcaseLayout()} disabled={false} commit={() => 'noop'}
     fontPreference={{ presetId: 'starlight', onChange: vi.fn() }} />)
-  expect(html.includes('aria-label="Back to Settings"')).toBe(true)
-  expect(html.match(/<section>/g)).toHaveLength(1)
-  if (id === 'legend-font') {
-    expect(html.match(/type="radio"/g)).toHaveLength(8)
-    expect(html.includes('checked="" value="starlight"')).toBe(true)
-  } else expect(html).not.toContain('type="radio"')
-  expect(html.includes('Measurement unit')).toBe(id === 'grid-units')
-  expect(html.includes('Layout name')).toBe(id === 'layout-info')
-  expect(html.includes('Author')).toBe(id === 'layout-info')
-  expect(html.includes('Snap mode')).toBe(id === 'snap')
-  expect(html.includes('Group color strength')).toBe(id === 'display')
-  expect(html.includes('Layout background color')).toBe(id === 'display')
+  expect(html.includes('Back to Settings')).toBe(false)
+  expect(html.match(/class="settings-section[" ]/g)).toHaveLength(1)
+  expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
+  // Radio buttons: the legend fonts, the unit segment and the snap mode cards.
+  const radios = { 'legend-font': 8, 'grid-units': 2, snap: 3 } as Partial<Record<string, number>>
+  expect(html.match(/type="radio"/g) ?? []).toHaveLength(radios[id] ?? 0)
+  if (id === 'legend-font') expect(html.includes('checked="" value="starlight"')).toBe(true)
+  // The headings and their summaries stay; the fields are only in the open section.
+  const start = html.indexOf('class="settings-panel"')
+  const end = html.indexOf('class="inspector-accordion-item"', start)
+  const panel = html.slice(start, end === -1 ? undefined : end)
+  expect(panel.includes('Measurement unit')).toBe(id === 'grid-units')
+  expect(panel.includes('Layout name')).toBe(id === 'layout-info')
+  expect(panel.includes('Author')).toBe(id === 'layout-info')
+  expect(panel.includes('Snap mode')).toBe(id === 'snap')
+  expect(panel.includes('Group color strength')).toBe(id === 'display')
+  expect(panel.includes('Layout background color')).toBe(id === 'display')
 })
 it('locks Formal details during gestures while leaving the Display Preference independently usable', () => {
-  const html = SETTINGS_SECTIONS.map(({id}) => renderToStaticMarkup(<EditorSettingsContent view={id} navigate={vi.fn()}
+  const html = SETTINGS_SECTIONS.map(({id}) => renderToStaticMarkup(<EditorSettingsContent open={id} onOpenChange={vi.fn()}
     layout={createSettingsShowcaseLayout()} disabled commit={() => 'noop'}
     fontPreference={{ presetId: 'neutral', onChange: vi.fn() }} />)).join('')
   expect(html.match(/disabled=""/g)).toHaveLength(11)
@@ -78,9 +87,9 @@ it('shows raw multiline layout metadata in the independent localized overview an
     ['en', 'Layout info', 'Layout name', 'Author'],
     ['ja', 'レイアウト情報', 'レイアウト名', '作者名'],
   ] as const) {
-    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+    const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
-    const detail = renderInLocale(locale, <EditorSettingsContent view="layout-info" navigate={vi.fn()} layout={layout}
+    const detail = renderInLocale(locale, <EditorSettingsContent open="layout-info" onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     expect(root).toContain(`<strong>${section}</strong>`)
     expect(root).toContain('日本語')
@@ -97,16 +106,19 @@ it('renders the selected Snap behavior, common position-only note, and unchanged
     ['ja', 'スナップモード', '設定「スナップモード」を開く', '新規配置と移動後の基準位置をグリッドに合わせます。'],
   ] as const) {
     const layout = createSettingsShowcaseLayout()
-    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+    const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} fontPreference={{ presetId: 'neutral', onChange: vi.fn() }} />)
-    const detail = renderInLocale(locale, <EditorSettingsContent view="snap" navigate={vi.fn()} layout={layout}
+    const detail = renderInLocale(locale, <EditorSettingsContent open="snap" onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
-    expect(root).toContain(`aria-label="${open}"`)
+    expect(open).toBeTruthy()
+    expect(root).toMatch(new RegExp(`aria-expanded="false" aria-controls="[^"]+"><strong>${title}</strong>`))
     expect(root).toContain(`<strong>${title}</strong>`)
     expect(detail).toContain(`<h3>${title}</h3>`)
-    expect(detail).toContain(`<span>${title}</span><select`)
-    expect(detail).toContain(help)
-    expect(detail).toContain('aria-describedby=')
+    // Each mode is a card with its description. The group's legend repeats the heading, so it is kept for
+    // screen readers only: still the fieldset's name, no longer shown twice.
+    expect(detail).toContain(`<fieldset class="choice-group choice-group-cards"><legend class="choice-visually-hidden">${title}</legend>`)
+    expect(detail).not.toContain(`<legend class="choice-group-label">${title}</legend>`)
+    expect(detail).toContain(`<small class="choice-description">${help}`)
     expect(detail).toContain('settings-snap-note')
     expect(detail).toContain('value="grid"')
     expect(detail).toContain('value="relative-grid"')
@@ -122,10 +134,10 @@ it.each([
     const layout = createSettingsShowcaseLayout()
     layout.editor.snapMode = mode
     const before = structuredClone(layout)
-    const html = renderInLocale(locale, <EditorSettingsContent view="snap" navigate={vi.fn()} layout={layout}
+    const html = renderInLocale(locale, <EditorSettingsContent open="snap" onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     expect(html).toContain(phrase)
-    expect(html).toContain(`value="${mode}" selected=""`)
+    expect(html).toMatch(new RegExp(`<input type="radio"[^>]*checked=""[^>]*value="${mode}"|<input type="radio"[^>]*value="${mode}"[^>]*checked=""`))
     expect(layout).toEqual(before)
   }
 })
@@ -149,21 +161,22 @@ it('formats every Display visibility combination in both locales and only shows 
 it('shows a separate localized background summary and reuses the shared raw color field', () => {
   const layout = createSettingsShowcaseLayout()
   for (const [locale, summary, label, picker] of [
-    ['en', 'Background #E8E8E8', 'Layout background color', 'Layout background color picker'],
-    ['ja', '背景色 #E8E8E8', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
+    ['en', '<span class="selection-row-summary">Background #E8E8E8</span>', 'Layout background color', 'Layout background color picker'],
+    ['ja', '<span class="selection-row-summary">背景 #E8E8E8</span>', 'レイアウト背景色', 'レイアウト背景色のカラーピッカー'],
   ] as const) {
-    const root = renderInLocale(locale, <EditorSettingsContent view="root" navigate={vi.fn()} layout={layout}
+    const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
-    const detail = renderInLocale(locale, <EditorSettingsContent view="display" navigate={vi.fn()} layout={layout}
+    const detail = renderInLocale(locale, <EditorSettingsContent open="display" onOpenChange={vi.fn()} layout={layout}
       disabled={false} commit={() => 'noop'} />)
     expect(root).toContain(summary)
-    expect(root).toContain('settings-background-swatch')
+    // No swatch in the heading: a pale color on the grey heading read as an empty checkbox or radio.
+    expect(root).not.toContain('settings-background-swatch')
     expect(detail).toContain(`aria-label="${label}"`)
     expect(detail).toContain(`aria-label="${picker}"`)
     expect(detail).toContain('value="#E8E8E8"')
   }
   layout.appearance.backgroundColor = 'invalid raw color'
-  const invalid = renderInLocale('en', <EditorSettingsContent view="display" navigate={vi.fn()} layout={layout}
+  const invalid = renderInLocale('en', <EditorSettingsContent open="display" onOpenChange={vi.fn()} layout={layout}
     disabled={false} commit={() => 'noop'} />)
   expect(invalid).toContain('value="invalid raw color"')
   expect(invalid).not.toContain('Layout background color picker')
@@ -189,7 +202,7 @@ it('renders all eight locale display names in the Legend Font picker while keepi
     ['en', ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', 'Kaisotai Next UP B', '851Gkktt']],
     ['ja', ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '廻想体 ネクスト ユーピー（B）', '851ゴチカクット']],
   ] as const) {
-    const html = renderInLocale(locale, <EditorSettingsContent view="legend-font" navigate={vi.fn()}
+    const html = renderInLocale(locale, <EditorSettingsContent open="legend-font" onOpenChange={vi.fn()}
       layout={layout} disabled={false} commit={() => 'noop'}
       fontPreference={{ presetId: 'gothic', onChange: vi.fn() }} />)
     for (const name of names) expect(html).toContain(name)
@@ -216,8 +229,10 @@ it('renders Mixed bulk input empty and an explicit Apply without collapsing raw 
   const keys = createSettingsShowcaseLayout().keys.slice(0, 2)
   delete keys[0].legend.defaultSize
   const html = renderInLocale('en', <MultiKeyPropertyEditor view="legend" unit="u" keys={keys} disabled={false} commit={() => 'noop'} />)
-  expect(html).toContain('placeholder="Mixed values"')
-  expect(html).toContain('Apply Default size')
+  // A slider with no thumb and a dot per size, said "Mixed values": nothing is collapsed to the built-in 3.
+  expect(html).toContain('slider-mixed')
+  expect(html).toContain('aria-valuetext="Mixed values"')
+  expect(html).toContain('<output class="inspector-slider-value" aria-hidden="true" data-inherited="true">Mixed values</output>')
   expect(html).toContain('Position color and size overrides are kept')
 })
 it('draws a noninteractive Editor-only marquee with screen-constant stroke', () => {
@@ -227,4 +242,23 @@ it('draws a noninteractive Editor-only marquee with screen-constant stroke', () 
   expect(html).toContain('width="4" height="6"')
   expect(html).toContain('stroke-width="0.015625"')
   expect(renderToStaticMarkup(<MarqueeOverlay pixelsPerU={64} />)).toBe('')
+})
+
+it('keeps each Settings summary to one short value: the layout name, the color, the preset', () => {
+  const layout = createSettingsShowcaseLayout()
+  layout.metadata.name = 'Split 42'
+  layout.metadata.author = 'kiyu'
+  const html = renderToStaticMarkup(<EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
+    disabled={false} commit={() => 'noop'} fontPreference={{ presetId: 'pixel', onChange: vi.fn() }} />)
+  const summaries = [...html.matchAll(/<span class="selection-row-summary">(.*?)<\/span><span class="inspector-accordion-chevron"/g)].map(match => match[1])
+  expect(summaries[0]).toBe('Split 42')
+  expect(summaries[1]).toBe('0.25 × 0.25 u')
+  expect(summaries[3]).toBe('Background #E8E8E8')
+  expect(summaries[4]).toBe('Pixel')
+  expect(html).not.toContain('kiyu')
+})
+
+it('shows the background field with the same square swatch as every other color field', () => {
+  const css = readFileSync('src/features/layout-editor/settings/settings.css', 'utf8')
+  expect(css).not.toContain('.color-picker-swatch')
 })

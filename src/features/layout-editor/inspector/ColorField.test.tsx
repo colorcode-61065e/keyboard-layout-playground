@@ -19,15 +19,16 @@ const multi = (layout: ReturnType<typeof fixture>, view: 'style' | 'legend' = 's
 const inspector = (count: number, view: SelectionInspectorView) => {
   const layout = fixture(count)
   return renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:layout.keys.map(key=>key.id)}}
-    view={view} navigate={()=>undefined} interactionActive={false} issues={[]} commit={()=>'noop'} commitBulk={()=>'noop'}
+    open={view === 'overview' ? undefined : view} onOpenChange={()=>undefined} interactionActive={false} issues={[]} commit={()=>'noop'} commitBulk={()=>'noop'}
     commitDocument={()=>'noop'} setSelection={()=>undefined} />)
 }
 it.each([1,3])('uses Style and consistent field names for %s selected keys', count => {
   const overview = inspector(count, 'overview'), style = inspector(count, 'style'), mount = inspector(count, 'switch')
-  expect(overview.includes('Open Style')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
+  expect(overview.includes('<strong>Style</strong>')).toBe(true); expect(overview.includes('Appearance')).toBe(false)
   expect(style.includes('>Style')).toBe(true); expect(style.includes('aria-label="Profile"')).toBe(true)
   expect(style.includes('aria-label="Color"')).toBe(true)
-  expect(mount.includes('aria-label="Switch mount"')).toBe(true)
+  // The switch type is a group of tiles named by its legend.
+  expect(mount.includes('<legend class="choice-group-label">Switch type</legend>')).toBe(true)
   for (const label of ['Width (u)','Height (u)']) expect(inspector(count,'geometry').includes('aria-label="' + label + '"')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend color')).toBe(true)
   expect(inspector(count,'legend').includes('Default legend size')).toBe(true)
@@ -35,7 +36,7 @@ it.each([1,3])('uses Style and consistent field names for %s selected keys', cou
 })
 it('uses Default legend color as the accessible name for both Single and Multi', () => {
   const layout = fixture(1); layout.keys[0].legend.defaultColor = '#ABCDEF'
-  const single = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:['key-0']}} view="legend" navigate={()=>undefined}
+  const single = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={{selectedKeyIds:['key-0']}} open="legend" onOpenChange={()=>undefined}
     interactionActive={false} issues={[]} commit={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
   for (const html of [single, multi(fixture(),'legend')]) {
     expect(html.includes('aria-label="Default legend color"')).toBe(true)
@@ -45,7 +46,7 @@ it('uses Default legend color as the accessible name for both Single and Multi',
 it('summarizes Style colors and spells Switch Mount / Default Color / Default Size consistently', () => {
   const layout = fixture(), selection = {selectedKeyIds:layout.keys.map(key=>key.id)}
   expect(selectionSectionSummary(layout, selection,'style')).toBe('Profile DSA · Color Mixed')
-  expect(selectionSectionSummary(layout, selection,'switch')).toBe('Switch Mount mx')
+  expect(selectionSectionSummary(layout, selection,'switch')).toBe('MX')
   expect(selectionSectionSummary(layout, selection,'legend')).toBe('Default Size 5 · Default Color Unset')
 })
 it('renders a shared app-owned picker and raw input for same valid color', () => {
@@ -57,7 +58,7 @@ it('renders a shared app-owned picker and raw input for same valid color', () =>
 it.each(['Mixed','Unset'] as const)('presents %s with a neutral swatch and empty raw input, not a first-Key representative', stateLabel => {
   const html = renderToStaticMarkup(<ColorField label="Color" stateLabel={stateLabel} disabled={false} commit={()=>'noop'} />)
   expect(html.includes('placeholder="' + stateLabel + '"')).toBe(true)
-  expect(html.includes('color-mixed-swatch')).toBe(true); expect(html.includes('picker start color is temporary')).toBe(true)
+  expect(html.includes('color-mixed-swatch')).toBe(true); expect(html.includes('the color the picker starts on is temporary')).toBe(true)
   expect(html.includes('value=""')).toBe(true)
   const mixed = multi(fixture())
   expect(mixed.includes('background-color:#FF0000')).toBe(false)
@@ -69,7 +70,7 @@ it('keeps Single raw invalid color visible without inventing a picker fallback',
 it('keeps mixed Standard/JEWEL picker disabled and enables it immediately after Profile unification', () => {
   const layout = fixture(); layout.keys[0] = setProfile('key-0','JEWEL').update(layout.keys[0])
   let html = multi(layout)
-  expect(html.includes('Not applicable')).toBe(true); expect(html.includes('Unify Profile before editing colors.')).toBe(true)
+  expect(html.includes('Not applicable')).toBe(true); expect(html.includes('Make the profile the same before changing colors.')).toBe(true)
   expect(/<button[^>]*disabled=""[^>]*>/.test(html)).toBe(true)
   layout.keys = layout.keys.map(key=>setProfile(key.id,'DSA').update(key)); html = multi(layout)
   expect(html.includes('aria-label="Color picker"')).toBe(true)

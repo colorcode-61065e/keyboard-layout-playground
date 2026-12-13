@@ -158,26 +158,30 @@ it.each(['TOML','KLE'])('preserves moved slots through %s adapters', format => {
   expect(imported.layout.keys[0].legend.colors['top-right'] ?? imported.layout.keys[0].legend.defaultColor).toBe('#123456')
   expect(imported.layout.keys[0].legend.sizes['top-right'] ?? imported.layout.keys[0].legend.defaultSize).toBe(2)
 })
-it.each(['geometry','style','switch','legend'] as const)('renders multi %s detail with Back and no single-Key geometry controls', view => {
+it.each(['geometry','style','switch','legend'] as const)('opens multi %s in place, with no Back and no single-Key geometry controls', view => {
   const layout = fixture(); const selection = {selectedKeyIds:layout.keys.map(key => key.id), activeKeyId:'k2'}
-  const html = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={selection} view={view} navigate={()=>undefined}
+  const html = renderToStaticMarkup(<SelectionInspectorContent layout={layout} selection={selection} open={view} onOpenChange={()=>undefined}
     issues={[]} interactionActive={false} commit={()=>'noop'} commitBulk={()=>'noop'} commitDocument={()=>'noop'} setSelection={()=>undefined} />)
-  expect(html.includes('Back to selected keys overview')).toBe(true)
+  expect(html.includes('Back to selected keys overview')).toBe(false)
+  expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
   expect(html.includes('Position X')).toBe(false); expect(html.includes('Profile Row')).toBe(false)
   expect(html.includes('3 keys')).toBe(true)
 })
 it('keeps Legend Move source, destination, and action in one visual control row', () => {
   const html = renderToStaticMarkup(<MultiKeyPropertyEditor keys={fixture().keys} view="legend" unit="u" disabled={false} commit={() => 'noop'} />)
   expect(html).toContain('class="legend-move-controls"')
-  expect(html).toContain('aria-label="Move Legend From"')
-  expect(html).toContain('aria-label="Move Legend To"')
+  // Source and destination are position tiles, as a single Key's picker: the top 3 × 3, then the front row.
+  expect(html).toContain('<legend class="choice-group-label">From</legend>')
+  expect(html).toContain('<legend class="choice-group-label">To</legend>')
+  expect(html.match(/type="radio"/g)).toHaveLength(24)
+  expect(html).toContain('aria-label="Top left"')
   expect(html).toContain('>Move</button>')
 })
 it('disables mixed-profile Color, enabling the correct controls after Profile unification', () => {
   const layout = createMultiPropertyFixture('jewel')
   const render = (keys: Key[]) => renderToStaticMarkup(<MultiKeyPropertyEditor keys={keys} view="style" unit="u" disabled={false} commit={()=>'noop'} />)
   const mixed = render(layout.keys)
-  expect(mixed.includes('Unify Profile before editing colors.')).toBe(true)
+  expect(mixed.includes('Make the profile the same before changing colors.')).toBe(true)
   expect(mixed.includes('placeholder="Not applicable"')).toBe(true)
   for (const profile of ['DSA','JEWEL'] as const) {
     const html = render(layout.keys.map(key => setProfile(key.id, profile).update(key)))

@@ -45,7 +45,7 @@ it('reports Keys without a Switch Mount once on TOML import, in place of the fir
   expect(issues.map(issue => issue.code)).toEqual(['switch.missing', 'color.non_canonical'])
   const [summary] = issues
   expect(summary).toEqual({ severity: 'warning', code: 'switch.missing', path: 'keys',
-    message: '9 Keys have no Switch Mount (switch_mount): Q, A, Z and 6 more',
+    message: '9 keys have no switch type (switch_mount): Q, A, Z and 6 more',
     values: { count: 9, more: 6, key1: 'Q', key2: 'A', key3: 'Z' } })
   // The validator itself still reports each Key, for the Inspector.
   expect(validateKeyboardLayout(layout).filter(issue => issue.code === 'switch.missing')).toHaveLength(9)
@@ -60,7 +60,7 @@ it('names Keys by their legend, falling back to other positions and then the ID'
 it('reports the same single Warning on KLE import', () => {
   const { issues } = ok(importKle('[["Q", "W"], ["A"]]'))
   expect(issues.filter(issue => issue.code === 'switch.missing')).toEqual([{ severity: 'warning', code: 'switch.missing',
-    path: 'keys', message: '3 Keys have no Switch Mount (switch_mount): Q, W, A', values: { count: 3, more: 0, key1: 'Q', key2: 'W', key3: 'A' } }])
+    path: 'keys', message: '3 keys have no switch type (switch_mount): Q, W, A', values: { count: 3, more: 0, key1: 'Q', key2: 'W', key3: 'A' } }])
 })
 
 it('reports nothing when every Key has a Switch Mount', () => {
@@ -69,8 +69,8 @@ it('reports nothing when every Key has a Switch Mount', () => {
 })
 
 it.each([
-  ['en', '9 Keys have no Switch Mount (switch_mount): Q, A, Z and 6 more', '1 Key has no Switch Mount (switch_mount): Q'],
-  ['ja', 'Switch Mount（switch_mount）が指定されていないキーが9個あります（Q、A、Zほか6個）。', 'Switch Mount（switch_mount）が指定されていないキーが1個あります（Q）。'],
+  ['en', '9 keys have no switch type (switch_mount): Q, A, Z and 6 more', '1 key has no switch type (switch_mount): Q'],
+  ['ja', 'スイッチの種類（switch_mount）が指定されていないキーが9個あります（Q、A、Zほか6個）。', 'スイッチの種類（switch_mount）が指定されていないキーが1個あります（Q）。'],
 ] as const)('shows the count and the first Keys in %s', async (locale, many, one) => {
   await appI18n.changeLanguage(locale)
   const [summary] = ok(importToml(NINE_KEYS)).issues

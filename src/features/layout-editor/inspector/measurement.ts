@@ -27,3 +27,8 @@ export function parseMeasurement(value: string, unit: MeasurementUnit): ParsedMe
   const valueU = unit === 'mm' ? mmToU(parsed) : parsed
   return Number.isFinite(valueU) ? { ok: true, valueU } : { ok: false, message: 'Enter a finite number.' }
 }
+
+/** A rotation shown from -180° to 180°; stored rotations stay 0–360°, as setAbsoluteRotation normalizes them. */
+export function signedDegrees(degrees: number): number {
+  return degrees > 180 ? degrees - 360 : degrees
+}

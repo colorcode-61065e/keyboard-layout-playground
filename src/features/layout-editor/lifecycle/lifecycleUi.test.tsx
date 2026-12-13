@@ -3,12 +3,28 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDefaultGroup, createDefaultKey, createDefaultLayout, createDefaultTag } from '../../../core/model/defaults'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { EntityManagerContent } from '../entities/EntityManager'
-import type { EntitiesInspectorView } from '../entities/entityInspectorState'
+import { INITIAL_ENTITIES_STATE, type EntitiesInspectorState } from '../entities/entityInspectorState'
 import { KeyPalette } from '../palette/KeyPalette'
 import { KEY_PALETTE_PRESETS, createKeyFromPalettePreset } from '../palette/presets'
 import { PlacementPreview } from '../placement/PlacementPreview'
 import { EditorViewport } from '../viewport/EditorViewport'
 import type { LifecycleGroupActions } from './useKeyLifecycle'
+
+
+/** The old page names, as the open sections and items they now are. */
+type View = { type: 'overview' } | { type: 'groups-list' } | { type: 'tags-list' } | { type: 'group-detail'; groupId: string }
+  | { type: 'tag-detail'; tagId: string } | { type: 'group-create'; selected: boolean } | { type: 'tag-create' }
+function stateOf(view: View): EntitiesInspectorState {
+  switch (view.type) {
+    case 'overview': return INITIAL_ENTITIES_STATE
+    case 'groups-list': return { ...INITIAL_ENTITIES_STATE, section: 'group' }
+    case 'tags-list': return { ...INITIAL_ENTITIES_STATE, section: 'tag' }
+    case 'group-detail': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'item', id: view.groupId } }
+    case 'tag-detail': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'item', id: view.tagId } }
+    case 'group-create': return { ...INITIAL_ENTITIES_STATE, section: 'group', group: { type: 'create', selected: view.selected } }
+    case 'tag-create': return { ...INITIAL_ENTITIES_STATE, section: 'tag', tag: { type: 'create', selected: false } }
+  }
+}
 
 function fixture() {
   const layout = createDefaultLayout({ name: 'Lifecycle UI' })
@@ -24,33 +40,35 @@ function button(markup: string, name: string): string {
   expect(match, `Expected semantic button ${name}`).toBeDefined()
   return match!
 }
-function entities(view: EntitiesInspectorView, disabled = false, lifecycleGroups: LifecycleGroupActions | undefined = {
+function entities(view: View, disabled = false, lifecycleGroups: LifecycleGroupActions | undefined = {
   nextGroupId: 'group-20', copyGroup: vi.fn(), duplicateGroup: vi.fn(),
 }) {
   const layout = fixture()
   return renderToStaticMarkup(<EntityManagerContent layout={layout} selection={{ selectedKeyIds: [] }}
     issues={validateKeyboardLayout(layout)} disabled={disabled} commit={() => 'noop'} setSelection={() => undefined}
-    view={view} navigate={() => undefined} groupQuery="" setGroupQuery={() => undefined} tagQuery="" setTagQuery={() => undefined}
+    state={stateOf(view)} setState={() => undefined} groupQuery="" setGroupQuery={() => undefined} tagQuery="" setTagQuery={() => undefined}
     draftContext={0} lifecycleGroups={lifecycleGroups} />)
 }
 
 describe('Production Editor lifecycle entrances', () => {
-  it('provides Add/Copy/Paste/Duplicate/Delete in an independent Canvas toolbar with empty-state guards', () => {
+  it('provides Add on the canvas, Paste beside Undo and Redo, and Duplicate/Copy/Delete with a selection only', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
     expect(html).not.toContain('aria-label="Key lifecycle controls"')
-    expect(button(html, 'Toggle key palette for adding keys')).not.toContain('disabled')
-    for (const name of ['Duplicate keys', 'Copy keys', 'Paste', 'Delete keys']) expect(html).not.toContain(`aria-label="${name}"`)
+    expect(button(html, 'Add key')).not.toContain('disabled')
+    // Nothing copied yet: Paste shows, unavailable.
+    expect(button(html, 'Paste')).toContain('disabled=""')
+    for (const name of ['Duplicate keys', 'Copy keys', 'Delete keys']) expect(html).not.toContain(name)
     expect(html).not.toContain('Internal clipboard: Empty')
     expect(html.match(/role="tab"/g)).toHaveLength(3)
     expect(html).not.toContain('role="alertdialog"')
-    expect(html.indexOf('canvas-hud')).toBeLessThan(html.indexOf('key-inspector'))
+    expect(html.indexOf('editor-desk-canvas')).toBeLessThan(html.indexOf('key-inspector'))
   })
 
   it('enables selection actions for a live selected Key and marks draft-discard navigation intent', () => {
     const layout = fixture()
     const html = renderToStaticMarkup(<EditorViewport layout={layout} showInspector
       initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
-    for (const name of ['Toggle key palette for adding keys', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
+    for (const name of ['Add key', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
       const tag = button(html, name)
       expect(tag).not.toContain('disabled')
       expect(tag).toContain('data-inspector-navigation')
@@ -58,7 +76,7 @@ describe('Production Editor lifecycle entrances', () => {
       expect(tag).toContain('type="button"')
     }
     expect(button(html, 'Paste')).toContain('disabled=""')
-    expect(html).toContain('Ctrl/Cmd+C / V on canvas')
+    expect(html).toContain('Copy / paste (on the canvas)')
   })
 
   it('keeps diagnostic IDs/Selection/runtime status behind the Showcase-only option', () => {
@@ -118,14 +136,14 @@ describe('Explicit Group copy entrances', () => {
       expect(html).not.toContain('Duplicate group')
       expect(html).not.toContain('Copy group')
     }
-    const html = renderToStaticMarkup(<EditorViewport layout={fixture()} initialSelection={{ selectedKeyIds: ['key-1'] }} />)
+    const html = renderToStaticMarkup(<EditorViewport layout={fixture()} initialSelection={{ selectedKeyIds: ['key-1'] }} showInspector />)
     expect(html).toContain('Duplicate keys')
     expect(html).not.toContain('Duplicate group')
   })
 
   it('uses the session reservation for ordinary Group create without adding model counters', () => {
     const html = entities({ type: 'group-create', selected: false })
-    expect(html).toContain('aria-label="New group ID" readOnly="" value="group-20"')
+    expect(html).toContain('<dl class="inspector-readonly-field"><dt>New group ID</dt><dd>group-20</dd></dl>')
     expect(html).toContain('value="Group 20"')
     expect(fixture().groups.map(group => group.id)).toEqual(['group-1', 'group-2'])
   })

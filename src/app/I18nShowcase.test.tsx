@@ -7,8 +7,8 @@ afterEach(async () => { await appI18n.changeLanguage('en') })
 
 describe('Phase 13.5B i18n Showcase', () => {
   it.each([
-    ['ja', ['診断', '通知', 'Fallback', 'Switch Mountが未指定です。', 'TOML入力を読み込めませんでした。', 'KLE JSON入力を読み込めませんでした。', 'OSのClipboardへコピーしました。']],
-    ['en', ['Diagnostics', 'Notifications', 'Fallback', 'Switch Mount is unspecified.', 'The TOML input could not be parsed.', 'The KLE JSON input could not be parsed.', 'Copied to the OS clipboard.']],
+    ['ja', ['診断', '通知', 'Fallback', 'スイッチの種類が指定されていません。', '見出しの終わりの ] がありません。', 'KLE JSONを読み込めませんでした。', 'クリップボードにコピーしました。']],
+    ['en', ['Diagnostics', 'Notifications', 'Fallback', 'The switch type is not specified.', 'The closing ] of the heading is missing.', 'The KLE JSON input could not be parsed.', 'Copied to the clipboard.']],
   ] as const)('renders production diagnostics and notifications in %s', async (locale, expected) => {
     await appI18n.changeLanguage(locale)
     const html = renderToStaticMarkup(<I18nShowcase />)

@@ -92,7 +92,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id, { id: tagId })
       seenTags.add(tagId)
     })
-    if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'Switch Mount is unspecified', id)
+    if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'The switch type is not specified', id)
     if (key.shape.primary.width > 0 && key.shape.primary.width < 1 && key.switchMount !== 'choc-v1' && key.switchMount !== 'choc-v2') {
       add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id,
         { width: key.shape.primary.width, mount: key.switchMount ?? 'unset' })
@@ -102,7 +102,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     if (style.profileRow !== undefined) {
       const rowPath = `${p}.keycapStyle.profileRow`
       if (finite(style.profileRow, rowPath, id)) {
-        const max = style.profile === 'DCS' ? 5 : style.profile === 'OEM' || style.profile === 'SA' ? 4 : undefined
+        const max = profileRowLimit(style.profile)
         if (max === undefined) add('warning', 'profile_row.ignored', rowPath,
           'This profile row is ignored by the current profile.', id, { profile: style.profile, row: style.profileRow })
         else if (!Number.isInteger(style.profileRow) || style.profileRow < 1 || style.profileRow > max) {
@@ -160,7 +160,7 @@ export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: rea
   const more = missing.length - named.length
   const summary: ValidationIssue = {
     severity: 'warning', code: 'switch.missing', path: 'keys',
-    message: `${missing.length} ${missing.length === 1 ? 'Key has' : 'Keys have'} no Switch Mount (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
+    message: `${missing.length} ${missing.length === 1 ? 'key has' : 'keys have'} no switch type (switch_mount): ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}`,
     values: { count: missing.length, more, ...Object.fromEntries(named.map((label, index) => [`key${index + 1}`, label])) },
   }
   const result: ValidationIssue[] = []
@@ -169,4 +169,9 @@ export function summarizeMissingSwitchMounts(layout: KeyboardLayout, issues: rea
     else if (!result.includes(summary)) result.push(summary)
   }
   return result
+}
+
+/** The highest profile row a profile has (rows run from 1), or undefined for a profile without rows. */
+export function profileRowLimit(profile: string): number | undefined {
+  return profile === 'DCS' ? 5 : profile === 'OEM' || profile === 'SA' ? 4 : undefined
 }

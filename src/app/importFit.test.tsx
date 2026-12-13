@@ -41,10 +41,10 @@ function button(name: string) {
 }
 async function click(name: string) { await act(async () => { button(name).click() }) }
 async function importText(text: string, format: 'toml' | 'kle') {
-  await click('Document menu'); await click('Import…')
+  await click('File'); await click('Import…')
   await act(async () => {
-    const select = host.querySelector<HTMLSelectElement>('dialog select')!
-    select.value = format; select.dispatchEvent(new Event('change', { bubbles: true }))
+    // The format is a radio button now: choosing it is a click.
+    host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
     const area = host.querySelector<HTMLTextAreaElement>('dialog textarea')!
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, text)
     area.dispatchEvent(new Event('input', { bubbles: true }))
@@ -151,7 +151,7 @@ describe('Fit layout after an import', () => {
   it('keeps the view through Undo and Redo', async () => {
     const layout = createDefaultLayout({ name: 'Edit' })
     layout.keys = [createDefaultKey({ id: 'key-1', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })]
-    await render(<EditorViewport layout={layout} initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
+    await render(<EditorViewport layout={layout} initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} showInspector />)
     await measure()
     await click('Copy keys'); await click('Duplicate keys')
     const before = host.querySelector('.editor-viewport-svg')!.getAttribute('viewBox')

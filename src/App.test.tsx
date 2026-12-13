@@ -29,9 +29,10 @@ describe('production entry', () => {
     expect(host.querySelector('.app-common-header')).toBeNull()
     expect(host.querySelector('.visual-design-showcase')).toBeNull()
     expect(host.querySelector('.showcase')).toBeNull()
+    // The language select lives in the site navigation, beside GitHub, not in the Playground's own controls.
     expect(host.querySelectorAll('.app-language-select select')).toHaveLength(1)
-    expect(host.querySelector('.editor-utility-row .editor-utility-trailing .app-language-select select')).not.toBeNull()
-    expect(host.querySelector('.site-nav .app-language-select')).toBeNull()
+    expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select select')).not.toBeNull()
+    expect(host.querySelector('.site-nav .site-nav-trailing .app-language-select + .site-nav-external')).not.toBeNull()
   })
 
   it.each([
@@ -43,15 +44,26 @@ describe('production entry', () => {
     const host = renderRoute(route)
     expect(window.location.pathname).toBe(path)
     const nav = host.querySelector('.site-nav nav')!
+    expect(nav.querySelector('.site-nav-brand')?.textContent).toBe('Keyboard Layout Playground')
     expect([...nav.querySelectorAll('a')].map(link => [link.getAttribute('href'), link.textContent])).toEqual([
-      ['/', 'Keyboard Layout Playground'],
+      ['/', 'Playground'],
       ['/guide', 'TOML Guide'],
       ['/toml-editor', 'TOML Editor'],
       ['https://github.com/colorcode-61065e/keyboard-layout-playground', 'GitHub'],
     ])
-    expect(nav.querySelector('.site-nav-brand')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
+    expect(nav.querySelector('a[href="/"]')?.getAttribute('aria-current')).toBe(current === 'brand' ? 'page' : null)
+    // On a narrow PC, GitHub shows only its icon, its name then in the bubble.
+    const github = nav.querySelector('.site-nav-external')!
+    expect(github.getAttribute('aria-label')).toBe('GitHub')
+    expect(github.querySelector('[data-collapsible-label]')?.textContent).toBe('GitHub')
+    // The GitHub mark stands in for "GitHub ↗" when only an icon fits.
+    expect(github.querySelector('svg.site-nav-github-mark')?.getAttribute('aria-hidden')).toBe('true')
+    expect(github.textContent).toBe('GitHub')
     expect(nav.querySelector('a[href="/guide"]')?.getAttribute('aria-current')).toBe(current === 'guide' ? 'page' : null)
     expect(nav.querySelector('a[href="/toml-editor"]')?.getAttribute('aria-current')).toBe(current === 'editor' ? 'page' : null)
+    // One language select per page, in the navigation, whichever page it is.
+    expect(host.querySelectorAll('.app-language-select select')).toHaveLength(1)
+    expect(nav.querySelector('.site-nav-trailing .app-language-select select')).not.toBeNull()
   })
 
   it('shows the Japanese navigation', async () => {

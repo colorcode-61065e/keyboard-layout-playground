@@ -56,9 +56,9 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
   const sessionA = {}
   const layout = fixture()
   await act(async () => root.render(<EditorViewport key="editor" layout={layout} documentSession={sessionA}
-    initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} showLifecycleStatus showMoveStatus />))
+    initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} showLifecycleStatus showMoveStatus showInspector />))
   await measure()
-  const toggle = () => host.querySelector<HTMLButtonElement>('.hud-multi button')!
+  const toggle = () => host.querySelector<HTMLButtonElement>('.phone-canvas-tools button[aria-describedby]')!
   const diagnostics = () => host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent!
   const moveStatus = () => host.querySelector('[aria-label="Move status"]')!.textContent!
   expect(toggle().getAttribute('aria-pressed')).toBe('false')
@@ -72,10 +72,9 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
 
   await act(async () => { await appI18n.changeLanguage('ja') })
   expect(toggle().getAttribute('aria-pressed')).toBe('true')
-  expect(toggle().getAttribute('aria-label')).toContain('オン')
+  expect(toggle().getAttribute('aria-label')).toBe('複数選択')
 
-  const duplicate = host.querySelector<HTMLButtonElement>('.hud-lifecycle button[aria-label="キーを複製"]')
-    ?? host.querySelector<HTMLButtonElement>('.hud-lifecycle button')!
+  const duplicate = [...host.querySelectorAll<HTMLButtonElement>('.editor-detail-card button')].find(button => button.textContent === 'キーを複製')!
   await act(async () => duplicate.click())
   const undo = host.querySelector<HTMLButtonElement>('button[aria-label="元に戻す"]')!
   expect(undo.disabled).toBe(false)
@@ -84,7 +83,7 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
 
   const sessionB = {}
   await act(async () => root.render(<EditorViewport key="editor" layout={fixture()} documentSession={sessionB}
-    initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} showLifecycleStatus showMoveStatus />))
+    initialSelection={{ selectedKeyIds: ['a'], activeKeyId: 'a' }} showLifecycleStatus showMoveStatus showInspector />))
   await measure()
   expect(toggle().getAttribute('aria-pressed')).toBe('false')
 })

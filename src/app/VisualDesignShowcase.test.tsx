@@ -163,11 +163,11 @@ describe('Phase 15D-A visual design route', () => {
     }
   })
 
-  it('adopts G globally while keeping A–F alternatives inside the review route', async () => {
+  it('adopts Amethyst globally while keeping A–F alternatives inside the review route', async () => {
     const tokenCss = readFileSync(resolve('src/styles/design-tokens.css'), 'utf8')
     for (const [token, hex] of Object.entries({
-      accent: '#9958BD', 'accent-hover': '#864AA9', 'accent-active': '#744095',
-      'accent-soft': '#F6EEF9', 'accent-soft-hover': '#EDE0F4', 'accent-text': '#693982', focus: '#9958BD',
+      accent: '#3C315B', 'accent-hover': '#2C2346', 'accent-active': '#2C2346',
+      'accent-soft': '#E2DFFE', 'accent-soft-hover': '#D4CEFA', 'accent-text': '#3C315B', focus: '#6A58D6',
     })) {
       const property = token === 'focus' ? '--ij-color-focus' : `--ij-color-${token}`
       expect(tokenCss).toMatch(new RegExp(`${property}:\\s*${hex};`, 'i'))
@@ -178,8 +178,8 @@ describe('Phase 15D-A visual design route', () => {
     const editor = document.createElement('div')
     editor.innerHTML = renderToStaticMarkup(<LanguageProvider initialLocale="en"><App /></LanguageProvider>)
     expect(editor.querySelectorAll('.app-language-select select')).toHaveLength(1)
-    expect(editor.querySelector('.app-common-header .app-language-select')).toBeNull()
-    expect(editor.querySelector('.editor-utility-row .editor-utility-trailing .app-language-select select')).not.toBeNull()
+    expect(editor.querySelector('.app-common-header .app-language-select select')).not.toBeNull()
+    expect(editor.querySelector('.editor-utility-row .app-language-select')).toBeNull()
     expect(editor.querySelector('.vds-accent-comparison')).toBeNull()
     expect(editor.querySelector('[data-accent-id]')).toBeNull()
     expect(editor.querySelector('[data-adopted]')).toBeNull()

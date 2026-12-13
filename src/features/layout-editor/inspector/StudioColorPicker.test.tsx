@@ -172,3 +172,14 @@ it.each(['baseColor', 'stoneColor', 'defaultColor'] as const)('applies %s indepe
   const undone = undoGeometry(layout, history)
   expect(undone.layout).toEqual(before)
 })
+
+it('sets hue, saturation and value with sliders on their colour ramps, saturation and value also as numbers', async () => {
+  await appI18n.changeLanguage('en')
+  await open('#FF0000', vi.fn())
+  const ranges = [...document.querySelectorAll<HTMLInputElement>('.color-picker-dialog input[type="range"]')]
+  expect(ranges.map(input => input.getAttribute('aria-label'))).toEqual(['Hue', 'Saturation', 'Value'])
+  expect(ranges.map(input => input.getAttribute('aria-valuetext'))).toEqual(['0°', '100%', '100%'])
+  await change('.color-picker-dialog input[type="range"][aria-label="Value"]', '50')
+  expect(document.querySelector<HTMLInputElement>('.color-picker-dialog input[type="number"][aria-label="Value"]')!.value).toBe('50')
+  expect(document.querySelector<HTMLInputElement>('.color-picker-hex input')!.value.toUpperCase()).toBe('#800000')
+})

@@ -5,7 +5,7 @@ export const common = {
     editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyu on X', guideSource: 'Example from the TOML guide', intro: {
       lead1: 'Experiment with, create, and edit keyboard layouts freely.',
       lead2: 'You can use this page on both desktop computers and smartphones.',
-      template: 'Open the menu at the top left to create a new layout from a template.',
+      template: 'Use the File menu to create a new layout from a template.',
       edit: 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
       export: 'Export (save) your layout as KLE JSON, KLP TOML, a PNG image, or an SVG image.',
       settings: 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
