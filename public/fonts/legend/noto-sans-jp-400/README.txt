@@ -11,8 +11,8 @@ Changes made to the original font
 - Only one file is kept here: "extra", the 75 characters of the original that
   @fontsource/noto-sans-jp 5.3.2 400 does not have. For all other characters the
   app uses the @fontsource files themselves, whose glyphs and widths match the original.
-- Hinting instructions removed; CFF subroutines expanded; default OpenType layout
-  features kept. Every name record (copyright, license, version) is kept unchanged.
+- Glyph outlines, hinting and default OpenType layout features kept as they are.
+  Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.
 
 Original font

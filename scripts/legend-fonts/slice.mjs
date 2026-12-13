@@ -46,7 +46,8 @@ const WHOLE = [
 ]
 
 // harfbuzz subset flags and sets (hb-subset.h).
-const NO_HINTING = 0x1, DESUBROUTINIZE = 0x4, NAME_LEGACY = 0x8, NOTDEF_OUTLINE = 0x40
+// Hinting stays: Windows rasterizes hinted TrueType glyphs by their instructions, so removing them changes pixels.
+const NAME_LEGACY = 0x8, NOTDEF_OUTLINE = 0x40
 const SETS_NAME_ID = 4, SETS_NAME_LANG_ID = 5
 const subsetter = (await WebAssembly.instantiate(read('node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm'))).instance.exports
 subsetter._initialize?.()
@@ -54,7 +55,7 @@ subsetter._initialize?.()
 const toArrayBuffer = bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
 const unicodesOf = ttf => new Set(new hb.Face(new hb.Blob(toArrayBuffer(ttf))).collectUnicodes())
 
-/** A TrueType/OpenType font holding only `codepoints`, without hinting, keeping every name record. */
+/** A TrueType/OpenType font holding only `codepoints`, keeping its hinting and every name record. */
 function subset(ttf, codepoints) {
   const heap = () => new Uint8Array(subsetter.memory.buffer)
   const pointer = subsetter.malloc(ttf.byteLength)
@@ -65,7 +66,7 @@ function subset(ttf, codepoints) {
   const input = subsetter.hb_subset_input_create_or_fail()
   const unicodes = subsetter.hb_subset_input_unicode_set(input)
   for (const codepoint of codepoints) subsetter.hb_set_add(unicodes, codepoint)
-  subsetter.hb_subset_input_set_flags(input, NO_HINTING | DESUBROUTINIZE | NAME_LEGACY | NOTDEF_OUTLINE)
+  subsetter.hb_subset_input_set_flags(input, NAME_LEGACY | NOTDEF_OUTLINE)
   // Every name record in every language: the copyright, license and other notices stay in each slice.
   // (Each set starts with harfbuzz's defaults; emptied and inverted, it holds everything.)
   for (const set of [SETS_NAME_ID, SETS_NAME_LANG_ID]) {
@@ -155,8 +156,8 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp ${FONTSOURCE_VERSION}, plus one
   file ("rest") for the characters no range holds.${extra}
-- Hinting instructions removed; CFF subroutines expanded; default OpenType layout
-  features kept. Every name record (copyright, license, version) is kept unchanged.
+- Glyph outlines, hinting and default OpenType layout features kept as they are.
+  Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.
 
 Original font

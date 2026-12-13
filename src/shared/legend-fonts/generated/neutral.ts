@@ -257,7 +257,7 @@ const set: LegendFontSliceSet = {
     { url: u121, unicodeRange: 'U+102-103,U+110-111,U+128-129,U+168-169,U+1a0-1a1,U+1af-1b0,U+300-301,U+303-304,U+308-309,U+323,U+329,U+1ea0-1ef9,U+20ab' },
     { url: u122, unicodeRange: 'U+100-2ba,U+2bd-2c5,U+2c7-2cc,U+2ce-2d7,U+2dd-2ff,U+304,U+308,U+329,U+1d00-1dbf,U+1e00-1e9f,U+1ef2-1eff,U+2020,U+20a0-20ab,U+20ad-20c4,U+2113,U+2c60-2c7f,U+a720-a7ff' },
     { url: u123, unicodeRange: 'U+0-ff,U+131,U+152-153,U+2bb-2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+329,U+2000-206f,U+20ac,U+2122,U+2191,U+2193,U+2212,U+2215,U+feff,U+fffd' },
-    { url: base + 'noto-sans-jp-400/extra.e1797e9fd1.woff2', unicodeRange: 'U+391-3a1,U+3a3-3a9,U+3b1-3c9,U+2160-216b,U+2170-217b,U+30ede,U+3106c' },
+    { url: base + 'noto-sans-jp-400/extra.b27714f21a.woff2', unicodeRange: 'U+391-3a1,U+3a3-3a9,U+3b1-3c9,U+2160-216b,U+2170-217b,U+30ede,U+3106c' },
   ],
 }
 export default set

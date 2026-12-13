@@ -8,8 +8,8 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp 5.3.2, plus one
   file ("rest") for the characters no range holds.
-- Hinting instructions removed; CFF subroutines expanded; default OpenType layout
-  features kept. Every name record (copyright, license, version) is kept unchanged.
+- Glyph outlines, hinting and default OpenType layout features kept as they are.
+  Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.
 
 Original font
