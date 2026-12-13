@@ -5,6 +5,7 @@ import type { TomlImportIssue } from '../core/io/toml/types'
 import type { InspectorTab } from '../features/layout-editor/inspector/inspectorNavigation'
 import { EditorViewport, type PhoneChrome } from '../features/layout-editor/viewport/EditorViewport'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../shared/legend-fonts/registry'
+import { useLegendFontFaces } from '../shared/legend-fonts/useLegendFontFaces'
 import { useDisplayPreference } from './useDisplayPreference'
 import type { ImportInput, ImportSample } from '../features/layout-editor/io/importSession'
 import { useTranslation } from 'react-i18next'
@@ -25,6 +26,7 @@ export function DisplayPreferenceEditor({ layout, initialInspectorTab, initialSe
   const preset = useMemo(() => resolveLegendFontPreset(preference.presetId), [preference.presetId])
   const font = useMemo(() => legendFontRenderSpec(preset), [preset])
   const exportFont = useMemo(() => legendFontExternalRenderSpec(preset), [preset])
+  useLegendFontFaces(preset)
   return <EditorViewport layout={layout} documentSession={documentSession} importSamples={importSamples} initialSelection={initialSelection} onLayoutChange={onLayoutChange} legendFont={font} fontPreference={preference} phone={phone} initialImport={initialImport} initialImportIssues={initialImportIssues}
     exportLegendFont={exportFont} exportFontPreset={preset}
     initialInspectorTab={initialInspectorTab} initialState={{ centerWorld: { x: 4.5, y: 2.5 }, pixelsPerU: 64 }}

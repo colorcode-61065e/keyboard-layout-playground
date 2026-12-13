@@ -12,15 +12,23 @@ describe('Legend font registry', () => {
     expect(new Set(LEGEND_FONT_PRESETS.map(font => font.id)).size).toBe(8)
     const weights = [400, 400, 800, 400, 600, 700, 600, 400]
     const licenses = ['OFL-1.1', 'OFL-1.1', 'MPLUS', 'MODI-MPLUS', 'OFL-1.1', 'MPLUS', 'MOJI-WAKU-TERMS', '851-TERMS']
+    const sliced = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
     LEGEND_FONT_PRESETS.forEach((font, i) => {
-      expect(font.assetUrl).toBe('/fonts/legend/' + assets[i] + '.woff2')
+      const licenseFile = assets[i].replace(/-(400|600|700|800)$/, '') + (licenses[i] === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt')
+      expect(font.delivery).toBe(sliced.includes(font.id) ? 'slices' : 'whole')
       expect(font.fontWeight).toBe(weights[i])
       expect(font.fontStyle).toBe('normal')
       expect(font.license).toBe(licenses[i])
-      expect(font.licenseAssetUrl).toBe('/fonts/legend/licenses/' + assets[i].replace(/-(400|600|700|800)$/, '') + (licenses[i] === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'))
-      if (font.id !== 'neo-retro') {
-        expect(font.assetUrl).not.toBeNull()
-        expect(existsSync('public' + font.assetUrl)).toBe(true)
+      if (font.delivery === 'slices') {
+        // Its slices, license and README sit in one folder; the whole file is kept out of public/ (fonts-src/legend/).
+        expect(font.assetUrl).toBeNull()
+        expect(font.licenseAssetUrl).toBe('/fonts/legend/' + assets[i] + '/' + licenseFile)
+        expect(existsSync('public/fonts/legend/' + assets[i] + '.woff2')).toBe(false)
+        expect(existsSync('fonts-src/legend/' + assets[i] + '.woff2')).toBe(true)
+      } else {
+        expect(font.assetUrl).toBe('/fonts/legend/' + assets[i] + '.woff2')
+        expect(font.licenseAssetUrl).toBe('/fonts/legend/licenses/' + licenseFile)
+        if (font.id !== 'neo-retro') expect(existsSync('public' + font.assetUrl)).toBe(true)
       }
       expect(existsSync('public' + font.licenseAssetUrl)).toBe(true)
       expect(font.canSubset).toBe(true)
@@ -36,8 +44,12 @@ describe('Legend font registry', () => {
     expect(resolveLegendFontPreset(value).id).toBe('neutral')
   })
   it('uses bundled Noto fallback, normal weights and swap without eager font loading', () => {
-    expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(8)
-    expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(8)
+    // Only the presets kept whole are here: Starlight, Neo Retro (in development) and Electric.
+    expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(3)
+    expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(3)
+    expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend Hakkou Mincho"')
+    expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend 851 Gochikakutto"')
+    expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Legend (Noto Sans JP|M PLUS 1p|Nikumaru|Kurobara Cinderella|BestTen CRT)/)
     expect(LEGEND_FONT_FACE_CSS).not.toMatch(/https?:|base64|local\(/)
     expect(LEGEND_FONT_PRESETS.map(font => legendFontRenderSpec(font).fontFamily)).toEqual(
       LEGEND_FONT_PRESETS.map((font, i) => '"' + font.cssFamily + '", ' + (i ? '"Legend Noto Sans JP", ' : '') + 'sans-serif'))

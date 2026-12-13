@@ -2,8 +2,11 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { computePngRasterBounds, pngDimensionsWithinProductLimit,
   pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { codepointsOf, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
+import type { LegendFontSliceFile } from '../../../shared/legend-fonts/slices'
 import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 import type { SvgImageExportResult } from './svgImageExport'
 import { generateCanvasLegendPng } from './canvasLegendPng'
@@ -38,15 +41,13 @@ function checkAbort(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException('PNG generation was cancelled.', 'AbortError')
 }
 
-async function fetchFont(font: LegendFontPreset, timeoutMs: number, signal?: AbortSignal): Promise<ArrayBuffer> {
-  if (!font.assetUrl) throw new ImageExportFailure([issue('image.font_fetch_failed',
-    'The selected font is not configured for this deployment.', 'font')])
+async function fetchFont(url: string, timeoutMs: number, signal?: AbortSignal): Promise<ArrayBuffer> {
   const timeout = new AbortController()
   const relay = () => timeout.abort()
   signal?.addEventListener('abort', relay, { once: true })
   const timer = window.setTimeout(() => timeout.abort(), timeoutMs)
   try {
-    const response = await fetch(font.assetUrl, { signal: timeout.signal })
+    const response = await fetch(url, { signal: timeout.signal })
     if (!response.ok) throw new ImageExportFailure([issue('image.font_fetch_failed',
       `Font retrieval failed with HTTP ${response.status}.`, 'font')])
     const buffer = await response.arrayBuffer()
@@ -77,9 +78,45 @@ function base64(buffer: ArrayBuffer): string {
   return btoa(value)
 }
 
-async function fontFaceCss(font: LegendFontPreset, timeoutMs: number, signal?: AbortSignal): Promise<string> {
-  const encoded = base64(await fetchFont(font, timeoutMs, signal))
-  return `@font-face{font-family:"${font.cssFamily}";src:url("data:font/woff2;base64,${encoded}") format("woff2");font-weight:${font.fontWeight};font-style:normal;font-display:block;}`
+/** The text drawn in the Legend Font: key legends and group names. */
+export function legendFontText(visual: LayoutVisualModel): string {
+  return [...visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))),
+    ...visual.groups.map(group => group.label?.text ?? '')].join('\n')
+}
+
+/**
+ * The Legend Font files the PNG needs for `text`: of the chosen preset, the files holding its characters; for the
+ * characters it lacks, Neutral's files (the next font of the family list). A preset kept whole is one file.
+ * The preset's file holding the space always comes along: the first font that has it sets the baseline that
+ * dominant-baseline="central" uses, as the whole font did.
+ */
+export async function pngLegendFontFiles(preset: LegendFontPreset, text: string): Promise<{
+  readonly preset: LegendFontPreset; readonly files: readonly LegendFontSliceFile[]; readonly unicodeRange: boolean }[]> {
+  const codepoints = codepointsOf(text)
+  const own = await legendFontSliceSet(preset.id)
+  if (!own) throw new ImageExportFailure([issue('image.font_fetch_failed',
+    'The selected font is not configured for this deployment.', 'font')])
+  const parts = []
+  const ownPick = legendFontFilesFor(own, [...new Set([0x20, ...codepoints])])
+  if (ownPick.files.length) parts.push({ preset, files: ownPick.files, unicodeRange: own.delivery === 'slices' })
+  const missing = codepoints.filter(codepoint => ownPick.missing.includes(codepoint) && codepoint !== 0x0a)
+  if (preset.id !== 'neutral' && missing.length) {
+    const neutral = resolveLegendFontPreset('neutral')
+    const neutralPick = legendFontFilesFor((await legendFontSliceSet('neutral'))!, missing)
+    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files, unicodeRange: true })
+  }
+  return parts
+}
+
+/** The chosen files as @font-face rules with the font data inline; whole files without a unicode-range. */
+async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
+  const parts = await pngLegendFontFiles(preset, text)
+  const rules = await Promise.all(parts.flatMap(part => part.files.map(async file => {
+    const data = `data:font/woff2;base64,${base64(await fetchFont(file.url, timeoutMs, signal))}`
+    return legendFontFaceCss(part.preset, [{ url: data, unicodeRange: file.unicodeRange }],
+      { fontDisplay: 'block', unicodeRange: part.unicodeRange })
+  })))
+  return rules.join('\n')
 }
 
 export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportSettings, preset: LegendFontPreset,
@@ -98,7 +135,7 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
   if (prepared.hasLegendText && renderMethod !== 'canvas-legend' && (!preset.canBundle || !preset.canEmbedInSvg)) throw new ImageExportFailure([
     issue('image.font_unsupported_png',
       'The selected Legend Font is not supported by the current PNG generation method. Choose another font or hide legends.', 'font')])
-  return { font, usesLegendFont: prepared.hasLegendText, renderMethod }
+  return { font, usesLegendFont: prepared.hasLegendText, renderMethod, legendText: legendFontText(prepared.visual) }
 }
 
 export async function generatePngImage(layout: KeyboardLayout, settings: ImageExportSettings,
@@ -110,7 +147,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
     readonly generateCanvasLegend?: typeof generateCanvasLegendPng } = {}): Promise<PngImageExportResult> {
   checkAbort(options.signal)
   const timeoutMs = options.timeoutMs ?? 10000
-  const { font, usesLegendFont, renderMethod } = preflightPngImage(layout, settings, preset, resolution)
+  const { font, usesLegendFont, renderMethod, legendText } = preflightPngImage(layout, settings, preset, resolution)
   if (renderMethod === 'canvas-legend') {
     return (options.generateCanvasLegend ?? generateCanvasLegendPng)(layout, settings, preset, resolution, {
       timeoutMs, signal: options.signal, generateSvg: options.generateSvg, createImage: options.createImage,
@@ -118,11 +155,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
     })
   }
   let embeddedStyle: string | undefined
-  if (usesLegendFont) {
-    const neutral = resolveLegendFontPreset('neutral')
-    const faces = [preset, ...(preset.id === neutral.id ? [] : [neutral])]
-    embeddedStyle = (await Promise.all(faces.map(face => fontFaceCss(face, timeoutMs, options.signal)))).join('\n')
-  }
+  if (usesLegendFont) embeddedStyle = await embeddedFontCss(preset, legendText, timeoutMs, options.signal)
   checkAbort(options.signal)
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs,
     rasterResolution: resolution, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed' })
