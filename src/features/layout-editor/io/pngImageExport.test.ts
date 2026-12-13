@@ -4,7 +4,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import type { PngResolution } from '../../../core/rendering/imageExport'
 import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { canvasToPngBlob, generatePngImage, preflightPngImage } from './pngImageExport'
+import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
 
 function fixture(text = 'A') {
@@ -149,3 +149,51 @@ describe('PNG product browser boundary', () => {
     })
   })
 })
+
+describe('Legend Font files embedded in a PNG', () => {
+  const names = (parts: Awaited<ReturnType<typeof pngLegendFontFiles>>) =>
+    parts.map(part => [part.preset.id, part.unicodeRange, part.files.map(file => file.url.split('/').at(-1)!.replace(/\.[0-9a-f]{10}\.woff2$|-400-normal\.woff2$/, ''))])
+
+  it('takes only the slices holding the characters drawn, and the slice with the space', async () => {
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'Esc'))).toEqual([['modern', true, ['latin']]])
+    // Kana only: the latin slice, with the space, still comes along for the baseline.
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'かな'))).toEqual([['modern', true, ['119', 'latin']]])
+  })
+
+  it('draws the characters a preset lacks from Neutral\'s shared slices, and only then', async () => {
+    // M PLUS 1p has no 鷗; no font has 靐, which stays with sans-serif.
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'A鷗靐'))).toEqual([
+      ['modern', true, ['latin']], ['neutral', true, ['noto-sans-jp-6']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'A鬱'))).toEqual([['modern', true, expect.any(Array)]])
+  })
+
+  it('uses Neutral\'s own file for what @fontsource lacks', async () => {
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('neutral'), 'Ⅻ'))).toEqual([['neutral', true, ['noto-sans-jp-latin', 'extra']]])
+  })
+
+  it('embeds a preset kept whole as its one file without a unicode-range', async () => {
+    const parts = await pngLegendFontFiles(resolveLegendFontPreset('starlight'), '鬱')
+    expect(parts).toHaveLength(1)
+    expect(parts[0]).toMatchObject({ unicodeRange: false, files: [{ url: resolveLegendFontPreset('starlight').assetUrl }] })
+  })
+
+  it('fetches and inlines just those files, each with its unicode-range', async () => {
+    const layout = fixture('Esc')
+    const fetched: string[] = []
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      fetched.push(String(input))
+      return { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2font').buffer } as Response
+    })
+    let style = ''
+    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset('neutral'), 128, {
+      generateSvg: async (_layout, _settings, _font, options) => { style = options?.embeddedStyle ?? ''; throw new Error('stop') },
+    }).catch(() => undefined)
+    expect(fetched).toHaveLength(1)
+    expect(fetched[0]).toMatch(/noto-sans-jp-latin-400-normal/)
+    expect(style.match(/@font-face/g)).toHaveLength(1)
+    expect(style).toContain('font-family:"Legend Noto Sans JP";src:url("data:font/woff2;base64,')
+    expect(style).toContain('font-display:block;unicode-range:U+')
+    fetchSpy.mockRestore()
+  })
+})
+
