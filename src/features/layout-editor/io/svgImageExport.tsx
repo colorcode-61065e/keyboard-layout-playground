@@ -120,10 +120,14 @@ function transformedElementBounds(element: SVGGraphicsElement, root: SVGSVGEleme
   const strokeWidth = stroke && stroke !== 'none' && strokeOpacity !== 0 ? Number(element.getAttribute('stroke-width') ?? 1) : 0
   if (!Number.isFinite(strokeWidth) || strokeWidth < 0) return undefined
   const half = strokeWidth / 2
-  // Empty tspans (for example an explicit blank legend line) have a valid
-  // zero-area bbox. They contribute no painted extent and must not turn an
-  // otherwise measurable image into a failure.
-  if (box.width === 0 && box.height === 0 && half === 0) return null
+  // A box with no counted stroke and a zero width or height paints nothing.
+  // Empty tspans (an explicit blank legend line) have a zero-area bbox, and
+  // Chromium measures text without ink (only spaces, or glyphs drawn empty by
+  // the font) at the measurement scale as a zero-height box with a positive
+  // width. None of these contribute painted extent, so they must not turn an
+  // otherwise measurable image into a failure. A stroked element keeps its
+  // stroke extent even when its box is a line.
+  if ((box.width === 0 || box.height === 0) && half === 0) return null
   const matrix = element.getCTM()
   const rootMatrix = root.getCTM()
   if (!matrix || !rootMatrix) return undefined
