@@ -8,6 +8,8 @@ import { readLanguagePreference } from './shared/i18n/languagePreference'
 import { PRODUCTION_PAGES, normalizeProductionLocation } from './app/productionRouting'
 import { initializeGoogleAnalytics } from './app/googleAnalytics'
 import { afterFirstPaint } from './app/afterFirstPaint'
+import { resolveLegendFontPreset } from './shared/legend-fonts/registry'
+import { loadLegendFontFaces } from './shared/legend-fonts/slices'
 
 const initialLocale = readLanguagePreference()
 void appI18n.changeLanguage(initialLocale)
@@ -20,8 +22,12 @@ function renderApplication(application: ReactNode) {
     </StrictMode>,
   )
   // Japanese text faces load once the page has painted for the first time (see styles/fonts-ja.css): until
-  // then Japanese text shows in the system font.
-  afterFirstPaint(() => { void import('./styles/fonts-ja.css') })
+  // then Japanese text shows in the system font. Neutral's legend faces come with them: they share the body's
+  // Noto Sans JP files, and every other preset falls back to them.
+  afterFirstPaint(() => {
+    void import('./styles/fonts-ja.css')
+    void loadLegendFontFaces(resolveLegendFontPreset('neutral'))
+  })
 }
 
 if (import.meta.env.DEV) {

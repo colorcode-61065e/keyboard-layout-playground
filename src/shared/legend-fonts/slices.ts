@@ -1,3 +1,4 @@
+import { LEGEND_FONT_PRESETS } from './registry'
 import type { LegendFontPreset, LegendFontPresetId } from './registry'
 
 /** One woff2 file of a Legend Font and the characters it holds (a CSS unicode-range value). */
@@ -30,7 +31,8 @@ const SETS: Partial<Record<LegendFontPresetId, () => Promise<{ default: LegendFo
 }
 
 /** Presets drawn from slices; the others keep one whole file in LEGEND_FONT_FACE_CSS. */
-export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
+export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = LEGEND_FONT_PRESETS
+  .filter(preset => preset.delivery === 'slices').map(preset => preset.id)
 
 export const isSlicedLegendFontPreset = (id: LegendFontPresetId) => SLICED_LEGEND_FONT_PRESETS.includes(id)
 

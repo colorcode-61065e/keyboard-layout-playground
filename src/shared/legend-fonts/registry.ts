@@ -15,7 +15,10 @@ export interface LegendFontPreset {
   readonly verticalOffsetEm: number
   readonly fallbackFamilies: readonly string[]
   readonly externalFallbackFamilies: readonly string[]
+  /** The single font file of a preset kept whole; null for a sliced preset (see slices.ts) and unconfigured Neo Retro. */
   readonly assetUrl: string | null
+  /** 'slices': one file per Unicode range, loaded through unicode-range (slices.ts); 'whole': one file. */
+  readonly delivery: 'slices' | 'whole'
   readonly license: 'OFL-1.1' | 'MODI-MPLUS' | 'MPLUS' | 'MOJI-WAKU-TERMS' | '851-TERMS'
   readonly licenseAssetUrl: string
   readonly assetProvision: 'bundled' | 'official-local' | 'external' | 'external-unconfigured'
@@ -62,14 +65,20 @@ const neoRetroDeployment = resolveNeoRetroFontDeployment({
   productionUrl: import.meta.env.VITE_NEO_RETRO_FONT_URL,
 })
 
+// Sliced presets: their slices, license files and README are in fonts/legend/<asset>-<weight>/ (npm run fonts:slice).
+const SLICED: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
+
 function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
   asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1',
   verticalOffsetEm = 0, deployment?: NeoRetroFontDeployment): LegendFontPreset {
+  const sliced = SLICED.includes(id)
+  const licenseFile = asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt')
   return Object.freeze({ id, label, fontName, cssFamily, externalFamily: fontName, fontWeight, fontStyle: 'normal', verticalOffsetEm,
     fallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : [noto, 'sans-serif']),
     externalFallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : ['Noto Sans JP', 'sans-serif']),
-    assetUrl: deployment ? deployment.assetUrl : base + asset + '-' + fontWeight + '.woff2', license,
-    licenseAssetUrl: base + 'licenses/' + asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt'),
+    assetUrl: deployment ? deployment.assetUrl : sliced ? null : base + asset + '-' + fontWeight + '.woff2',
+    delivery: sliced ? 'slices' : 'whole', license,
+    licenseAssetUrl: base + (sliced ? asset + '-' + fontWeight + '/' : 'licenses/') + licenseFile,
     assetProvision: deployment?.assetProvision ?? 'bundled',
     isAvailable: deployment?.isAvailable ?? true,
     canBundle: id !== 'neo-retro', canSubset: true, canEmbedInSvg: id !== 'neo-retro' })
@@ -104,8 +113,9 @@ export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFo
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
 }
+// The presets kept whole, one rule each; a sliced preset's rules are added when it is used (slices.ts).
 // Definitions do not fetch fonts. The browser requests only faces used by rendered text.
-export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.map(font => font.assetUrl
+export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.filter(font => font.delivery === 'whole').map(font => font.assetUrl
   ? '@font-face{font-family:"' + font.cssFamily + '";src:url("' + font.assetUrl +
     '") format("woff2");font-weight:' + font.fontWeight + ';font-style:normal;font-display:swap;}'
   : '').filter(Boolean).join('\n')
