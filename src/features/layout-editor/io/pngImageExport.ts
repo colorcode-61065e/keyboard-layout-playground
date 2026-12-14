@@ -85,36 +85,37 @@ export function legendFontText(visual: LayoutVisualModel): string {
 }
 
 /**
- * The Legend Font files the PNG needs for `text`: of the chosen preset, the files holding its characters; for the
- * characters it lacks, Neutral's files (the next font of the family list). A preset kept whole is one file.
+ * The Legend Font files the PNG needs for `text`: of the chosen preset, the files drawing its characters; for the
+ * characters it lacks or maps to an empty glyph, Neutral's files (the next font of the family list). A preset kept
+ * whole is one file. Every file comes with the unicode-range of the characters it draws, as on the page.
  * The preset's file holding the space always comes along: the first font that has it sets the baseline that
  * dominant-baseline="central" uses, as the whole font did.
  */
 export async function pngLegendFontFiles(preset: LegendFontPreset, text: string): Promise<{
-  readonly preset: LegendFontPreset; readonly files: readonly LegendFontSliceFile[]; readonly unicodeRange: boolean }[]> {
+  readonly preset: LegendFontPreset; readonly files: readonly LegendFontSliceFile[] }[]> {
   const codepoints = codepointsOf(text)
   const own = await legendFontSliceSet(preset.id)
   if (!own) throw new ImageExportFailure([issue('image.font_fetch_failed',
     'The selected font is not configured for this deployment.', 'font')])
-  const parts = []
+  const parts: { preset: LegendFontPreset; files: readonly LegendFontSliceFile[] }[] = []
   const ownPick = legendFontFilesFor(own, [...new Set([0x20, ...codepoints])])
-  if (ownPick.files.length) parts.push({ preset, files: ownPick.files, unicodeRange: own.delivery === 'slices' })
+  if (ownPick.files.length) parts.push({ preset, files: ownPick.files })
   const missing = codepoints.filter(codepoint => ownPick.missing.includes(codepoint) && codepoint !== 0x0a)
   if (preset.id !== 'neutral' && missing.length) {
     const neutral = resolveLegendFontPreset('neutral')
     const neutralPick = legendFontFilesFor((await legendFontSliceSet('neutral'))!, missing)
-    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files, unicodeRange: true })
+    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files })
   }
   return parts
 }
 
-/** The chosen files as @font-face rules with the font data inline; whole files without a unicode-range. */
+/** The chosen files as @font-face rules with the font data inline, each with its unicode-range. */
 async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const parts = await pngLegendFontFiles(preset, text)
   const rules = await Promise.all(parts.flatMap(part => part.files.map(async file => {
     const data = `data:font/woff2;base64,${base64(await fetchFont(file.url, timeoutMs, signal))}`
     return legendFontFaceCss(part.preset, [{ url: data, unicodeRange: file.unicodeRange }],
-      { fontDisplay: 'block', unicodeRange: part.unicodeRange })
+      { fontDisplay: 'block' })
   })))
   return rules.join('\n')
 }

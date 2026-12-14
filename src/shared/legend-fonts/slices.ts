@@ -9,8 +9,9 @@ export interface LegendFontSliceFile {
 
 /**
  * The files of one preset, made by `npm run fonts:slice` (src/shared/legend-fonts/generated/). A sliced preset
- * has one file per Unicode range; a whole preset has its single file, listed with its characters so that the PNG
- * export knows which characters it draws.
+ * has one file per Unicode range; a whole preset has its single file. Each file is listed with the characters it
+ * draws: characters the font maps to an empty glyph are left out (unless blank by design, such as spaces), so
+ * that they are drawn by the next font of the family list.
  */
 export interface LegendFontSliceSet {
   readonly preset: LegendFontPresetId
@@ -30,13 +31,14 @@ const SETS: Partial<Record<LegendFontPresetId, () => Promise<{ default: LegendFo
   electric: () => import('./generated/electric'),
 }
 
-/** Presets drawn from slices; the others keep one whole file in LEGEND_FONT_FACE_CSS. */
+/** Presets drawn from slices; Starlight and Electric keep one whole file, Neo Retro its rule in LEGEND_FONT_FACE_CSS. */
 export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = LEGEND_FONT_PRESETS
   .filter(preset => preset.delivery === 'slices').map(preset => preset.id)
 
-export const isSlicedLegendFontPreset = (id: LegendFontPresetId) => SLICED_LEGEND_FONT_PRESETS.includes(id)
 
 /** The files of a preset, from its own code chunk; none for Neo Retro, which is not sliced or listed. */
+export const hasLegendFontFileList = (id: LegendFontPresetId) => SETS[id] !== undefined
+
 export async function legendFontSliceSet(id: LegendFontPresetId): Promise<LegendFontSliceSet | undefined> {
   const load = SETS[id]
   return load ? (await load()).default : undefined
@@ -94,25 +96,27 @@ export function legendFontFilesFor(set: LegendFontSliceSet, codepoints: readonly
 }
 
 /**
- * The @font-face rules of a sliced preset: one per file, under the preset's App-only family name, with the
- * file's characters as its unicode-range, so the browser loads only the files holding characters it draws.
+ * The @font-face rules of a preset's files: one per file, under the preset's App-only family name, with the
+ * characters the file draws as its unicode-range, so the browser loads only the files holding characters it draws
+ * and draws the characters left out with the next font of the family list.
  */
 export function legendFontFaceCss(preset: LegendFontPreset, files: readonly LegendFontSliceFile[],
-  options: { readonly fontDisplay?: 'swap' | 'block'; readonly unicodeRange?: boolean } = {}): string {
+  options: { readonly fontDisplay?: 'swap' | 'block' } = {}): string {
   const display = options.fontDisplay ?? 'swap'
   return files.map(file => '@font-face{font-family:"' + preset.cssFamily + '";src:url("' + file.url +
     '") format("woff2");font-weight:' + preset.fontWeight + ';font-style:normal;font-display:' + display +
-    (options.unicodeRange === false ? '' : ';unicode-range:' + file.unicodeRange) + ';}').join('\n')
+    ';unicode-range:' + file.unicodeRange + ';}').join('\n')
 }
 
 const injected = new Map<LegendFontPresetId, Promise<void>>()
 
 /**
- * Adds the @font-face rules of a sliced preset to the page, once. Neutral's are added after the first paint,
- * with the body's Japanese text faces (main.tsx); another preset's when it is chosen or opened with.
+ * Adds the @font-face rules of a preset with a file list (all but Neo Retro) to the page, once. Neutral's are
+ * added after the first paint, with the body's Japanese text faces (main.tsx); another preset's when it is chosen
+ * or opened with. The file list comes from the preset's own code chunk, so the main code carries none of it.
  */
 export function loadLegendFontFaces(preset: LegendFontPreset): Promise<void> {
-  if (!isSlicedLegendFontPreset(preset.id) || typeof document === 'undefined') return Promise.resolve()
+  if (!hasLegendFontFileList(preset.id) || typeof document === 'undefined') return Promise.resolve()
   let loading = injected.get(preset.id)
   if (!loading) {
     loading = legendFontSliceSet(preset.id).then(set => {

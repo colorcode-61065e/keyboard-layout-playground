@@ -136,11 +136,22 @@ describe('adding the rules to the page', () => {
     expect(document.head.querySelector('style[data-legend-font-faces="kawaii"]')).toBeNull()
   })
 
-  it('adds nothing for the presets kept whole: their single rule is in LEGEND_FONT_FACE_CSS', async () => {
-    await loadLegendFontFaces(resolveLegendFontPreset('starlight'))
-    await loadLegendFontFaces(resolveLegendFontPreset('electric'))
-    expect(document.head.querySelector('style[data-legend-font-faces]')).toBeNull()
-    expect(SLICED_LEGEND_FONT_PRESETS).not.toContain('starlight')
+  it('adds a preset kept whole as its one file, with the characters it draws as the unicode-range', async () => {
     expect(SLICED_LEGEND_FONT_PRESETS).not.toContain('electric')
+    await loadLegendFontFaces(resolveLegendFontPreset('electric'))
+    const rules = document.head.querySelector('style[data-legend-font-faces="electric"]')!.textContent!.split('\n')
+    expect(rules).toHaveLength(1)
+    expect(rules[0]).toContain('font-family:"Legend 851 Gochikakutto";src:url("' + resolveLegendFontPreset('electric').assetUrl + '")')
+    const range = parseUnicodeRange(rules[0].match(/unicode-range:([^;]+);/)![1])
+    expect(rangesHave(range, 0x20)).toBe(true)
+    expect(rangesHave(range, 'A'.codePointAt(0)!)).toBe(true)
+    expect(rangesHave(range, '♡'.codePointAt(0)!)).toBe(false)
+    await loadLegendFontFaces(resolveLegendFontPreset('starlight'))
+    expect(document.head.querySelector('style[data-legend-font-faces="starlight"]')!.textContent).toContain('unicode-range:U+')
+  })
+
+  it('adds nothing for Neo Retro, whose rule is in LEGEND_FONT_FACE_CSS', async () => {
+    await loadLegendFontFaces(resolveLegendFontPreset('neo-retro'))
+    expect(document.head.querySelector('style[data-legend-font-faces]')).toBeNull()
   })
 })

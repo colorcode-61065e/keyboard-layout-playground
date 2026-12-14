@@ -4,6 +4,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import type { PngResolution } from '../../../core/rendering/imageExport'
 import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
 import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
 
@@ -152,29 +153,57 @@ describe('PNG product browser boundary', () => {
 
 describe('Legend Font files embedded in a PNG', () => {
   const names = (parts: Awaited<ReturnType<typeof pngLegendFontFiles>>) =>
-    parts.map(part => [part.preset.id, part.unicodeRange, part.files.map(file => file.url.split('/').at(-1)!.replace(/\.[0-9a-f]{10}\.woff2$|-400-normal\.woff2$/, ''))])
+    parts.map(part => [part.preset.id, part.files.map(file => file.url.split('/').at(-1)!.replace(/\.[0-9a-f]{10}\.woff2$|-400-normal\.woff2$/, ''))])
 
   it('takes only the slices holding the characters drawn, and the slice with the space', async () => {
-    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'Esc'))).toEqual([['modern', true, ['latin']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'Esc'))).toEqual([['modern', ['latin']]])
     // Kana only: the latin slice, with the space, still comes along for the baseline.
-    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'かな'))).toEqual([['modern', true, ['119', 'latin']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'かな'))).toEqual([['modern', ['119', 'latin']]])
   })
 
   it('draws the characters a preset lacks from Neutral\'s shared slices, and only then', async () => {
     // M PLUS 1p has no 鷗; no font has 靐, which stays with sans-serif.
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'A鷗靐'))).toEqual([
-      ['modern', true, ['latin']], ['neutral', true, ['noto-sans-jp-6']]])
-    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'A鬱'))).toEqual([['modern', true, expect.any(Array)]])
+      ['modern', ['latin']], ['neutral', ['noto-sans-jp-6']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'A鬱'))).toEqual([['modern', expect.any(Array)]])
   })
 
   it('uses Neutral\'s own file for what @fontsource lacks', async () => {
-    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('neutral'), 'Ⅻ'))).toEqual([['neutral', true, ['noto-sans-jp-latin', 'extra']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('neutral'), 'Ⅻ'))).toEqual([['neutral', ['noto-sans-jp-latin', 'extra']]])
   })
 
-  it('embeds a preset kept whole as its one file without a unicode-range', async () => {
+  it('embeds a preset kept whole as its one file, with the characters it draws as the unicode-range', async () => {
     const parts = await pngLegendFontFiles(resolveLegendFontPreset('starlight'), '鬱')
     expect(parts).toHaveLength(1)
-    expect(parts[0]).toMatchObject({ unicodeRange: false, files: [{ url: resolveLegendFontPreset('starlight').assetUrl }] })
+    expect(parts[0]).toMatchObject({ files: [{ url: resolveLegendFontPreset('starlight').assetUrl, unicodeRange: expect.stringMatching(/^U\+/) }] })
+  })
+
+  it('draws a character Electric leaves empty (♡) from Neutral, keeping Electric\'s file for the rest', async () => {
+    const parts = await pngLegendFontFiles(resolveLegendFontPreset('electric'), '♡ Esc')
+    expect(names(parts)).toEqual([['electric', ['851-gochikakutto-400.woff2']], ['neutral', ['noto-sans-jp-97']]])
+    const electricRange = parseUnicodeRange(parts[0].files[0].unicodeRange)
+    expect(rangesHave(electricRange, '♡'.codePointAt(0)!)).toBe(false)
+    expect(rangesHave(parseUnicodeRange(parts[1].files[0].unicodeRange), '♡'.codePointAt(0)!)).toBe(true)
+    // Only ♡: Electric's file still comes along for the space, which sets the baseline.
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset('electric'), '♡'))).toEqual([
+      ['electric', ['851-gochikakutto-400.woff2']], ['neutral', ['noto-sans-jp-97']]])
+  })
+
+  it.each([
+    ['kawaii', '鷗', [['kawaii', ['latin']], ['neutral', ['noto-sans-jp-6']]]],
+    ['gothic', '鷗', [['gothic', ['latin']], ['neutral', ['noto-sans-jp-6']]]],
+    ['pixel', '鷗', [['pixel', ['latin']], ['neutral', ['noto-sans-jp-6']]]],
+  ] as const)('%s: draws %s, an empty glyph of its own, from Neutral', async (id, text, expected) => {
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), text))).toEqual(expected)
+  })
+
+  it.each([
+    ['electric', 'Esc かな ☆', [['electric', ['851-gochikakutto-400.woff2']]]],
+    ['starlight', 'Esc かな ♡', [['starlight', ['hakkou-mincho-600.woff2']]]],
+    ['kawaii', 'Esc かな ♡', [['kawaii', ['97', '119', 'latin']]]],
+    ['pixel', 'Esc かな', [['pixel', ['119', 'latin']]]],
+  ] as const)('%s: embeds the same files as before for a text with no empty glyph (%s)', async (id, text, expected) => {
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), text))).toEqual(expected)
   })
 
   it('fetches and inlines just those files, each with its unicode-range', async () => {
