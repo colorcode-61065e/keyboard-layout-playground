@@ -206,6 +206,32 @@ describe('Legend Font files embedded in a PNG', () => {
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), text))).toEqual(expected)
   })
 
+  it.each([
+    ['electric', '♡', 'Legend 851 Gochikakutto', 400],
+    ['kawaii', '鷗', 'Legend Nikumaru', 800],
+  ] as const)('%s: writes Neutral\'s file for %s under the preset\'s own family and weight, so the image draws it', async (id, text, family, weight) => {
+    const layout = fixture(text)
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2font').buffer }) as Response)
+    let style = ''
+    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset(id), 128, {
+      generateSvg: async (_layout, _settings, _font, options) => { style = options?.embeddedStyle ?? ''; throw new Error('stop') },
+    }).catch(() => undefined)
+    const rules = style.split('\n')
+    expect(rules).toHaveLength(2)
+    for (const rule of rules) {
+      expect(rule).toContain(`font-family:"${family}";src:url("data:font/woff2;base64,`)
+      expect(rule).toContain(`font-weight:${weight};`)
+    }
+    expect(style).not.toContain('Legend Noto Sans JP')
+    // The preset's own file holds the space; Neutral's holds the character the preset draws empty.
+    const ranges = rules.map(rule => parseUnicodeRange(rule.match(/unicode-range:([^;]+);/)![1]))
+    expect(rangesHave(ranges[0], 0x20)).toBe(true)
+    expect(rangesHave(ranges[0], text.codePointAt(0)!)).toBe(false)
+    expect(rangesHave(ranges[1], text.codePointAt(0)!)).toBe(true)
+    fetchSpy.mockRestore()
+  })
+
   it('fetches and inlines just those files, each with its unicode-range', async () => {
     const layout = fixture('Esc')
     const fetched: string[] = []

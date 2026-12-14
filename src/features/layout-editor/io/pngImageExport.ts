@@ -109,13 +109,18 @@ export async function pngLegendFontFiles(preset: LegendFontPreset, text: string)
   return parts
 }
 
-/** The chosen files as @font-face rules with the font data inline, each with its unicode-range. */
+/**
+ * The chosen files as @font-face rules with the font data inline, each with its unicode-range. Neutral's files
+ * for the characters the preset lacks are written under the preset's own family and weight: a browser drawing
+ * the SVG as an image does not wait for a font of a later family in the list, and drew those characters blank.
+ * In one family they load with the preset's own files. On the page they are Neutral at 400 with no synthesized
+ * bold (font-synthesis: none), and a face declared at the preset's weight is drawn as it is, so they look the same.
+ */
 async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const parts = await pngLegendFontFiles(preset, text)
   const rules = await Promise.all(parts.flatMap(part => part.files.map(async file => {
     const data = `data:font/woff2;base64,${base64(await fetchFont(file.url, timeoutMs, signal))}`
-    return legendFontFaceCss(part.preset, [{ url: data, unicodeRange: file.unicodeRange }],
-      { fontDisplay: 'block' })
+    return legendFontFaceCss(preset, [{ url: data, unicodeRange: file.unicodeRange }], { fontDisplay: 'block' })
   })))
   return rules.join('\n')
 }
