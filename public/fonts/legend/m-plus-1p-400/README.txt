@@ -8,6 +8,10 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp 5.3.2, plus one
   file ("rest") for the characters no range holds.
+- Characters with an empty glyph: none to leave out in this font.
+  Characters blank by design stay in the lists even with an empty glyph: Unicode
+  White_Space (the space among them), Default_Ignorable_Code_Point, control characters
+  and the Braille blank U+2800.
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
   Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.

@@ -9,6 +9,11 @@
 // - src/shared/legend-fonts/generated/<preset>.ts: each slice's URL and the characters it holds.
 // The hash in a slice's name changes with its content, so a remade slice never reaches a browser or a cache
 // under an old name.
+//
+// Characters a font maps to an empty glyph (no outline) are left out of the unicode-range values, so the
+// browser draws them from the next font of the family list (Neutral, Noto Sans JP) instead of drawing nothing.
+// The files themselves still hold them: their bytes, and so their names, do not change. Characters that are
+// blank by design stay in the ranges (see keepsEmptyGlyph).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -39,7 +44,7 @@ const SLICED = [
 /** Neutral: the body text's @fontsource/noto-sans-jp 400 slices, and one slice of what they lack. */
 const NEUTRAL = { preset: 'neutral', font: 'noto-sans-jp-400', name: 'Noto Sans JP', licenses: ['noto-sans-jp-OFL.txt'],
   license: 'SIL Open Font License 1.1 (Reserved Font Name: Source)' }
-/** Presets kept whole: only their characters are listed, for the PNG export to decide what to embed. */
+/** Presets kept whole: one unchanged file; its drawn characters are listed for its @font-face unicode-range. */
 const WHOLE = [
   { preset: 'starlight', font: 'hakkou-mincho-600' },
   { preset: 'electric', font: '851-gochikakutto-400' },
@@ -86,6 +91,33 @@ function subset(ttf, codepoints) {
   subsetter.free(pointer)
   return bytes
 }
+
+/**
+ * Characters drawn blank on purpose: an empty glyph is right for them, and another font would change the width
+ * or the baseline (spaces), or still draw nothing or a box. Unicode White_Space (U+0020 and U+3000 among them),
+ * Default_Ignorable_Code_Point (zero width characters, variation selectors, Hangul fillers), control characters,
+ * and the Braille blank U+2800.
+ */
+const keepsEmptyGlyph = codepoint => {
+  const character = String.fromCodePoint(codepoint)
+  return /\p{White_Space}|\p{Default_Ignorable_Code_Point}|\p{gc=Cc}/u.test(character) || codepoint === 0x2800
+}
+
+/** The characters of `ttf` whose glyph has no outline and that are not blank by design (keepsEmptyGlyph). */
+function emptyGlyphCodepoints(ttf) {
+  const face = new hb.Face(new hb.Blob(toArrayBuffer(ttf)))
+  const font = new hb.Font(face)
+  const empty = new Set()
+  let kept = 0
+  for (const codepoint of face.collectUnicodes()) {
+    if (font.glyphToPath(font.nominalGlyph(codepoint)) !== '') continue
+    if (keepsEmptyGlyph(codepoint)) kept++
+    else empty.add(codepoint)
+  }
+  font.destroy?.(); face.destroy?.()
+  return { empty, kept }
+}
+const drawn = (codepoints, empty) => [...codepoints].filter(codepoint => !empty.has(codepoint))
 
 /** U+20-7e,U+a0 style, ascending. */
 function unicodeRange(codepoints) {
@@ -144,7 +176,22 @@ async function sliceFont(ttf, codepoints, folder) {
 
 const sourceTtf = async font => woff2.decompress(read(`fonts-src/legend/${font}.woff2`))
 
-function readme(font, sliceCount, extra = '') {
+function emptyGlyphNote(empty, unused) {
+  const lines = empty === 0
+    ? ['- Characters with an empty glyph: none to leave out in this font.']
+    : [`- Characters with an empty glyph: ${empty} characters of the font, apart from those`,
+      '  blank by design (below), have a glyph with no outline. The files still hold them',
+      '  unchanged, but they are left out of the unicode-range lists in the app, so a browser',
+      '  draws them with Noto Sans JP instead of drawing nothing.',
+      ...(unused ? [`  ${unused} of the files hold only such characters: they are kept unchanged, but the`,
+        '  app does not use them.'] : [])]
+  return [...lines,
+    '  Characters blank by design stay in the lists even with an empty glyph: Unicode',
+    '  White_Space (the space among them), Default_Ignorable_Code_Point, control characters',
+    '  and the Braille blank U+2800.'].join('\n')
+}
+
+function readme(font, sliceCount, extra = '', empty = 0, unused = 0) {
   const source = read(`fonts-src/legend/${font.font}.woff2`)
   return `${font.name}: slices made by Keyboard Layout Playground
 ${'='.repeat(60)}
@@ -156,6 +203,7 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp ${FONTSOURCE_VERSION}, plus one
   file ("rest") for the characters no range holds.${extra}
+${emptyGlyphNote(empty, unused)}
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
   Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.
@@ -192,7 +240,7 @@ export default set
 }
 
 const generated = (preset, body) => write(`src/shared/legend-fonts/generated/${preset}.ts`, moduleSource(preset, body))
-const fileList = files => files.map(entry => `    { url: ${entry.url}, unicodeRange: '${unicodeRange(entry.codepoints)}' },`).join('\n')
+const fileList = files => files.filter(entry => entry.codepoints.length).map(entry => `    { url: ${entry.url}, unicodeRange: '${unicodeRange(entry.codepoints)}' },`).join('\n')
 
 function copyLicenses(font) {
   for (const name of font.licenses) write(`public/fonts/legend/${font.font}/${name}`, read(`fonts-src/legend/licenses/${name}`))
@@ -202,10 +250,12 @@ function copyLicenses(font) {
 for (const font of SLICED) {
   const ttf = await sourceTtf(font.font)
   const files = await sliceFont(ttf, unicodesOf(ttf), font.font)
+  const { empty, kept } = emptyGlyphCodepoints(ttf)
   copyLicenses(font)
-  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length))
-  generated(font.preset, { fields: `  delivery: 'slices',\n  files: [\n${fileList(files.map(entry => ({ ...entry, url: `base + '${font.font}/${entry.file}'` })))}\n  ],` })
-  console.log(`${font.preset}: ${files.length} slices`)
+  const unused = files.filter(entry => drawn(entry.codepoints, empty).length === 0).length
+  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length, '', empty.size, unused))
+  generated(font.preset, { fields: `  delivery: 'slices',\n  files: [\n${fileList(files.map(entry => ({ codepoints: drawn(entry.codepoints, empty), url: `base + '${font.font}/${entry.file}'` })))}\n  ],` })
+  console.log(`${font.preset}: ${files.length} slices (${unused} unused), ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
 }
 
 // Neutral: the @fontsource 400 files, and one slice for the characters they lack.
@@ -224,6 +274,9 @@ for (const font of SLICED) {
     for (const codepoint of declared) covered.add(codepoint)
   }
   const missing = [...source].filter(codepoint => !covered.has(codepoint))
+  // Neutral is the fallback of the other presets; it has no empty glyphs to leave out (checked here).
+  const { empty: neutralEmpty, kept: neutralKept } = emptyGlyphCodepoints(ttf)
+  if (neutralEmpty.size) throw new Error(`neutral: ${neutralEmpty.size} empty glyphs; Neutral has no font to fall back to`)
   const extraTtf = subset(ttf, missing)
   const extraBytes = await woff2.compress(extraTtf)
   const extraFile = `extra.${hash(extraBytes).slice(0, 10)}.woff2`
@@ -232,7 +285,7 @@ for (const font of SLICED) {
   write(`public/fonts/legend/${NEUTRAL.font}/README.txt`, readme(NEUTRAL, 1, `
 - Only one file is kept here: "extra", the ${missing.length} characters of the original that
   @fontsource/noto-sans-jp ${FONTSOURCE_VERSION} 400 does not have. For all other characters the
-  app uses the @fontsource files themselves, whose glyphs and widths match the original.`))
+  app uses the @fontsource files themselves, whose glyphs and widths match the original.`, 0))
   const imports = shared.map((entry, index) =>
     `import u${index} from '${FONTSOURCE}/files/noto-sans-jp-${entry.range}-400-normal.woff2?url'`).join('\n')
   generated('neutral', {
@@ -242,15 +295,17 @@ for (const font of SLICED) {
       { url: `base + '${NEUTRAL.font}/${extraFile}'`, codepoints: missing },
     ])}\n  ],`,
   })
-  console.log(`neutral: ${shared.length} shared files, extra ${missing.length} characters`)
+  console.log(`neutral: ${shared.length} shared files, extra ${missing.length} characters, 0 empty glyphs left out, ${neutralKept} blank by design kept`)
 }
 
 // Whole presets: their characters only.
 for (const font of WHOLE) {
   const path = `public/fonts/legend/${font.font}.woff2`
-  const codepoints = unicodesOf(await woff2.decompress(read(path)))
+  const ttf = await woff2.decompress(read(path))
+  const { empty, kept } = emptyGlyphCodepoints(ttf)
+  const codepoints = drawn(unicodesOf(ttf), empty)
   generated(font.preset, { fields: `  delivery: 'whole',\n  files: [\n${fileList([{ url: `base + '${font.font}.woff2'`, codepoints }])}\n  ],` })
-  console.log(`${font.preset}: whole`)
+  console.log(`${font.preset}: whole, ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
 }
 
 // Write, or with --check compare. Slices of a font that are no longer made are removed.

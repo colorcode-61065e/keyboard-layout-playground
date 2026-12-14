@@ -55,6 +55,27 @@ describe('the generated slices', () => {
     expect(legendFontFilesFor(neutral, codepointsOf('☆♡←↑→↓英数かなEsc')).missing).toEqual([])
   })
 
+  it.each([
+    ['kawaii', '鷗'], ['gothic', '鷗'], ['pixel', '鷗⇧'], ['electric', '♡⇧'],
+  ] as const)('%s: leaves the characters it draws empty (%s) to Neutral, which draws them', async (id, empty) => {
+    const own = await set(id)
+    expect(legendFontFilesFor(own, codepointsOf(empty)).missing).toEqual(codepointsOf(empty))
+    expect(legendFontFilesFor(await set('neutral'), codepointsOf(empty)).missing).toEqual([])
+  })
+
+  it.each(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const)(
+    '%s: keeps the characters blank by design, the space first', async id => {
+      const own = await set(id)
+      // U+0020 sets the baseline; U+3000 is the ideographic space. Both are blank on purpose in every font.
+      expect(legendFontFilesFor(own, [0x20, 0x3000]).missing).toEqual([])
+      expect(legendFontFilesFor(own, codepointsOf('AEsc')).missing).toEqual([])
+    })
+
+  it('keeps zero width characters in the presets that map them, empty as they are', async () => {
+    // Electric and Gothic map U+200B (zero width space) and U+200D (zero width joiner) to empty glyphs.
+    for (const id of ['gothic', 'electric'] as const) expect(legendFontFilesFor(await set(id), [0x200b, 0x200d]).missing).toEqual([])
+  })
+
   it('lists the characters of the presets kept whole, with their single file', async () => {
     for (const id of ['starlight', 'electric'] as const) {
       const whole = await set(id)
