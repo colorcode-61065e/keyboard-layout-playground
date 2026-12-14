@@ -79,20 +79,37 @@ export function codepointsOf(text: string): number[] {
 }
 
 /**
- * The files of `set` that hold any of `codepoints`, in the set's order, and the code points none of them holds
- * (left to the next font of the family list).
+ * The files of `set` that hold any of `codepoints`, in the set's order; the code points each of them draws; and the
+ * code points none of them holds (left to the next font of the family list).
  */
-export function legendFontFilesFor(set: LegendFontSliceSet, codepoints: readonly number[]):
-  { readonly files: readonly LegendFontSliceFile[]; readonly missing: readonly number[] } {
-  const used = new Set<LegendFontSliceFile>()
+export function legendFontFilesFor(set: LegendFontSliceSet, codepoints: readonly number[]): {
+  readonly files: readonly LegendFontSliceFile[]
+  readonly drawn: ReadonlyMap<LegendFontSliceFile, readonly number[]>
+  readonly missing: readonly number[]
+} {
+  const drawn = new Map<LegendFontSliceFile, number[]>()
   const missing: number[] = []
   for (const codepoint of codepoints) {
     // Where ranges overlap, CSS draws from the last matching @font-face rule.
     const file = set.files.findLast(item => rangesHave(rangesOf(item), codepoint))
-    if (file) used.add(file)
+    if (file) drawn.set(file, [...drawn.get(file) ?? [], codepoint])
     else missing.push(codepoint)
   }
-  return { files: set.files.filter(file => used.has(file)), missing }
+  return { files: set.files.filter(file => drawn.has(file)), drawn, missing }
+}
+
+/** [0x41, 0x20, 0x42] → "U+20,U+41-42": a unicode-range value of exactly these code points. */
+export function formatUnicodeRange(codepoints: readonly number[]): string {
+  const sorted = [...new Set(codepoints)].sort((a, b) => a - b)
+  const parts: string[] = []
+  for (let index = 0; index < sorted.length;) {
+    let end = index
+    while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end++
+    const [start, last] = [sorted[index].toString(16), sorted[end].toString(16)]
+    parts.push(start === last ? `U+${start}` : `U+${start}-${last}`)
+    index = end + 1
+  }
+  return parts.join(',')
 }
 
 /**

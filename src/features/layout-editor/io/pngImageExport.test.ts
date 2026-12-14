@@ -197,6 +197,15 @@ describe('Legend Font files embedded in a PNG', () => {
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), text))).toEqual(expected)
   })
 
+  it('gives Neutral\'s files only the characters the preset lacks, never one the preset draws', async () => {
+    // Modern draws Ⅻ and Ω itself; Neutral's extra file also holds them, and adds 𰻞, which Modern lacks.
+    const parts = await pngLegendFontFiles(resolveLegendFontPreset('modern'), 'ⅫΩ𰻞')
+    const neutral = parts.find(part => part.preset.id === 'neutral')!
+    expect(neutral.files.map(file => file.unicodeRange)).toEqual(['U+30ede'])
+    const modern = parseUnicodeRange(parts[0].files.map(file => file.unicodeRange).join(','))
+    for (const character of 'ⅫΩ') expect(rangesHave(modern, character.codePointAt(0)!), character).toBe(true)
+  })
+
   it.each([
     ['electric', 'Esc かな ☆', [['electric', ['851-gochikakutto-400.woff2']]]],
     ['starlight', 'Esc かな ♡', [['starlight', ['hakkou-mincho-600.woff2']]]],

@@ -5,7 +5,7 @@ import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../..
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { codepointsOf, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
+import { codepointsOf, formatUnicodeRange, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
 import type { LegendFontSliceFile } from '../../../shared/legend-fonts/slices'
 import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 import type { SvgImageExportResult } from './svgImageExport'
@@ -87,7 +87,8 @@ export function legendFontText(visual: LayoutVisualModel): string {
 /**
  * The Legend Font files the PNG needs for `text`: of the chosen preset, the files drawing its characters; for the
  * characters it lacks or maps to an empty glyph, Neutral's files (the next font of the family list). A preset kept
- * whole is one file. Every file comes with the unicode-range of the characters it draws, as on the page.
+ * whole is one file. The preset's files come with the unicode-range they have on the page; Neutral's with just the
+ * characters of `text` they are used for.
  * The preset's file holding the space always comes along: the first font that has it sets the baseline that
  * dominant-baseline="central" uses, as the whole font did.
  */
@@ -104,7 +105,10 @@ export async function pngLegendFontFiles(preset: LegendFontPreset, text: string)
   if (preset.id !== 'neutral' && missing.length) {
     const neutral = resolveLegendFontPreset('neutral')
     const neutralPick = legendFontFilesFor((await legendFontSliceSet('neutral'))!, missing)
-    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files })
+    // Only the characters the preset lacks: in the PNG, Neutral's files share the preset's family (embeddedFontCss),
+    // where a later rule would win over the preset's own file for a character both hold.
+    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files.map(file =>
+      ({ url: file.url, unicodeRange: formatUnicodeRange(neutralPick.drawn.get(file)!) })) })
   }
   return parts
 }

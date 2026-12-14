@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from './registry'
 import type { LegendFontPresetId } from './registry'
 import { codepointsOf, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet, loadLegendFontFaces,
-  parseUnicodeRange, rangesHave, SLICED_LEGEND_FONT_PRESETS } from './slices'
+  formatUnicodeRange, parseUnicodeRange, rangesHave, SLICED_LEGEND_FONT_PRESETS } from './slices'
 import type { LegendFontSliceSet } from './slices'
 
 const preset = (id: LegendFontPresetId) => LEGEND_FONT_PRESETS.find(item => item.id === id)!
@@ -99,6 +99,16 @@ describe('choosing the files for a text', () => {
     expect(files.map(file => file.url)).toEqual(['/a.woff2', '/b.woff2'])
     expect(missing).toEqual(['☆'.codePointAt(0)])
     expect(legendFontFilesFor(sample, codepointsOf('数')).files.map(file => file.url)).toEqual(['/c.woff2'])
+  })
+
+  it('writes the code points of a text as a unicode-range, and reads them back', () => {
+    expect(formatUnicodeRange([0x42, 0x20, 0x41, 0x41, 0x30ede])).toBe('U+20,U+41-42,U+30ede')
+    expect(parseUnicodeRange(formatUnicodeRange([0x20, 0x41, 0x42]))).toEqual([[0x20, 0x20], [0x41, 0x42]])
+  })
+
+  it('tells which characters each chosen file draws', () => {
+    const { drawn } = legendFontFilesFor(sample, codepointsOf('Fnかな'))
+    expect([...drawn.values()]).toEqual([[0x46, 0x6e], [0x304b, 0x306a]])
   })
 
   it('counts characters outside the Basic Multilingual Plane once each', () => {
