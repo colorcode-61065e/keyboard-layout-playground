@@ -1,0 +1,63 @@
+/// <reference types="node" />
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, normalize } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { appI18n } from './i18n'
+import { en, ja } from './resources'
+import { inspectResourceContract } from './resourceContract'
+
+/**
+ * The modules the production build reaches from src/main.tsx through static imports: what the main chunk holds.
+ * Dynamic import() (the development app, the TOML editor, fonts-ja.css) and `import type` are not followed.
+ */
+function staticImports(entry: string): Set<string> {
+  const seen = new Set<string>()
+  const resolve = (from: string, specifier: string) => {
+    const base = normalize(join(dirname(from), specifier))
+    return [base, base + '.ts', base + '.tsx', join(base, 'index.ts'), join(base, 'index.tsx')].find(path => existsSync(path) && /\.tsx?$/.test(path))
+  }
+  const visit = (file: string) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    for (const match of source.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^'"]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) {
+      if (!match[1].startsWith('.')) continue
+      const target = resolve(file, match[1])
+      if (target) visit(target)
+    }
+  }
+  visit(normalize(entry))
+  return seen
+}
+
+// Loaded only after the first test: adding them writes into the app's resources too (i18next extends the bundle).
+const load = async () => (await import('./showcaseResources')).showcaseResources
+
+describe('the development pages\' texts', () => {
+  it('are not in the app\'s resources', () => {
+    for (const resources of [en, ja]) {
+      expect(resources).not.toHaveProperty('showcase')
+      expect(resources).not.toHaveProperty('touchDebug')
+    }
+  })
+
+  it('are in English and Japanese, with the same messages and variables', async () => {
+    const showcaseResources = await load()
+    expect(inspectResourceContract(showcaseResources.en, { ja: showcaseResources.ja })).toEqual([])
+  })
+
+  it('show in both languages once a development page has loaded them', async () => {
+    const showcaseResources = await load()
+    expect(appI18n.t('showcase.touch.title', { lng: 'en' })).toBe(showcaseResources.en.showcase.touch.title)
+    expect(appI18n.t('showcase.touch.title', { lng: 'ja' })).toBe(showcaseResources.ja.showcase.touch.title)
+    expect(appI18n.t('touchDebug.none', { lng: 'ja' })).toBe(showcaseResources.ja.touchDebug.none)
+  })
+
+  it('are not reached from the production entry, so production does not ship them', () => {
+    const reached = [...staticImports('src/main.tsx')].map(path => path.replace(/\\/g, '/'))
+    expect(reached).toContain('src/App.tsx')
+    expect(reached).toContain('src/shared/i18n/resources.ts')
+    expect(reached.filter(path => /showcase/i.test(path))).toEqual([])
+    expect(reached).not.toContain('src/DevelopmentApp.tsx')
+  })
+})

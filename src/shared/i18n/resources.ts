@@ -5,7 +5,6 @@ import { inspector as enInspector } from './resources/en/inspector'
 import { canvas as enCanvas } from './resources/en/canvas'
 import { settings as enSettings } from './resources/en/settings'
 import { issue as enIssue } from './resources/en/issue'
-import { showcase as enShowcase } from './resources/en/showcase'
 import { tomlGuide as enTomlGuide } from './resources/en/tomlGuide'
 import { site as enSite } from './resources/en/site'
 import { tomlEditor as enTomlEditor } from './resources/en/tomlEditor'
@@ -16,17 +15,21 @@ import { inspector as jaInspector } from './resources/ja/inspector'
 import { canvas as jaCanvas } from './resources/ja/canvas'
 import { settings as jaSettings } from './resources/ja/settings'
 import { issue as jaIssue } from './resources/ja/issue'
-import { showcase as jaShowcase } from './resources/ja/showcase'
 import { tomlGuide as jaTomlGuide } from './resources/ja/tomlGuide'
 import { site as jaSite } from './resources/ja/site'
 import { tomlEditor as jaTomlEditor } from './resources/ja/tomlEditor'
 
-// One file per responsibility and locale; keys and the single namespace are unchanged.
-export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enShowcase, ...enTomlGuide, ...enSite, ...enTomlEditor } as const
-export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaShowcase, ...jaTomlGuide, ...jaSite, ...jaTomlEditor } as const
+// One file per responsibility and locale; keys and the single namespace are unchanged. The development pages'
+// texts (showcase.ts) are not here: showcaseResources.ts adds them when a development page loads, so production
+// does not ship them.
+import type { showcase as enShowcase } from './resources/en/showcase'
+export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enTomlGuide, ...enSite, ...enTomlEditor } as const
+export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaTomlGuide, ...jaSite, ...jaTomlEditor } as const
 
 export const resources = { en: { translation: en }, ja: { translation: ja } } as const
 type LeafKeys<T, Prefix extends string = ''> = {
   [K in keyof T & string]: T[K] extends string ? `${Prefix}${K}` : LeafKeys<T[K], `${Prefix}${K}.`>
 }[keyof T & string]
-export type TranslationKey = LeafKeys<typeof en>
+/** The texts of the app and of its development pages, for type checking: the keys t() accepts. */
+export type AppResources = typeof en & typeof enShowcase
+export type TranslationKey = LeafKeys<AppResources>

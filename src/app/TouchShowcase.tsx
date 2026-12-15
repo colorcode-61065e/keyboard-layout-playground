@@ -1,3 +1,4 @@
+import '../shared/i18n/showcaseResources'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EditorViewport } from '../features/layout-editor/viewport/EditorViewport'

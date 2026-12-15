@@ -1,3 +1,4 @@
+import '../shared/i18n/showcaseResources'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { computeLayoutVisual } from '../core/rendering/layoutVisual'
