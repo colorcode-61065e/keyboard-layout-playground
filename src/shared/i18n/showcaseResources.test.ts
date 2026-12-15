@@ -39,6 +39,8 @@ describe('the development pages\' texts', () => {
     for (const resources of [en, ja]) {
       expect(resources).not.toHaveProperty('showcase')
       expect(resources).not.toHaveProperty('touchDebug')
+      // The development app's navigation (Phase … names) is theirs too; app holds the production texts only.
+      expect(resources.app).not.toHaveProperty('nav')
     }
   })
 
@@ -52,6 +54,10 @@ describe('the development pages\' texts', () => {
     expect(appI18n.t('showcase.touch.title', { lng: 'en' })).toBe(showcaseResources.en.showcase.touch.title)
     expect(appI18n.t('showcase.touch.title', { lng: 'ja' })).toBe(showcaseResources.ja.showcase.touch.title)
     expect(appI18n.t('touchDebug.none', { lng: 'ja' })).toBe(showcaseResources.ja.touchDebug.none)
+    expect(appI18n.t('app.nav.touch', { lng: 'en' })).toBe(showcaseResources.en.app.nav.touch)
+    expect(appI18n.t('app.nav.editor', { lng: 'ja' })).toBe(showcaseResources.ja.app.nav.editor)
+    // Merged into app, the production texts there stay.
+    expect(appI18n.t('app.language.label', { lng: 'ja' })).toBe(ja.app.language.label)
   })
 
   it.each(Object.values(PRODUCTION_PAGES).map(page => page.entry))('are not reached from the production entry %s, so production does not ship them', entry => {

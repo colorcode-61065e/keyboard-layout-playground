@@ -1,4 +1,8 @@
 export const showcase = {
+  // The development app's navigation (DevelopmentApp.tsx), under app.nav as before.
+  app: {
+    nav: { showcases: 'Showcases', editor: 'Layout Editor', visualDesign: 'Phase 15D Visual Design', i18n: 'Phase 13.5B i18n', imageExport: 'Phase 13B Image Export', touch: 'Phase 14D Touch', io: 'Phase 12 I/O', lifecycle: 'Phase 11E Lifecycle', settings: 'Phase 11D Settings', baseline: 'Phase 8A Final Baseline', viewport: 'Phase 8B Viewport', selection: 'Phase 9A Selected keys', move: 'Phase 9B Move', transform: 'Phase 10 Transform', details: 'Phase 11A Details', legend: 'Phase 11B Legend', entities: 'Phase 11C Groups & tags' },
+  },
   touchDebug: {
     aria: 'Touch interaction diagnostics', owner: 'Owner: {{value}}', touchCount: 'Active canvas touches: {{count}}', viewport: 'Viewport: {{value}}',
     drivers: 'Driver pointer IDs: {{value}}', viewportState: 'Center: {{x}}, {{y}} · Scale: {{pixelsPerU}} px/u', none: 'none',
