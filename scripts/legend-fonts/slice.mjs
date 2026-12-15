@@ -92,6 +92,142 @@ function subset(ttf, codepoints) {
   return bytes
 }
 
+// Language systems. hb-subset drops a language system (LangSys) of a script once none of its features has a
+// lookup left for the subset's glyphs, and then a browser shapes that language with the script's default
+// LangSys instead. Where the default has features the language's own LangSys does not (白光明朝: GPOS latn
+// dflt has kern, latn JAN only vert), the slices would draw that language differently from the original: on a
+// Japanese page, kerned Latin. restoreLanguageSystems puts each such LangSys back, with no features, which is
+// what it amounts to for the slice's glyphs. A LangSys left with the same features as the default in the slice is
+// left dropped: shaping with either is the same.
+
+const u16 = (bytes, at) => (bytes[at] << 8) | bytes[at + 1]
+const u32 = (bytes, at) => ((bytes[at] << 24) >>> 0) + (bytes[at + 1] << 16) + (bytes[at + 2] << 8) + bytes[at + 3]
+const tagAt = (bytes, at) => String.fromCharCode(...bytes.subarray(at, at + 4))
+const tagBytes = tag => [...tag].map(character => character.charCodeAt(0))
+
+/** The tables of a TrueType/OpenType font: tag → bytes. */
+function sfntTables(font) {
+  const tables = new Map()
+  for (let index = 0; index < u16(font, 4); index++) {
+    const record = 12 + index * 16, at = u32(font, record + 8)
+    tables.set(tagAt(font, record), font.subarray(at, at + u32(font, record + 12)))
+  }
+  return tables
+}
+
+/** The LangSys table at `at`, as its bytes. */
+const langSysBytes = (table, at) => table.subarray(at, at + 6 + u16(table, at + 4) * 2)
+
+/** The scripts of a GSUB/GPOS table: tag → { dflt: LangSys bytes or null, langs: [{ tag, bytes }] }. */
+function scriptsOf(table) {
+  const scriptList = u16(table, 4)
+  const scripts = new Map()
+  for (let index = 0; index < u16(table, scriptList); index++) {
+    const record = scriptList + 2 + index * 6, script = scriptList + u16(table, record + 4)
+    const langs = []
+    for (let lang = 0; lang < u16(table, script + 2); lang++) {
+      const langRecord = script + 4 + lang * 6
+      langs.push({ tag: tagAt(table, langRecord), bytes: langSysBytes(table, script + u16(table, langRecord + 4)) })
+    }
+    scripts.set(tagAt(table, record), { dflt: u16(table, script) ? langSysBytes(table, script + u16(table, script)) : null, langs })
+  }
+  return scripts
+}
+
+/** The feature tags a LangSys (its bytes) turns on in `table`, sorted. */
+function featureTags(table, langSys) {
+  if (!langSys) return []
+  const featureList = u16(table, 6)
+  const indices = [...(u16(langSys, 2) === 0xffff ? [] : [u16(langSys, 2)]),
+    ...Array.from({ length: u16(langSys, 4) }, (_, index) => u16(langSys, 6 + index * 2))]
+  return [...new Set(indices.map(index => tagAt(table, featureList + 2 + index * 6)))].sort()
+}
+
+/** `table` with its ScriptList made from `scripts` (as scriptsOf gives them), written anew at its end. */
+function withScripts(table, scripts) {
+  const out = []
+  const push16 = value => out.push(value >> 8, value & 0xff)
+  const set16 = (at, value) => { out[at] = value >> 8; out[at + 1] = value & 0xff }
+  push16(scripts.size)
+  const records = out.length
+  for (const tag of scripts.keys()) { out.push(...tagBytes(tag)); push16(0) }
+  ;[...scripts.values()].forEach((script, index) => {
+    const start = out.length
+    set16(records + index * 6 + 4, start)
+    push16(0); push16(script.langs.length)
+    const langRecords = out.length
+    for (const lang of script.langs) { out.push(...tagBytes(lang.tag)); push16(0) }
+    if (script.dflt) { set16(start, out.length - start); out.push(...script.dflt) }
+    script.langs.forEach((lang, langIndex) => { set16(langRecords + langIndex * 6 + 4, out.length - start); out.push(...lang.bytes) })
+  })
+  const at = Math.ceil(table.length / 4) * 4
+  if (at > 0xffff) throw new Error('no room for a new ScriptList within a 16-bit offset')
+  const result = new Uint8Array(at + out.length)
+  result.set(table); result.set(out, at)
+  result[4] = at >> 8; result[5] = at & 0xff
+  return result
+}
+
+/** A font with `tables` (tag → bytes): its table directory and checksums made anew. */
+function sfntWith(font, tables) {
+  const tags = [...tables.keys()].sort()
+  const checksum = bytes => {
+    let sum = 0
+    for (let at = 0; at < bytes.length; at += 4) sum = (sum + u32(Uint8Array.from({ length: 4 }, (_, i) => bytes[at + i] ?? 0), 0)) >>> 0
+    return sum
+  }
+  let size = 12 + tags.length * 16
+  const offsets = tags.map(tag => { const at = size; size += Math.ceil(tables.get(tag).length / 4) * 4; return at })
+  const out = new Uint8Array(size)
+  const view = new DataView(out.buffer)
+  out.set(font.subarray(0, 12))
+  tags.forEach((tag, index) => {
+    // head's checkSumAdjustment is 0 while the checksums are taken, and is set last.
+    const bytes = tag === 'head' ? Uint8Array.from(tables.get(tag), (value, at) => (at >= 8 && at < 12 ? 0 : value)) : tables.get(tag)
+    out.set(bytes, offsets[index])
+    const record = 12 + index * 16
+    out.set(tagBytes(tag), record)
+    view.setUint32(record + 4, checksum(bytes)); view.setUint32(record + 8, offsets[index]); view.setUint32(record + 12, bytes.length)
+  })
+  view.setUint32(offsets[tags.indexOf('head')] + 8, (0xb1b0afba - checksum(out)) >>> 0)
+  return out
+}
+
+/** `sliced` with the LangSys records of `source` it lost put back, empty (see above); itself if none is to be. */
+function restoreLanguageSystems(source, sliced) {
+  const sourceTables = sfntTables(source), tables = sfntTables(sliced)
+  let changed = false
+  for (const tag of ['GSUB', 'GPOS']) {
+    if (!sourceTables.has(tag) || !tables.has(tag)) continue
+    const original = sourceTables.get(tag), table = tables.get(tag)
+    const before = scriptsOf(original), after = scriptsOf(table)
+    let added = false
+    for (const [scriptTag, script] of before) {
+      const kept = after.get(scriptTag)
+      if (!kept) continue
+      const sourceDflt = JSON.stringify(featureTags(original, script.dflt))
+      // The features left for this script in the slice, and its default LangSys there.
+      const left = new Set([kept.dflt, ...kept.langs.map(item => item.bytes)].flatMap(langSys => featureTags(table, langSys)))
+      const dflt = JSON.stringify(featureTags(table, kept.dflt))
+      for (const lang of script.langs) {
+        if (kept.langs.some(item => item.tag === lang.tag)) continue
+        const all = featureTags(original, lang.bytes)
+        // The same features as the default, in the original or as far as they are left in the slice: hb-subset
+        // drops such a LangSys on purpose, and shaping with the default is the same.
+        if (JSON.stringify(all) === sourceDflt) continue
+        const features = all.filter(feature => left.has(feature))
+        if (JSON.stringify(features) === dflt) continue
+        if (features.length) throw new Error(`${tag} ${scriptTag}/${lang.tag} dropped with features left: ${features}`)
+        kept.langs.push({ tag: lang.tag, bytes: Uint8Array.of(0, 0, 0xff, 0xff, 0, 0) })
+        kept.langs.sort((a, b) => (a.tag < b.tag ? -1 : 1))
+        added = true
+      }
+    }
+    if (added) { tables.set(tag, withScripts(table, after)); changed = true }
+  }
+  return changed ? sfntWith(sliced, tables) : sliced
+}
+
 /**
  * Characters drawn blank on purpose: an empty glyph is right for them, and another font would change the width
  * or the baseline (spaces), or still draw nothing or a box. Unicode White_Space (U+0020 and U+3000 among them),
@@ -151,12 +287,12 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
 /**
  * Slices `codepoints` of `ttf` into one woff2 per range, plus `rest` for what no range holds. A range whose
- * characters are all in `empty` gets no file: the app would never load it. Returns the files and how many
- * ranges were left without one.
+ * characters are all in `empty` gets no file: the app would never load it. Returns the files, how many
+ * ranges were left without one, and how many files had language systems put back (restoreLanguageSystems).
  */
 async function sliceFont(ttf, codepoints, folder, empty) {
   const files = []
-  let skipped = 0
+  let skipped = 0, restored = 0
   const left = new Set(codepoints)
   // Some ranges overlap (ASCII is in latin and in [118]/[119]): a character goes to the last range that holds
   // it, as CSS draws it from the last of the matching @font-face rules.
@@ -169,7 +305,9 @@ async function sliceFont(ttf, codepoints, folder, empty) {
   for (const group of groups) {
     if (group.codepoints.length === 0) continue
     if (drawn(group.codepoints, empty).length === 0) { skipped++; continue }
-    const sliced = subset(ttf, group.codepoints)
+    const subsetted = subset(ttf, group.codepoints)
+    const sliced = restoreLanguageSystems(ttf, subsetted)
+    if (sliced !== subsetted) restored++
     const held = unicodesOf(sliced)
     for (const codepoint of group.codepoints) if (!held.has(codepoint)) throw new Error(`${folder}/${group.name} lost U+${codepoint.toString(16)}`)
     const bytes = await woff2.compress(sliced)
@@ -177,7 +315,7 @@ async function sliceFont(ttf, codepoints, folder, empty) {
     write(`public/fonts/legend/${folder}/${file}`, bytes)
     files.push({ file, codepoints: group.codepoints })
   }
-  return { files, skipped }
+  return { files, skipped, restored }
 }
 
 const sourceTtf = async font => woff2.decompress(read(`fonts-src/legend/${font}.woff2`))
@@ -196,7 +334,7 @@ function emptyGlyphNote(empty, skipped) {
     '  and the Braille blank U+2800.'].join('\n')
 }
 
-function readme(font, sliceCount, extra = '', empty = 0, skipped = 0) {
+function readme(font, sliceCount, extra = '', empty = 0, skipped = 0, restored = 0) {
   const source = read(`fonts-src/legend/${font.font}.woff2`)
   return `${font.name}: slices made by Keyboard Layout Playground
 ${'='.repeat(60)}
@@ -210,7 +348,11 @@ Changes made to the original font
   file ("rest") for the characters no range holds.${extra}
 ${emptyGlyphNote(empty, skipped)}
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
-  Every name record (copyright, license, version) is kept unchanged.
+  Every name record (copyright, license, version) is kept unchanged.${restored ? `
+- Language systems: in ${restored} of the files the subsetter dropped a language system of
+  the original whose features do not apply to the file's characters. It is put back,
+  with no features, so that a browser shapes that language (such as Japanese) as with
+  the original font, not with the script's default features.` : ''}
 - Converted to WOFF2.
 
 Original font
@@ -255,11 +397,11 @@ function copyLicenses(font) {
 for (const font of SLICED) {
   const ttf = await sourceTtf(font.font)
   const { empty, kept } = emptyGlyphCodepoints(ttf)
-  const { files, skipped } = await sliceFont(ttf, unicodesOf(ttf), font.font, empty)
+  const { files, skipped, restored } = await sliceFont(ttf, unicodesOf(ttf), font.font, empty)
   copyLicenses(font)
-  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length, '', empty.size, skipped))
+  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length, '', empty.size, skipped, restored))
   generated(font.preset, { fields: `  delivery: 'slices',\n  files: [\n${fileList(files.map(entry => ({ codepoints: drawn(entry.codepoints, empty), url: `base + '${font.font}/${entry.file}'` })))}\n  ],` })
-  console.log(`${font.preset}: ${files.length} slices (${skipped} ranges of empty glyphs only, not made), ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
+  console.log(`${font.preset}: ${files.length} slices (${skipped} ranges of empty glyphs only, not made; ${restored} with language systems put back), ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
 }
 
 // Neutral: the @fontsource 400 files, and one slice for the characters they lack.

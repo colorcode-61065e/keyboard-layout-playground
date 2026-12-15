@@ -14,6 +14,10 @@ Changes made to the original font
   and the Braille blank U+2800.
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
   Every name record (copyright, license, version) is kept unchanged.
+- Language systems: in 56 of the files the subsetter dropped a language system of
+  the original whose features do not apply to the file's characters. It is put back,
+  with no features, so that a browser shapes that language (such as Japanese) as with
+  the original font, not with the script's default features.
 - Converted to WOFF2.
 
 Original font
