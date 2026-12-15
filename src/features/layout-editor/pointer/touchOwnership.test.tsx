@@ -7,6 +7,8 @@ import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../..
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { EditorViewport } from '../viewport/EditorViewport'
+// The touch diagnostics (showTouchStatus) are development-only; their texts come with the development pages.
+import '../../../shared/i18n/showcaseResources'
 import { matrix } from '../viewport/testSvg'
 
 let host: HTMLDivElement

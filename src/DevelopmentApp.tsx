@@ -1,3 +1,4 @@
+import './shared/i18n/showcaseResources'
 import { LayoutEditorPage } from './app/LayoutEditorPage'
 import { SettingsShowcase } from './app/SettingsShowcase'
 import { LifecycleShowcase } from './app/LifecycleShowcase'

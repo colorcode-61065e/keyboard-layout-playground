@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_LEGEND_FONT_PRESET, LEGEND_FONT_FACE_CSS, LEGEND_FONT_PRESETS, legendFontExternalRenderSpec,
   legendFontRenderSpec, resolveLegendFontPreset, resolveNeoRetroFontDeployment } from './registry'
@@ -38,6 +38,13 @@ describe('Legend font registry', () => {
       expect(font.isAvailable).toBe(true)
     })
     expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Rounded|DotGothic|Mochiy|Hachi|Hangyaku|Magical/)
+  })
+  it('serves in licenses/ only the license files the registry names', () => {
+    // A sliced preset's license files sit next to its slices; licenses/ holds only those of presets kept whole.
+    const named = LEGEND_FONT_PRESETS.map(font => font.licenseAssetUrl).filter(url => url.startsWith('/fonts/legend/licenses/'))
+      .map(url => url.slice('/fonts/legend/licenses/'.length))
+    expect(named).toEqual(['kaisotai-next-up-b-SOURCE.txt'])
+    expect(readdirSync('public/fonts/legend/licenses').sort()).toEqual([...named].sort())
   })
   it.each([null, undefined, '', 'rounded', 'retro-kawaii', 'magical', 'unknown', 'toString', 123, {}, 'NEUTRAL'])('falls back safely for invalid ID %s', value => {
     expect(DEFAULT_LEGEND_FONT_PRESET).toBe('neutral')

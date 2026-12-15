@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "fonts:slice": "node scripts/legend-fonts/slice.mjs"
+    "fonts:slice": "node scripts/legend-fonts/slice.mjs",
+    "fonts:neo-retro": "node scripts/legend-fonts/neo-retro.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
