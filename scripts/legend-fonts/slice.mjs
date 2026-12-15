@@ -30,7 +30,7 @@ const TOOLS = { harfbuzzjs: packageVersion('harfbuzzjs'), wawoff2: packageVersio
 const FONTSOURCE = '@fontsource/noto-sans-jp'
 const FONTSOURCE_VERSION = packageVersion(FONTSOURCE)
 
-/** Presets sliced from their own font. The rest keep one whole file (see registry.ts). */
+/** Presets sliced from their own font; Neutral is below, and Neo Retro is not sliced (see registry.ts). */
 const SLICED = [
   { preset: 'modern', font: 'm-plus-1p-400', name: 'M PLUS 1p', licenses: ['m-plus-1p-OFL.txt'], license: 'SIL Open Font License 1.1' },
   { preset: 'kawaii', font: 'nikumaru-font-800', name: 'にくまるフォント (07NikumaruFont)',
@@ -38,18 +38,17 @@ const SLICED = [
       'nikumaru-font-README_J.txt', 'nikumaru-font-ReadMe.txt', 'nikumaru-font-SOURCE.txt'], license: 'M+ FONTS license' },
   { preset: 'gothic', font: 'kurobara-cinderella-400', name: '黒薔薇シンデレラ (kurobara-cinderella)',
     licenses: ['kurobara-cinderella-SOURCE.txt'], license: 'MODI工場 terms for M+ FONTS derived fonts (see SOURCE)' },
+  { preset: 'starlight', font: 'hakkou-mincho-600', name: '白光明朝 (HakkouMincho)',
+    licenses: ['hakkou-mincho-OFL.txt', 'hakkou-mincho-SOURCE.txt'], license: 'SIL Open Font License 1.1 (no Reserved Font Name)' },
   { preset: 'pixel', font: 'bestten-crt-700', name: 'BestTen CRT',
     licenses: ['bestten-crt-LICENSE_E.txt', 'bestten-crt-LICENSE_J.txt', 'bestten-crt-README_E.txt',
       'bestten-crt-README_J.txt', 'bestten-crt-ReadMe.txt', 'bestten-crt-SOURCE.txt'], license: 'M+ FONTS license' },
+  { preset: 'electric', font: '851-gochikakutto-400', name: '851ゴチカクット (851Gkktt)',
+    licenses: ['851-gochikakutto-SOURCE.txt'], license: 'The 851 font series terms of 8:51:22 pm (see SOURCE)' },
 ]
 /** Neutral: the body text's @fontsource/noto-sans-jp 400 slices, and one slice of what they lack. */
 const NEUTRAL = { preset: 'neutral', font: 'noto-sans-jp-400', name: 'Noto Sans JP', licenses: ['noto-sans-jp-OFL.txt'],
   license: 'SIL Open Font License 1.1 (Reserved Font Name: Source)' }
-/** Presets kept whole: one unchanged file; its drawn characters are listed for its @font-face unicode-range. */
-const WHOLE = [
-  { preset: 'starlight', font: 'hakkou-mincho-600' },
-  { preset: 'electric', font: '851-gochikakutto-400' },
-]
 
 // harfbuzz subset flags and sets (hb-subset.h).
 // Hinting stays: Windows rasterizes hinted TrueType glyphs by their instructions, so removing them changes pixels.
@@ -301,16 +300,6 @@ for (const font of SLICED) {
     ])}\n  ],`,
   })
   console.log(`neutral: ${shared.length} shared files, extra ${missing.length} characters, 0 empty glyphs left out, ${neutralKept} blank by design kept`)
-}
-
-// Whole presets: their characters only.
-for (const font of WHOLE) {
-  const path = `public/fonts/legend/${font.font}.woff2`
-  const ttf = await woff2.decompress(read(path))
-  const { empty, kept } = emptyGlyphCodepoints(ttf)
-  const codepoints = drawn(unicodesOf(ttf), empty)
-  generated(font.preset, { fields: `  delivery: 'whole',\n  files: [\n${fileList([{ url: `base + '${font.font}.woff2'`, codepoints }])}\n  ],` })
-  console.log(`${font.preset}: whole, ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
 }
 
 // Write, or with --check compare. Slices of a font that are no longer made are removed.

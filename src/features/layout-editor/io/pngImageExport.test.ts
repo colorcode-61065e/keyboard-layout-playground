@@ -4,7 +4,7 @@ import { createDefaultKey, createDefaultLayout } from '../../../core/model/defau
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import type { PngResolution } from '../../../core/rendering/imageExport'
 import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
+import { legendFontSliceSet, parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
 import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
 
@@ -172,21 +172,24 @@ describe('Legend Font files embedded in a PNG', () => {
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset('neutral'), 'Ⅻ'))).toEqual([['neutral', ['noto-sans-jp-latin', 'extra']]])
   })
 
-  it('embeds a preset kept whole as its one file, with the characters it draws as the unicode-range', async () => {
-    const parts = await pngLegendFontFiles(resolveLegendFontPreset('starlight'), '鬱')
-    expect(parts).toHaveLength(1)
-    expect(parts[0]).toMatchObject({ files: [{ url: resolveLegendFontPreset('starlight').assetUrl, unicodeRange: expect.stringMatching(/^U\+/) }] })
+  it.each(['starlight', 'electric'] as const)('%s: takes only the slices holding the characters drawn, and the slice with the space, as the other presets do', async id => {
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), 'Esc'))).toEqual([[id, ['latin']]])
+    expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), 'かな'))).toEqual([[id, ['119', 'latin']]])
+    const parts = await pngLegendFontFiles(resolveLegendFontPreset(id), 'Esc かな')
+    const own = (await legendFontSliceSet(id))!.files
+    // Each with the unicode-range it has on the page.
+    for (const file of parts[0].files) expect(file).toEqual(own.find(item => item.url === file.url))
   })
 
   it('draws a character Electric leaves empty (♡) from Neutral, keeping Electric\'s file for the rest', async () => {
     const parts = await pngLegendFontFiles(resolveLegendFontPreset('electric'), '♡ Esc')
-    expect(names(parts)).toEqual([['electric', ['851-gochikakutto-400.woff2']], ['neutral', ['noto-sans-jp-97']]])
+    expect(names(parts)).toEqual([['electric', ['latin']], ['neutral', ['noto-sans-jp-97']]])
     const electricRange = parseUnicodeRange(parts[0].files[0].unicodeRange)
     expect(rangesHave(electricRange, '♡'.codePointAt(0)!)).toBe(false)
     expect(rangesHave(parseUnicodeRange(parts[1].files[0].unicodeRange), '♡'.codePointAt(0)!)).toBe(true)
     // Only ♡: Electric's file still comes along for the space, which sets the baseline.
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset('electric'), '♡'))).toEqual([
-      ['electric', ['851-gochikakutto-400.woff2']], ['neutral', ['noto-sans-jp-97']]])
+      ['electric', ['latin']], ['neutral', ['noto-sans-jp-97']]])
   })
 
   it.each([
@@ -207,11 +210,11 @@ describe('Legend Font files embedded in a PNG', () => {
   })
 
   it.each([
-    ['electric', 'Esc かな ☆', [['electric', ['851-gochikakutto-400.woff2']]]],
-    ['starlight', 'Esc かな ♡', [['starlight', ['hakkou-mincho-600.woff2']]]],
+    ['electric', 'Esc かな ☆', [['electric', ['108', '119', 'latin']]]],
+    ['starlight', 'Esc かな ♡', [['starlight', ['97', '119', 'latin']]]],
     ['kawaii', 'Esc かな ♡', [['kawaii', ['97', '119', 'latin']]]],
     ['pixel', 'Esc かな', [['pixel', ['119', 'latin']]]],
-  ] as const)('%s: embeds the same files as before for a text with no empty glyph (%s)', async (id, text, expected) => {
+  ] as const)('%s: embeds only its own slices for a text with no empty glyph (%s)', async (id, text, expected) => {
     expect(names(await pngLegendFontFiles(resolveLegendFontPreset(id), text))).toEqual(expected)
   })
 

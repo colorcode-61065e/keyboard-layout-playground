@@ -78,8 +78,11 @@ c30194deb421feb7d187d1a4197d8afbf7f3a77b2d6ed6b85018e28e78390ff8
 The same bytes as https://pm85122.onamae.jp/851Gkktt_005.ttf, fetched 2026-12-15.
 
 Project usage:
-The Electric Legend Font preset, served as one woff2 file converted from this TTF without
-changing its tables.
+The Electric Legend Font preset. The app serves the font split into woff2 files by Unicode
+range (subsetting, a 改造 the terms permit), keeping every name record, with this file next
+to them in public/fonts/legend/851-gochikakutto-400/ (see its README.txt). The source of the
+slices is fonts-src/legend/851-gochikakutto-400.woff2, converted from this TTF with
+every table unchanged but head's checksum and flag bit 11.
 
 Downloaded:
 The first download date is not recorded. Checked against the distribution: 2026-12-15.

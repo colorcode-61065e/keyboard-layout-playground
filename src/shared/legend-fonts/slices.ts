@@ -8,14 +8,13 @@ export interface LegendFontSliceFile {
 }
 
 /**
- * The files of one preset, made by `npm run fonts:slice` (src/shared/legend-fonts/generated/). A sliced preset
- * has one file per Unicode range; a whole preset has its single file. Each file is listed with the characters it
- * draws: characters the font maps to an empty glyph are left out (unless blank by design, such as spaces), so
+ * The files of one preset, made by `npm run fonts:slice` (src/shared/legend-fonts/generated/): one file per
+ * Unicode range. Each file is listed with the characters it draws: characters the font maps to an empty glyph are left out (unless blank by design, such as spaces), so
  * that they are drawn by the next font of the family list.
  */
 export interface LegendFontSliceSet {
   readonly preset: LegendFontPresetId
-  readonly delivery: 'slices' | 'whole'
+  readonly delivery: 'slices'
   /** Neutral only: the @fontsource/noto-sans-jp version whose 400 files it uses. */
   readonly fontsourceVersion?: string
   readonly files: readonly LegendFontSliceFile[]
@@ -31,7 +30,7 @@ const SETS: Partial<Record<LegendFontPresetId, () => Promise<{ default: LegendFo
   electric: () => import('./generated/electric'),
 }
 
-/** Presets drawn from slices; Starlight and Electric keep one whole file, Neo Retro its rule in LEGEND_FONT_FACE_CSS. */
+/** Presets drawn from slices: all but Neo Retro, which keeps its rule in LEGEND_FONT_FACE_CSS. */
 export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = LEGEND_FONT_PRESETS
   .filter(preset => preset.delivery === 'slices').map(preset => preset.id)
 

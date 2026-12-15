@@ -1,0 +1,87 @@
+Font: 白光明朝 / HakkouMincho
+Version: 1.004 (name ID 5 "Version 1.004"; distribution page: ver1.004, 2026/06/18)
+Author / Distributor: lavsic (BOOTH shop "lavsic"; name IDs 8 and 9 "lavsic")
+
+Official source:
+https://booth.pm/ja/items/8292561
+(free version: HakkouMincho_v1.004.zip; the page says the paid tip version holds
+the same font)
+
+License:
+SIL Open Font License 1.1.
+The distribution page: "このフォントはSIL Open Font License 1.1で公開されています。"
+Name ID 13: "This Font Software is licensed under the SIL Open Font License,
+Version 1.1. ..."; name ID 14: https://openfontlicense.org
+
+Reserved Font Name:
+None. No Reserved Font Name is declared on the distribution page, in the
+font's name records (name IDs 0 and 13) or in the distribution zip. Under the
+OFL a Reserved Font Name exists only where it is declared after the copyright
+notice; so modified versions, subsets included, may keep the name 白光明朝 /
+HakkouMincho.
+
+Copyright notices:
+The distribution gives no copyright notice of the author's own; this record
+does not make one up. The font's name ID 0 reads:
+(c) 2017-2024 Adobe (http://www.adobe.com/).
+This is the notice of the Adobe fonts 白光明朝 is modified from, not one of
+lavsic's.
+
+Fonts it is modified from:
+The distribution page: "【改変元フォント】源ノゴシック／源ノ明朝／Noto Sans／Noto Serif",
+and "白光明朝は、Noto Serifを改変したフリーフォントです。"
+Their copyright notices are copied, unchanged, into the head of OFL.txt, from:
+- 源ノ明朝 (Source Han Serif):
+  https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/LICENSE.txt
+  "Copyright 2017-2022 Adobe (http://www.adobe.com/), with Reserved Font
+  Name 'Source'."
+- 源ノ角ゴシック (Source Han Sans):
+  https://raw.githubusercontent.com/adobe-fonts/source-han-sans/release/LICENSE.txt
+  "Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font
+  Name 'Source'."
+- Noto Serif: https://raw.githubusercontent.com/google/fonts/main/ofl/notoserif/OFL.txt
+- Noto Sans: https://raw.githubusercontent.com/google/fonts/main/ofl/notosans/OFL.txt
+  Both: "Copyright 2022 The Noto Project Authors
+  (https://github.com/notofonts/latin-greek-cyrillic)", the same as
+  https://raw.githubusercontent.com/notofonts/latin-greek-cyrillic/main/OFL.txt
+All read on 2026-12-15.
+The years of name ID 0 (2017-2024) differ from those of the Source Han Serif
+LICENSE.txt (2017-2022). That file was last changed on 2022-07-22; Source Han
+Serif 2.003 was released on 2024-07-30. Which release lavsic modified is not
+given. OFL.txt keeps both notices as they are.
+The Reserved Font Name 'Source' of the Source Han fonts does not touch this
+font: its name does not use "Source".
+
+Distribution zip (HakkouMincho_v1.004.zip, checked 2026-12-15):
+- 4,305,251 bytes, SHA-256
+  5b56ab54e4f9aa2a4bcb140cef465c57cead4210260d5a82f6ece5fad3e81771
+- Holds HakkouMincho_v1.004/HakkouMincho.ttf, and macOS metadata only
+  (.DS_Store, __MACOSX/). No license, README or copyright notice file.
+
+Local source file:
+HakkouMincho.ttf, 7,762,176 bytes, SHA-256
+b920c685065b2cc119db814531e97a7824e0867d0345c9ab90cc5b98abc2330c
+The same bytes as HakkouMincho.ttf in the distribution zip.
+
+OFL.txt:
+The head names the font, its version, author and distribution page, and copies
+the copyright notices above; the license text below it is the standard SIL
+Open Font License 1.1, unchanged.
+
+Font metadata notes:
+* OS/2 weight class 600; name ID 2 "Regular", name ID 17 "SemiBold".
+  This is the only face distributed; the Starlight preset draws it at 600.
+* Name ID 3 "1.004;GOOG;HakkouMincho"; name ID 7 "Noto is a trademark of
+  Google Inc."
+
+Project usage:
+The Starlight Legend Font preset. The app serves the font split into woff2
+files by Unicode range (subsetting: a modified version under the OFL, under
+the same name, as no Reserved Font Name is declared). Every name record is kept
+in each file, and OFL.txt and this file are served next to them, in
+public/fonts/legend/hakkou-mincho-600/ (see its README.txt). The source of the
+slices is fonts-src/legend/hakkou-mincho-600.woff2, converted from this TTF
+with every table unchanged but head's checksum and flag bit 11 (and an empty,
+unsigned DSIG table dropped).
+
+Downloaded: 2026-09-16. Rechecked against the distribution: 2026-12-15.

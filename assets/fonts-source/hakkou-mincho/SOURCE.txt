@@ -75,7 +75,13 @@ Font metadata notes:
   Google Inc."
 
 Project usage:
-The Starlight Legend Font preset, served as one woff2 file converted from
-this TTF without changing its tables.
+The Starlight Legend Font preset. The app serves the font split into woff2
+files by Unicode range (subsetting: a modified version under the OFL, under
+the same name, as no Reserved Font Name is declared). Every name record is kept
+in each file, and OFL.txt and this file are served next to them, in
+public/fonts/legend/hakkou-mincho-600/ (see its README.txt). The source of the
+slices is fonts-src/legend/hakkou-mincho-600.woff2, converted from this TTF
+with every table unchanged but head's checksum and flag bit 11 (and an empty,
+unsigned DSIG table dropped).
 
 Downloaded: 2026-09-16. Rechecked against the distribution: 2026-12-15.
