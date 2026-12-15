@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from './registry'
 import type { LegendFontPresetId } from './registry'
@@ -28,6 +28,15 @@ describe('the generated slices', () => {
         seen.add(codepoint)
       }
     }
+  })
+
+  it.each(['neutral', 'modern', 'kawaii', 'gothic', 'pixel'] as const)('%s: makes no file that the list leaves out, such as one of empty glyphs only', async id => {
+    const slices = await set(id)
+    const own = slices.files.filter(file => file.url.startsWith('/fonts/legend/'))
+    const folder = own[0].url.replace(/[^/]+$/, '')
+    const made = readdirSync(publicFile(folder)).filter(name => name.endsWith('.woff2')).sort()
+    expect(made).toEqual(own.map(file => file.url.slice(folder.length)).sort())
+    for (const file of slices.files) expect(file.unicodeRange, file.url).toMatch(/^U\+/)
   })
 
   it('serves the license files and the README next to each sliced font', async () => {

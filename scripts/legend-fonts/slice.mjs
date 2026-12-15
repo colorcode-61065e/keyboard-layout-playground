@@ -12,8 +12,9 @@
 //
 // Characters a font maps to an empty glyph (no outline) are left out of the unicode-range values, so the
 // browser draws them from the next font of the family list (Neutral, Noto Sans JP) instead of drawing nothing.
-// The files themselves still hold them: their bytes, and so their names, do not change. Characters that are
-// blank by design stay in the ranges (see keepsEmptyGlyph).
+// The files themselves still hold them: their bytes, and so their names, do not change. A range holding only
+// such characters gets no file, as no unicode-range would list it. Characters that are blank by design stay in
+// the ranges (see keepsEmptyGlyph).
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -149,9 +150,14 @@ const written = new Map()
 const write = (path, data) => written.set(path, typeof data === 'string' ? Buffer.from(data) : Buffer.from(data))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
-/** Slices `codepoints` of `ttf` into one woff2 per range, plus `rest` for what no range holds. */
-async function sliceFont(ttf, codepoints, folder) {
+/**
+ * Slices `codepoints` of `ttf` into one woff2 per range, plus `rest` for what no range holds. A range whose
+ * characters are all in `empty` gets no file: the app would never load it. Returns the files and how many
+ * ranges were left without one.
+ */
+async function sliceFont(ttf, codepoints, folder, empty) {
   const files = []
+  let skipped = 0
   const left = new Set(codepoints)
   // Some ranges overlap (ASCII is in latin and in [118]/[119]): a character goes to the last range that holds
   // it, as CSS draws it from the last of the matching @font-face rules.
@@ -163,6 +169,7 @@ async function sliceFont(ttf, codepoints, folder) {
   groups.push({ name: 'rest', codepoints: [...left] })
   for (const group of groups) {
     if (group.codepoints.length === 0) continue
+    if (drawn(group.codepoints, empty).length === 0) { skipped++; continue }
     const sliced = subset(ttf, group.codepoints)
     const held = unicodesOf(sliced)
     for (const codepoint of group.codepoints) if (!held.has(codepoint)) throw new Error(`${folder}/${group.name} lost U+${codepoint.toString(16)}`)
@@ -171,27 +178,26 @@ async function sliceFont(ttf, codepoints, folder) {
     write(`public/fonts/legend/${folder}/${file}`, bytes)
     files.push({ file, codepoints: group.codepoints })
   }
-  return files
+  return { files, skipped }
 }
 
 const sourceTtf = async font => woff2.decompress(read(`fonts-src/legend/${font}.woff2`))
 
-function emptyGlyphNote(empty, unused) {
+function emptyGlyphNote(empty, skipped) {
   const lines = empty === 0
     ? ['- Characters with an empty glyph: none to leave out in this font.']
     : [`- Characters with an empty glyph: ${empty} characters of the font, apart from those`,
       '  blank by design (below), have a glyph with no outline. The files still hold them',
       '  unchanged, but they are left out of the unicode-range lists in the app, so a browser',
       '  draws them with Noto Sans JP instead of drawing nothing.',
-      ...(unused ? [`  ${unused} of the files hold only such characters: they are kept unchanged, but the`,
-        '  app does not use them.'] : [])]
+      ...(skipped ? [`  ${skipped} of the ranges hold only such characters: no file is made for them.`] : [])]
   return [...lines,
     '  Characters blank by design stay in the lists even with an empty glyph: Unicode',
     '  White_Space (the space among them), Default_Ignorable_Code_Point, control characters',
     '  and the Braille blank U+2800.'].join('\n')
 }
 
-function readme(font, sliceCount, extra = '', empty = 0, unused = 0) {
+function readme(font, sliceCount, extra = '', empty = 0, skipped = 0) {
   const source = read(`fonts-src/legend/${font.font}.woff2`)
   return `${font.name}: slices made by Keyboard Layout Playground
 ${'='.repeat(60)}
@@ -203,7 +209,7 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp ${FONTSOURCE_VERSION}, plus one
   file ("rest") for the characters no range holds.${extra}
-${emptyGlyphNote(empty, unused)}
+${emptyGlyphNote(empty, skipped)}
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
   Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.
@@ -249,13 +255,12 @@ function copyLicenses(font) {
 // Sliced presets.
 for (const font of SLICED) {
   const ttf = await sourceTtf(font.font)
-  const files = await sliceFont(ttf, unicodesOf(ttf), font.font)
   const { empty, kept } = emptyGlyphCodepoints(ttf)
+  const { files, skipped } = await sliceFont(ttf, unicodesOf(ttf), font.font, empty)
   copyLicenses(font)
-  const unused = files.filter(entry => drawn(entry.codepoints, empty).length === 0).length
-  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length, '', empty.size, unused))
+  write(`public/fonts/legend/${font.font}/README.txt`, readme(font, files.length, '', empty.size, skipped))
   generated(font.preset, { fields: `  delivery: 'slices',\n  files: [\n${fileList(files.map(entry => ({ codepoints: drawn(entry.codepoints, empty), url: `base + '${font.font}/${entry.file}'` })))}\n  ],` })
-  console.log(`${font.preset}: ${files.length} slices (${unused} unused), ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
+  console.log(`${font.preset}: ${files.length} slices (${skipped} ranges of empty glyphs only, not made), ${empty.size} empty glyphs left out, ${kept} blank by design kept`)
 }
 
 // Neutral: the @fontsource 400 files, and one slice for the characters they lack.
