@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from './registry'
 import type { LegendFontPresetId } from './registry'
 import { codepointsOf, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet, loadLegendFontFaces,
-  parseUnicodeRange, rangesHave, SLICED_LEGEND_FONT_PRESETS } from './slices'
+  formatUnicodeRange, parseUnicodeRange, rangesHave, SLICED_LEGEND_FONT_PRESETS } from './slices'
 import type { LegendFontSliceSet } from './slices'
 
 const preset = (id: LegendFontPresetId) => LEGEND_FONT_PRESETS.find(item => item.id === id)!
@@ -55,6 +55,27 @@ describe('the generated slices', () => {
     expect(legendFontFilesFor(neutral, codepointsOf('☆♡←↑→↓英数かなEsc')).missing).toEqual([])
   })
 
+  it.each([
+    ['kawaii', '鷗'], ['gothic', '鷗'], ['pixel', '鷗⇧'], ['electric', '♡⇧'],
+  ] as const)('%s: leaves the characters it draws empty (%s) to Neutral, which draws them', async (id, empty) => {
+    const own = await set(id)
+    expect(legendFontFilesFor(own, codepointsOf(empty)).missing).toEqual(codepointsOf(empty))
+    expect(legendFontFilesFor(await set('neutral'), codepointsOf(empty)).missing).toEqual([])
+  })
+
+  it.each(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const)(
+    '%s: keeps the characters blank by design, the space first', async id => {
+      const own = await set(id)
+      // U+0020 sets the baseline; U+3000 is the ideographic space. Both are blank on purpose in every font.
+      expect(legendFontFilesFor(own, [0x20, 0x3000]).missing).toEqual([])
+      expect(legendFontFilesFor(own, codepointsOf('AEsc')).missing).toEqual([])
+    })
+
+  it('keeps zero width characters in the presets that map them, empty as they are', async () => {
+    // Electric and Gothic map U+200B (zero width space) and U+200D (zero width joiner) to empty glyphs.
+    for (const id of ['gothic', 'electric'] as const) expect(legendFontFilesFor(await set(id), [0x200b, 0x200d]).missing).toEqual([])
+  })
+
   it('lists the characters of the presets kept whole, with their single file', async () => {
     for (const id of ['starlight', 'electric'] as const) {
       const whole = await set(id)
@@ -78,6 +99,16 @@ describe('choosing the files for a text', () => {
     expect(files.map(file => file.url)).toEqual(['/a.woff2', '/b.woff2'])
     expect(missing).toEqual(['☆'.codePointAt(0)])
     expect(legendFontFilesFor(sample, codepointsOf('数')).files.map(file => file.url)).toEqual(['/c.woff2'])
+  })
+
+  it('writes the code points of a text as a unicode-range, and reads them back', () => {
+    expect(formatUnicodeRange([0x42, 0x20, 0x41, 0x41, 0x30ede])).toBe('U+20,U+41-42,U+30ede')
+    expect(parseUnicodeRange(formatUnicodeRange([0x20, 0x41, 0x42]))).toEqual([[0x20, 0x20], [0x41, 0x42]])
+  })
+
+  it('tells which characters each chosen file draws', () => {
+    const { drawn } = legendFontFilesFor(sample, codepointsOf('Fnかな'))
+    expect([...drawn.values()]).toEqual([[0x46, 0x6e], [0x304b, 0x306a]])
   })
 
   it('counts characters outside the Basic Multilingual Plane once each', () => {
@@ -115,11 +146,22 @@ describe('adding the rules to the page', () => {
     expect(document.head.querySelector('style[data-legend-font-faces="kawaii"]')).toBeNull()
   })
 
-  it('adds nothing for the presets kept whole: their single rule is in LEGEND_FONT_FACE_CSS', async () => {
-    await loadLegendFontFaces(resolveLegendFontPreset('starlight'))
-    await loadLegendFontFaces(resolveLegendFontPreset('electric'))
-    expect(document.head.querySelector('style[data-legend-font-faces]')).toBeNull()
-    expect(SLICED_LEGEND_FONT_PRESETS).not.toContain('starlight')
+  it('adds a preset kept whole as its one file, with the characters it draws as the unicode-range', async () => {
     expect(SLICED_LEGEND_FONT_PRESETS).not.toContain('electric')
+    await loadLegendFontFaces(resolveLegendFontPreset('electric'))
+    const rules = document.head.querySelector('style[data-legend-font-faces="electric"]')!.textContent!.split('\n')
+    expect(rules).toHaveLength(1)
+    expect(rules[0]).toContain('font-family:"Legend 851 Gochikakutto";src:url("' + resolveLegendFontPreset('electric').assetUrl + '")')
+    const range = parseUnicodeRange(rules[0].match(/unicode-range:([^;]+);/)![1])
+    expect(rangesHave(range, 0x20)).toBe(true)
+    expect(rangesHave(range, 'A'.codePointAt(0)!)).toBe(true)
+    expect(rangesHave(range, '♡'.codePointAt(0)!)).toBe(false)
+    await loadLegendFontFaces(resolveLegendFontPreset('starlight'))
+    expect(document.head.querySelector('style[data-legend-font-faces="starlight"]')!.textContent).toContain('unicode-range:U+')
+  })
+
+  it('adds nothing for Neo Retro, whose rule is in LEGEND_FONT_FACE_CSS', async () => {
+    await loadLegendFontFaces(resolveLegendFontPreset('neo-retro'))
+    expect(document.head.querySelector('style[data-legend-font-faces]')).toBeNull()
   })
 })

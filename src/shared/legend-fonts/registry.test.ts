@@ -44,12 +44,12 @@ describe('Legend font registry', () => {
     expect(resolveLegendFontPreset(value).id).toBe('neutral')
   })
   it('uses bundled Noto fallback, normal weights and swap without eager font loading', () => {
-    // Only the presets kept whole are here: Starlight, Neo Retro (in development) and Electric.
-    expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(3)
-    expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(3)
-    expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend Hakkou Mincho"')
-    expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend 851 Gochikakutto"')
-    expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Legend (Noto Sans JP|M PLUS 1p|Nikumaru|Kurobara Cinderella|BestTen CRT)/)
+    // Only Neo Retro (in development) is here: every other preset's rules come from its file list (slices.ts),
+    // with a unicode-range, when it is used. Starlight and Electric too, though each is one whole file.
+    expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(1)
+    expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(1)
+    expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend Kaisotai Next UP B"')
+    expect(LEGEND_FONT_FACE_CSS).not.toMatch(/Legend (Noto Sans JP|M PLUS 1p|Nikumaru|Kurobara Cinderella|Hakkou Mincho|BestTen CRT|851 Gochikakutto)/)
     expect(LEGEND_FONT_FACE_CSS).not.toMatch(/https?:|base64|local\(/)
     expect(LEGEND_FONT_PRESETS.map(font => legendFontRenderSpec(font).fontFamily)).toEqual(
       LEGEND_FONT_PRESETS.map((font, i) => '"' + font.cssFamily + '", ' + (i ? '"Legend Noto Sans JP", ' : '') + 'sans-serif'))

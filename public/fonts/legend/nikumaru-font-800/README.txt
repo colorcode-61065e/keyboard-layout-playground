@@ -8,6 +8,15 @@ holding the characters it shows. Nothing else in the design was changed.
 Changes made to the original font
 - Split by Unicode range: the ranges of @fontsource/noto-sans-jp 5.3.2, plus one
   file ("rest") for the characters no range holds.
+- Characters with an empty glyph: 3641 characters of the font, apart from those
+  blank by design (below), have a glyph with no outline. The files still hold them
+  unchanged, but they are left out of the unicode-range lists in the app, so a browser
+  draws them with Noto Sans JP instead of drawing nothing.
+  4 of the files hold only such characters: they are kept unchanged, but the
+  app does not use them.
+  Characters blank by design stay in the lists even with an empty glyph: Unicode
+  White_Space (the space among them), Default_Ignorable_Code_Point, control characters
+  and the Braille blank U+2800.
 - Glyph outlines, hinting and default OpenType layout features kept as they are.
   Every name record (copyright, license, version) is kept unchanged.
 - Converted to WOFF2.

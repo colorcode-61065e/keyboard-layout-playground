@@ -5,7 +5,7 @@ import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../..
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { codepointsOf, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
+import { codepointsOf, formatUnicodeRange, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
 import type { LegendFontSliceFile } from '../../../shared/legend-fonts/slices'
 import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 import type { SvgImageExportResult } from './svgImageExport'
@@ -85,36 +85,46 @@ export function legendFontText(visual: LayoutVisualModel): string {
 }
 
 /**
- * The Legend Font files the PNG needs for `text`: of the chosen preset, the files holding its characters; for the
- * characters it lacks, Neutral's files (the next font of the family list). A preset kept whole is one file.
+ * The Legend Font files the PNG needs for `text`: of the chosen preset, the files drawing its characters; for the
+ * characters it lacks or maps to an empty glyph, Neutral's files (the next font of the family list). A preset kept
+ * whole is one file. The preset's files come with the unicode-range they have on the page; Neutral's with just the
+ * characters of `text` they are used for.
  * The preset's file holding the space always comes along: the first font that has it sets the baseline that
  * dominant-baseline="central" uses, as the whole font did.
  */
 export async function pngLegendFontFiles(preset: LegendFontPreset, text: string): Promise<{
-  readonly preset: LegendFontPreset; readonly files: readonly LegendFontSliceFile[]; readonly unicodeRange: boolean }[]> {
+  readonly preset: LegendFontPreset; readonly files: readonly LegendFontSliceFile[] }[]> {
   const codepoints = codepointsOf(text)
   const own = await legendFontSliceSet(preset.id)
   if (!own) throw new ImageExportFailure([issue('image.font_fetch_failed',
     'The selected font is not configured for this deployment.', 'font')])
-  const parts = []
+  const parts: { preset: LegendFontPreset; files: readonly LegendFontSliceFile[] }[] = []
   const ownPick = legendFontFilesFor(own, [...new Set([0x20, ...codepoints])])
-  if (ownPick.files.length) parts.push({ preset, files: ownPick.files, unicodeRange: own.delivery === 'slices' })
+  if (ownPick.files.length) parts.push({ preset, files: ownPick.files })
   const missing = codepoints.filter(codepoint => ownPick.missing.includes(codepoint) && codepoint !== 0x0a)
   if (preset.id !== 'neutral' && missing.length) {
     const neutral = resolveLegendFontPreset('neutral')
     const neutralPick = legendFontFilesFor((await legendFontSliceSet('neutral'))!, missing)
-    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files, unicodeRange: true })
+    // Only the characters the preset lacks: in the PNG, Neutral's files share the preset's family (embeddedFontCss),
+    // where a later rule would win over the preset's own file for a character both hold.
+    if (neutralPick.files.length) parts.push({ preset: neutral, files: neutralPick.files.map(file =>
+      ({ url: file.url, unicodeRange: formatUnicodeRange(neutralPick.drawn.get(file)!) })) })
   }
   return parts
 }
 
-/** The chosen files as @font-face rules with the font data inline; whole files without a unicode-range. */
+/**
+ * The chosen files as @font-face rules with the font data inline, each with its unicode-range. Neutral's files
+ * for the characters the preset lacks are written under the preset's own family and weight: a browser drawing
+ * the SVG as an image does not wait for a font of a later family in the list, and drew those characters blank.
+ * In one family they load with the preset's own files. On the page they are Neutral at 400 with no synthesized
+ * bold (font-synthesis: none), and a face declared at the preset's weight is drawn as it is, so they look the same.
+ */
 async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const parts = await pngLegendFontFiles(preset, text)
   const rules = await Promise.all(parts.flatMap(part => part.files.map(async file => {
     const data = `data:font/woff2;base64,${base64(await fetchFont(file.url, timeoutMs, signal))}`
-    return legendFontFaceCss(part.preset, [{ url: data, unicodeRange: file.unicodeRange }],
-      { fontDisplay: 'block', unicodeRange: part.unicodeRange })
+    return legendFontFaceCss(preset, [{ url: data, unicodeRange: file.unicodeRange }], { fontDisplay: 'block' })
   })))
   return rules.join('\n')
 }
