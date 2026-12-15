@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createInitialImageExportSettings, DEFAULT_PNG_RESOLUTION, imageUsesLegendFont,
-  metadataTextForImage, PNG_RESOLUTIONS } from '../../../core/rendering/imageExport'
+  formatImagePixels, metadataTextForImage, PNG_RESOLUTIONS } from '../../../core/rendering/imageExport'
 import type { ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -305,7 +305,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             <p>{format === 'png'
               ? t('imageExport.pngDimensions', { width: imageCandidate.bounds.width, height: imageCandidate.bounds.height,
                 resolution: imageCandidate.resolution })
-              : t('imageExport.dimensions', { width: imageCandidate.bounds.width, height: imageCandidate.bounds.height,
+              : t('imageExport.dimensions', { width: formatImagePixels(imageCandidate.bounds.width),
+                height: formatImagePixels(imageCandidate.bounds.height),
                 viewBox: [imageCandidate.bounds.viewBox.minX, imageCandidate.bounds.viewBox.minY,
                   imageCandidate.bounds.viewBox.maxX - imageCandidate.bounds.viewBox.minX,
                   imageCandidate.bounds.viewBox.maxY - imageCandidate.bounds.viewBox.minY].join(' ') })}</p>

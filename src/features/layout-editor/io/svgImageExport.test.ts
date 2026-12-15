@@ -183,4 +183,12 @@ describe('image export measurement', () => {
     expect(metadata.map(root => root.role).sort()).toEqual(['author', 'title'])
     for (const root of metadata) expect(root).toMatchObject({ viewBox: '0 0 1 1', width: '128', height: '128' })
   })
+
+  it('writes the final svg size and viewBox without float noise', async () => {
+    const result = await exportWith(MARK, legendText({ x: Math.fround(.1), y: Math.fround(.2), width: Math.fround(.8), height: Math.fround(1.2300001) }))
+    const root = /<svg[^>]*>/.exec(result.svgText)![0]
+    expect(root).toMatch(/ width="\d+(\.\d{1,4})?"/)
+    expect(root).toMatch(/ height="\d+(\.\d{1,4})?"/)
+    expect(/viewBox="([^"]+)"/.exec(root)![1].split(' ').every(value => /^-?\d+(\.\d{1,4})?$/.test(value))).toBe(true)
+  })
 })
