@@ -306,10 +306,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               ? t('imageExport.pngDimensions', { width: imageCandidate.bounds.width, height: imageCandidate.bounds.height,
                 resolution: imageCandidate.resolution })
               : t('imageExport.dimensions', { width: formatImagePixels(imageCandidate.bounds.width),
-                height: formatImagePixels(imageCandidate.bounds.height),
-                viewBox: [imageCandidate.bounds.viewBox.minX, imageCandidate.bounds.viewBox.minY,
-                  imageCandidate.bounds.viewBox.maxX - imageCandidate.bounds.viewBox.minX,
-                  imageCandidate.bounds.viewBox.maxY - imageCandidate.bounds.viewBox.minY].join(' ') })}</p>
+                height: formatImagePixels(imageCandidate.bounds.height) })}</p>
             {showDiagnostics && <p>Showcase diagnostics · candidate generation {imageCandidate.generation} · committed revision {imageCandidate.revision}</p>}
           </section>
           <figure className={`image-export-preview${imageSettings.background === 'transparent' ? ' image-export-preview-transparent' : ''}`}
