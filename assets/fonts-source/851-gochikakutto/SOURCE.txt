@@ -2,58 +2,84 @@ Font:
 851ゴチカクット / 851Gkktt
 
 Version:
-Version 0.05 (local nameID 5); distribution page Ver 0.05 dated 2019-09-01.
+Version 0.05 (name ID 5); distribution page "851ゴチカクット Ver 0.05 (最終更新：2019/09/01)".
+The head table's fontRevision reads 9.0, which does not match name ID 5; name ID 5 and
+the distribution page agree. head.modified is 2019-09-01 02:30 (Asia/Tokyo).
 
 Author / Distributor:
 8:51:22 pm (official page and terms).
 
 Official / Distribution source:
 https://pm85122.onamae.jp/851Gkktt.html
+The page serves the TTF itself (https://pm85122.onamae.jp/851Gkktt_005.ttf), with no
+README or license file.
 
 License:
 Publisher-specific 851 font series terms. Not OFL, not M+; no invented standard license identifier.
 
 License source:
-https://pm85122.onamae.jp/851fontTerm.html (page states updated 2022-06-04). No local README/license file was supplied; this SOURCE records the checked official URLs.
+https://pm85122.onamae.jp/851fontTerm.html
+The page reads "作成: 2020/3/3, 更新: 2022/6/4". Checked 2026-09-18 and again 2026-12-15;
+the update date had not changed.
 
 Copyright notice:
-Official terms identify 8:51:22 pm as copyright holder; embedded nameID 0 is exactly "8:51:22 pm". No copyright year inferred.
+The terms: "851フォントシリーズの著作権は一応、 8:51:22 pm が保持しています。"
+Name ID 0 is exactly "8:51:22 pm". No copyright year is given; none is inferred.
 
 Upstream / derived fonts:
-Not confirmed from available upstream materials.
+Not given by the distribution page or the terms. The page says the font was made with
+TTEdit; the Japanese name ID 13 reads
+"Cr:TTE01010181217203025A001712 Mo:TTE01080190901023057A001712".
+
+Modification and redistribution (the terms, under 改造/再配布):
+- "改造/再配布はご自由にどうぞ。"
+- "ここでいう「改造」とは、弊サイトで配布しているフォントファイルそのものを変更すること、
+  フォントファイルから出力されたアウトラインデータを変形することの両方を指します。"
+- "フォントファイルそのものを変更する「改造」を施したフォントファイルの販売については、
+  事前にお問い合わせください。"
 
 Web font use:
-Yes: conversion to Webfont for use on the user's own site is explicitly listed.
+Yes. The terms list "Webフォントに変換してご自身のサイトの表示に" among the uses.
 
-Font file redistribution:
-Yes. Express redistribution permission, subject to sale restrictions.
+Format conversion and subsetting:
+Yes. Both change the font file itself, which the terms define as 改造 and permit freely.
 
-Format conversion:
-Yes: Webfont conversion explicitly permitted.
+Redistribution of the unchanged and of modified font files:
+Yes, freely, other than by sale ("改造/再配布はご自由にどうぞ。").
+Sale: "851フォントシリーズのいずれかを、許可なくそのまま単品で販売してはいけません。"
+A sold collection holding ten or more other free fonts is a stated exception; for fewer,
+ask the author. Selling a modified font file needs asking the author first (above).
 
-Subsetting:
-Not individually named. Modification of the font file itself is expressly permitted; audit regards subsetting as within that general grant, not as a separately quoted permission.
-
-Modified font redistribution:
-Yes under the general modification/redistribution grant; selling modified font files requires prior contact.
+Names of modified files:
+The terms ask for no change of name.
 
 Commercial use:
-Yes for normal output/use; this does not remove font-file sale restrictions.
+Yes. "非商用利用/商用利用、ともに可能です。"
 
 Attribution / credit:
-No credit required for ordinary use.
+Not required: "クレジットも特段必要ありません". The terms ask for no license or notice
+file to go with the font either; this SOURCE goes with it all the same.
 
 Other restrictions:
-No false authorship. Unchanged standalone font sale requires permission; a sold collection with at least ten other free fonts is a stated exception. Contact author for smaller collections or sale of modified font files. RFN declaration not found in inspected terms/name records.
+No false authorship: "作者でない方が作者を騙ってはいけません。" The font's name records,
+which name 8:51:22 pm, are kept unchanged. No Reserved Font Name (an OFL term) applies.
 
-Notes:
-Candidate: 851Gkktt_005.ttf, static 400, fsType=0x0008. All 75 QA characters are mapped, but U+2661 WHITE HEART SUIT maps to an empty-outline glyph: it does not visibly draw the heart. Do not assume missing-character fallback will handle this. 15036 mapped code points include 9890 with no recorded outline; 5146 have drawing commands. Official 5146-character description agrees with this latter count, not total cmap count. Webfont format build GO with unchanged bytes/metadata semantics; visual adoption needs an explicit blank-glyph policy. No glyph supplementation in this audit.
+Characters with an empty glyph:
+15,036 code points are mapped; 9,890 of them map to a glyph with no outline and 5,146
+have an outline (the distribution page: "現在の収録文字数：5,146文字(スペース除く)").
+U+2661 WHITE HEART SUIT ♡ is one of the empty ones. The Electric preset leaves the empty
+characters (apart from those blank by design, such as spaces) out of its unicode-range
+lists, so the app draws them with Noto Sans JP (Neutral) instead of drawing nothing.
+The font file itself is not changed for this.
 
-Local source files:
-851Gkktt_005.ttf
+Local source file:
+851Gkktt_005.ttf, 1,407,252 bytes, SHA-256
+c30194deb421feb7d187d1a4197d8afbf7f3a77b2d6ed6b85018e28e78390ff8
+The same bytes as https://pm85122.onamae.jp/851Gkktt_005.ttf, fetched 2026-12-15.
+
+Project usage:
+The Electric Legend Font preset, served as one woff2 file converted from this TTF without
+changing its tables.
 
 Downloaded:
-Not confirmed. Download timestamp was not inferred from filesystem dates. Files were already present before this audit.
-
-Verified:
-2026-09-18 (Asia/Tokyo). Local files plus the listed upstream pages; SOURCE is a provenance record, not a replacement license.
+The first download date is not recorded. Checked against the distribution: 2026-12-15.
