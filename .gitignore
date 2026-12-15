@@ -23,9 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
-.venv/
-
 # Neo Retro: official Webfont, local/deploy placement only (no repository distribution).
+# npm run fonts:neo-retro copies the downloaded file to the served path.
+/assets/fonts-source/kaisotai-next-up-b/
 /public/fonts/legend/kaisotai-next-up-b-600.woff2
 
 # Death Metal Logo Generator: outputs of tools/death-metal-logo-generator/*.py
