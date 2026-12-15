@@ -15,7 +15,7 @@ export interface LegendFontPreset {
   readonly verticalOffsetEm: number
   readonly fallbackFamilies: readonly string[]
   readonly externalFallbackFamilies: readonly string[]
-  /** The single font file of a preset kept whole; null for a sliced preset (see slices.ts) and unconfigured Neo Retro. */
+  /** The single font file of Neo Retro, the one preset kept whole; null for a sliced preset (see slices.ts) and unconfigured Neo Retro. */
   readonly assetUrl: string | null
   /** 'slices': one file per Unicode range, loaded through unicode-range (slices.ts); 'whole': one file. */
   readonly delivery: 'slices' | 'whole'
@@ -65,11 +65,10 @@ const neoRetroDeployment = resolveNeoRetroFontDeployment({
   productionUrl: import.meta.env.VITE_NEO_RETRO_FONT_URL,
 })
 
-// Sliced presets: their slices, license files and README are in fonts/legend/<asset>-<weight>/ (npm run fonts:slice).
-const SLICED: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
-// Presets whose @font-face rules come from their generated file list (slices.ts), with the characters each file
-// draws as its unicode-range: every preset but Neo Retro, including Starlight and Electric kept whole.
-const FACES_FROM_FILE_LIST: readonly LegendFontPresetId[] = [...SLICED, 'starlight', 'electric']
+// Sliced presets, every preset but Neo Retro: their slices, license files and README are in
+// fonts/legend/<asset>-<weight>/ (npm run fonts:slice). Their @font-face rules come from their generated file
+// lists (slices.ts), with the characters each file draws as its unicode-range.
+const SLICED: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric']
 
 function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
   asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1',
@@ -116,9 +115,9 @@ export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFo
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
 }
-// The rule of Neo Retro, the one preset without a generated file list; the other presets' rules are added when
+// The rule of Neo Retro, the one preset not sliced; the other presets' rules are added when
 // they are used (slices.ts). Definitions do not fetch fonts. The browser requests only faces used by rendered text.
-export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.filter(font => !FACES_FROM_FILE_LIST.includes(font.id)).map(font => font.assetUrl
+export const LEGEND_FONT_FACE_CSS = LEGEND_FONT_PRESETS.filter(font => !SLICED.includes(font.id)).map(font => font.assetUrl
   ? '@font-face{font-family:"' + font.cssFamily + '";src:url("' + font.assetUrl +
     '") format("woff2");font-weight:' + font.fontWeight + ';font-style:normal;font-display:swap;}'
   : '').filter(Boolean).join('\n')

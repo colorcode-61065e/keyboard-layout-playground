@@ -2,7 +2,7 @@
 ============================================================
 
 These woff2 files are a modified version of 黒薔薇シンデレラ (kurobara-cinderella): the font is split into
-122 files by Unicode range (subsetting), so that a web page loads only the files
+120 files by Unicode range (subsetting), so that a web page loads only the files
 holding the characters it shows. Nothing else in the design was changed.
 
 Changes made to the original font
@@ -12,8 +12,7 @@ Changes made to the original font
   blank by design (below), have a glyph with no outline. The files still hold them
   unchanged, but they are left out of the unicode-range lists in the app, so a browser
   draws them with Noto Sans JP instead of drawing nothing.
-  2 of the files hold only such characters: they are kept unchanged, but the
-  app does not use them.
+  2 of the ranges hold only such characters: no file is made for them.
   Characters blank by design stay in the lists even with an empty glyph: Unicode
   White_Space (the space among them), Default_Ignorable_Code_Point, control characters
   and the Braille blank U+2800.

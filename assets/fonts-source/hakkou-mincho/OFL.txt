@@ -1,10 +1,28 @@
-Copyright (c) <dates>, <Copyright Holder> (<URL|email>),
-with Reserved Font Name <Reserved Font Name>.
+白光明朝 / HakkouMincho, version 1.004, by lavsic
+https://booth.pm/ja/items/8292561
+The distribution gives no copyright notice of the author's own.
 
-Copyright (c) <dates>, <additional Copyright Holder> (<URL|email>),
-with Reserved Font Name <additional Reserved Font Name>.
+白光明朝 is modified from 源ノ明朝, 源ノ角ゴシック, Noto Serif and Noto Sans.
+Their copyright notices, as given in their own OFL files:
 
-Copyright (c) <dates>, <additional Copyright Holder> (<URL|email>).
+源ノ明朝 (Source Han Serif):
+Copyright 2017-2022 Adobe (http://www.adobe.com/), with Reserved Font
+Name 'Source'. Source is a trademark of Adobe in the United States
+and/or other countries.
+
+源ノ角ゴシック (Source Han Sans):
+Copyright 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font
+Name 'Source'. Source is a trademark of Adobe in the United States
+and/or other countries.
+
+Noto Serif:
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+Noto Sans:
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+
+The copyright notice embedded in the font (name ID 0):
+(c) 2017-2024 Adobe (http://www.adobe.com/).
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

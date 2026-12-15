@@ -12,7 +12,7 @@ describe('Legend font registry', () => {
     expect(new Set(LEGEND_FONT_PRESETS.map(font => font.id)).size).toBe(8)
     const weights = [400, 400, 800, 400, 600, 700, 600, 400]
     const licenses = ['OFL-1.1', 'OFL-1.1', 'MPLUS', 'MODI-MPLUS', 'OFL-1.1', 'MPLUS', 'MOJI-WAKU-TERMS', '851-TERMS']
-    const sliced = ['neutral', 'modern', 'kawaii', 'gothic', 'pixel']
+    const sliced = ['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric']
     LEGEND_FONT_PRESETS.forEach((font, i) => {
       const licenseFile = assets[i].replace(/-(400|600|700|800)$/, '') + (licenses[i] === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt')
       expect(font.delivery).toBe(sliced.includes(font.id) ? 'slices' : 'whole')
@@ -26,9 +26,9 @@ describe('Legend font registry', () => {
         expect(existsSync('public/fonts/legend/' + assets[i] + '.woff2')).toBe(false)
         expect(existsSync('fonts-src/legend/' + assets[i] + '.woff2')).toBe(true)
       } else {
+        expect(font.id).toBe('neo-retro')
         expect(font.assetUrl).toBe('/fonts/legend/' + assets[i] + '.woff2')
         expect(font.licenseAssetUrl).toBe('/fonts/legend/licenses/' + licenseFile)
-        if (font.id !== 'neo-retro') expect(existsSync('public' + font.assetUrl)).toBe(true)
       }
       expect(existsSync('public' + font.licenseAssetUrl)).toBe(true)
       expect(font.canSubset).toBe(true)
@@ -45,7 +45,7 @@ describe('Legend font registry', () => {
   })
   it('uses bundled Noto fallback, normal weights and swap without eager font loading', () => {
     // Only Neo Retro (in development) is here: every other preset's rules come from its file list (slices.ts),
-    // with a unicode-range, when it is used. Starlight and Electric too, though each is one whole file.
+    // with a unicode-range, when it is used.
     expect((LEGEND_FONT_FACE_CSS.match(/@font-face/g) ?? []).length).toBe(1)
     expect((LEGEND_FONT_FACE_CSS.match(/font-display:swap/g) ?? []).length).toBe(1)
     expect(LEGEND_FONT_FACE_CSS).toContain('font-family:"Legend Kaisotai Next UP B"')

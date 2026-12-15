@@ -86,9 +86,9 @@ export function legendFontText(visual: LayoutVisualModel): string {
 
 /**
  * The Legend Font files the PNG needs for `text`: of the chosen preset, the files drawing its characters; for the
- * characters it lacks or maps to an empty glyph, Neutral's files (the next font of the family list). A preset kept
- * whole is one file. The preset's files come with the unicode-range they have on the page; Neutral's with just the
- * characters of `text` they are used for.
+ * characters it lacks or maps to an empty glyph, Neutral's files (the next font of the family list). The preset's
+ * files come with the unicode-range they have on the page; Neutral's with just the characters of `text` they are
+ * used for.
  * The preset's file holding the space always comes along: the first font that has it sets the baseline that
  * dominant-baseline="central" uses, as the whole font did.
  */

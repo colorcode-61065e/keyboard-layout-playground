@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it } from 'vitest'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from './registry'
 import type { LegendFontPresetId } from './registry'
@@ -13,7 +13,7 @@ const set = async (id: LegendFontPresetId) => (await legendFontSliceSet(id))!
 const publicFile = (url: string) => 'public' + url
 
 describe('the generated slices', () => {
-  it.each(['modern', 'kawaii', 'gothic', 'pixel'] as const)('%s: files that exist, named by their content, holding disjoint characters', async id => {
+  it.each(['modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const)('%s: files that exist, named by their content, holding disjoint characters', async id => {
     const slices = await set(id)
     expect(slices.delivery).toBe('slices')
     expect(slices.files.length).toBeGreaterThan(100)
@@ -30,8 +30,17 @@ describe('the generated slices', () => {
     }
   })
 
+  it.each(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const)('%s: makes no file that the list leaves out, such as one of empty glyphs only', async id => {
+    const slices = await set(id)
+    const own = slices.files.filter(file => file.url.startsWith('/fonts/legend/'))
+    const folder = own[0].url.replace(/[^/]+$/, '')
+    const made = readdirSync(publicFile(folder)).filter(name => name.endsWith('.woff2')).sort()
+    expect(made).toEqual(own.map(file => file.url.slice(folder.length)).sort())
+    for (const file of slices.files) expect(file.unicodeRange, file.url).toMatch(/^U\+/)
+  })
+
   it('serves the license files and the README next to each sliced font', async () => {
-    for (const id of ['neutral', 'modern', 'kawaii', 'gothic', 'pixel'] as const) {
+    for (const id of ['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const) {
       const folder = (await set(id)).files.at(-1)!.url.replace(/[^/]+$/, '')
       expect(existsSync(publicFile(folder + 'README.txt')), id).toBe(true)
       const readme = readFileSync(publicFile(folder + 'README.txt'), 'utf8')
@@ -76,13 +85,27 @@ describe('the generated slices', () => {
     for (const id of ['gothic', 'electric'] as const) expect(legendFontFilesFor(await set(id), [0x200b, 0x200d]).missing).toEqual([])
   })
 
-  it('lists the characters of the presets kept whole, with their single file', async () => {
-    for (const id of ['starlight', 'electric'] as const) {
-      const whole = await set(id)
-      expect(whole.delivery).toBe('whole')
-      expect(whole.files).toHaveLength(1)
-      expect(whole.files[0].url).toBe(preset(id).assetUrl)
+  it.each([
+    ['starlight', 'hakkou-mincho-600', ['hakkou-mincho-OFL.txt', 'hakkou-mincho-SOURCE.txt']],
+    ['electric', '851-gochikakutto-400', ['851-gochikakutto-SOURCE.txt']],
+  ] as const)('%s: slices its font like the other presets, with its license files next to the slices', async (id, folder, licenses) => {
+    const slices = await set(id)
+    expect(SLICED_LEGEND_FONT_PRESETS).toContain(id)
+    expect(preset(id).delivery).toBe('slices')
+    expect(preset(id).assetUrl).toBeNull()
+    for (const file of slices.files) expect(file.url.startsWith('/fonts/legend/' + folder + '/'), file.url).toBe(true)
+    // The license file the registry names is one of them, and is served; the whole font is not.
+    expect(preset(id).licenseAssetUrl).toBe('/fonts/legend/' + folder + '/' + licenses[0])
+    for (const name of licenses) {
+      expect(readFileSync(publicFile('/fonts/legend/' + folder + '/' + name))).toEqual(readFileSync('fonts-src/legend/licenses/' + name))
+      expect(existsSync('public/fonts/legend/licenses/' + name), name).toBe(false)
     }
+    expect(existsSync('public/fonts/legend/' + folder + '.woff2')).toBe(false)
+    // A text of a few characters takes a few small files, not the font.
+    expect(legendFontFilesFor(slices, codepointsOf('Esc かな A')).files.length).toBeLessThanOrEqual(3)
+  })
+
+  it('has no file list for Neo Retro, which is not sliced', async () => {
     expect(await legendFontSliceSet('neo-retro')).toBeUndefined()
   })
 })
@@ -146,18 +169,24 @@ describe('adding the rules to the page', () => {
     expect(document.head.querySelector('style[data-legend-font-faces="kawaii"]')).toBeNull()
   })
 
-  it('adds a preset kept whole as its one file, with the characters it draws as the unicode-range', async () => {
-    expect(SLICED_LEGEND_FONT_PRESETS).not.toContain('electric')
-    await loadLegendFontFaces(resolveLegendFontPreset('electric'))
-    const rules = document.head.querySelector('style[data-legend-font-faces="electric"]')!.textContent!.split('\n')
-    expect(rules).toHaveLength(1)
-    expect(rules[0]).toContain('font-family:"Legend 851 Gochikakutto";src:url("' + resolveLegendFontPreset('electric').assetUrl + '")')
-    const range = parseUnicodeRange(rules[0].match(/unicode-range:([^;]+);/)![1])
+  it.each([
+    ['electric', 'Legend 851 Gochikakutto', '/fonts/legend/851-gochikakutto-400/', 400],
+    ['starlight', 'Legend Hakkou Mincho', '/fonts/legend/hakkou-mincho-600/', 600],
+  ] as const)('%s: adds one rule per slice, each with the characters it draws', async (id, family, folder, weight) => {
+    await loadLegendFontFaces(resolveLegendFontPreset(id))
+    const rules = document.head.querySelector(`style[data-legend-font-faces="${id}"]`)!.textContent!.split('\n')
+    expect(rules).toHaveLength((await set(id)).files.length)
+    expect(rules.length).toBeGreaterThan(100)
+    for (const rule of rules) {
+      expect(rule).toContain(`font-family:"${family}";src:url("${folder}`)
+      expect(rule).toContain(`font-weight:${weight};`)
+      expect(rule).toMatch(/unicode-range:U\+/)
+    }
+    const range = parseUnicodeRange(rules.map(rule => rule.match(/unicode-range:([^;]+);/)![1]).join(','))
     expect(rangesHave(range, 0x20)).toBe(true)
     expect(rangesHave(range, 'A'.codePointAt(0)!)).toBe(true)
-    expect(rangesHave(range, '♡'.codePointAt(0)!)).toBe(false)
-    await loadLegendFontFaces(resolveLegendFontPreset('starlight'))
-    expect(document.head.querySelector('style[data-legend-font-faces="starlight"]')!.textContent).toContain('unicode-range:U+')
+    // Electric's ♡ is an empty glyph, left to Neutral; Starlight draws it.
+    expect(rangesHave(range, '♡'.codePointAt(0)!)).toBe(id === 'starlight')
   })
 
   it('adds nothing for Neo Retro, whose rule is in LEGEND_FONT_FACE_CSS', async () => {

@@ -1,0 +1,36 @@
+851ゴチカクット (851Gkktt): slices made by Keyboard Layout Playground
+============================================================
+
+These woff2 files are a modified version of 851ゴチカクット (851Gkktt): the font is split into
+117 files by Unicode range (subsetting), so that a web page loads only the files
+holding the characters it shows. Nothing else in the design was changed.
+
+Changes made to the original font
+- Split by Unicode range: the ranges of @fontsource/noto-sans-jp 5.3.2, plus one
+  file ("rest") for the characters no range holds.
+- Characters with an empty glyph: 9863 characters of the font, apart from those
+  blank by design (below), have a glyph with no outline. The files still hold them
+  unchanged, but they are left out of the unicode-range lists in the app, so a browser
+  draws them with Noto Sans JP instead of drawing nothing.
+  5 of the ranges hold only such characters: no file is made for them.
+  Characters blank by design stay in the lists even with an empty glyph: Unicode
+  White_Space (the space among them), Default_Ignorable_Code_Point, control characters
+  and the Braille blank U+2800.
+- Glyph outlines, hinting and default OpenType layout features kept as they are.
+  Every name record (copyright, license, version) is kept unchanged.
+- Converted to WOFF2.
+
+Original font
+- File: fonts-src/legend/851-gochikakutto-400.woff2 (in the repository; not served)
+- SHA-256: 01137cca89dfffab86086ede853d58892399122a56475062965898cc02791706
+
+License
+- The 851 font series terms of 8:51:22 pm (see SOURCE). The license and source files are next to these slices:
+  851-gochikakutto-SOURCE.txt
+- The same terms apply to these modified files.
+
+How to make the files again
+  npm ci
+  npm run fonts:slice
+Tools: harfbuzzjs 1.6.4 (hb-subset), wawoff2 2.0.1. With the same tools and
+sources the files come out byte for byte the same; `npm run fonts:slice -- --check` tells.
