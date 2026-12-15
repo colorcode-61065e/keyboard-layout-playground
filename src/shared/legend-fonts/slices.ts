@@ -35,10 +35,10 @@ const SETS: Partial<Record<LegendFontPresetId, () => Promise<{ default: LegendFo
 export const SLICED_LEGEND_FONT_PRESETS: readonly LegendFontPresetId[] = LEGEND_FONT_PRESETS
   .filter(preset => preset.delivery === 'slices').map(preset => preset.id)
 
-
-/** The files of a preset, from its own code chunk; none for Neo Retro, which is not sliced or listed. */
+/** Whether a preset has a generated file list: all but Neo Retro. */
 export const hasLegendFontFileList = (id: LegendFontPresetId) => SETS[id] !== undefined
 
+/** The files of a preset, from its own code chunk; none for Neo Retro, which is not sliced or listed. */
 export async function legendFontSliceSet(id: LegendFontPresetId): Promise<LegendFontSliceSet | undefined> {
   const load = SETS[id]
   return load ? (await load()).default : undefined
