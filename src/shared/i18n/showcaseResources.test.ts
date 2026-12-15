@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest'
 import { appI18n } from './i18n'
 import { en, ja } from './resources'
 import { inspectResourceContract } from './resourceContract'
+import { PRODUCTION_PAGES } from '../../app/productionPages'
 
 /**
- * The modules the production build reaches from src/main.tsx through static imports: what the main chunk holds.
+ * The modules the production build reaches from an entry through static imports: what its first chunks hold.
  * Dynamic import() (the development app, the TOML editor, fonts-ja.css) and `import type` are not followed.
  */
 function staticImports(entry: string): Set<string> {
@@ -53,11 +54,12 @@ describe('the development pages\' texts', () => {
     expect(appI18n.t('touchDebug.none', { lng: 'ja' })).toBe(showcaseResources.ja.touchDebug.none)
   })
 
-  it('are not reached from the production entry, so production does not ship them', () => {
-    const reached = [...staticImports('src/main.tsx')].map(path => path.replace(/\\/g, '/'))
-    expect(reached).toContain('src/App.tsx')
+  it.each(Object.values(PRODUCTION_PAGES).map(page => page.entry))('are not reached from the production entry %s, so production does not ship them', entry => {
+    const reached = [...staticImports(entry)].map(path => path.replace(/\\/g, '/'))
+    expect(reached).toContain('src/app/PageShell.tsx')
     expect(reached).toContain('src/shared/i18n/resources.ts')
     expect(reached.filter(path => /showcase/i.test(path))).toEqual([])
     expect(reached).not.toContain('src/DevelopmentApp.tsx')
+    expect(reached).not.toContain('src/App.tsx')
   })
 })

@@ -8,8 +8,12 @@ const { render, createRoot } = vi.hoisted(() => {
   return { render, createRoot: vi.fn(() => ({ render })) }
 })
 vi.mock('react-dom/client', () => ({ createRoot }))
-vi.mock('../App.tsx', () => ({ default: () => null }))
 vi.mock('../DevelopmentApp.tsx', () => ({ default: () => null }))
+vi.mock('./LayoutEditorPage', () => ({ LayoutEditorPage: () => null }))
+vi.mock('../features/toml-guide/TomlGuidePage', () => ({ TomlGuidePage: () => null }))
+
+// Each page starts from its own HTML's entry (PRODUCTION_PAGES[page].entry): the guide's paths load the guide's.
+const startPage = (canonicalPath: string) => canonicalPath === '/guide' ? import('../entries/toml-guide') : import('../main')
 
 type TagWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void }
 const browserWindow = window as TagWindow
@@ -195,7 +199,7 @@ describe('application startup', () => {
       if (node instanceof HTMLScriptElement) scripts.push(node)
       return node
     })
-    await import('../main')
+    await startPage(canonicalPath)
     expect(scripts).toHaveLength(1)
     expect(commands()[2][2]).toHaveProperty('page_location', 'https://klp.indivijewel.app' + canonicalPath)
     expect(commands()[2][2]).toHaveProperty('page_title', title)
