@@ -199,14 +199,42 @@ export function unionBounds(first: Bounds, second: Bounds): Bounds {
     maxX: Math.max(first.maxX, second.maxX), maxY: Math.max(first.maxY, second.maxY) }
 }
 
+/**
+ * The image edges are kept on a grid of 1/10000 u (0.0128 px at 128 px/u, 0.0256 px at 256 px/u).
+ * Measured boxes are single-precision floats and padding is any decimal the user typed, so the
+ * raw edges carry noise such as 4.0000003 that showed up as 536.0000038 px, or as one extra PNG
+ * pixel after Math.ceil. Edges move outward to the grid, so nothing painted is cut; an edge
+ * within IMAGE_EDGE_TOLERANCE_U past a grid line is float noise and stays on that line. The grid
+ * holds the drawn edges of the renderer (half a 0.015 u group stroke is 0.0075 u), so a layout
+ * whose edges are already exact keeps its place to the pixel.
+ */
+export const IMAGE_EDGE_GRID_PER_U = 10000
+export const IMAGE_EDGE_TOLERANCE_U = 1e-5
+
+function gridFloor(value: number): number {
+  return Math.floor(value * IMAGE_EDGE_GRID_PER_U + IMAGE_EDGE_TOLERANCE_U * IMAGE_EDGE_GRID_PER_U)
+}
+
+function gridCeil(value: number): number {
+  return Math.ceil(value * IMAGE_EDGE_GRID_PER_U - IMAGE_EDGE_TOLERANCE_U * IMAGE_EDGE_GRID_PER_U)
+}
+
+/** Grid steps between two edges that finalizeImageBounds already put on the grid. */
+function gridSpan(min: number, max: number): number {
+  return Math.round((max - min) * IMAGE_EDGE_GRID_PER_U)
+}
+
 export function finalizeImageBounds(artworkBounds: Bounds, padding: number): ImageOutputBounds | undefined {
   const values = [artworkBounds.minX, artworkBounds.minY, artworkBounds.maxX, artworkBounds.maxY, padding]
   if (values.some(value => !Number.isFinite(value)) || padding < 0
     || artworkBounds.maxX <= artworkBounds.minX || artworkBounds.maxY <= artworkBounds.minY) return undefined
-  const viewBox = { minX: artworkBounds.minX - padding, minY: artworkBounds.minY - padding,
-    maxX: artworkBounds.maxX + padding, maxY: artworkBounds.maxY + padding }
-  const width = (viewBox.maxX - viewBox.minX) * SVG_PIXELS_PER_U
-  const height = (viewBox.maxY - viewBox.minY) * SVG_PIXELS_PER_U
+  const grid = { minX: gridFloor(artworkBounds.minX - padding), minY: gridFloor(artworkBounds.minY - padding),
+    maxX: gridCeil(artworkBounds.maxX + padding), maxY: gridCeil(artworkBounds.maxY + padding) }
+  const viewBox = { minX: grid.minX / IMAGE_EDGE_GRID_PER_U, minY: grid.minY / IMAGE_EDGE_GRID_PER_U,
+    maxX: grid.maxX / IMAGE_EDGE_GRID_PER_U, maxY: grid.maxY / IMAGE_EDGE_GRID_PER_U }
+  // Integer grid steps times px/u, divided once: an exact size such as 4 u gives exactly 512.
+  const width = (grid.maxX - grid.minX) * SVG_PIXELS_PER_U / IMAGE_EDGE_GRID_PER_U
+  const height = (grid.maxY - grid.minY) * SVG_PIXELS_PER_U / IMAGE_EDGE_GRID_PER_U
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
 }
@@ -217,13 +245,35 @@ export function computePngRasterBounds(artworkBounds: Bounds, padding: number,
   if (!PNG_RESOLUTIONS.includes(resolution as PngResolution)) return undefined
   const base = finalizeImageBounds(artworkBounds, padding)
   if (!base) return undefined
-  const width = Math.ceil((base.viewBox.maxX - base.viewBox.minX) * resolution)
-  const height = Math.ceil((base.viewBox.maxY - base.viewBox.minY) * resolution)
+  const width = Math.ceil(gridSpan(base.viewBox.minX, base.viewBox.maxX) * resolution / IMAGE_EDGE_GRID_PER_U)
+  const height = Math.ceil(gridSpan(base.viewBox.minY, base.viewBox.maxY) * resolution / IMAGE_EDGE_GRID_PER_U)
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return undefined
   const viewBox = { ...base.viewBox, maxX: base.viewBox.minX + width / resolution,
     maxY: base.viewBox.minY + height / resolution }
   if (![viewBox.maxX, viewBox.maxY].every(Number.isFinite)) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
+}
+
+/** viewBox attribute text; the subtraction for its size must not bring float noise back. */
+export function imageViewBoxAttribute(viewBox: Bounds): string {
+  const clean = (value: number) => Math.round(value * 1e9) / 1e9
+  return [viewBox.minX, viewBox.minY, viewBox.maxX - viewBox.minX, viewBox.maxY - viewBox.minY].map(clean).join(' ')
+}
+
+/** Pixel sizes for people: at most two decimals, trailing zeros dropped (536.125 → 536.13, 512 → 512). */
+export function formatImagePixels(value: number): string {
+  return String(Math.round(value * 100) / 100)
+}
+
+/**
+ * The measurement SVG lays text out at the export scale. Chromium sizes the font of SVG text
+ * by the on-screen scale; at 1 px/u a legend is about 0.3 px tall and its box comes back
+ * far larger than the glyphs, which added padding the settings never asked for.
+ */
+export function measurementImageBounds(formalBounds: Bounds): { readonly viewBox: string; readonly width: number; readonly height: number } {
+  const width = (formalBounds.maxX - formalBounds.minX) * SVG_PIXELS_PER_U
+  const height = (formalBounds.maxY - formalBounds.minY) * SVG_PIXELS_PER_U
+  return { viewBox: imageViewBoxAttribute(formalBounds), width, height }
 }
 
 export function pngDimensionsWithinProductLimit(width: number, height: number): boolean {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
-import { authorTextForImage, computePngRasterBounds, finalizeImageBounds, IMAGE_AUTHOR_PREFIX,
-  IMAGE_METADATA_TOKENS, imageSettingsIdentity, imageTextLines, metadataTextForImage,
-  pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
+import { authorTextForImage, computePngRasterBounds, finalizeImageBounds, formatImagePixels, IMAGE_AUTHOR_PREFIX,
+  IMAGE_METADATA_TOKENS, imageSettingsIdentity, imageTextLines, imageViewBoxAttribute, measurementImageBounds,
+  metadataTextForImage, pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
 
 const font = { fontFamily: '"Noto Sans JP", sans-serif', fontWeight: 400, fontStyle: 'normal' as const }
 function fixture() {
@@ -141,8 +141,9 @@ describe('image export preparation', () => {
     const exactHeight = (artwork.maxY - artwork.minY + .1) * resolution
     expect(result.width).toBe(Math.ceil(exactWidth))
     expect(result.height).toBe(Math.ceil(exactHeight))
-    expect(result.viewBox.minX).toBe(artwork.minX - .05)
-    expect(result.viewBox.minY).toBe(artwork.minY - .05)
+    // The edges are the exact decimals, not the float sums such as 0.15000000000000002.
+    expect(result.viewBox.minX).toBe(-1.175)
+    expect(result.viewBox.minY).toBe(.15)
     expect((result.viewBox.maxX - result.viewBox.minX) * resolution).toBeCloseTo(result.width, 10)
     expect((result.viewBox.maxY - result.viewBox.minY) * resolution).toBeCloseTo(result.height, 10)
     expect(result.viewBox.maxX).toBeGreaterThanOrEqual(artwork.maxX + .05)
@@ -158,5 +159,65 @@ describe('image export preparation', () => {
     expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0, 128)).toMatchObject({ width: 5120, height: 5120 })
     expect(finalizeImageBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0)).toMatchObject({ width: 5120, height: 5120 })
     expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 1, maxY: 1 }, 0, 96)).toBeUndefined()
+  })
+})
+
+/** What getBBox gives back: a single-precision float. */
+const f32 = (value: number) => Math.fround(value)
+
+describe('image size without float noise', () => {
+  // A 3.25 × 1.83 u key area measured in single precision, the kind of input that showed 536.0000038 px.
+  const measured = { minX: f32(-.0000001), minY: f32(.0000002), maxX: f32(3.2500000298), maxY: f32(1.8300000131) }
+
+  it('gives exact SVG sizes when the measured edges carry float noise', () => {
+    const bounds = finalizeImageBounds(measured, .5)!
+    expect(bounds.width).toBe(544)
+    expect(bounds.height).toBe(362.24)
+    expect(bounds.viewBox).toEqual({ minX: -.5, minY: -.5, maxX: 3.75, maxY: 2.33 })
+    expect(imageViewBoxAttribute(bounds.viewBox)).toBe('-0.5 -0.5 4.25 2.83')
+  })
+
+  it.each([[64, 256], [128, 512], [256, 1024]])('gives an exact 4 u image %s px/u PNG of %s px, not one more', (resolution, pixels) => {
+    const fourU = { minX: f32(.5 - 1e-7), minY: f32(.5 - 1e-7), maxX: f32(3.5 + 1e-7), maxY: f32(3.5 + 1e-7) }
+    expect(computePngRasterBounds(fourU, .5, resolution)).toMatchObject({ width: pixels, height: pixels })
+    expect(finalizeImageBounds(fourU, .5)).toMatchObject({ width: 512, height: 512 })
+  })
+
+  it('moves a real overflow outward to the 1/10000 u grid so nothing painted is cut', () => {
+    const bounds = finalizeImageBounds({ minX: -.00043, minY: 0, maxX: 1.23456, maxY: 1 }, .3)!
+    expect(bounds.viewBox).toEqual({ minX: -.3005, minY: -.3, maxX: 1.5346, maxY: 1.3 })
+    expect(bounds.width).toBe(234.8928)
+    expect(bounds.height).toBe(204.8)
+    expect(computePngRasterBounds({ minX: -.00043, minY: 0, maxX: 1.23456, maxY: 1 }, .3, 64)).toMatchObject({ width: 118, height: 103 })
+  })
+
+  it('keeps exact drawn edges such as half a group stroke where they are', () => {
+    // The default layout: keys 7.6 × 4.3 u and a group frame 0.1 u out with a 0.015 u stroke.
+    const measured = { minX: f32(-.1075), minY: 0, maxX: f32(7.7075), maxY: f32(4.4075) }
+    const bounds = finalizeImageBounds(measured, .5)!
+    expect(bounds.viewBox).toEqual({ minX: -.6075, minY: -.5, maxX: 8.2075, maxY: 4.9075 })
+    expect([bounds.width, bounds.height]).toEqual([1128.32, 692.16])
+    expect(computePngRasterBounds(measured, .5, 128)).toMatchObject({ width: 1129, height: 693 })
+  })
+
+  it('keeps typed padding exact on the grid', () => {
+    for (const padding of [0, .1, .25, .3, .5, 1.7]) {
+      const bounds = finalizeImageBounds({ minX: 0, minY: 0, maxX: 4.25, maxY: 1 }, padding)!
+      expect(bounds.viewBox.minX).toBe(0 - padding)
+      expect(bounds.viewBox.maxX).toBe(Number((4.25 + padding).toFixed(3)))
+      expect(String(bounds.width)).toMatch(/^\d+(\.\d{1,4})?$/)
+    }
+  })
+
+  it('shows sizes with at most two decimals and no trailing zeros', () => {
+    expect(formatImagePixels(536.0000038146973)).toBe('536')
+    expect(formatImagePixels(298.2400016784668)).toBe('298.24')
+    expect(formatImagePixels(234.8928)).toBe('234.89')
+    expect(formatImagePixels(204.8)).toBe('204.8')
+    expect(formatImagePixels(512)).toBe('512')
+  })
+
+  it('lays out the measurement SVG at the export scale of 128 px/u', () => {
+    expect(measurementImageBounds({ minX: -2, minY: 1, maxX: 2.25, maxY: 4 })).toEqual({ viewBox: '-2 1 4.25 3', width: 544, height: 384 })
   })
 })

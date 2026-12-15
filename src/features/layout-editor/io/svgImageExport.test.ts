@@ -138,4 +138,57 @@ describe('image export measurement', () => {
       issues: [expect.objectContaining({ code: 'image.measurement_failed' })],
     })
   })
+
+  /** The svg each measured element sat in, as its attributes were while it was measured. */
+  function measuringRoots(picker: Picker = () => undefined) {
+    const roots: { tag: string; role: string | null; viewBox: string | null; width: string | null; height: string | null;
+      styleWidth: string; styleHeight: string }[] = []
+    return { roots, picker: (element: Element) => {
+      const svg = element.closest('svg')!
+      roots.push({ tag: element.tagName, role: element.getAttribute('data-export-metadata'), viewBox: svg.getAttribute('viewBox'),
+        width: svg.getAttribute('width'), height: svg.getAttribute('height'),
+        styleWidth: (svg as unknown as HTMLElement).style.width, styleHeight: (svg as unknown as HTMLElement).style.height })
+      return picker(element)
+    } }
+  }
+
+  it('measures in an svg laid out at the export scale of 128 px/u, not at 1 px/u', async () => {
+    const { roots, picker } = measuringRoots()
+    const layout = layoutWithLegend(MARK)
+    const key = createDefaultKey({ id: 'wide', position: { x: 0, y: 0 }, primary: { width: 2.25, height: 1 } })
+    key.legend.text.center = MARK
+    layout.keys = [key]
+    pick = picker
+    await generateSvgImage(layout, createInitialImageExportSettings(layout), legendFontExternalRenderSpec(resolveLegendFontPreset('neutral')))
+    expect(roots.length).toBeGreaterThan(0)
+    for (const root of roots) {
+      expect(root).toMatchObject({ viewBox: '0 0 2.25 1', width: '288', height: '128', styleWidth: '288px', styleHeight: '128px' })
+    }
+  })
+
+  it('measures the title and author in the same 128 px/u svg', async () => {
+    const { roots, picker } = measuringRoots()
+    const layout = layoutWithLegend(MARK)
+    layout.metadata.name = 'Title'
+    layout.metadata.author = 'Me'
+    ;(window.SVGElement.prototype as unknown as Record<string, unknown>).getComputedTextLength = () => 1
+    pick = picker
+    try {
+      await generateSvgImage(layout, { ...createInitialImageExportSettings(layout), showTitleInImage: true, showAuthorInImage: true },
+        legendFontExternalRenderSpec(resolveLegendFontPreset('neutral')))
+    } finally {
+      delete (window.SVGElement.prototype as unknown as Record<string, unknown>).getComputedTextLength
+    }
+    const metadata = roots.filter(root => root.role !== null)
+    expect(metadata.map(root => root.role).sort()).toEqual(['author', 'title'])
+    for (const root of metadata) expect(root).toMatchObject({ viewBox: '0 0 1 1', width: '128', height: '128' })
+  })
+
+  it('writes the final svg size and viewBox without float noise', async () => {
+    const result = await exportWith(MARK, legendText({ x: Math.fround(.1), y: Math.fround(.2), width: Math.fround(.8), height: Math.fround(1.2300001) }))
+    const root = /<svg[^>]*>/.exec(result.svgText)![0]
+    expect(root).toMatch(/ width="\d+(\.\d{1,4})?"/)
+    expect(root).toMatch(/ height="\d+(\.\d{1,4})?"/)
+    expect(/viewBox="([^"]+)"/.exec(root)![1].split(' ').every(value => /^-?\d+(\.\d{1,4})?$/.test(value))).toBe(true)
+  })
 })
