@@ -3,8 +3,8 @@ import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import type { Bounds } from '../../../core/geometry/rect'
 import { computePngRasterBounds, finalizeImageBounds, pngDimensionsWithinProductLimit,
-  IMAGE_METADATA_TOKENS, imageTextLines, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, prepareImageExport,
-  unionBounds } from '../../../core/rendering/imageExport'
+  IMAGE_METADATA_TOKENS, imageTextLines, imageViewBoxAttribute, measurementImageBounds, PNG_MAX_LONG_EDGE,
+  PNG_MAX_PIXELS, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
@@ -48,8 +48,8 @@ export interface ExportMetadataLayout {
   readonly bounds: Bounds
 }
 
-function rootStyle(): React.CSSProperties {
-  return { position: 'fixed', left: '-100000px', top: '-100000px', width: '1024px', height: '1024px',
+function rootStyle(width: number, height: number): React.CSSProperties {
+  return { position: 'fixed', left: '-100000px', top: '-100000px', width: `${width}px`, height: `${height}px`,
     overflow: 'visible', opacity: 0, pointerEvents: 'none' }
 }
 
@@ -74,10 +74,13 @@ function ExportSvg({ prepared, resourceNamespace, bounds, embeddedStyle, metadat
   finalVisual?: LayoutVisualModel
 }) {
   const box = bounds?.viewBox
+  // Without final bounds this is the measurement SVG: the same px/u as the export, so text
+  // is laid out at the size it is drawn (see measurementImageBounds).
+  const measurement = bounds ? undefined : measurementImageBounds(prepared.formalBounds)
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
-    {...(bounds ? { width: bounds.width, height: bounds.height,
-      viewBox: `${box!.minX} ${box!.minY} ${box!.maxX - box!.minX} ${box!.maxY - box!.minY}` } : {})}
-    style={bounds ? undefined : rootStyle()}>
+    {...(bounds ? { width: bounds.width, height: bounds.height, viewBox: imageViewBoxAttribute(box!) }
+      : { width: measurement!.width, height: measurement!.height, viewBox: measurement!.viewBox })}
+    style={measurement ? rootStyle(measurement.width, measurement.height) : undefined}>
     {embeddedStyle && <style>{embeddedStyle}</style>}
     {bounds && prepared.settings.background === 'document' && <rect data-export-background=""
       x={box!.minX} y={box!.minY} width={box!.maxX - box!.minX} height={box!.maxY - box!.minY}
@@ -112,7 +115,7 @@ function finiteBounds(bounds: Bounds): boolean {
     && bounds.maxX > bounds.minX && bounds.maxY > bounds.minY
 }
 
-function transformedElementBounds(element: SVGGraphicsElement, root: SVGSVGElement): Bounds | null | undefined {
+function transformedElementBounds(element: SVGGraphicsElement, root: SVGGraphicsElement): Bounds | null | undefined {
   const box = element.getBBox()
   if (![box.x, box.y, box.width, box.height].every(Number.isFinite) || box.width < 0 || box.height < 0) return undefined
   const stroke = element.getAttribute('stroke')
@@ -151,7 +154,9 @@ function measureArtwork(svg: SVGSVGElement, formalBounds: Bounds): Bounds {
   if (elements.length === 0) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork contains no measurable graphics.')])
   for (const element of elements) {
     let measured: Bounds | null | undefined
-    try { measured = transformedElementBounds(element, svg) } catch { measured = undefined }
+    // Relative to the untransformed artwork group, whose user space is the viewBox space in u.
+    // The outermost svg's own getCTM() is not used: browsers differ on whether it holds the viewBox scale.
+    try { measured = transformedElementBounds(element, artwork) } catch { measured = undefined }
     if (measured === undefined) throw new ImageExportFailure([issue('image.measurement_failed', 'An artwork element could not be measured safely.')])
     if (measured === null) continue
     result = unionBounds(result, measured)

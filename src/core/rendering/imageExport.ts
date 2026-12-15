@@ -226,6 +226,23 @@ export function computePngRasterBounds(artworkBounds: Bounds, padding: number,
   return { artwork: artworkBounds, viewBox, width, height }
 }
 
+/** viewBox attribute text; the subtraction for its size must not bring float noise back. */
+export function imageViewBoxAttribute(viewBox: Bounds): string {
+  const clean = (value: number) => Math.round(value * 1e9) / 1e9
+  return [viewBox.minX, viewBox.minY, viewBox.maxX - viewBox.minX, viewBox.maxY - viewBox.minY].map(clean).join(' ')
+}
+
+/**
+ * The measurement SVG lays text out at the export scale. Chromium sizes the font of SVG text
+ * by the on-screen scale; at 1 px/u a legend is about 0.3 px tall and its box comes back
+ * far larger than the glyphs, which added padding the settings never asked for.
+ */
+export function measurementImageBounds(formalBounds: Bounds): { readonly viewBox: string; readonly width: number; readonly height: number } {
+  const width = (formalBounds.maxX - formalBounds.minX) * SVG_PIXELS_PER_U
+  const height = (formalBounds.maxY - formalBounds.minY) * SVG_PIXELS_PER_U
+  return { viewBox: imageViewBoxAttribute(formalBounds), width, height }
+}
+
 export function pngDimensionsWithinProductLimit(width: number, height: number): boolean {
   return Number.isSafeInteger(width) && Number.isSafeInteger(height) && width > 0 && height > 0
     && Math.max(width, height) <= PNG_MAX_LONG_EDGE && width * height <= PNG_MAX_PIXELS

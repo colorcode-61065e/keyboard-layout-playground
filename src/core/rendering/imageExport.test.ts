@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
 import { authorTextForImage, computePngRasterBounds, finalizeImageBounds, IMAGE_AUTHOR_PREFIX,
   IMAGE_METADATA_TOKENS, imageSettingsIdentity, imageTextLines, metadataTextForImage,
-  pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
+  measurementImageBounds, pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
 
 const font = { fontFamily: '"Noto Sans JP", sans-serif', fontWeight: 400, fontStyle: 'normal' as const }
 function fixture() {
@@ -158,5 +158,9 @@ describe('image export preparation', () => {
     expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0, 128)).toMatchObject({ width: 5120, height: 5120 })
     expect(finalizeImageBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0)).toMatchObject({ width: 5120, height: 5120 })
     expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 1, maxY: 1 }, 0, 96)).toBeUndefined()
+  })
+
+  it('lays out the measurement SVG at the export scale of 128 px/u', () => {
+    expect(measurementImageBounds({ minX: -2, minY: 1, maxX: 2.25, maxY: 4 })).toEqual({ viewBox: '-2 1 4.25 3', width: 544, height: 384 })
   })
 })
