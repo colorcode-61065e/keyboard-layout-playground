@@ -1,14 +1,12 @@
-import { lazy, Suspense, useMemo, useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import { LayoutEditorPage } from './app/LayoutEditorPage'
-import type { ProductionPage } from './app/productionRouting'
-import { SiteNav } from './app/site/SiteNav'
+import { PageShell } from './app/PageShell'
+import type { ProductionPage } from './app/productionPages'
+import { TomlEditorPage } from './features/toml-editor/TomlEditorPage'
 import { TomlGuidePage } from './features/toml-guide/TomlGuidePage'
-import { LEGEND_FONT_FACE_CSS } from './shared/legend-fonts/registry'
-import { SiteNavSlotsContext } from './shared/ui/siteNavSlots'
 
-// The TOML editor brings CodeMirror; only visitors of that page download it.
-const TomlEditorPage = lazy(() => import('./features/toml-editor/TomlEditorPage').then(module => ({ default: module.TomlEditorPage })))
-
+// Every page in one app, for the development server (DevelopmentApp) and tests. Production does not use it: each
+// page's HTML loads its own entry (src/entries/), which renders PageShell with that page only.
 // Record keeps this in step with PRODUCTION_PAGES: a page without a component fails the build.
 const PAGE_COMPONENTS: Readonly<Record<ProductionPage, ComponentType>> = {
   'layout-sandbox': LayoutEditorPage,
@@ -17,16 +15,7 @@ const PAGE_COMPONENTS: Readonly<Record<ProductionPage, ComponentType>> = {
 }
 
 export function ProductionApp({ page }: { page: ProductionPage }) {
-  const Page = PAGE_COMPONENTS[page]
-  // The navigation's slots, filled by the page through portals.
-  const [brand, setBrand] = useState<HTMLElement | null>(null)
-  const [actions, setActions] = useState<HTMLElement | null>(null)
-  const slots = useMemo(() => ({ brand, actions }), [actions, brand])
-  return <>
-    <style>{LEGEND_FONT_FACE_CSS}</style>
-    <SiteNav page={page} brandSlotRef={setBrand} actionsSlotRef={setActions} />
-    <SiteNavSlotsContext.Provider value={slots}><Suspense fallback={null}><Page /></Suspense></SiteNavSlotsContext.Provider>
-  </>
+  return <PageShell page={page} Page={PAGE_COMPONENTS[page]} />
 }
 
 export default ProductionApp

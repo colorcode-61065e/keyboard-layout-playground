@@ -13,3 +13,5 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
 @media (max-width: 600px) { body { padding-bottom: env(safe-area-inset-bottom); } }
+/* Shown by a page whose own HTML did not answer (src/app/PageUnavailable.tsx). */
+.page-unavailable { padding: 24px 16px; }
