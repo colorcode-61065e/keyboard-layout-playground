@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import worker, { WORKER_HEADER, looksLikeFile } from './index'
-import type { Env } from './index'
+import worker from './index'
+import * as entry from './index'
+import { WORKER_HEADER, looksLikeFile } from './routes'
+import type { Env } from './routes'
 
 const INDEX_HTML = '<!doctype html><title>Keyboard Layout Playground</title>'
 
@@ -40,6 +42,10 @@ describe('looksLikeFile', () => {
 })
 
 describe('the Worker', () => {
+  it('exports only its handler: Cloudflare takes every export of the main module as an entrypoint', () => {
+    expect(Object.keys(entry)).toEqual(['default'])
+  })
+
   it.each(['/assets/missing-AbCd1234.js', '/fonts/legend/m-plus-1p-400/missing.0000000000.woff2', '/no-such-file.txt'])(
     'answers a missing file %s with a short 404 that no cache keeps, without asking the assets', async path => {
       const { response, asked } = answer(path + '?v=1')
