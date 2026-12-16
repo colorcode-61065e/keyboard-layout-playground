@@ -1,2 +1,16 @@
-# Cloudflare Pages response headers. Only paths listed here are changed; everything else keeps
-# the Pages defaults.
+# Cloudflare Workers static assets: response headers by path. Paths not listed here keep the default,
+# "Cache-Control: public, max-age=0, must-revalidate" (each visit asks again whether the file changed).
+#
+# Only files whose name carries a hash of their content are kept for a year without asking: a changed file
+# gets a new name, so a kept copy is never out of date. The build fails if a file in /assets/ has no hash
+# (vite.config.ts), and src/app/cacheHeaders.test.ts checks which public files these rules reach.
+# The pages, the README and license files next to the font slices, and favicon.svg have no hash in their
+# name and keep the default.
+
+# The build's JS, CSS and fonts: [name]-[hash].[ext]
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Font slices made by `npm run fonts:slice`: <range>.<hash>.woff2
+/fonts/legend/:font/:range.:hash.woff2
+  Cache-Control: public, max-age=31536000, immutable
