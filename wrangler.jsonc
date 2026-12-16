@@ -1,10 +1,14 @@
-// Cloudflare Workers (static assets). The build writes the app to dist/; every path that is not a
-// file there serves index.html, and the app resolves the path itself.
+// Cloudflare Workers (static assets). The build writes the app to dist/; every file there is served without the
+// Worker. A page opened at a path that is not a file gets index.html, and the app resolves the path itself.
+// Other requests for a path that is not a file go to worker/index.ts: a 404 for what looks like a file,
+// index.html for anything else.
 {
   "name": "keyboard-layout-playground",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
   },
   // Workers Builds deploys branches other than main with `wrangler preview`, which needs this block.
