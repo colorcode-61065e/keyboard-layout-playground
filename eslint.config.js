@@ -19,4 +19,11 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // The Worker in front of the static assets runs on Cloudflare, not in a page.
+    files: ['worker/**/*.ts'],
+    languageOptions: {
+      globals: globals.serviceworker,
+    },
+  },
 ])
