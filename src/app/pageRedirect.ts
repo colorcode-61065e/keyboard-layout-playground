@@ -1,7 +1,8 @@
 // The safety net of the per-page HTML: when the server answers a page's URL with another page's HTML (its
 // routing not in effect), the entry goes to the URL once more, so the server can answer with the right HTML.
 // Only once per URL in a short time: a server that keeps answering wrongly must not make the page go round. The
-// entry then shows the right page itself, loading its code (src/entries/start.tsx).
+// entry then shows a notice with a link to the URL instead of the page (PageUnavailable, src/entries/start.tsx):
+// an entry holds only its own page's code.
 
 const STORAGE_KEY = 'klp.pageRedirect'
 /** How long a redirect to a URL counts as just tried. */
@@ -13,7 +14,7 @@ function sessionStore(): Storage | undefined {
 
 /**
  * Whether to go to `target` now, noting that it was tried. False when it was tried within the window, or when
- * session storage is unavailable (no way to tell a repeat): the caller shows the page in place instead.
+ * session storage is unavailable (no way to tell a repeat): the caller then shows the notice instead.
  */
 export function claimPageRedirect(target: string, storage = sessionStore(), now = Date.now()): boolean {
   if (!storage) return false

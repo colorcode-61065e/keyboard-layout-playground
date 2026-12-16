@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { rm } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
@@ -15,6 +15,42 @@ function excludeLocalNeoRetroFontFromProduction(): Plugin {
     },
     async closeBundle() {
       await rm(outputPath, { force: true })
+    },
+  }
+}
+
+/** A name the build gives a file in /assets/: [name]-[hash].[ext], the hash being 8 URL-safe characters. */
+const HASHED_ASSET = /^[^/\\]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/
+
+/**
+ * The files in /assets/ (`files`, relative to it) that public/_headers must not keep for a year: a name without a
+ * hash, or a file the build did not write (`built`), such as one copied from public/assets/ under its own name.
+ */
+export function unhashedAssets(files: readonly string[], built: ReadonlySet<string>): string[] {
+  return files.filter(file => !HASHED_ASSET.test(file) || !built.has(file))
+}
+
+/** Fails the build when /assets/ holds a file without a content hash in its name (see public/_headers). */
+function onlyHashedAssets(): Plugin {
+  let assetsDir = ''
+  let prefix = ''
+  const built = new Set<string>()
+  return {
+    name: 'only-hashed-assets',
+    apply: 'build',
+    configResolved(config) {
+      assetsDir = resolve(config.root, config.build.outDir, config.build.assetsDir)
+      prefix = config.build.assetsDir + '/'
+    },
+    generateBundle(_options, bundle) {
+      for (const fileName of Object.keys(bundle)) if (fileName.startsWith(prefix)) built.add(fileName.slice(prefix.length))
+    },
+    async closeBundle() {
+      const files = (await readdir(assetsDir, { recursive: true })).map(file => file.replaceAll('\\', '/'))
+      const unhashed = unhashedAssets(files, built)
+      if (unhashed.length > 0) {
+        throw new Error(`${prefix} must only hold files named [name]-[hash].[ext] by the build, as public/_headers keeps them for a year: ${unhashed.join(', ')}`)
+      }
     },
   }
 }
@@ -42,7 +78,7 @@ function productionPages(): Plugin {
     name: 'production-pages',
     config: () => ({ build: { rolldownOptions: {
       input: Object.fromEntries(PRODUCTION_PAGE_IDS.map(page => [page, resolve(import.meta.dirname, PRODUCTION_PAGES[page].html)])),
-      // What two or more pages share (React, i18n, the navigation, the base CSS窶ｦ) goes into one chunk, so a page
+      // What two or more pages share (React, i18n, the navigation, the base CSS…) goes into one chunk, so a page
       // loads its own chunk and that one: few files, as each file is a request on every visit (they revalidate).
       output: { codeSplitting: { groups: [{ name: 'shared', minShareCount: 2 }] } },
     } } }),
@@ -65,7 +101,5 @@ function productionPages(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), excludeLocalNeoRetroFontFromProduction(), productionPages()],
-  // Pyodide only runs in a module worker (the Death Metal Logo Generator's worker imports it).
-  worker: { format: 'es' },
+  plugins: [react(), excludeLocalNeoRetroFontFromProduction(), productionPages(), onlyHashedAssets()],
 })
