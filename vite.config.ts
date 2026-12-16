@@ -78,7 +78,7 @@ function productionPages(): Plugin {
     name: 'production-pages',
     config: () => ({ build: { rolldownOptions: {
       input: Object.fromEntries(PRODUCTION_PAGE_IDS.map(page => [page, resolve(import.meta.dirname, PRODUCTION_PAGES[page].html)])),
-      // What two or more pages share (React, i18n, the navigation, the base CSS窶ｦ) goes into one chunk, so a page
+      // What two or more pages share (React, i18n, the navigation, the base CSS…) goes into one chunk, so a page
       // loads its own chunk and that one: few files, as each file is a request on every visit (they revalidate).
       output: { codeSplitting: { groups: [{ name: 'shared', minShareCount: 2 }] } },
     } } }),
@@ -102,6 +102,4 @@ function productionPages(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), excludeLocalNeoRetroFontFromProduction(), productionPages(), onlyHashedAssets()],
-  // Pyodide only runs in a module worker (the Death Metal Logo Generator's worker imports it).
-  worker: { format: 'es' },
 })
