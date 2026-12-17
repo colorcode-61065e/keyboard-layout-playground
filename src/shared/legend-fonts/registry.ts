@@ -31,7 +31,7 @@ const base = import.meta.env.BASE_URL + 'fonts/legend/'
 const noto = 'Legend Noto Sans JP'
 
 /**
- * Whether the Playground offers Neo Retro. false while its terms of use are being confirmed (README): it cannot be
+ * Whether the Playground offers Neo Retro. false while it is not offered because of its terms of use (README): it cannot be
  * chosen in development or production, a stored choice shows as Neutral, and VITE_NEO_RETRO_FONT_URL is not read, so
  * neither that URL nor a Neo Retro @font-face reaches the build. Its definition, Canvas Legend drawing and showcase
  * stay. true restores the earlier behaviour: the local official file in development, VITE_NEO_RETRO_FONT_URL in
