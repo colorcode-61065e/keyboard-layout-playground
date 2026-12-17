@@ -190,7 +190,7 @@ describe('adding the rules to the page', () => {
   })
 
   it('adds nothing for Neo Retro, whose rule is in LEGEND_FONT_FACE_CSS', async () => {
-    await loadLegendFontFaces(resolveLegendFontPreset('neo-retro'))
+    await loadLegendFontFaces(preset('neo-retro'))
     expect(document.head.querySelector('style[data-legend-font-faces]')).toBeNull()
   })
 })

@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 import { createPngProbeFixture } from './imageExportShowcaseFixtures'
 import { canvasToPngBlob, runPngTechnicalProbe } from './pngTechnicalProbe'
+
+// Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
+// resolveLegendFontPreset('neo-retro') gives Neutral then.
+const neoRetro = LEGEND_FONT_PRESETS.find(font => font.id === 'neo-retro')!
 
 describe('PNG technical probe browser boundaries', () => {
   it('rejects a null toBlob result', async () => {
@@ -20,7 +24,7 @@ describe('PNG technical probe browser boundaries', () => {
 
   it('routes Neo Retro to FontFaceSet without fetching or embedding its runtime binary', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    await expect(runPngTechnicalProbe(createPngProbeFixture(), resolveLegendFontPreset('neo-retro')))
+    await expect(runPngTechnicalProbe(createPngProbeFixture(), neoRetro))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.font_load_failed' })] })
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()

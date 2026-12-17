@@ -5,7 +5,11 @@ import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createImageExportSession } from './imageExportSession'
 import type { ImageExportRequest, ImageExportState } from './imageExportSession'
 import type { SvgImageExportResult } from './svgImageExport'
-import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+
+// Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
+// resolveLegendFontPreset('neo-retro') gives Neutral then.
+const neoRetro = LEGEND_FONT_PRESETS.find(font => font.id === 'neo-retro')!
 
 const settings: ImageExportSettings = { padding: .5, background: 'document', showGroups: true, showLegends: true,
   groupOpacity: .25, showTitleInImage: false, showAuthorInImage: false }
@@ -60,7 +64,7 @@ describe('image export async candidate lifetime', () => {
       async () => result('blob:no-legend'), vi.fn())
     const hidden = { ...settings, showLegends: false }
     controller.generate(snapshot(6), request({ format: 'png', settings: hidden, resolution: 128,
-      fontPreset: resolveLegendFontPreset('neo-retro') })); await Promise.resolve(); await Promise.resolve()
+      fontPreset: neoRetro })); await Promise.resolve(); await Promise.resolve()
     expect(state!.candidate!.fontIdentity).toBe('')
     expect(state!.candidate!.fontResourceIdentity).toBe('')
     expect(controller.output(6, request({ format: 'png', settings: hidden, resolution: 128,
@@ -99,7 +103,7 @@ describe('image export async candidate lifetime', () => {
     let state: ImageExportState | undefined
     const controller = createImageExportSession({}, () => true, value => { state = value },
       async () => result('blob:neo'), vi.fn())
-    const neo = request({ format: 'png', resolution: 128, fontPreset: resolveLegendFontPreset('neo-retro') })
+    const neo = request({ format: 'png', resolution: 128, fontPreset: neoRetro })
     controller.generate(snapshot(9), neo)
     await Promise.resolve(); await Promise.resolve()
     expect(state!.candidate).toMatchObject({ renderMethodIdentity: 'canvas-legend', fontResourceIdentity: 'neo-retro' })

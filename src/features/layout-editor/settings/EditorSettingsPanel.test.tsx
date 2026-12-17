@@ -11,7 +11,7 @@ import { SETTINGS_SECTIONS, settingsSummary } from './settingsNavigation'
 import { MultiKeyPropertyEditor } from '../inspector/MultiKeyPropertyEditor'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { appI18n, createAppI18n } from '../../../shared/i18n/i18n'
-import { LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
+import { SELECTABLE_LEGEND_FONT_PRESETS } from '../../../shared/legend-fonts/registry'
 
 const renderInLocale = (locale: 'en' | 'ja', element: ReactNode) => renderToStaticMarkup(
   <I18nextProvider i18n={createAppI18n(locale)}>{element}</I18nextProvider>,
@@ -43,7 +43,7 @@ it.each(SETTINGS_SECTIONS)('opens only $id in place, with no Back control', ({ i
   expect(html.match(/class="settings-section[" ]/g)).toHaveLength(1)
   expect(html.match(/aria-expanded="true" aria-controls="[^"]+"><strong>/g)).toHaveLength(1)
   // Radio buttons: the legend fonts, the unit segment and the snap mode cards.
-  const radios = { 'legend-font': 8, 'grid-units': 2, snap: 3 } as Partial<Record<string, number>>
+  const radios = { 'legend-font': 7, 'grid-units': 2, snap: 3 } as Partial<Record<string, number>>
   expect(html.match(/type="radio"/g) ?? []).toHaveLength(radios[id] ?? 0)
   if (id === 'legend-font') expect(html.includes('checked="" value="starlight"')).toBe(true)
   // The headings and their summaries stay; the fields are only in the open section.
@@ -181,11 +181,12 @@ it('shows a separate localized background summary and reuses the shared raw colo
   expect(invalid).toContain('value="invalid raw color"')
   expect(invalid).not.toContain('Layout background color picker')
 })
-it('formats all eight adopted Legend Font summaries from locale display names without changing preferences', () => {
+it('formats the seven selectable Legend Font summaries from locale display names without changing preferences', () => {
   const layout = createSettingsShowcaseLayout()
-  const enNames = ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', 'Kaisotai Next UP B', '851Gkktt']
-  const jaNames = ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '廻想体 ネクスト ユーピー（B）', '851ゴチカクット']
-  for (const [index, font] of LEGEND_FONT_PRESETS.entries()) {
+  const enNames = ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', '851Gkktt']
+  const jaNames = ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '851ゴチカクット']
+  expect(SELECTABLE_LEGEND_FONT_PRESETS).toHaveLength(7)
+  for (const [index, font] of SELECTABLE_LEGEND_FONT_PRESETS.entries()) {
     const onChange = vi.fn()
     const preference = { presetId: font.id, onChange }
     expect(settingsSummary(layout, 'legend-font', preference, createAppI18n('en').t))
@@ -195,18 +196,24 @@ it('formats all eight adopted Legend Font summaries from locale display names wi
     expect(preference.presetId).toBe(font.id)
     expect(onChange).not.toHaveBeenCalled()
   }
+  // A Neo Retro preference left from before shows as Neutral, the font it is drawn with.
+  expect(settingsSummary(layout, 'legend-font', { presetId: 'neo-retro', onChange: vi.fn() }, createAppI18n('en').t))
+    .toBe('Neutral (Noto Sans JP)')
 })
-it('renders all eight locale display names in the Legend Font picker while keeping preset IDs as radio values', () => {
+it('lists the seven selectable presets in the Legend Font picker, Neo Retro left out, with preset IDs as radio values', () => {
   const layout = createSettingsShowcaseLayout()
   for (const [locale, names] of [
-    ['en', ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', 'Kaisotai Next UP B', '851Gkktt']],
-    ['ja', ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '廻想体 ネクスト ユーピー（B）', '851ゴチカクット']],
+    ['en', ['Noto Sans JP', 'M PLUS 1p', 'Nikumaru Font', 'Kurobara Cinderella', 'Hakkou Mincho', 'BestTen-CRT', '851Gkktt']],
+    ['ja', ['Noto Sans JP', 'M PLUS 1p', 'にくまるフォント', '黒薔薇シンデレラ', '白光明朝', 'ベストテンCRT', '851ゴチカクット']],
   ] as const) {
     const html = renderInLocale(locale, <EditorSettingsContent open="legend-font" onOpenChange={vi.fn()}
       layout={layout} disabled={false} commit={() => 'noop'}
       fontPreference={{ presetId: 'gothic', onChange: vi.fn() }} />)
     for (const name of names) expect(html).toContain(name)
-    for (const preset of LEGEND_FONT_PRESETS) expect(html).toContain(`value="${preset.id}"`)
+    for (const preset of SELECTABLE_LEGEND_FONT_PRESETS) expect(html).toContain(`value="${preset.id}"`)
+    expect(html.match(/name="legend-font-preset"/g)).toHaveLength(7)
+    expect(html).not.toContain('value="neo-retro"')
+    expect(html).not.toMatch(/Neo Retro|Kaisotai|廻想体|disabled=""/)
     expect(html).toContain('checked="" value="gothic"')
   }
 })

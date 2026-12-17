@@ -55,7 +55,6 @@ export const settings = {
     legendFont: {
       help: 'この端末に保存されます。キーの印字に使われ、「元に戻す」「やり直す」の対象にはなりません。',
       preset: '印字フォントのプリセット',
-      deploymentRequired: 'Neo Retroは現在利用できません。代わりにNeutralを使用します。',
       unavailable: '表示フォントを選ぶにはPlaygroundを開いてください。この旧Showcaseは従来のフォントを使用します。',
       openEditor: 'Playgroundを開く',
       legacySummary: '従来フォント · このShowcase',

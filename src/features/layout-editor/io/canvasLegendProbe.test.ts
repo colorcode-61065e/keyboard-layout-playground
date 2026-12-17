@@ -2,10 +2,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
-import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { measureCanvasLegendBounds, paintCanvasLegends } from './canvasLegendProbe'
 import { generateCanvasLegendPng } from './canvasLegendPng'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
+
+// Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
+// resolveLegendFontPreset('neo-retro') gives Neutral then.
+const neoRetro = LEGEND_FONT_PRESETS.find(font => font.id === 'neo-retro')!
 
 function fixture(fontId: 'neutral' | 'pixel' | 'neo-retro' = 'neutral') {
   const layout = createDefaultLayout({ name: 'Canvas Legend' })
@@ -13,7 +17,7 @@ function fixture(fontId: 'neutral' | 'pixel' | 'neo-retro' = 'neutral') {
   const key = { ...initial, rotation: 90, legend: { ...initial.legend, defaultSize: 5,
     text: { ...initial.legend.text, 'top-left': 'A  日本語', 'front-center': 'Front\n二行' } } }
   layout.keys = [key]
-  return computeLayoutVisual(layout, { legendFont: legendFontRenderSpec(resolveLegendFontPreset(fontId)) })
+  return computeLayoutVisual(layout, { legendFont: legendFontRenderSpec(fontId === 'neo-retro' ? neoRetro : resolveLegendFontPreset(fontId)) })
 }
 
 function context() {
@@ -35,7 +39,7 @@ function neoProduct(fontSet: Pick<FontFaceSet, 'load' | 'check'>, timeoutMs = 10
   key.legend.text.center = 'Neo 日本語'
   layout.keys = [key]
   const settings = { ...createInitialImageExportSettings(layout), showTitleInImage: true, showAuthorInImage: true }
-  const preset = resolveLegendFontPreset('neo-retro')
+  const preset = neoRetro
   const draw = { ...context().value, drawImage: vi.fn() }
   const createCanvas = () => ({ width: 0, height: 0, getContext: () => draw,
     toBlob: (callback: BlobCallback) => callback(new Blob(['png'], { type: 'image/png' })) }) as unknown as HTMLCanvasElement
@@ -78,7 +82,7 @@ describe('Canvas Legend adapter', () => {
   })
 
   it('requires a confirmed loaded Neo face, does not cache failure, and produces a decoded product PNG on retry', async () => {
-    const preset = resolveLegendFontPreset('neo-retro')
+    const preset = neoRetro
     const face = { family: preset.cssFamily, weight: '600', style: 'normal', status: 'loaded' } as FontFace
     const fontSet = { load: vi.fn<FontFaceSet['load']>().mockRejectedValueOnce(new Error('missing asset'))
       .mockResolvedValueOnce([face]), check: vi.fn(() => true) }
@@ -112,7 +116,7 @@ describe('Canvas Legend adapter', () => {
   })
 
   it('rejects an empty matched-face list or an unloaded returned face instead of silently using fallback', async () => {
-    const preset = resolveLegendFontPreset('neo-retro')
+    const preset = neoRetro
     for (const faces of [[], [{ family: preset.cssFamily, weight: '600', style: 'normal', status: 'unloaded' } as FontFace]]) {
       const fontSet = { load: vi.fn<FontFaceSet['load']>().mockResolvedValue(faces), check: vi.fn(() => true) }
       const { layout, settings, options } = neoProduct(fontSet)

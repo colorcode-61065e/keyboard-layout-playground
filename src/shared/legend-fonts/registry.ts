@@ -21,7 +21,7 @@ export interface LegendFontPreset {
   readonly delivery: 'slices' | 'whole'
   readonly license: 'OFL-1.1' | 'MODI-MPLUS' | 'MPLUS' | 'MOJI-WAKU-TERMS' | '851-TERMS'
   readonly licenseAssetUrl: string
-  readonly assetProvision: 'bundled' | 'official-local' | 'external' | 'external-unconfigured'
+  readonly assetProvision: 'bundled' | 'official-local' | 'external' | 'external-unconfigured' | 'withheld'
   readonly isAvailable: boolean
   readonly canBundle: boolean
   readonly canSubset: boolean
@@ -30,17 +30,29 @@ export interface LegendFontPreset {
 const base = import.meta.env.BASE_URL + 'fonts/legend/'
 const noto = 'Legend Noto Sans JP'
 
+/**
+ * Whether the Playground offers Neo Retro. false while it is not offered because of its terms of use (README): it cannot be
+ * chosen in development or production, a stored choice shows as Neutral, and VITE_NEO_RETRO_FONT_URL is not read, so
+ * neither that URL nor a Neo Retro @font-face reaches the build. Its definition, Canvas Legend drawing and showcase
+ * stay. true restores the earlier behaviour: the local official file in development, VITE_NEO_RETRO_FONT_URL in
+ * production.
+ */
+export const NEO_RETRO_ENABLED = false
+
 export interface NeoRetroFontDeployment {
   readonly assetUrl: string | null
-  readonly assetProvision: 'official-local' | 'external' | 'external-unconfigured'
+  readonly assetProvision: 'official-local' | 'external' | 'external-unconfigured' | 'withheld'
   readonly isAvailable: boolean
 }
 
-export function resolveNeoRetroFontDeployment({ baseUrl, development, productionUrl }: {
+export function resolveNeoRetroFontDeployment({ baseUrl, development, productionUrl, enabled = NEO_RETRO_ENABLED }: {
   readonly baseUrl: string
   readonly development: boolean
   readonly productionUrl?: string
+  /** Defaults to NEO_RETRO_ENABLED. */
+  readonly enabled?: boolean
 }): NeoRetroFontDeployment {
+  if (!enabled) return { assetUrl: null, assetProvision: 'withheld', isAvailable: false }
   if (development) return {
     assetUrl: baseUrl + 'fonts/legend/kaisotai-next-up-b-600.woff2',
     assetProvision: 'official-local',
@@ -62,7 +74,8 @@ export function resolveNeoRetroFontDeployment({ baseUrl, development, production
 const neoRetroDeployment = resolveNeoRetroFontDeployment({
   baseUrl: import.meta.env.BASE_URL,
   development: import.meta.env.DEV,
-  productionUrl: import.meta.env.VITE_NEO_RETRO_FONT_URL,
+  // Read only while Neo Retro is offered: with NEO_RETRO_ENABLED false the build leaves the URL out.
+  productionUrl: NEO_RETRO_ENABLED ? import.meta.env.VITE_NEO_RETRO_FONT_URL : undefined,
 })
 
 // Sliced presets, every preset but Neo Retro: their slices, license files and README are in
@@ -101,6 +114,8 @@ export const LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze([
   preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', 600, 'MOJI-WAKU-TERMS', 0, neoRetroDeployment),
   preset('electric', 'Electric', '851ゴチカクット', 'Legend 851 Gochikakutto', '851-gochikakutto', 400, '851-TERMS'),
 ])
+/** The presets a person can choose here: those available in this build (Neo Retro only when offered). */
+export const SELECTABLE_LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze(LEGEND_FONT_PRESETS.filter(font => font.isAvailable))
 export function resolveLegendFontPreset(value: unknown): LegendFontPreset {
   const preset = LEGEND_FONT_PRESETS.find(item => item.id === value)
   return preset?.isAvailable ? preset : LEGEND_FONT_PRESETS[0]
