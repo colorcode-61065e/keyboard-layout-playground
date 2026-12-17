@@ -55,7 +55,6 @@ export const settings = {
     legendFont: {
       help: 'Saved on this device. Applies to key legends; separate from layout undo and redo.',
       preset: 'Legend font preset',
-      deploymentRequired: 'Neo Retro is currently unavailable. Neutral will be used instead.',
       unavailable: 'Open the Playground to choose a display font. This earlier Showcase uses the legacy font.',
       openEditor: 'Open the Playground',
       legacySummary: 'Legacy font · this Showcase',

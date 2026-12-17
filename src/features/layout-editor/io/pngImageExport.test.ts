@@ -3,10 +3,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import type { PngResolution } from '../../../core/rendering/imageExport'
-import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
+import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { legendFontSliceSet, parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
 import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
+
+// Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
+// resolveLegendFontPreset('neo-retro') gives Neutral then.
+const neoRetro = LEGEND_FONT_PRESETS.find(font => font.id === 'neo-retro')!
 
 function fixture(text = 'A') {
   const layout = createDefaultLayout({ name: 'PNG' })
@@ -73,19 +77,19 @@ describe('PNG product browser boundary', () => {
   it('selects the validated Canvas Legend product path only when visible Neo Retro key legend text requires it', () => {
     const layout = fixture('A')
     const settings = createInitialImageExportSettings(layout)
-    expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neo-retro'), 128))
+    expect(preflightPngImage(layout, settings, neoRetro, 128))
       .toMatchObject({ usesLegendFont: true, renderMethod: 'canvas-legend' })
     expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neutral'), 128))
       .toMatchObject({ usesLegendFont: true, renderMethod: 'embedded-svg' })
     expect(preflightPngImage(layout, { ...settings, showLegends: false },
-      resolveLegendFontPreset('neo-retro'), 128).usesLegendFont).toBe(false)
+      neoRetro, 128).usesLegendFont).toBe(false)
     layout.keys[0].legend.text.center = ''
-    expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neo-retro'), 128).usesLegendFont).toBe(false)
+    expect(preflightPngImage(layout, settings, neoRetro, 128).usesLegendFont).toBe(false)
     layout.keys[0].legend.text.center = '\n'
-    expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neo-retro'), 128).usesLegendFont).toBe(false)
+    expect(preflightPngImage(layout, settings, neoRetro, 128).usesLegendFont).toBe(false)
     layout.metadata.name = 'Neo metadata 日本語'
     const metadataOnly = { ...settings, showTitleInImage: true }
-    expect(preflightPngImage(layout, metadataOnly, resolveLegendFontPreset('neo-retro'), 128))
+    expect(preflightPngImage(layout, metadataOnly, neoRetro, 128))
       .toMatchObject({ usesLegendFont: false, renderMethod: 'none' })
   })
 
@@ -99,7 +103,7 @@ describe('PNG product browser boundary', () => {
       loadedFace: 'Legend Kaisotai Next UP B 600 normal' }
     const generateCanvasLegend = vi.fn(async () => result)
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    await expect(generatePngImage(layout, settings, resolveLegendFontPreset('neo-retro'), 128,
+    await expect(generatePngImage(layout, settings, neoRetro, 128,
       { generateCanvasLegend })).resolves.toBe(result)
     expect(generateCanvasLegend).toHaveBeenCalledWith(layout, settings, expect.objectContaining({ id: 'neo-retro' }),
       128, expect.objectContaining({ timeoutMs: 10000 }))

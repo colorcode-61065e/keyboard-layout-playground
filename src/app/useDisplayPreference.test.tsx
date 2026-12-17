@@ -45,7 +45,7 @@ it('restores a valid stored preset into the real Editor without History', () => 
 
 it.each([
   ['kawaii', 'Legend Nikumaru', 800], ['pixel', 'Legend BestTen CRT', 700],
-  ['neo-retro', 'Legend Kaisotai Next UP B', 600], ['electric', 'Legend 851 Gochikakutto', 400],
+  ['electric', 'Legend 851 Gochikakutto', 400],
   ['rounded', 'Legend Noto Sans JP', 400], ['retro-kawaii', 'Legend Noto Sans JP', 400],
 ] as const)('resolves saved %s into the candidate set without document changes', (id, family, weight) => {
   vi.stubGlobal('window', { localStorage: { getItem: () => id, setItem: vi.fn() } })
@@ -54,5 +54,18 @@ it.each([
   expect(html).toContain(family)
   expect(html).toContain('font-weight="' + weight + '"')
   expect(html).toContain('History: 0 undo / 0 redo')
+  expect(layout).toEqual(before)
+})
+
+it('draws a saved Neo Retro preference in Neutral, quietly and without rewriting it, while Neo Retro is not offered', () => {
+  const setItem = vi.fn()
+  vi.stubGlobal('window', { localStorage: { getItem: () => 'neo-retro', setItem } })
+  const before = structuredClone(layout)
+  const html = renderToStaticMarkup(<Probe />)
+  expect(html).toContain('Legend Noto Sans JP')
+  expect(html).toContain('font-weight="400"')
+  expect(html).toContain('<span class="selection-row-summary">Neutral</span>')
+  expect(html).not.toContain('Kaisotai')
+  expect(setItem).not.toHaveBeenCalled()
   expect(layout).toEqual(before)
 })

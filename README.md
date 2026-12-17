@@ -101,7 +101,9 @@ npm run build
 
 開発サーバーでは、`/?editor` やコンポーネント確認用の `/?showcase=...` も開けます。
 
-印字フォントの Neo Retro(廻想体 ネクスト ユーピー B)は、利用条件によりリポジトリに入れていません。開発で使うときは、[公式の配布ページ](https://moji-waku.com/kaiso/)から Web フォントを取得して `assets/fonts-source/kaisotai-next-up-b/kaiso_up_web/Kaisotai-Next-UP-B.woff2` に置き、`npm run fonts:neo-retro` を実行します。
+印字フォントの Neo Retro(廻想体 ネクスト ユーピー B)は、利用条件を確認中のため、いまは選べないようにしています。開発でも本番でも一覧に出ず、前に選んでいた人には Neutral で表示します。フォントのファイルも、利用条件によりリポジトリに入れていません。
+
+戻すときは、`src/shared/legend-fonts/registry.ts` の `NEO_RETRO_ENABLED` を `true` にします。開発では、[公式の配布ページ](https://moji-waku.com/kaiso/)から Web フォントを取得して `assets/fonts-source/kaisotai-next-up-b/kaiso_up_web/Kaisotai-Next-UP-B.woff2` に置き、`npm run fonts:neo-retro` を実行します。本番では、`VITE_NEO_RETRO_FONT_URL` にフォントの URL を設定してビルドします。
 
 ## ライセンス
 

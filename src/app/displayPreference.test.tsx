@@ -17,7 +17,7 @@ describe('Display Preference storage and document boundary', () => {
   })
   it('does not rewrite a stored Neo Retro preference while resolving it for the current deployment', () => {
     const setItem = vi.fn()
-    readLegendFontPreference(() => ({ getItem: () => 'neo-retro', setItem }))
+    expect(readLegendFontPreference(() => ({ getItem: () => 'neo-retro', setItem }))).toBe('neutral')
     expect(setItem).not.toHaveBeenCalled()
   })
   it('handles both storage access and method errors', () => {
