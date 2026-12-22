@@ -1,8 +1,24 @@
 import { expect, it } from 'vitest'
-import { computeRenderedGridSpacing, gridDotRadiusPx, gridDotStyle } from './grid'
+import { computeRenderedGridSpacing, GRID_DOT_CONTRAST, gridDotRadiusPx, gridDotStyle } from './grid'
 import { VIEWPORT_TOKENS } from './tokens'
 
 const MIN_PX = VIEWPORT_TOKENS.minRenderedGridSpacingPx
+
+const channels = (hex: string) => [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16))
+const luma = ([r, g, b]: number[]) => .2126 * r + .7152 * g + .0722 * b
+/** The colour a dot is drawn in on `background`. */
+const drawnDot = (background: string) => {
+  const { color, opacity } = gridDotStyle(background)
+  const ink = channels(color)
+  return channels(background).map((value, index) => value * (1 - opacity) + ink[index] * opacity)
+}
+/** WCAG relative luminance and contrast ratio. */
+const luminance = (rgb: number[]) => luma(rgb.map(value => value / 255)
+  .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4))
+const contrastRatio = (a: number[], b: number[]) => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light + .05) / (dark + .05)
+}
 
 it.each([
   [.25, .25, 64, 1], [.25, .25, 32, 1], [.25, .25, 16, 2], [.25, .25, 8, 4],
@@ -34,15 +50,25 @@ it.each([0, -1, NaN, Infinity, .049])('rejects invalid grid input %s', value => 
 })
 
 it('draws grid dots the same distance from any background', () => {
-  // The phone Playground's look on its default background is the reference.
-  expect(gridDotStyle('#E8E8E8')).toEqual({ color: '#000000', opacity: expect.closeTo(.3017, 3) })
+  expect(gridDotStyle('#E8E8E8')).toEqual({ color: '#000000', opacity: expect.closeTo(.4741, 3) })
   for (const background of ['#FDFDFE', '#E8E8E8', '#C0C0C0', '#24222A', '#000000']) {
-    const { color, opacity } = gridDotStyle(background)
-    const luma = (hex: string) => { const [r, g, b] = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16)); return .2126 * r + .7152 * g + .0722 * b }
-    const ink = luma(color)
-    const dot = luma(background) * (1 - opacity) + ink * opacity
-    expect(Math.abs(dot - luma(background)), background).toBeCloseTo(70, 0)
+    expect(Math.abs(luma(drawnDot(background)) - luma(channels(background))), background).toBeCloseTo(GRID_DOT_CONTRAST, 0)
   }
   expect(gridDotRadiusPx(3)).toBe(1.25)
   expect(gridDotRadiusPx(1)).toBe(1.5)
+})
+
+it.each([['Playground', '#E8E8E8'], ['TOML editor and guide', '#FDFDFE']])('draws dots at 3:1 or more on the default background of the %s', (_, background) => {
+  expect(contrastRatio(drawnDot(background), channels(background))).toBeGreaterThanOrEqual(3)
+})
+
+it('stops at an opacity of .6 on a mid-tone background, never fainter than the earlier 70 luma steps gave', () => {
+  expect(gridDotStyle('#808080').opacity).toBe(.6)
+  for (let value = 0; value <= 255; value += 1) {
+    const background = '#' + value.toString(16).padStart(2, '0').repeat(3)
+    const { opacity } = gridDotStyle(background)
+    const room = value >= 128 ? value : 255 - value
+    expect(opacity, background).toBeLessThanOrEqual(.6)
+    expect(opacity, background).toBeGreaterThanOrEqual(Math.min(.6, 70 / room))
+  }
 })
