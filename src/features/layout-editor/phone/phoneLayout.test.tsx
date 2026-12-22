@@ -455,6 +455,37 @@ describe('phone Playground layout', () => {
     })
   })
 
+  it('puts Delete, Duplicate, Copy and Close in the heading of the detail sheet, and each works', () => {
+    render()
+    tapKey('a')
+    const actions = [...detailSheet().querySelectorAll<HTMLButtonElement>('.floating-sheet-actions button')]
+    // Delete is not beside Close.
+    expect(actions.map(item => item.getAttribute('aria-label'))).toEqual(['Delete keys', 'Duplicate keys', 'Copy keys', 'Close'])
+    expect(actions.map(item => item.classList.contains('phone-delete-button'))).toEqual([true, false, false, false])
+    for (const [index, icon] of (['delete', 'duplicate', 'copy'] as const).entries()) {
+      expect(actions[index].innerHTML).toBe(renderToStaticMarkup(<StudioIcon name={icon} />))
+      expect(actions[index].hasAttribute('data-inspector-navigation')).toBe(true)
+      expect(actions[index].hasAttribute('data-lifecycle-intent')).toBe(true)
+    }
+    const before = currentLayout.keys.length
+    click(button('Duplicate keys'))
+    expect(currentLayout.keys).toHaveLength(before + 1)
+    click(button('Copy keys'))
+    click(button('More'))
+    click(button('Paste'))
+    expect(currentLayout.keys).toHaveLength(before + 2)
+    click(button('Delete keys'))
+    expect(currentLayout.keys).toHaveLength(before + 1)
+  })
+
+  it('shows no name on the open More button', () => {
+    render()
+    click(button('More'))
+    expect(button('More').getAttribute('aria-expanded')).toBe('true')
+    pointer(button('More'), 'pointerover', { pointerType: 'mouse' })
+    expect($('.icon-tooltip')).toBeNull()
+  })
+
   it('draws Settings in the More menu with the gear, not the fine controls sliders', () => {
     render()
     click(button('More'))

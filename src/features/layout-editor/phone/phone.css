@@ -333,7 +333,14 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.phone-delete-button { color: var(--ij-color-danger); }
+/* A detail sheet under 440px wide has no room for the heading, the selection and four buttons on one line: the
+   selection gets the line below. The widths are those of the screen (see the sheet's width above). */
+@media (max-width: 455px), (min-width: 656px) and (max-width: 735px) {
+  .phone-detail-sheet > .floating-sheet-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ij-space-2); row-gap: 0; }
+  .phone-detail-sheet .phone-sheet-chip { grid-row: 2; grid-column: 1 / -1; justify-self: start; box-sizing: border-box; max-width: 100%; }
+}
+/* Both classes: red whichever of this file and mobile.css loads last. */
+.mobile-icon-button.phone-delete-button { color: var(--ij-color-danger); }
 
 :is(.phone-add-sheet, .editor-add-card) .key-palette { padding: 0; }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-instruction { min-height: 0; margin-bottom: var(--ij-space-3); }

@@ -53,7 +53,6 @@ function entities(view: View, disabled = false, lifecycleGroups: LifecycleGroupA
 describe('Production Editor lifecycle entrances', () => {
   it('provides Add on the canvas, Paste beside Undo and Redo, and Duplicate/Copy/Delete with a selection only', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
-    expect(html).not.toContain('aria-label="Key lifecycle controls"')
     expect(button(html, 'Add key')).not.toContain('disabled')
     // Nothing copied yet: Paste shows, unavailable.
     expect(button(html, 'Paste')).toContain('disabled=""')

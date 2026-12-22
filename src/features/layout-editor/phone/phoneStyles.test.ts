@@ -117,6 +117,13 @@ it('keeps the detail sheet right of the toolbar on a tablet, and full width on a
   expect(phone).toMatch(/@media \(max-width: 655px\) \{\s*\.floating-sheet\.phone-detail-sheet \{ left: var\(--ij-space-2\); width: auto; \}/)
 })
 
+it('gives the selection its own line in a detail sheet too narrow for it beside the heading and four buttons', () => {
+  const narrow = phone.match(/@media \(max-width: 455px\), \(min-width: 656px\) and \(max-width: 735px\) \{([\s\S]*?\})\s*\}/)?.[1] ?? ''
+  expect(rule(narrow, '.phone-detail-sheet > .floating-sheet-header')).toContain('grid-template-columns: minmax(0, 1fr) auto')
+  expect(rule(narrow, '.phone-detail-sheet .phone-sheet-chip')).toContain('grid-row: 2')
+  expect(rule(phone, '.mobile-icon-button.phone-delete-button')).toContain('color: var(--ij-color-danger)')
+})
+
 it('underlines the links of About this page in the link colour', () => {
   expect(phone).toMatch(/\.editor-about :is\(a, a:visited\) \{[^}]*color: var\(--ij-color-link\);[^}]*text-decoration: underline;/)
 })
