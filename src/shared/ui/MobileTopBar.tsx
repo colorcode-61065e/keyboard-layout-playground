@@ -66,14 +66,13 @@ export function MenuButton({ icon, children, ...props }: { icon?: StudioIconName
 }
 
 /** A small popup menu anchored to a button, such as "More". */
-export function PopupMenu({ label, icon = 'more', open, onOpenChange, children, className = '', triggerProps }: {
+export function PopupMenu({ label, icon = 'more', open, onOpenChange, children, className = '' }: {
   label: string
   icon?: StudioIconName
   open: boolean
   onOpenChange: (open: boolean) => void
   children: ReactNode
   className?: string
-  triggerProps?: React.ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string>
 }) {
   const id = useId()
   const trigger = useRef<HTMLButtonElement>(null)
@@ -84,7 +83,7 @@ export function PopupMenu({ label, icon = 'more', open, onOpenChange, children, 
   }, [open])
   return <div className={`mobile-popup ${className}`.trim()}>
     <button ref={trigger} type="button" className="mobile-icon-button" aria-label={label} aria-expanded={open}
-      aria-controls={id} {...triggerProps} onClick={() => onOpenChange(!open)}><StudioIcon name={icon} /></button>
+      aria-controls={id} onClick={() => onOpenChange(!open)}><StudioIcon name={icon} /></button>
     <div ref={panel} id={id} className="mobile-popup-panel" hidden={!open} onBlur={event => {
       const next = event.relatedTarget
       if (next instanceof Node && !panel.current?.contains(next) && next !== trigger.current) onOpenChange(false)

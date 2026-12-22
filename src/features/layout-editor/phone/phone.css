@@ -333,7 +333,16 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.phone-delete-button { color: var(--ij-color-danger); }
+/* The heading keeps its width; the selection beside it gives way, with an ellipsis. */
+.phone-detail-sheet .floating-sheet-title { flex-shrink: 0; }
+/* In a detail sheet under 440px wide, narrower buttons (still 48px high) and gaps leave the selection its room. The
+   widths are those of the screen (see the sheet's width above). */
+@media (max-width: 455px), (min-width: 656px) and (max-width: 735px) {
+  .phone-detail-sheet > .floating-sheet-header { gap: var(--ij-space-1); }
+  .phone-detail-sheet > .floating-sheet-header .mobile-icon-button { width: 44px; }
+}
+/* Both classes: red whichever of this file and mobile.css loads last. */
+.mobile-icon-button.phone-delete-button { color: var(--ij-color-danger); }
 
 :is(.phone-add-sheet, .editor-add-card) .key-palette { padding: 0; }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-instruction { min-height: 0; margin-bottom: var(--ij-space-3); }

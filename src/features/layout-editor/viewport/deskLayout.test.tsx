@@ -104,20 +104,41 @@ describe('PC Playground layout', () => {
     expect($('.editor-pre-canvas')).toBeNull()
   })
 
-  it('shows the selection in the card: the ID chip, Delete, ⋮ with Duplicate and Copy, and X/Y/W/H fields', async () => {
+  it('shows the selection in the card: the ID chip, Delete, Duplicate and Copy, and X/Y/W/H fields', async () => {
     await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' })
     const detail = $('.editor-detail-card')!
     expect(detail.querySelector('.phone-sheet-chip')?.textContent).toBe('a')
     expect(detail.querySelector('.key-inspector-card')).not.toBeNull()
     expect(detail.querySelector('.inspector-geometry-box input[aria-label="Width (u)"]')).not.toBeNull()
-    expect(button('Delete keys').closest('.editor-detail-card')).toBe(detail)
-    const more = button('Key lifecycle controls')
-    await click(more)
-    expect(more.getAttribute('aria-expanded')).toBe('true')
+    const actions = [...detail.querySelectorAll<HTMLButtonElement>('.editor-card-header button')]
+    expect(actions.map(item => item.getAttribute('aria-label'))).toEqual(['Delete keys', 'Duplicate keys', 'Copy keys'])
+    // Only Delete is red.
+    expect(actions.map(item => item.classList.contains('phone-delete-button'))).toEqual([true, false, false])
+    for (const action of actions) {
+      expect(action.disabled).toBe(false)
+      expect(action.hasAttribute('data-inspector-navigation')).toBe(true)
+      expect(action.hasAttribute('data-lifecycle-intent')).toBe(true)
+    }
     await click(button('Duplicate keys'))
     expect(current.keys).toHaveLength(3)
     await click(button('Delete keys'))
     expect(current.keys).toHaveLength(2)
+  })
+
+  it('says how many keys are selected right of the title, in short', async () => {
+    await mount({ selectedKeyIds: ['a', 'b'], activeKeyId: 'a' })
+    const chip = $('.editor-detail-card .phone-sheet-chip')!
+    expect(chip.previousElementSibling).toBe($('.editor-detail-card .editor-card-title'))
+    expect(chip.textContent).toBe('2 keys')
+    await act(async () => { await appI18n.changeLanguage('ja') })
+    expect(chip.textContent).toBe('キー2個')
+  })
+
+  it('disables Delete, Duplicate and Copy while a key is being placed', async () => {
+    await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' })
+    await click($('.editor-add-key-button')!)
+    await click(button('Place 1.50u'))
+    for (const name of ['Delete keys', 'Duplicate keys', 'Copy keys']) expect(button(name).disabled, name).toBe(true)
   })
 
   it('puts File, Controls, Undo, Redo and Paste in the site navigation, and About right of the product name', async () => {
@@ -130,7 +151,6 @@ describe('PC Playground layout', () => {
     // Paste is unavailable until something is copied.
     const paste = button('Paste')
     expect(paste.disabled).toBe(true)
-    await click(button('Key lifecycle controls'))
     await click(button('Copy keys'))
     expect(paste.disabled).toBe(false)
     await click(paste)
@@ -217,7 +237,6 @@ describe('PC Playground layout', () => {
 
   it('shows messages in the toast at the top centre', async () => {
     await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' })
-    await click(button('Key lifecycle controls'))
     await click(button('Copy keys'))
     const toasts = [...host.querySelectorAll<HTMLElement>('.phone-canvas-top .message-toast')]
     expect(toasts.some(toast => !toast.hidden && toast.textContent!.length > 0)).toBe(true)
@@ -260,12 +279,11 @@ describe('PC name bubbles', () => {
     ['the navigation', 'Undo'],
     ['the toolbar', 'Multi-select'],
     ['the detail card', 'Delete keys'],
+    ['the detail card', 'Duplicate keys'],
+    ['the detail card', 'Copy keys'],
   ])('shows the name of an icon button in %s on hover and keyboard focus, and hides it on Escape', async (_, name) => {
     await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' }, { inNav: true })
-    if (name === 'Undo') {
-      await click(button('Key lifecycle controls'))
-      await click(button('Duplicate keys'))
-    }
+    if (name === 'Undo') await click(button('Duplicate keys'))
     const target = button(name)
     await hover(target)
     expect(bubble()?.textContent).toBe(name)
@@ -293,9 +311,9 @@ describe('PC name bubbles', () => {
     expect(bubble()).toBeNull()
   })
 
-  it('shows no name on an open button: ⋮, About and File', async () => {
+  it('shows no name on an open button: About and File', async () => {
     await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' }, { inNav: true })
-    for (const name of ['Key lifecycle controls', 'About this page', 'File']) {
+    for (const name of ['About this page', 'File']) {
       const target = button(name)
       await click(target)
       expect(target.getAttribute('aria-expanded')).toBe('true')

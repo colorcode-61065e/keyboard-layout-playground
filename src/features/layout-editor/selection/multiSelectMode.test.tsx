@@ -74,7 +74,7 @@ it('is Editor-only, locale/history stable, and resets only when the Document ses
   expect(toggle().getAttribute('aria-pressed')).toBe('true')
   expect(toggle().getAttribute('aria-label')).toBe('複数選択')
 
-  const duplicate = [...host.querySelectorAll<HTMLButtonElement>('.editor-detail-card button')].find(button => button.textContent === 'キーを複製')!
+  const duplicate = [...host.querySelectorAll<HTMLButtonElement>('.editor-detail-card button')].find(button => button.getAttribute('aria-label') === 'キーを複製')!
   await act(async () => duplicate.click())
   const undo = host.querySelector<HTMLButtonElement>('button[aria-label="元に戻す"]')!
   expect(undo.disabled).toBe(false)

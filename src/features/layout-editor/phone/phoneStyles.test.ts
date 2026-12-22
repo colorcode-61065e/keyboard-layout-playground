@@ -117,6 +117,27 @@ it('keeps the detail sheet right of the toolbar on a tablet, and full width on a
   expect(phone).toMatch(/@media \(max-width: 655px\) \{\s*\.floating-sheet\.phone-detail-sheet \{ left: var\(--ij-space-2\); width: auto; \}/)
 })
 
+it('keeps the selection on the line of the detail heading, with narrower buttons and gaps in a narrow sheet', () => {
+  const narrow = phone.match(/@media \(max-width: 455px\), \(min-width: 656px\) and \(max-width: 735px\) \{([\s\S]*?\})\s*\}/)?.[1] ?? ''
+  expect(rule(narrow, '.phone-detail-sheet > .floating-sheet-header')).toContain('gap: var(--ij-space-1)')
+  const button = rule(narrow, '.phone-detail-sheet > .floating-sheet-header .mobile-icon-button')
+  expect(button).toContain('width: 44px')
+  expect(button).not.toContain('height')
+  expect(phone).not.toContain('grid-row: 2')
+  // Only the selection shrinks, to an ellipsis; the heading does not.
+  expect(rule(shared, '.floating-sheet-header')).not.toContain('wrap')
+  expect(rule(phone, '.phone-detail-sheet .floating-sheet-title')).toContain('flex-shrink: 0')
+  const chip = rule(phone, '.phone-sheet-chip')
+  for (const declaration of ['flex: 0 1 auto', 'min-width: 0', 'text-overflow: ellipsis', 'white-space: nowrap']) expect(chip).toContain(declaration)
+  const desk = css('../viewport/desk.css')
+  expect(rule(desk, '.editor-detail-card .editor-card-title')).toContain('flex-shrink: 0')
+  expect(rule(desk, '.editor-card-header')).not.toContain('wrap')
+})
+
+it('keeps Delete red whichever stylesheet loads last', () => {
+  expect(rule(phone, '.mobile-icon-button.phone-delete-button')).toContain('color: var(--ij-color-danger)')
+})
+
 it('underlines the links of About this page in the link colour', () => {
   expect(phone).toMatch(/\.editor-about :is\(a, a:visited\) \{[^}]*color: var\(--ij-color-link\);[^}]*text-decoration: underline;/)
 })
