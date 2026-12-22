@@ -478,6 +478,13 @@ describe('phone Playground layout', () => {
     expect(currentLayout.keys).toHaveLength(before + 1)
   })
 
+  it('says how many keys are selected right of the title of the detail sheet, in short', () => {
+    render(true, fixture().keys.slice(0, 2).map(key => key.id))
+    const chip = detailSheet().querySelector('.phone-sheet-chip')!
+    expect(chip.previousElementSibling).toBe(detailSheet().querySelector('.floating-sheet-title'))
+    expect(chip.textContent).toBe('2 keys')
+  })
+
   it('shows no name on the open More button', () => {
     render()
     click(button('More'))

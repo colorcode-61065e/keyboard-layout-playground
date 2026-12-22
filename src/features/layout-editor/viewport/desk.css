@@ -56,9 +56,8 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
 }
 .editor-card-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ij-space-2); min-height: 56px; padding: var(--ij-space-1) var(--ij-space-2) 0 var(--ij-space-4); }
 .editor-card-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
-/* The heading and the selection share a line, or the selection goes under the heading when both do not fit. */
-.editor-detail-heading { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; gap: 0 var(--ij-space-2); min-width: 0; }
-.editor-detail-heading > .phone-sheet-chip { box-sizing: border-box; max-width: 100%; }
+/* The selection beside it gives way, with an ellipsis. */
+.editor-detail-card .editor-card-title { flex-shrink: 0; }
 .editor-card-actions { display: flex; align-items: center; margin-left: auto; }
 .editor-detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
 .editor-detail-body .key-inspector-card { display: flex; flex-direction: column; min-height: 100%; }

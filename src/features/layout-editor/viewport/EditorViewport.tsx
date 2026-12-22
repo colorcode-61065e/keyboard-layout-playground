@@ -462,7 +462,11 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const zoomPercent = Math.round(state.pixelsPerU / T.defaultPixelsPerU * 100)
   const resetZoom = () => update(zoomViewportAtWorldPoint(state, T.defaultPixelsPerU, state.centerWorld))
   const selectedCount = selection.selectedKeyIds.length
-  // In the heading of the detail card (PC) and sheet (phone). Delete comes first, away from the sheet's Close.
+  // Both in the heading of the detail card (PC) and sheet (phone): what is selected, right of the title, and what to
+  // do with it.
+  const selectionChip = selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
+    ? selection.selectedKeyIds[0] : t('inspector.selection.headingCount', { count: selectedCount })}</span>
+  // Delete comes first, away from the sheet's Close.
   const keyActions = <>
     <button type="button" className="mobile-icon-button phone-delete-button" aria-label={t('lifecycle.delete')}
       data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.remove}>
@@ -651,8 +655,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       </FloatingSheet>
       <FloatingSheet open={sheet === 'detail'} title={t('inspector.title')} closeLabel={t('common.actions.close')} onClose={closeSheet}
         className="phone-detail-sheet" sheetRef={detailSheetRef} returnFocus={() => svgRef.current}
-        titleExtra={selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
-          ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
+        titleExtra={selectionChip}
         actions={selectedCount > 0 && keyActions}>
         <KeyInspector {...inspectorProps} variant="sheet" tab={inspectorTab} onTabChange={setInspectorTab} />
       </FloatingSheet>
@@ -732,11 +735,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     </div>
     {showInspector && <section className="editor-detail-card" aria-labelledby={id + '-detail-title'} inert={!!modal}>
       <header className="editor-card-header">
-        <div className="editor-detail-heading">
-          <h2 id={id + '-detail-title'} className="editor-card-title">{t('inspector.title')}</h2>
-          {selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
-            ? selection.selectedKeyIds[0] : t('inspector.selection.selectedCount', { count: selectedCount })}</span>}
-        </div>
+        <h2 id={id + '-detail-title'} className="editor-card-title">{t('inspector.title')}</h2>
+        {selectionChip}
         {selectedCount > 0 && <div className="editor-card-actions">{keyActions}</div>}
       </header>
       <div className="editor-detail-body">

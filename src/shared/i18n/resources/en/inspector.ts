@@ -5,7 +5,7 @@ export const inspector = {
     gestureActive: 'Gesture active',
     tabs: { selection: 'Selected keys', entities: 'Groups & tags', settings: 'Settings' },
     selection: {
-      title: 'Selected keys', empty: 'Select keys to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected',
+      title: 'Selected keys', empty: 'Select keys to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected', headingCount_one: '{{count}} key', headingCount_other: '{{count}} keys',
       warningTotal: '{{count}} · open each section to review',
       sections: { geometry: 'Geometry', rotation: 'Rotation', style: 'Style', switch: 'Switch', legend: 'Legend', membership: 'Membership' },
       summaries: { width: 'Width', height: 'Height', profile: 'Profile', color: 'Color', baseColor: 'Base color', stoneColor: 'Stone color', switchMount: 'Switch type', defaultSize: 'Default size', defaultColor: 'Default color', tagCount_one: '{{group}} / {{count}} tag', tagCount_other: '{{group}} / {{count}} tags', positionCount_one: '{{count}} position', positionCount_other: '{{count}} positions' },

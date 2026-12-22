@@ -125,6 +125,15 @@ describe('PC Playground layout', () => {
     expect(current.keys).toHaveLength(2)
   })
 
+  it('says how many keys are selected right of the title, in short', async () => {
+    await mount({ selectedKeyIds: ['a', 'b'], activeKeyId: 'a' })
+    const chip = $('.editor-detail-card .phone-sheet-chip')!
+    expect(chip.previousElementSibling).toBe($('.editor-detail-card .editor-card-title'))
+    expect(chip.textContent).toBe('2 keys')
+    await act(async () => { await appI18n.changeLanguage('ja') })
+    expect(chip.textContent).toBe('キー2個')
+  })
+
   it('disables Delete, Duplicate and Copy while a key is being placed', async () => {
     await mount({ selectedKeyIds: ['a'], activeKeyId: 'a' })
     await click($('.editor-add-key-button')!)
