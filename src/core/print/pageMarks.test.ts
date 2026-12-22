@@ -95,9 +95,17 @@ describe('print page marks', () => {
   it('names the page, its place and the paper, counting the printed pages', () => {
     const notes = (layout: PrintLayout) => printPageMarks(layout).map(marks => marks.texts.map(text => text.text).slice(2))
     expect(notes(layoutOf(500, 100))[1]).toEqual(['A2 (row 1/1, column 2/2)  page 2/2  A4 landscape',
-      'Print at 100% / Actual size. Turn off Fit to page.', 'Trim left/top edge, align to dashed line.'])
+      'Print at 100% / Actual size. Turn off Fit to page.', 'Trim left edge, align to dashed line.'])
     expect(notes(layoutOf(811, 172, { drawn: [size(100, 20, 711)] }))).toEqual([
       ['A3 (row 1/1, column 3/3)  page 1/1  A4 landscape', 'Print at 100% / Actual size. Turn off Fit to page.']])
+  })
+
+  it('tells which edges to trim, only where a printed page is before', () => {
+    const trims = (layout: PrintLayout) => printPageMarks(layout).map(marks => marks.texts.map(text => text.text).filter(text => text.startsWith('Trim')))
+    const left = ['Trim left edge, align to dashed line.'], top = ['Trim top edge, align to dashed line.']
+    expect(trims(layoutOf(500, 300))).toEqual([[], left, top, ['Trim left and top edges, align to dashed lines.']])
+    // A1 and B2 only: neither has a printed page beside it.
+    expect(trims(layoutOf(500, 300, { drawn: [size(50, 50), size(50, 50, 450, 250)] }))).toEqual([[], []])
   })
 
   it('gives the layout name room only when there is one', () => {

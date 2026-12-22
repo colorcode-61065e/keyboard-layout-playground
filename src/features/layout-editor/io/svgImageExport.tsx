@@ -16,6 +16,8 @@ export interface SvgImageExportResult {
   readonly svgText: string
   readonly previewUrl: string
   readonly bounds: NonNullable<ReturnType<typeof finalizeImageBounds>>
+  /** Each painted element of the keys and groups, strokes included, in u. The background is not one of them. */
+  readonly drawnBounds?: readonly Bounds[]
   readonly hasText: boolean
   readonly issues: readonly ImageExportIssue[]
 }
@@ -146,8 +148,9 @@ function transformedElementBounds(element: SVGGraphicsElement, root: SVGGraphics
   return finiteBounds(result) ? result : undefined
 }
 
-function measureArtwork(svg: SVGSVGElement, formalBounds: Bounds): Bounds {
+function measureArtwork(svg: SVGSVGElement, formalBounds: Bounds): { readonly bounds: Bounds; readonly drawn: readonly Bounds[] } {
   let result = formalBounds
+  const drawn: Bounds[] = []
   const artwork = svg.querySelector<SVGGElement>('[data-export-artwork]')
   if (!artwork) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork could not be measured.')])
   const elements = artwork.querySelectorAll<SVGGraphicsElement>('path, rect, circle, ellipse, text, tspan')
@@ -159,9 +162,10 @@ function measureArtwork(svg: SVGSVGElement, formalBounds: Bounds): Bounds {
     try { measured = transformedElementBounds(element, artwork) } catch { measured = undefined }
     if (measured === undefined) throw new ImageExportFailure([issue('image.measurement_failed', 'An artwork element could not be measured safely.')])
     if (measured === null) continue
+    drawn.push(measured)
     result = unionBounds(result, measured)
   }
-  return result
+  return { bounds: result, drawn }
 }
 
 function shiftedBounds(bounds: Bounds, x: number, y: number): Bounds {
@@ -283,7 +287,7 @@ async function decodePreview(blob: Blob, signal?: AbortSignal): Promise<string> 
 
 export async function generateSvgImage(layout: KeyboardLayout, settings: ImageExportSettings,
   legendFont: LegendFontRenderSpec, options: { readonly embeddedStyle?: string; readonly fontTimeoutMs?: number;
-    readonly rasterResolution?: number; readonly signal?: AbortSignal;
+    readonly rasterResolution?: number; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
     readonly fontLoadFailureCode?: ImageExportIssue['code']; readonly omitLegendsInFinal?: boolean;
     readonly additionalArtworkBounds?: Bounds } = {}): Promise<SvgImageExportResult> {
   checkAbort(options.signal)
@@ -313,12 +317,13 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
     checkAbort(options.signal)
     const measurementSvg = host.querySelector('svg')
     if (!measurementSvg) throw new ImageExportFailure([issue('image.measurement_failed', 'The measurement SVG was not created.')])
-    let artworkBounds = measureArtwork(measurementSvg, prepared.formalBounds)
+    const measured = measureArtwork(measurementSvg, prepared.formalBounds)
+    let artworkBounds = measured.bounds
     if (options.additionalArtworkBounds) artworkBounds = unionBounds(artworkBounds, options.additionalArtworkBounds)
     const metadataLayout = computeMetadataLayout(measurementSvg, artworkBounds, prepared)
     artworkBounds = metadataLayout.bounds
     const bounds = options.rasterResolution === undefined
-      ? finalizeImageBounds(artworkBounds, settings.padding)
+      ? finalizeImageBounds(artworkBounds, settings.padding, options.pixelsPerU)
       : computePngRasterBounds(artworkBounds, settings.padding, options.rasterResolution)
     if (!bounds) throw new ImageExportFailure([issue('image.invalid_bounds', 'The measured image bounds or output dimensions are invalid.')])
     if (options.rasterResolution !== undefined && !pngDimensionsWithinProductLimit(bounds.width, bounds.height)) {
@@ -337,7 +342,7 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
     const svgText = serialize(finalSvg)
     const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8', endings: 'transparent' })
     const previewUrl = await decodePreview(blob, options.signal)
-    return { blob, svgText, previewUrl, bounds, hasText: prepared.hasText, issues: prepared.issues }
+    return { blob, svgText, previewUrl, bounds, drawnBounds: measured.drawn, hasText: prepared.hasText, issues: prepared.issues }
   } finally {
     root.unmount()
     host.remove()

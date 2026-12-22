@@ -67,6 +67,12 @@ function scaleBar(x: number, y: number, step: number, steps: number, tick: numbe
     ...Array.from({ length: steps + 1 }, (_, index) => line(x + index * step, y - tick, x + index * step, y))]
 }
 
+/** How to cut a page that is laid on the one before it; a page with none before it is not cut. */
+function trimNote(left: boolean, top: boolean): string[] {
+  if (left && top) return ['Trim left and top edges, align to dashed lines.']
+  return left || top ? [`Trim ${left ? 'left' : 'top'} edge, align to dashed line.`] : []
+}
+
 /** The marks of every page to print, in the order of layout.pages. */
 export function printPageMarks(layout: PrintLayout, layoutName = ''): PageMarks[] {
   const { artworkArea, footerArea, pages, rows, columns } = layout
@@ -87,7 +93,7 @@ export function printPageMarks(layout: PrintLayout, layoutName = ''): PageMarks[
     const notes = [
       `${page.name} (row ${page.row + 1}/${rows}, column ${page.column + 1}/${columns})  page ${index + 1}/${pages.length}  ${paper}`,
       'Print at 100% / Actual size. Turn off Fit to page.',
-      ...(pages.length > 1 ? ['Trim left/top edge, align to dashed line.'] : []),
+      ...trimNote(isPrinted(page.row, page.column - 1), isPrinted(page.row - 1, page.column)),
     ]
     return { lines: [...cornerMarks(artworkArea), ...seamMarks(artworkArea, page, isPrinted), ...bars],
       texts: [...barLabels, ...notes.map((text, row) => ({ x: notesX, y: top + 9.3 + row * 3.5, sizePt: 6.5, text }))],

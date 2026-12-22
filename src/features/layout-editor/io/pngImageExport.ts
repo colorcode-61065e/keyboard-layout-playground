@@ -120,7 +120,7 @@ export async function pngLegendFontFiles(preset: LegendFontPreset, text: string)
  * In one family they load with the preset's own files. On the page they are Neutral at 400 with no synthesized
  * bold (font-synthesis: none), and a face declared at the preset's weight is drawn as it is, so they look the same.
  */
-async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
+export async function embeddedFontCss(preset: LegendFontPreset, text: string, timeoutMs: number, signal?: AbortSignal): Promise<string> {
   const parts = await pngLegendFontFiles(preset, text)
   const rules = await Promise.all(parts.flatMap(part => part.files.map(async file => {
     const data = `data:font/woff2;base64,${base64(await fetchFont(file.url, timeoutMs, signal))}`
