@@ -224,7 +224,9 @@ function gridSpan(min: number, max: number): number {
   return Math.round((max - min) * IMAGE_EDGE_GRID_PER_U)
 }
 
-export function finalizeImageBounds(artworkBounds: Bounds, padding: number): ImageOutputBounds | undefined {
+/** `pixelsPerU` is only the size the image is given; the edges do not depend on it. */
+export function finalizeImageBounds(artworkBounds: Bounds, padding: number,
+  pixelsPerU = SVG_PIXELS_PER_U): ImageOutputBounds | undefined {
   const values = [artworkBounds.minX, artworkBounds.minY, artworkBounds.maxX, artworkBounds.maxY, padding]
   if (values.some(value => !Number.isFinite(value)) || padding < 0
     || artworkBounds.maxX <= artworkBounds.minX || artworkBounds.maxY <= artworkBounds.minY) return undefined
@@ -233,8 +235,8 @@ export function finalizeImageBounds(artworkBounds: Bounds, padding: number): Ima
   const viewBox = { minX: grid.minX / IMAGE_EDGE_GRID_PER_U, minY: grid.minY / IMAGE_EDGE_GRID_PER_U,
     maxX: grid.maxX / IMAGE_EDGE_GRID_PER_U, maxY: grid.maxY / IMAGE_EDGE_GRID_PER_U }
   // Integer grid steps times px/u, divided once: an exact size such as 4 u gives exactly 512.
-  const width = (grid.maxX - grid.minX) * SVG_PIXELS_PER_U / IMAGE_EDGE_GRID_PER_U
-  const height = (grid.maxY - grid.minY) * SVG_PIXELS_PER_U / IMAGE_EDGE_GRID_PER_U
+  const width = (grid.maxX - grid.minX) * pixelsPerU / IMAGE_EDGE_GRID_PER_U
+  const height = (grid.maxY - grid.minY) * pixelsPerU / IMAGE_EDGE_GRID_PER_U
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
 }
