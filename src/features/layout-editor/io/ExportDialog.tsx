@@ -9,29 +9,36 @@ import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { createClipboardWriter, downloadExportBlob, downloadExportText } from './browserIo'
 import { createExportSession, exportFilename, initialExportBasename } from './exportSession'
-import type { ExportSnapshot, ExportState, OutputFormat } from './exportSession'
+import type { ExportFormat, ExportSnapshot, ExportState, OutputFormat } from './exportSession'
 import { createImageExportSession } from './imageExportSession'
 import type { ImageExportRequest, ImageExportState, ImageProductFormat } from './imageExportSession'
 import { issueCounts } from './importSession'
 import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
+import { PrintPdfPanel } from './PrintPdfPanel'
+import { INITIAL_PRINT_OPTIONS } from './printPdfSession'
+import { usePrintPdf } from './usePrintPdf'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
+const OUTPUT_FORMATS = ['toml', 'kle', 'svg', 'png', 'pdf'] as const satisfies readonly OutputFormat[]
+
 export type ClipboardWriter = ReturnType<typeof createClipboardWriter>
 
-function formatLabel(format: OutputFormat, t: TFunction) {
-  return format === 'toml' ? t('document.dialog.tomlOption')
-    : format === 'kle' ? t('document.dialog.kleOption')
-      : format === 'svg' ? 'SVG image · editable text' : 'PNG image'
+function formatLabel(format: ExportFormat, t: TFunction) {
+  return t(format === 'toml' ? 'document.dialog.tomlOption' : 'document.dialog.kleOption')
 }
 
 function isImageFormat(format: OutputFormat): format is ImageProductFormat {
   return format === 'svg' || format === 'png'
+}
+
+function isTextFormat(format: OutputFormat): format is ExportFormat {
+  return format === 'toml' || format === 'kle'
 }
 
 function parsePadding(value: string): number | undefined {
@@ -77,6 +84,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const [imageSettings, setImageSettings] = useState<ImageExportSettings>(() => createInitialImageExportSettings(initialSnapshot.layout))
   const [pngResolution, setPngResolution] = useState<PngResolution>(DEFAULT_PNG_RESOLUTION)
   const [paddingDraft, setPaddingDraft] = useState(String(imageSettings.padding))
+  const [printOptions, setPrintOptions] = useState(INITIAL_PRINT_OPTIONS)
+  const print = usePrintPdf(format === 'pdf', { ...printOptions, revision, settings: imageSettings, fontPreset: exportFontPreset }, getSnapshot)
   const [basename, setBasename] = useState(() => initialExportBasename(initialSnapshot.layout.metadata.name))
   const [operationStatus, setOperationStatus] = useState<UiMessageDescriptor>()
   const [copying, setCopying] = useState(false)
@@ -140,21 +149,21 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         setImageSettings(settings)
         imageController.generate(getSnapshot(), imageRequest(next, settings))
       }
-    } else controller.generate(next, getSnapshot())
+    } else if (isTextFormat(next)) controller.generate(next, getSnapshot())
   }
   const regenerate = () => {
     ioGeneration.current++
     setOperationStatus(undefined)
     setCopying(false)
     if (isImageFormat(format)) generateImage()
-    else controller.generate(format, getSnapshot())
+    else if (isTextFormat(format)) controller.generate(format, getSnapshot())
   }
   const updateImageSettings = (next: ImageExportSettings) => {
     setImageSettings(next)
     imageController.invalidate()
     setOperationStatus(undefined)
   }
-  const candidate = isImageFormat(format) ? undefined : textState.candidate
+  const candidate = isTextFormat(format) ? textState.candidate : undefined
   const imageCandidate = imageState.candidate
   const counts = issueCounts(candidate?.issues ?? [])
   const filename = exportFilename(basename, format)
@@ -162,11 +171,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const currentImageRequest = isImageFormat(format) ? imageRequest(format) : undefined
   const imageOutput = currentImageRequest
     ? imageController.output(revision, currentImageRequest, imageCandidate?.generation) : undefined
-  const outputReady = isImageFormat(format) ? imageOutput !== undefined : textOutputReady
+  const outputReady = isImageFormat(format) ? imageOutput !== undefined : format === 'pdf' ? print.blob !== undefined : textOutputReady
   const paddingValid = parsePadding(paddingDraft) !== undefined
 
   const copy = () => {
-    if (isImageFormat(format) || !candidate) return
+    if (!candidate) return
     const output = controller.output(revision, candidate.generation)
     if (!output) return
     const operation = ++ioGeneration.current
@@ -183,11 +192,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     })
   }
   const download = () => {
-    if (isImageFormat(format)) {
-      const request = imageRequest(format)
-      const output = imageController.output(revision, request, imageCandidate?.generation)
-      if (!output) return
-      const result = downloadExportBlob(output.blob, filename.filename)
+    if (!isTextFormat(format)) {
+      const blob = format === 'pdf' ? print.blob
+        : imageController.output(revision, imageRequest(format), imageCandidate?.generation)?.blob
+      if (!blob || !isCurrent()) return
+      const result = downloadExportBlob(blob, filename.filename)
       setOperationStatus(result.ok
         ? { code: 'download-started', kind: 'status', values: { format: format.toUpperCase(), filename: filename.filename } }
         : { code: 'download-failed', kind: 'alert', detail: result.message })
@@ -202,11 +211,17 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       : { code: 'download-failed', kind: 'alert', detail: result.message })
   }
   const selectOutput = () => {
-    if (isImageFormat(format)) return
+    if (!isTextFormat(format)) return
     preview.current?.focus()
     preview.current?.select()
     setOperationStatus({ code: 'output-selected', kind: 'status' })
   }
+
+  const filenameField = <>
+    <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
+      <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
+    <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
+  </>
 
   return <dialog ref={dialog} className="document-dialog export-dialog" aria-labelledby={id + '-title'}
     aria-describedby={id + '-scope'} onCancel={event => event.preventDefault()}
@@ -236,11 +251,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <StudioIcon name="info" /></button></div>
         {/* Each format is a card with its name and what it is for. */}
         <ChoiceGroup variant="cards" hideLabel label={t('document.dialog.outputFormat')} value={format}
-          options={(['toml', 'kle', 'svg', 'png'] as const).map(item => ({ value: item,
+          options={OUTPUT_FORMATS.map(item => ({ value: item,
             label: t(`document.dialog.formatChoice.${item}.name`), description: t(`document.dialog.formatChoice.${item}.description`) }))}
           onChange={changeFormat} /></div>
       <section id={id + '-format-info'} className="export-format-info" aria-label={t('document.dialog.formatInfoLabel')} hidden={!formatInfoOpen}>
-        <dl>{(['toml', 'kle', 'svg', 'png'] as const).map(item => <div key={item}>
+        <dl>{OUTPUT_FORMATS.map(item => <div key={item}>
           <dt>{item === 'kle' ? 'KLE JSON' : item === 'toml' ? 'KLP TOML' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
         </div>)}</dl>
       </section>
@@ -315,12 +330,12 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           {imageSettings.background === 'transparent' && <p className="image-export-help">{t('imageExport.transparentHelp', { format: format.toUpperCase() })}</p>}
           {format === 'svg' && imageCandidate.hasText && <p className="image-export-font-warning">{t('imageExport.fontWarning')}</p>}
           <IssueList issues={imageCandidate.issues} kind="export" />
-          <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
-            <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
-          <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
+          {filenameField}
           <p>{t('imageExport.noCopy', { format: format.toUpperCase() })}</p>
         </>}
-      </> : <>
+      </> : format === 'pdf' ? <PrintPdfPanel options={printOptions} settings={imageSettings} state={print.state} retry={print.retry} filename={filenameField}
+        onOptions={next => { setPrintOptions(next); setOperationStatus(undefined) }}
+        onSettings={next => { setImageSettings(next); setOperationStatus(undefined) }} /> : <>
         {textState.phase === 'generating' && <p role="status">{t('document.dialog.generating', { format: formatLabel(format, t) })}</p>}
         {textState.phase === 'stale' && <section className="io-export-state" aria-label={t('document.dialog.exportAvailability')}>
           <strong>{t('document.dialog.regenerationRequired')}</strong><p>{t('document.dialog.stale')}</p>
@@ -363,17 +378,17 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           </div>}
         </>}
       </>}
-      {isImageFormat(format) && <details className="io-export-details"><summary>{t('document.dialog.exportDetails')}</summary>
+      {!isTextFormat(format) && <details className="io-export-details"><summary>{t('document.dialog.exportDetails')}</summary>
         <p>{t('document.dialog.exportScope')}</p><p>{t('document.dialog.exportNotice')}</p>
       </details>}
     </div>
     <footer><UiMessage message={operationStatus} className="io-notification" />
       <div className="document-dialog-actions export-dialog-actions">
-        {!isImageFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}
+        {isTextFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}
           onClick={selectOutput} disabled={!candidate?.ok || candidate.text === undefined}>
           <span className="export-action-label-long">{t('imageExport.actions.select')}</span>
           <span className="export-action-label-short">{t('imageExport.actions.selectShort')}</span></button>}
-        {!isImageFormat(format) && <button type="button" onClick={copy} disabled={!textOutputReady || copying}>
+        {isTextFormat(format) && <button type="button" onClick={copy} disabled={!textOutputReady || copying}>
           {copying ? t('imageExport.actions.copying') : t('imageExport.actions.copy')}</button>}
         <button type="button" onClick={download} disabled={!outputReady}>{t('imageExport.actions.download')}</button>
         <button type="button" onClick={cancel}>{t('imageExport.actions.close')}</button>

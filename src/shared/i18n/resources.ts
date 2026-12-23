@@ -1,6 +1,7 @@
 import { common as enCommon } from './resources/en/common'
 import { document as enDocument } from './resources/en/document'
 import { imageExport as enImageExport } from './resources/en/imageExport'
+import { printPdf as enPrintPdf } from './resources/en/printPdf'
 import { inspector as enInspector } from './resources/en/inspector'
 import { canvas as enCanvas } from './resources/en/canvas'
 import { settings as enSettings } from './resources/en/settings'
@@ -11,6 +12,7 @@ import { tomlEditor as enTomlEditor } from './resources/en/tomlEditor'
 import { common as jaCommon } from './resources/ja/common'
 import { document as jaDocument } from './resources/ja/document'
 import { imageExport as jaImageExport } from './resources/ja/imageExport'
+import { printPdf as jaPrintPdf } from './resources/ja/printPdf'
 import { inspector as jaInspector } from './resources/ja/inspector'
 import { canvas as jaCanvas } from './resources/ja/canvas'
 import { settings as jaSettings } from './resources/ja/settings'
@@ -23,8 +25,8 @@ import { tomlEditor as jaTomlEditor } from './resources/ja/tomlEditor'
 // texts (showcase.ts) are not here: showcaseResources.ts adds them when a development page loads, so production
 // does not ship them.
 import type { showcase as enShowcase } from './resources/en/showcase'
-export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enTomlGuide, ...enSite, ...enTomlEditor } as const
-export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaTomlGuide, ...jaSite, ...jaTomlEditor } as const
+export const en = { ...enCommon, ...enDocument, ...enImageExport, ...enPrintPdf, ...enInspector, ...enCanvas, ...enSettings, ...enIssue, ...enTomlGuide, ...enSite, ...enTomlEditor } as const
+export const ja = { ...jaCommon, ...jaDocument, ...jaImageExport, ...jaPrintPdf, ...jaInspector, ...jaCanvas, ...jaSettings, ...jaIssue, ...jaTomlGuide, ...jaSite, ...jaTomlEditor } as const
 
 export const resources = { en: { translation: en }, ja: { translation: ja } } as const
 type LeafKeys<T, Prefix extends string = ''> = {

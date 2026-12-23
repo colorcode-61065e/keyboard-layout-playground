@@ -6,7 +6,7 @@ export const common = {
       lead2: 'You can use this page on both desktop computers and smartphones.',
       template: 'Use the File menu to create a new layout from a template.',
       edit: 'Select keys directly on the canvas to adjust their position or rotate them. Use Details for more precise editing.',
-      export: 'Export (save) your layout as KLE JSON, KLP TOML, a PNG image, or an SVG image.',
+      export: 'Export (save) your layout as KLE JSON, KLP TOML, a PNG image, an SVG image, or a PDF to print at actual size.',
       settings: 'In the Settings tab under Details, you can change the grid spacing, legend font, and other editing settings.',
       tomlGuidePrefix: 'To write layouts as text, see the ',
       tomlGuideLink: 'KLP TOML guide',

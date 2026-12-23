@@ -1,0 +1,17 @@
+/* Holds the status text, hidden with an absolute position: without this it would make the whole dialog scroll. */
+.print-status { position: relative; }
+.print-pages { display: grid; min-width: 0; gap: 6px; margin: 14px 0; }
+.print-pages figcaption { font-weight: 500; }
+.print-pages p { margin: 0; }
+/* As wide as fits, but no taller than the image previews. */
+.print-page-map { position: relative; width: min(100%, calc(min(360px, 42vh) * var(--print-map-ratio))); margin: 6px auto 0; }
+.print-page-map > * { position: absolute; box-sizing: border-box; }
+.print-page-paper { background: #fff; }
+.print-page-overlap { background: color-mix(in srgb, var(--ij-color-selection) 28%, transparent); }
+.print-page { container-type: size; border: 1.5px solid var(--ij-color-accent); }
+.print-page span { position: absolute; inset: 0 auto auto 0; padding: 1px 5px; border-radius: 0 0 var(--ij-radius-tooltip) 0; background: var(--ij-color-accent); color: var(--ij-color-on-accent); font-size: 12px; font-weight: 500; line-height: 16px; }
+@container (max-width: 34px) or (max-height: 18px) { .print-page span { display: none; } }
+.print-progress { margin: 10px 0; font-variant-numeric: tabular-nums; }
+.print-guide { margin: 14px 0; padding: 12px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface-subtle); font-size: 13px; line-height: 1.6; }
+.print-guide h3 { margin: 0 0 4px; font-size: 14px; }
+.print-guide ul { margin: 0; padding-left: 20px; }
