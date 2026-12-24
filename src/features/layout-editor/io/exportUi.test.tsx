@@ -92,7 +92,7 @@ describe('Production Export dialog', () => {
     await click('About output formats')
     expect(panel.hidden).toBe(false)
     expect(info.getAttribute('aria-expanded')).toBe('true')
-    expect([...panel.querySelectorAll('dt')].map(item => item.textContent)).toEqual(['KLP TOML', 'KLE JSON', 'SVG', 'PNG'])
+    expect([...panel.querySelectorAll('dt')].map(item => item.textContent)).toEqual(['KLP TOML', 'KLE JSON', 'SVG', 'PNG', 'PDF'])
     expect(panel.textContent).toContain('Comments and original formatting are not kept.')
     expect(panel.textContent).toContain('Some information specific to the Playground is not kept.')
     expect(panel.textContent).toContain('Vector image with editable text.')

@@ -14,7 +14,7 @@ A browser-based editor for physical keyboard layouts, with KLP TOML — a text f
 
 - キャンバス上でキーを選択し、移動・回転・サイズ変更する(PC とスマートフォンの両方に対応)
 - テンプレートから新しいレイアウトを作る
-- KLE JSON / KLP TOML の読み込みと書き出し、PNG / SVG 画像の書き出し
+- KLE JSON / KLP TOML の読み込みと書き出し、PNG / SVG 画像の書き出し、原寸大で印刷できる PDF の書き出し
 - KLP TOML を書きながらレイアウトをリアルタイムに確認する(KLP TOML Editor。エラーは行の位置に表示)
 - 印字フォントやグリッドなど、編集環境の設定
 - 日本語と英語の UI 切り替え

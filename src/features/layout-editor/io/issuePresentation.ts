@@ -223,12 +223,16 @@ function presentTomlSyntax(issue: PresentableIssue, t: TFunction): IssuePresenta
   return { summary: original, translated: false }
 }
 
+/** Summaries for another setting than the usual one, by issue code. */
+export type IssueSummaryKeys = Readonly<Partial<Record<string, TranslationKey>>>
+
 /** Translate only from stable code and structured values; message remains the final fallback. */
-export function presentIssue(issue: PresentableIssue, t: TFunction): IssuePresentation {
+export function presentIssue(issue: PresentableIssue, t: TFunction, summaryKeys: IssueSummaryKeys = {}): IssuePresentation {
   const summarized = summarizedSwitchMissing(issue, t)
   if (summarized !== undefined) return summarized
   if (issue.code === 'toml.syntax') return presentTomlSyntax(issue, t)
-  const descriptor = KNOWN_ISSUE_DESCRIPTORS[issue.code]
+  const ownKey = summaryKeys[issue.code]
+  const descriptor: IssueDescriptor | undefined = ownKey ? { key: ownKey } : KNOWN_ISSUE_DESCRIPTORS[issue.code]
   if (!descriptor || !hasRequired(issue, descriptor.required)) return { summary: issue.message, translated: false }
   const summary: string = t(descriptor.key, { entityId: issue.entityId, ...issue.values })
   const detail: string = issue.details ?? issue.message

@@ -5,7 +5,7 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
 export type ExportFormat = 'toml' | 'kle'
-export type OutputFormat = ExportFormat | 'svg' | 'png'
+export type OutputFormat = ExportFormat | 'svg' | 'png' | 'pdf'
 export type ExportIssue = TomlExportIssue
 
 export interface ExportSnapshot {
@@ -145,7 +145,7 @@ export function safeExportBasename(value: string): { basename: string; changed: 
 }
 
 export function initialExportBasename(name: string): string {
-  return safeExportBasename(name.replace(/(?:\.klp)?\.toml$|\.(?:json|svg|png)$/i, '')).basename
+  return safeExportBasename(name.replace(/(?:\.klp)?\.toml$|\.(?:json|svg|png|pdf)$/i, '')).basename
 }
 
 export function exportFilename(basename: string, format: OutputFormat): { filename: string; changed: boolean } {
