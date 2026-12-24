@@ -133,3 +133,19 @@ it('uses a true hue spectrum while retaining Purple keyboard focus', () => {
   expect(track).not.toContain('var(--ij-color-accent)')
   expect(rule(css('../shared/ui/slider.css'), '.slider-input:focus-visible + .slider-track .slider-thumb')).toContain('var(--ij-color-focus)')
 })
+
+it('makes unavailable dialog buttons look unavailable', () => {
+  const declarations = rule(css('../features/layout-editor/io/io.css'), '.document-dialog button:disabled')
+  expect(declarations).toContain('opacity: .5')
+  expect(declarations).toContain('cursor: default')
+})
+
+it('keeps the hidden radio of a choice card inside its card, also within a form that sizes its inputs', () => {
+  const declarations = rule(css('../shared/ui/choiceGroup.css'), '.choice-group-cards .choice input')
+  expect(declarations).toContain('inset: 0')
+  expect(declarations).toContain('width: 100%')
+})
+
+it('wraps segment options in dialogs instead of letting them widen the dialog', () => {
+  expect(rule(css('../features/layout-editor/io/io.css'), '.document-dialog .choice-group-segment .choice-options')).toContain('flex-wrap: wrap')
+})
