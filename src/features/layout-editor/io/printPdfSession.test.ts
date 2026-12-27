@@ -21,7 +21,8 @@ const failure = (code: string) => new ImageExportFailure([{ severity: 'error', c
 function setup() {
   const states: PrintPdfState[] = []
   const makes: { options: CreatePrintPdfOptions; paper: string; finish: (blob?: Blob) => void; fail: (error: Error) => void }[] = []
-  const artwork = { svg: new Blob(['svg']), bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 }, layoutName: '', issues: [] } satisfies PrintArtwork
+  const artwork = { svg: new Blob(['svg']), bounds: { minX: 0, minY: 0, maxX: 10, maxY: 10 },
+    content: { minX: 0, minY: 0, maxX: 10, maxY: 10 }, layoutName: '', issues: [] } satisfies PrintArtwork
   const module = {
     preparePrintArtwork: vi.fn<PrintPdfModule['preparePrintArtwork']>(async () => artwork),
     layoutPrintArtwork: vi.fn<PrintPdfModule['layoutPrintArtwork']>((_, { paper, orientation }): PrintLayoutResult => ({ status: 'ok',

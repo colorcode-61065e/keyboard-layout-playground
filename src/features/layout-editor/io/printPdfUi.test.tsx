@@ -50,8 +50,9 @@ beforeEach(async () => {
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) { downloads.push(this.download) })
   makes = []
   width = 100
-  pdf.preparePrintArtwork.mockReset().mockImplementation(async () => ({ svg: new Blob(['svg']), bounds: { minX: 0, minY: 0, maxX: width, maxY: 50 }, layoutName: '', issues: [] }))
-  pdf.layoutPrintArtwork.mockReset().mockImplementation((artwork, page) => layoutPrintPages({ ...page, artwork: artwork.bounds, drawn: artwork.drawn }))
+  pdf.preparePrintArtwork.mockReset().mockImplementation(async () => ({ svg: new Blob(['svg']), bounds: { minX: 0, minY: 0, maxX: width, maxY: 50 },
+    content: { minX: 0, minY: 0, maxX: width, maxY: 50 }, layoutName: '', issues: [] }))
+  pdf.layoutPrintArtwork.mockReset().mockImplementation((artwork, page) => layoutPrintPages({ ...page, artwork: artwork.content, drawn: artwork.drawn }))
   pdf.createPrintPdf.mockReset().mockImplementation((_artwork, _layout, options) => new Promise((resolve, reject) => {
     options.signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')))
     makes.push({ options, finish: () => resolve(new Blob(['pdf'])), fail: reject })
@@ -134,8 +135,23 @@ describe('PDF in the export dialog', () => {
     expect(text()).toContain('Trim the second and later pages')
   })
 
+  it('keeps the map to the pages, and cuts off the background that none of them prints', async () => {
+    pdf.preparePrintArtwork.mockImplementation(async () => ({ svg: new Blob(), bounds: { minX: -10, minY: -10, maxX: 277, maxY: 90 },
+      content: { minX: 0, minY: 0, maxX: 267, maxY: 80 }, layoutName: '', issues: [] }))
+    await show(); await choose('pdf')
+    const map = host.querySelector<HTMLElement>('.print-page-map')!
+    expect(map.style.aspectRatio).toBe('277 / 172')
+    // The page shows 5mm on each side of the 267mm, and all of the margin above and below.
+    const clip = map.querySelector('img')!.style.clipPath
+    // The page is the second rectangle of the path: 5 corners after the point it starts from.
+    const numbers = (clip.match(/-?[\d.]+(?=%)/g) ?? []).map(Number)
+    expect(Math.min(...numbers.slice(14, 24).filter((_, index) => index % 2 === 0))).toBeCloseTo(5 / 287 * 100, 6)
+    expect(Math.max(...numbers.slice(14, 24).filter((_, index) => index % 2 === 0))).toBeCloseTo(282 / 287 * 100, 6)
+  })
+
   it('says how many blank pages are left out', async () => {
-    pdf.preparePrintArtwork.mockImplementation(async () => ({ svg: new Blob(), bounds: { minX: 0, minY: 0, maxX: 811, maxY: 50 }, layoutName: '', issues: [],
+    pdf.preparePrintArtwork.mockImplementation(async () => ({ svg: new Blob(), bounds: { minX: 0, minY: 0, maxX: 811, maxY: 50 },
+      content: { minX: 0, minY: 0, maxX: 811, maxY: 50 }, layoutName: '', issues: [],
       drawn: [{ minX: 0, minY: 0, maxX: 20, maxY: 20 }, { minX: 790, minY: 0, maxX: 811, maxY: 20 }] }))
     await show(); await choose('pdf')
     expect(host.querySelector('.print-pages-summary')!.textContent).toBe('A4 横 2 枚（1 行 × 3 列）')

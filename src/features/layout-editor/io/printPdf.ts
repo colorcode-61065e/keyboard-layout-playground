@@ -11,7 +11,7 @@ import type { PrintLayout, PrintLayoutInput, PrintLayoutResult } from '../../../
 import { printPageMarks } from '../../../core/print/pageMarks'
 import { writePdf } from '../../../core/print/pdfDocument'
 import type { PdfImage, PdfPage } from '../../../core/print/pdfDocument'
-import { pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
+import { finalizeImageBounds, pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings } from '../../../core/rendering/imageExport'
 import { uToMm } from '../../../core/units/measurement'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
@@ -23,8 +23,10 @@ import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 /** A layout ready to be put on pages. It holds no object URL, so there is nothing to release. */
 export interface PrintArtwork {
   readonly svg: Blob
-  /** What the SVG shows, in mm. */
+  /** What the SVG shows, in mm: `content` with the background around it. */
   readonly bounds: Bounds
+  /** What is put on the pages, in mm. The background around it is cut off where the pages end. */
+  readonly content: Bounds
   /** Where something is drawn, in mm: pages without any of it are left out. */
   readonly drawn?: readonly Bounds[]
   readonly layoutName: string
@@ -35,6 +37,8 @@ export interface PrintArtwork {
 const PIXELS_PER_U = Math.round(uToMm(1) / printPixelsToMm(1))
 /** Added around everything drawn before pages are left out: a glyph can reach past its measured box. */
 const DRAWN_MARGIN_MM = 1
+/** Background around the artwork, so that it does not end right at the outermost keys. */
+const BACKGROUND_MARGIN_U = 1
 
 function failure(code: ImageExportIssue['code'], message: string, path: string): ImageExportFailure {
   return new ImageExportFailure([{ severity: 'error', code, message, path }])
@@ -58,12 +62,12 @@ function boundsToMm({ minX, minY, maxX, maxY }: Bounds, margin = 0): Bounds {
   return { minX: uToMm(minX) - margin, minY: uToMm(minY) - margin, maxX: uToMm(maxX) + margin, maxY: uToMm(maxY) + margin }
 }
 
-/** The image settings as a print uses them: no padding, and the name goes under the artwork, not into it. */
+/** The image settings as a print uses them: padding only for a background, and the name goes under the artwork, not into it. */
 export function printImageSettings(settings: ImageExportSettings): ImageExportSettings {
-  return { ...settings, padding: 0, showTitleInImage: false, showAuthorInImage: false }
+  return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false }
 }
 
-/** `settings.background` 'transparent' leaves the paper white; 'document' colours the artwork's rectangle. */
+/** `settings.background` 'transparent' leaves the paper white; 'document' colours the artwork's rectangle and 1u around it. */
 export async function preparePrintArtwork(layout: KeyboardLayout, imageSettings: ImageExportSettings, preset: LegendFontPreset,
   options: { readonly signal?: AbortSignal; readonly timeoutMs?: number; readonly generateSvg?: typeof generateSvgImage;
     readonly fontCss?: typeof embeddedFontCss } = {}): Promise<PrintArtwork> {
@@ -81,12 +85,14 @@ export async function preparePrintArtwork(layout: KeyboardLayout, imageSettings:
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs, signal,
     pixelsPerU: PIXELS_PER_U, fontLoadFailureCode: 'image.font_decode_failed' })
   URL.revokeObjectURL(svg.previewUrl)
-  return { svg: svg.blob, bounds: boundsToMm(svg.bounds.viewBox), drawn: svg.drawnBounds?.map(bounds => boundsToMm(bounds, DRAWN_MARGIN_MM)),
+  // The same edges as without the background, so that it changes neither the pages nor the place of a key.
+  const content = finalizeImageBounds(svg.bounds.artwork, 0)?.viewBox ?? svg.bounds.viewBox
+  return { svg: svg.blob, bounds: boundsToMm(svg.bounds.viewBox), content: boundsToMm(content), drawn: svg.drawnBounds?.map(bounds => boundsToMm(bounds, DRAWN_MARGIN_MM)),
     layoutName: layout.metadata.name, issues: svg.issues }
 }
 
 export function layoutPrintArtwork(artwork: PrintArtwork, page: Pick<PrintLayoutInput, 'paper' | 'orientation'>): PrintLayoutResult {
-  return layoutPrintPages({ ...page, artwork: artwork.bounds, drawn: artwork.drawn })
+  return layoutPrintPages({ ...page, artwork: artwork.content, drawn: artwork.drawn })
 }
 
 /** Whole pixels that cover `mm`; the last one may reach a fraction of a pixel further. */
