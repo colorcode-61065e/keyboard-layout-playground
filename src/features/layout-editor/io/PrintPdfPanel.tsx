@@ -50,9 +50,17 @@ function overlapsOf(pages: PrintLayout['pages']): Bounds[] {
     .filter(bounds => bounds.maxX > bounds.minX && bounds.maxY > bounds.minY)
 }
 
+/** Clips an image that shows `image` to the `shown` rectangles together: one path that goes to each from the same corner and back. */
+function clipTo(shown: readonly Bounds[], image: Bounds): string {
+  const x = (mm: number) => `${(mm - image.minX) / (image.maxX - image.minX) * 100}%`
+  const y = (mm: number) => `${(mm - image.minY) / (image.maxY - image.minY) * 100}%`
+  return `polygon(nonzero, ${shown.flatMap(({ minX, minY, maxX, maxY }) => ['0% 0%', `${x(minX)} ${y(minY)}`, `${x(maxX)} ${y(minY)}`,
+    `${x(maxX)} ${y(maxY)}`, `${x(minX)} ${y(maxY)}`, `${x(minX)} ${y(minY)}`]).join(', ')})`
+}
+
 /** The artwork with the printed part of each page drawn over it. All in mm, turned into parts of the whole. */
-function PageMap({ preview: { artworkUrl, artworkBounds, layout }, label }: { preview: PrintPdfPreview; label: string }) {
-  const shown = [artworkBounds, ...layout.pages.map(page => page.artwork)]
+function PageMap({ preview: { artworkUrl, artworkBounds, contentBounds, layout }, label }: { preview: PrintPdfPreview; label: string }) {
+  const shown = [contentBounds, ...layout.pages.map(page => page.artwork)]
   const left = Math.min(...shown.map(bounds => bounds.minX)), top = Math.min(...shown.map(bounds => bounds.minY))
   const width = Math.max(...shown.map(bounds => bounds.maxX)) - left, height = Math.max(...shown.map(bounds => bounds.maxY)) - top
   const place = ({ minX, minY, maxX, maxY }: Bounds) => ({ left: `${(minX - left) / width * 100}%`, top: `${(minY - top) / height * 100}%`,
@@ -60,7 +68,7 @@ function PageMap({ preview: { artworkUrl, artworkBounds, layout }, label }: { pr
   return <div className="print-page-map" role="img" aria-label={label}
     style={{ aspectRatio: `${width} / ${height}`, '--print-map-ratio': width / height } as React.CSSProperties}>
     {layout.pages.map(page => <div key={page.name} className="print-page-paper" style={place(page.artwork)} />)}
-    <img src={artworkUrl} alt="" style={place(artworkBounds)} />
+    <img src={artworkUrl} alt="" style={{ ...place(artworkBounds), clipPath: clipTo(shown, artworkBounds) }} />
     {overlapsOf(layout.pages).map((bounds, index) => <div key={index} className="print-page-overlap" style={place(bounds)} />)}
     {layout.pages.map(page => <div key={page.name} className="print-page" style={place(page.artwork)}><span>{page.name}</span></div>)}
   </div>

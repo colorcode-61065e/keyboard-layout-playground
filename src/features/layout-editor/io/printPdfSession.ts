@@ -33,6 +33,8 @@ export interface PrintPdfPreview {
   /** Object URL of the artwork's SVG, for an <img>. */
   readonly artworkUrl: string
   readonly artworkBounds: Bounds
+  /** The artwork without the background around it. */
+  readonly contentBounds: Bounds
   readonly layout: PrintLayout
 }
 
@@ -85,7 +87,7 @@ export function createPrintPdfSession(publish: (state: PrintPdfState) => void,
     const laidOut = module.layoutPrintArtwork(artwork, current)
     if (laidOut.status !== 'ok') { fail({ kind: 'too-many-pages', pageCount: laidOut.pageCount, maxPages: laidOut.maxPages }); return }
     const { layout } = laidOut
-    const preview = { artworkUrl: url, artworkBounds: artwork.bounds, layout }
+    const preview = { artworkUrl: url, artworkBounds: artwork.bounds, contentBounds: artwork.content, layout }
     update({ phase: 'making', preview, progress: { page: 1, total: layout.pages.length } })
     const before = lastMaking
     const work = async () => {

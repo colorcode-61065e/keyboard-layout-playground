@@ -28,7 +28,7 @@ function fixture() {
 }
 /** `width` × `height` mm of artwork drawn all over. */
 const artworkOf = (width: number, height: number, parts: Partial<PrintArtwork> = {}): PrintArtwork => ({ svg: new Blob(['<svg/>']),
-  bounds: { minX: 0, minY: 0, maxX: width, maxY: height }, layoutName: '', issues: [], ...parts })
+  bounds: { minX: 0, minY: 0, maxX: width, maxY: height }, content: { minX: 0, minY: 0, maxX: width, maxY: height }, layoutName: '', issues: [], ...parts })
 function layoutOf(artwork: PrintArtwork): PrintLayout {
   const result = layoutPrintArtwork(artwork, { paper: 'a4', orientation: 'landscape' })
   if (result.status !== 'ok') throw new Error('too many pages')
@@ -87,6 +87,13 @@ describe('preparing the artwork of a print', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview')
   })
 
+  it('adds 1u around a coloured background only, and lays out the pages without it', async () => {
+    const { generateSvg, result } = prepare(fixture(), { background: 'document', padding: 0.5 })
+    generateSvg.mockResolvedValue({ ...svg, bounds: { ...svg.bounds, viewBox: { minX: -1, minY: -1, maxX: 3, maxY: 2 } } })
+    expect(await result).toMatchObject({ bounds: { minX: -19.05, minY: -19.05, maxX: 57.15, maxY: 38.1 }, content: { minX: 0, minY: 0, maxX: 38.1, maxY: 19.05 } })
+    expect(generateSvg.mock.calls[0][1]).toMatchObject({ padding: 1, background: 'document' })
+  })
+
   it('fails like the image export without keys', async () => {
     const layout = fixture()
     layout.keys = []
@@ -115,6 +122,35 @@ describe('laying out a print', () => {
     expect(layoutOf(artworkOf(800, 20, { drawn })).pages.map(page => page.name)).toEqual(['A1', 'A3'])
     expect(layoutPrintArtwork(artworkOf(20000, 20), { paper: 'a4', orientation: 'auto' })).toMatchObject({ status: 'too-many-pages', maxPages: 50 })
   })
+})
+
+/** The same artwork with `margin` mm of background around it. */
+const withBackground = (artwork: PrintArtwork, margin = 19.05): PrintArtwork => ({ ...artwork, bounds: { minX: artwork.content.minX - margin,
+  minY: artwork.content.minY - margin, maxX: artwork.content.maxX + margin, maxY: artwork.content.maxY + margin } })
+
+describe('the background around the artwork', () => {
+  // A4 landscape shows 277 × 172mm: room for the whole margin, for a part of it, for none, and several pages.
+  it.each([[200, 100], [266.7, 95.25], [277, 172], [277.0005, 100], [500, 100], [700, 400]])('changes no page of %s × %s mm', (width, height) => {
+    const plain = artworkOf(width, height)
+    for (const orientation of ['auto', 'landscape', 'portrait'] as const) for (const paper of ['a4', 'a3', 'letter'] as const) {
+      expect(layoutPrintArtwork(withBackground(plain), { paper, orientation })).toEqual(layoutPrintArtwork(plain, { paper, orientation }))
+    }
+  })
+
+  it('is drawn around the artwork, which keeps its place on the page', async () => {
+    const plain = artworkOf(500, 100), wide = withBackground(plain), px = 300 / 25.4
+    const drawn = async (artwork: PrintArtwork) => {
+      const { context, options } = fakes()
+      await createPrintPdf(artwork, layoutOf(artwork), options)
+      return context.drawImage.mock.calls.map(call => call.slice(1) as number[])
+    }
+    const [before, after] = [await drawn(plain), await drawn(wide)]
+    expect(after).toHaveLength(2)
+    after.forEach(([x, y, width, height], page) => {
+      expect([x + 225, y + 225]).toEqual(before[page].slice(0, 2).map(value => expect.closeTo(value, 6)))
+      expect([width, height]).toEqual([500 * px + 450, 100 * px + 450].map(value => expect.closeTo(value, 6)))
+    })
+  }, 20000)
 })
 
 describe('creating the PDF', () => {
