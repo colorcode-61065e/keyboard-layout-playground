@@ -25,9 +25,14 @@
 .io-file { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
 .io-file button { flex-shrink: 0; }
 .io-file-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.io-import-status { margin: 0 0 10px; }
+.io-import-state { display: flex; align-items: baseline; gap: 8px; }
+.io-import-status { min-width: 0; margin: 0 0 10px; }
 .io-import-status:empty { margin: 0; }
 .io-import-status[data-failed] { color: var(--ij-color-danger); }
+/* The margins let its 44px reach into the gaps above and below the line, so that it adds no height to the footer. */
+.document-dialog .io-import-show-issues { flex-shrink: 0; margin-block: -14px; padding: 0 8px; border: 0; background: transparent; color: var(--ij-color-accent); font-size: 14px; text-decoration: underline; }
+.document-dialog .io-import-show-issues:focus-visible { outline-offset: -4px; }
+.io-issues { scroll-margin-top: 8px; }
 .io-summary dl div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; }
 .io-summary dd { margin: 0; white-space: pre-wrap; }
 .io-issues ol { padding-left: 24px; }
@@ -110,6 +115,7 @@
   .import-dialog footer { padding-top: 8px; }
   .import-dialog footer .io-replacement-notice { margin-bottom: 6px; padding-block: 4px; }
   .import-dialog .io-import-status { margin-bottom: 6px; }
+  .document-dialog .io-import-show-issues { min-height: 32px; margin-block: -8px; }
 }
 
 /*

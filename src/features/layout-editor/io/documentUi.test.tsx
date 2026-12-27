@@ -8,7 +8,7 @@ import { DisplayPreferenceEditor } from '../../../app/DisplayPreferenceEditor'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { IO_SAMPLES } from './showcaseSamples'
 import { matrix } from '../viewport/testSvg'
-import { VALIDATION_DELAY_MS } from './importSession'
+import { COMPOSING_VALIDATION_DELAY_MS, VALIDATION_DELAY_MS } from './importSession'
 import { appI18n } from '../../../shared/i18n/i18n'
 
 let host: HTMLDivElement
@@ -355,7 +355,7 @@ describe('Production document UI / session boundary', () => {
     await enterText(textInput(), 'version = [')
     expect(status()).toBe('Validated automatically when you stop typing.')
     await rest()
-    expect(status()).toBe('Cannot import this. Check the errors listed above.')
+    expect(status()).toBe('Errors prevent the import.')
     expect(host.querySelector('.document-dialog-body .io-issues')).not.toBeNull()
     await enterText(textInput(), ' \n ')
     await rest()
@@ -376,12 +376,34 @@ describe('Production document UI / session boundary', () => {
     expect(textInput().value).toBe(IO_SAMPLES[0].text)
     expect(button('Replace current layout and import').disabled).toBe(false)
   })
-  it('waits for the end of an IME composition', async () => {
+  it('goes to the errors only when asked', async () => {
+    await mount(); await click('Import')
+    const asked = () => [...host.querySelectorAll('dialog footer button')].some(item => item.textContent === 'View errors')
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled
+    try {
+      await enterText(textInput(), 'version = 1'); await rest()
+      expect(asked()).toBe(false)
+      textInput().focus()
+      await enterText(textInput(), 'version = ['); expect(asked()).toBe(false); await rest()
+      expect(asked()).toBe(true)
+      expect(scrolled).not.toHaveBeenCalled()
+      expect(document.activeElement).toBe(textInput())
+      await click('View errors')
+      const list = host.querySelector('.document-dialog-body .io-issues')
+      expect(document.activeElement).toBe(list)
+      expect(scrolled.mock.contexts).toEqual([list])
+    } finally { delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView }
+  })
+  it('waits longer during an IME composition, and the usual time from its end', async () => {
     await mount(); await click('Import')
     const composition = async (type: string) => act(async () => { textInput().dispatchEvent(new CompositionEvent(type, { bubbles: true })) })
     await composition('compositionstart')
     await enterText(textInput(), 'version = 1'); await rest(); await rest()
     expect(button('Replace current layout and import').disabled).toBe(true)
+    await act(async () => { vi.advanceTimersByTime(COMPOSING_VALIDATION_DELAY_MS - 2 * VALIDATION_DELAY_MS) })
+    expect(button('Replace current layout and import').disabled).toBe(false)
+    await enterText(textInput(), 'version = 1 ')
     await composition('compositionend')
     expect(button('Replace current layout and import').disabled).toBe(true)
     await rest()

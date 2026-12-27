@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import type { TomlImportIssue } from '../../../core/io/toml/types'
 import { issueCounts } from './importSession'
 import { useTranslation } from 'react-i18next'
@@ -28,11 +29,13 @@ export function IssueMessage({ issue, compact = false, summaryKeys }: { issue: I
 }
 
 /** Presentation only: preserve adapter order, severity, code and supplied locations. */
-export function IssueList({ issues, kind = 'import', summaryKeys }: { issues: readonly (TomlImportIssue | IssueLike)[]; kind?: 'import' | 'export'
-  summaryKeys?: IssueSummaryKeys }) {
+export function IssueList({ issues, kind = 'import', summaryKeys, ref }: { issues: readonly (TomlImportIssue | IssueLike)[]; kind?: 'import' | 'export'
+  summaryKeys?: IssueSummaryKeys
+  /** Given by a caller that moves the focus to the list. */
+  ref?: Ref<HTMLElement> }) {
   const { t } = useTranslation()
   const counts = issueCounts(issues)
-  return <section className="io-issues" aria-label={t(kind === 'import' ? 'issue.importHeading' : 'issue.exportHeading')}>
+  return <section ref={ref} tabIndex={ref ? -1 : undefined} className="io-issues" aria-label={t(kind === 'import' ? 'issue.importHeading' : 'issue.exportHeading')}>
     <p>{t('issue.errorCount', { count: counts.errors })} · {t('issue.warningCount', { count: counts.warnings })} · {t('issue.infoCount', { count: counts.infos })}</p>
     {issues.length === 0 ? <p>{t('issue.none')}</p> : <ol>{issues.map((issue, index) =>
       <li key={index} data-severity={issue.severity}>

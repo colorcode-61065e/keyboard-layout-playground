@@ -8,7 +8,7 @@ import { createHistory } from '../../../core/editor/history'
 import { commitDocument } from '../../../core/editor/documentTransaction'
 import { undoGeometry } from '../move/document'
 import { createLifecycleSession, reserveLifecycleIds } from '../lifecycle/lifecycleSession'
-import { createImportSession, issueCounts, VALIDATION_DELAY_MS } from './importSession'
+import { createImportSession, issueCounts, COMPOSING_VALIDATION_DELAY_MS, VALIDATION_DELAY_MS } from './importSession'
 import type { ImportFormat } from './importSession'
 import { IO_SAMPLES } from './showcaseSamples'
 
@@ -242,15 +242,23 @@ describe('Validation without a button', () => {
     expect(validate).not.toHaveBeenCalled()
     expect(controller.getState()).toMatchObject({ phase: 'editing', fileName: 'blank.json' })
   })
-  it('holds a waiting validation back while composing, and starts none for an unchanged text', () => {
+  it('waits longer while composing, from the last change', () => {
     const { controller, validate } = counted()
     controller.type('version = 1')
-    controller.setComposing(true); vi.runAllTimers()
-    controller.type('version = 1 # あ'); vi.runAllTimers()
+    controller.setComposing(true); vi.advanceTimersByTime(COMPOSING_VALIDATION_DELAY_MS - 1)
+    controller.type('version = 1 # あ'); vi.advanceTimersByTime(COMPOSING_VALIDATION_DELAY_MS - 1)
     expect(validate).not.toHaveBeenCalled()
-    controller.setComposing(false); vi.runAllTimers()
+    vi.advanceTimersByTime(1)
+    expect(validate.mock.calls).toEqual([['toml', 'version = 1 # あ']])
+  })
+  it('waits the short time from the end of a composition, and validates no text twice', () => {
+    const { controller, validate } = counted()
+    controller.setComposing(true); controller.type('version = 1')
+    controller.setComposing(false); vi.advanceTimersByTime(VALIDATION_DELAY_MS - 1)
+    expect(validate).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
     expect(validate).toHaveBeenCalledTimes(1)
-    controller.setComposing(true); controller.setComposing(false); vi.runAllTimers()
+    controller.setComposing(true); vi.runAllTimers(); controller.setComposing(false); vi.runAllTimers()
     expect(validate).toHaveBeenCalledTimes(1)
   })
   it('stops the waiting validation on close, and when a file or a format takes over', async () => {

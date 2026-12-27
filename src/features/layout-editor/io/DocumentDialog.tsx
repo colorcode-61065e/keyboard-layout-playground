@@ -36,6 +36,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
   const composing = useRef(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const results = useRef<HTMLDivElement>(null)
+  const issues = useRef<HTMLElement>(null)
   const applied = useRef(false)
   const [state, setState] = useState<ImportState>({ format: 'toml', text: '', phase: 'editing' })
   /** Room kept for the results while typing hides them, so that the dialog does not shrink and grow at every pause. */
@@ -116,14 +117,20 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
           }} /></label>
         <div ref={results} style={state.result || blank ? undefined : { minHeight: resultsHeight }}>
           {state.result?.ok && <ImportSummary layout={state.result.layout} format={state.format} />}
-          {state.result && <IssueList issues={state.result.issues} />}
+          {state.result && <IssueList ref={issues} issues={state.result.issues} />}
         </div>
       </>}
       {kind === 'new' && <p>{t('document.dialog.newDescription')}</p>}
     </div>
     <footer><p id={id + '-notice'} className="io-replacement-notice">{t('document.dialog.replacementNotice')}</p>
       {/* Next to the button it enables, in sight however far the body is scrolled. */}
-      {kind === 'import' && <><p role="status" className="io-import-status" data-failed={state.result?.ok === false || undefined}>{message ? '' : status}</p>
+      {kind === 'import' && <><div className="io-import-state">
+        <p role="status" id={id + '-status'} className="io-import-status" data-failed={state.result?.ok === false || undefined}>{message ? '' : status}</p>
+        {/* On a phone the list is below the visible part of the body. It is never scrolled to unasked: that would move the text being typed. */}
+        {state.result?.ok === false && !message && <button type="button" className="io-import-show-issues" aria-describedby={id + '-status'} onClick={() => {
+          issues.current?.focus({ preventScroll: true })
+          issues.current?.scrollIntoView({ block: 'start' })
+        }}>{t('document.dialog.showIssues')}</button>}</div>
         <UiMessage message={message} className="io-notification" /></>}
       <div className="document-dialog-actions"><button type="button" onClick={cancel}>{t('common.actions.cancel')}</button><button type="button" className="io-confirm"
       disabled={kind === 'import' && !controller.canApply()} onClick={confirm}>

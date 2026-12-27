@@ -22,6 +22,8 @@ export type ImportValidator = (format: ImportFormat, text: string) => TomlImport
 
 /** How long typing has to rest before the text is validated. */
 export const VALIDATION_DELAY_MS = 500
+/** The same during an IME composition. Android keyboards compose plain words too, so its end cannot be waited for. */
+export const COMPOSING_VALIDATION_DELAY_MS = 1500
 
 const isBlank = (text: string) => text.trim() === ''
 
@@ -63,7 +65,7 @@ export function createImportSession(session: object, isCurrent: () => boolean,
   }
   const validateSoon = () => {
     clearTimeout(timer)
-    if (live && !composing && !isBlank(state.text)) timer = setTimeout(validate, VALIDATION_DELAY_MS)
+    if (live && !isBlank(state.text)) timer = setTimeout(validate, composing ? COMPOSING_VALIDATION_DELAY_MS : VALIDATION_DELAY_MS)
   }
   return {
     session,
@@ -72,11 +74,10 @@ export function createImportSession(session: object, isCurrent: () => boolean,
     edit,
     /** Text typed by hand: validated once the typing rests. */
     type: (text: string) => { edit(state.format, text); validateSoon() },
-    /** An IME composition holds the validation back; its end starts the wait for text not validated yet. */
+    /** The start and the end of an IME composition restart the wait, for text not validated yet. */
     setComposing: (value: boolean) => {
       composing = value
-      if (value) clearTimeout(timer)
-      else if (state.phase === 'editing' && !state.operationError) validateSoon()
+      if (state.phase === 'editing' && !state.operationError) validateSoon()
     },
     changeFormat: (format: ImportFormat) => {
       if (!valid()) return
