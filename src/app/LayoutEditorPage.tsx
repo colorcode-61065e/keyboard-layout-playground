@@ -24,7 +24,7 @@ interface StartingDocument {
  * this tab has no work to lose. When it has, the Import dialog opens with the TOML validated,
  * so replacing the current layout and its history still needs the user's confirmation.
  */
-function resolveStartingDocument(hash: string, source: string): StartingDocument {
+function resolveStartingDocument(hash: string): StartingDocument {
   const recovered = readEditorSessionRecovery()
   const toml = readTomlHandoff(hash)
   if (toml === undefined) return { layout: recovered ?? createInitialLayout() }
@@ -33,7 +33,7 @@ function resolveStartingDocument(hash: string, source: string): StartingDocument
     writeEditorSessionRecovery(imported.layout)
     return { layout: imported.layout, importIssues: imported.issues }
   }
-  return { layout: recovered ?? createInitialLayout(), pendingImport: { format: 'toml', text: toml, source } }
+  return { layout: recovered ?? createInitialLayout(), pendingImport: { format: 'toml', text: toml } }
 }
 
 function PlaygroundCredit() {
@@ -66,8 +66,7 @@ function PlaygroundIntro() {
 
 export function LayoutEditorPage() {
   const { t } = useTranslation()
-  const [start, setStart] = useState(() => ({ ...resolveStartingDocument(window.location.hash, t('app.editor.guideSource')), generation: 0 }))
-  const guideSource = t('app.editor.guideSource')
+  const [start, setStart] = useState(() => ({ ...resolveStartingDocument(window.location.hash), generation: 0 }))
   useEffect(() => {
     clearTomlHandoff(window.location, window.history)
     // A handoff URL opened in a tab that already shows the Playground only changes the fragment.
@@ -75,7 +74,7 @@ export function LayoutEditorPage() {
     // otherwise through the Import dialog over the current layout and its history.
     const receive = () => {
       if (readTomlHandoff(window.location.hash) === undefined) return
-      const next = resolveStartingDocument(window.location.hash, guideSource)
+      const next = resolveStartingDocument(window.location.hash)
       clearTomlHandoff(window.location, window.history)
       setStart(current => next.pendingImport === undefined
         ? { ...next, generation: current.generation + 1 }
@@ -83,7 +82,7 @@ export function LayoutEditorPage() {
     }
     window.addEventListener('hashchange', receive)
     return () => window.removeEventListener('hashchange', receive)
-  }, [guideSource])
+  }, [])
   return <main className="layout-editor-page"><header>
     <h1 className="editor-page-title" aria-label="indiviJewel Box by kiyu Keyboard Layout Playground"><PlaygroundCredit />
       <span className="editor-page-name">{t('app.editor.title')}</span></h1>

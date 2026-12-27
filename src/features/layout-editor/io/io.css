@@ -22,8 +22,17 @@
 .document-dialog footer .io-replacement-notice { margin: 0 0 12px; }
 .document-dialog-body { padding: 0 18px 18px; overflow: auto; min-height: 0; overflow-wrap: anywhere; }
 .document-dialog textarea { width: 100%; min-height: 150px; resize: vertical; box-sizing: border-box; white-space: pre; overflow: auto; }
-.io-file { display: grid; gap: 8px; margin-top: 14px; }
-.io-file input { width: 100%; min-width: 0; min-height: 44px; }
+.io-file { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
+.io-file button { flex-shrink: 0; }
+.io-file-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.io-import-state { display: flex; align-items: baseline; gap: 8px; }
+.io-import-status { min-width: 0; margin: 0 0 10px; }
+.io-import-status:empty { margin: 0; }
+.io-import-status[data-failed] { color: var(--ij-color-danger); }
+/* The margins let its 44px reach into the gaps above and below the line, so that it adds no height to the footer. */
+.document-dialog .io-import-show-issues { flex-shrink: 0; margin-block: -14px; padding: 0 8px; border: 0; background: transparent; color: var(--ij-color-accent); font-size: 14px; text-decoration: underline; }
+.document-dialog .io-import-show-issues:focus-visible { outline-offset: -4px; }
+.io-issues { scroll-margin-top: 8px; }
 .io-summary dl div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; }
 .io-summary dd { margin: 0; white-space: pre-wrap; }
 .io-issues ol { padding-left: 24px; }
@@ -80,6 +89,10 @@
 .image-export-preview-transparent img { background-color: #fff; background-image: linear-gradient(45deg, #ddd 25%, transparent 25%), linear-gradient(-45deg, #ddd 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ddd 75%), linear-gradient(-45deg, transparent 75%, #ddd 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
 @media (max-width: 600px), (orientation: landscape) and (max-height: 600px) {
   .document-dialog:not(.export-dialog) .document-dialog-actions { flex-direction: column; align-items: stretch; }
+  /* The line with the state of the validation takes no height from the text: the rest of the footer is lower for it. */
+  .import-dialog .io-import-status { font-size: 14px; }
+  .import-dialog footer .io-replacement-notice { padding-block: 8px; }
+  .document-dialog.import-dialog .document-dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .document-dialog header { padding: 12px; }
   .document-dialog footer { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
   .document-dialog-body { padding: 0 12px 12px; }
@@ -96,11 +109,19 @@
   .io-export-output textarea { min-height: min(360px, 42vh); }
   .export-format-info dl { grid-template-columns: minmax(0, 1fr); }
 }
+/* A phone on its side: every line of the footer is taken from the text above it. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .import-dialog header { padding-block: 6px; }
+  .import-dialog footer { padding-top: 8px; }
+  .import-dialog footer .io-replacement-notice { margin-bottom: 6px; padding-block: 4px; }
+  .import-dialog .io-import-status { margin-bottom: 6px; }
+  .document-dialog .io-import-show-issues { min-height: 32px; margin-block: -8px; }
+}
 
 /*
  * Fields in the dialogs, in the design system's filled form, as in the detail sheet and card: the label above, a
  * light fill, only a bottom line in --ij-color-border-strong, 2px in the focus colour while editing and in the
- * danger colour when invalid. The file picker and the choice lists keep their own look.
+ * danger colour when invalid. The choice lists keep their own look.
  */
 .document-dialog :is(.inspector-field, .io-export-filename) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea:not([readonly])) {
   box-sizing: border-box;

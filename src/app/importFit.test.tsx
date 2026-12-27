@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LayoutEditorPage } from './LayoutEditorPage'
 import { writeEditorSessionRecovery } from './editorSessionRecovery'
+import { VALIDATION_DELAY_MS } from '../features/layout-editor/io/importSession'
 import { appI18n } from '../shared/i18n/i18n'
 import { tomlHandoffUrl } from '../shared/tomlHandoff'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
@@ -49,7 +50,8 @@ async function importText(text: string, format: 'toml' | 'kle') {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(area, text)
     area.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  await click('Validate input')
+  // The text is validated once the typing has rested.
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, VALIDATION_DELAY_MS + 20)) })
   await click('Replace current layout and import')
 }
 /** Centre of the canvas viewBox in world units. */

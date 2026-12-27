@@ -6,8 +6,8 @@ export const document = {
     dialog: {
       newTitle: 'New layout', importTitle: 'Import layout', exportTitle: 'Export layout', closeAria: 'Close dialog', closeExportAria: 'Close export dialog',
       inputFormat: 'Input format', kleStandard: 'KLE JSON (standard JSON)', sampleLabel: 'Input sample (development; does not replace the layout)', sampleChoose: 'Select input sample',
-      fileLabel: 'Read a file into the editable input', source: 'Source: {{source}} · Selected format: {{format}}', textInput: 'Text input', layoutText: 'Layout text', validate: 'Validate input',
-      reading: 'Reading file…', validating: 'Validating…', validated: 'Validated · {{warnings}} warnings · {{infos}} info', failed: 'Import failed. The layout is unchanged.', validateLatest: 'Validate the latest input before importing.',
+      chooseFile: 'Choose file', layoutText: 'Layout text',
+      reading: 'Reading file…', validating: 'Validating…', validated: 'Ready to import · {{warnings}} warnings · {{infos}} info', failed: 'Errors prevent the import.', showIssues: 'View errors', inputMissing: 'Choose a file or enter the text.', validationPending: 'Validated automatically when you stop typing.',
       newDescription: 'Open an empty layout using the default settings.', replacementNotice: 'This replaces the current layout and operation history. You cannot undo this operation.',
       replaceEmpty: 'Replace current layout with an empty layout', replaceImport: 'Replace current layout and import',
       importSummary: 'Summary of what will be imported', readyImport: 'Ready to import · {{format}}', emptyValue: 'Empty / not specified', metadataName: 'Layout name', metadataAuthor: 'Author', metadataDescription: 'Description',

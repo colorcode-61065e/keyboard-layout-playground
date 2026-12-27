@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { importToml } from '../../../core/io/toml/import'
 import { importKle } from '../../../core/io/kle/import'
 import { exportToml } from '../../../core/io/toml/export'
@@ -8,7 +8,7 @@ import { createHistory } from '../../../core/editor/history'
 import { commitDocument } from '../../../core/editor/documentTransaction'
 import { undoGeometry } from '../move/document'
 import { createLifecycleSession, reserveLifecycleIds } from '../lifecycle/lifecycleSession'
-import { createImportSession, issueCounts } from './importSession'
+import { createImportSession, issueCounts, COMPOSING_VALIDATION_DELAY_MS, VALIDATION_DELAY_MS } from './importSession'
 import type { ImportFormat } from './importSession'
 import { IO_SAMPLES } from './showcaseSamples'
 
@@ -162,6 +162,7 @@ describe('Candidate and asynchronous lifetime', () => {
     expect(controller.getState().phase).toBe('reading')
     a.reject(new Error('unreadable')); await pending
     expect(controller.getState().operationError).toEqual({ code: 'file-read-failed', kind: 'alert', detail: 'unreadable' })
+    expect(controller.getState().fileName).toBeUndefined()
     expect(controller.take()).toBeUndefined()
   })
   it('keeps an unexpected validation exception as locale-independent technical detail', () => {
@@ -176,14 +177,17 @@ describe('Candidate and asynchronous lifetime', () => {
     })
     expect(controller.take()).toBeUndefined()
   })
-  it('permits reading the same filename again, but requires new validation', async () => {
+  it('permits reading the same filename again, and validates each reading', async () => {
     const { controller } = setup()
     const file = { name: 'same.toml', text: vi.fn(async () => 'version = 1') }
-    await controller.read(file); controller.validate()
     await controller.read(file)
-    expect(file.text).toHaveBeenCalledTimes(2)
+    const first = controller.getState().result
+    const again = controller.read(file)
     expect(controller.canApply()).toBe(false)
-    controller.validate(); expect(controller.take()?.keys).toEqual([])
+    await again
+    expect(file.text).toHaveBeenCalledTimes(2)
+    expect(controller.getState().result).not.toBe(first)
+    expect(controller.take()?.keys).toEqual([])
   })
   it('consumes once, returns an owned clone, and keeps two instances isolated', () => {
     const a = setup().controller; const b = setup().controller
@@ -202,5 +206,79 @@ describe('Candidate and asynchronous lifetime', () => {
     const h = setup()
     h.controller.edit('toml', 'version = 1'); h.controller.validate(); h.expire()
     expect(h.controller.take()).toBeUndefined()
+  })
+})
+
+describe('Validation without a button', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+  function counted() {
+    const validate = vi.fn((format: ImportFormat, text: string) => format === 'toml' ? importToml(text) : importKle(text))
+    return { validate, controller: createImportSession({}, () => true, vi.fn(), validate) }
+  }
+
+  it('waits until the typing rests, then validates the last text once', () => {
+    const { controller, validate } = counted()
+    controller.type('version'); vi.advanceTimersByTime(VALIDATION_DELAY_MS - 1)
+    controller.type('version = 1'); vi.advanceTimersByTime(VALIDATION_DELAY_MS - 1)
+    expect(validate).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(validate.mock.calls).toEqual([['toml', 'version = 1']])
+    expect(controller.canApply()).toBe(true)
+  })
+  it('makes the last result useless at the first change, before the new validation', () => {
+    const { controller } = counted()
+    controller.type('version = 1'); vi.runAllTimers()
+    controller.type('version = 1 ')
+    expect(controller.canApply()).toBe(false)
+    expect(controller.take()).toBeUndefined()
+    expect(controller.getState().result).toBeUndefined()
+  })
+  it.each(['', ' \n\t', '\u3000'])('does not validate the blank text %j', async text => {
+    const { controller, validate } = counted()
+    controller.type(text); vi.runAllTimers()
+    controller.changeFormat('kle')
+    await controller.read({ name: 'blank.json', text: async () => text })
+    expect(validate).not.toHaveBeenCalled()
+    expect(controller.getState()).toMatchObject({ phase: 'editing', fileName: 'blank.json' })
+  })
+  it('waits longer while composing, from the last change', () => {
+    const { controller, validate } = counted()
+    controller.type('version = 1')
+    controller.setComposing(true); vi.advanceTimersByTime(COMPOSING_VALIDATION_DELAY_MS - 1)
+    controller.type('version = 1 # あ'); vi.advanceTimersByTime(COMPOSING_VALIDATION_DELAY_MS - 1)
+    expect(validate).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(validate.mock.calls).toEqual([['toml', 'version = 1 # あ']])
+  })
+  it('waits the short time from the end of a composition, and validates no text twice', () => {
+    const { controller, validate } = counted()
+    controller.setComposing(true); controller.type('version = 1')
+    controller.setComposing(false); vi.advanceTimersByTime(VALIDATION_DELAY_MS - 1)
+    expect(validate).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(validate).toHaveBeenCalledTimes(1)
+    controller.setComposing(true); vi.runAllTimers(); controller.setComposing(false); vi.runAllTimers()
+    expect(validate).toHaveBeenCalledTimes(1)
+  })
+  it('stops the waiting validation on close, and when a file or a format takes over', async () => {
+    const closed = counted()
+    closed.controller.type('version = 1'); closed.controller.close(); vi.runAllTimers()
+    expect(closed.validate).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    const { controller, validate } = counted()
+    controller.type('typed'); await controller.read({ name: 'a.toml', text: async () => 'version = 1' })
+    controller.type('[]'); controller.changeFormat('kle'); vi.runAllTimers()
+    expect(validate.mock.calls).toEqual([['toml', 'version = 1'], ['kle', '[]']])
+  })
+  it('keeps reading a file when the format changes meanwhile, and never validates the text it replaces', async () => {
+    const { controller, validate } = counted()
+    controller.type('version = 1'); vi.runAllTimers(); validate.mockClear()
+    const file = deferred(), pending = controller.read({ ...file.file, name: 'new.json' })
+    controller.changeFormat('kle')
+    expect(controller.canApply()).toBe(false)
+    file.resolve('[["Q"]]'); await pending
+    expect(validate.mock.calls).toEqual([['kle', '[["Q"]]']])
+    expect(controller.getState()).toMatchObject({ format: 'kle', fileName: 'new.json', text: '[["Q"]]' })
   })
 })
