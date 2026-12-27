@@ -10,12 +10,14 @@ const FOCUSABLE = 'a[href], button:not(:disabled), select:not(:disabled), input:
  * The bar floating at the top of a phone screen: the menu button, the page name and the page's own actions.
  * The menu opens as a card right below it over a light scrim; the button turns into a close button meanwhile.
  */
-export function MobileTopBar({ title, menuOpen, onMenuOpenChange, menuTriggerRef, menu, actions }: {
+export function MobileTopBar({ title, menuOpen, onMenuOpenChange, menuTriggerRef, menu, focusItem, actions }: {
   title: string
   menuOpen: boolean
   onMenuOpenChange: (open: boolean) => void
   menuTriggerRef: RefObject<HTMLButtonElement | null>
   menu: ReactNode
+  /** The `data-menu-item` that takes the focus when the menu opens, instead of the first item. */
+  focusItem?: string
   actions?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -23,8 +25,12 @@ export function MobileTopBar({ title, menuOpen, onMenuOpenChange, menuTriggerRef
   const card = useRef<HTMLDivElement>(null)
   useDismiss(menuOpen, [card, menuTriggerRef], () => onMenuOpenChange(false), menuTriggerRef)
   useEffect(() => {
-    if (menuOpen) card.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
-  }, [menuOpen])
+    if (!menuOpen) return
+    const item = focusItem && card.current?.querySelector<HTMLElement>(`[data-menu-item="${focusItem}"]`)
+    // On a low screen the item may be below the visible part of the card, so this one scrolls to it.
+    if (item) item.focus()
+    else card.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+  }, [menuOpen, focusItem])
   return <div className="mobile-top-area">
     <header className="mobile-top-bar">
       <button ref={menuTriggerRef} type="button" className="mobile-icon-button mobile-menu-button"

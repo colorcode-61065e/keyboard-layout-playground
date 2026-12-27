@@ -1,5 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DialogHeader } from '../io/DialogHeader'
+import { isDialogDismissal } from '../io/dialogDismissal'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
@@ -18,9 +20,11 @@ function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLa
   </svg>
 }
 
-export function TemplateDialog({ isCurrent, replace, close, legendFont }: {
+export function TemplateDialog({ isCurrent, replace, close, back, legendFont }: {
   isCurrent: () => boolean
   replace: (layout: KeyboardLayout) => boolean
+  /** Closes the dialog and goes back to the menu it was opened from. */
+  back?: () => void
   close: () => void
   legendFont?: LegendFontRenderSpec
 }) {
@@ -36,7 +40,9 @@ export function TemplateDialog({ isCurrent, replace, close, legendFont }: {
   const previews = useMemo(() => LAYOUT_TEMPLATES.map(template => ({ template, layout: template.createLayout() })), [])
   const visiblePreviews = previews.filter(({ template }) => template.category === category)
   useEffect(() => { dialog.current?.showModal(); initialFocus.current?.focus() }, [])
-  const cancel = () => { if (isCurrent()) close() }
+  const leave = (next: () => void) => { if (isCurrent()) next() }
+  const cancel = () => leave(close)
+  const dismiss = (event: SyntheticEvent) => { if (isDialogDismissal(event)) leave(back ?? close) }
   const selectCategory = (next: LayoutTemplateCategory) => {
     if (next !== category) { setCategory(next); setSelected(undefined) }
   }
@@ -59,7 +65,7 @@ export function TemplateDialog({ isCurrent, replace, close, legendFont }: {
     if (replace(template.createLayout())) close()
   }
   return <dialog ref={dialog} className="document-dialog template-dialog" aria-labelledby={id + '-title'}
-    aria-describedby={id + '-notice'} onCancel={event => event.preventDefault()}
+    aria-describedby={id + '-notice'} onCancel={dismiss} onClose={dismiss}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
       if (event.target instanceof HTMLButtonElement && event.target.getAttribute('role') === 'tab'
@@ -78,8 +84,9 @@ export function TemplateDialog({ isCurrent, replace, close, legendFont }: {
         if (!composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) cancel()
       }
     }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <header><h2 id={id + '-title'}>{t('document.templates.title')}</h2>
-      <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
+    <DialogHeader titleId={id + '-title'} title={t('document.templates.title')}
+      backLabel={t('common.actions.backToMenu')} onBack={back && (() => leave(back))}
+      closeLabel={t('document.dialog.closeAria')} closeRef={initialFocus} onClose={cancel} />
     <div className="document-dialog-body">
       <div className="layout-template-tabs" role="tablist" aria-label={t('document.templates.categories')}>
         {LAYOUT_TEMPLATE_CATEGORIES.map((item, index) => <button key={item} ref={element => { tabs.current[index] = element }}

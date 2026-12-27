@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { BackButton } from './BackButton'
 import { ESCAPE_RANK, openerToFocus, useEscapeLayer } from './escapeLayers'
 import { StudioIcon } from './StudioIcon'
 import './mobile.css'
@@ -10,7 +11,7 @@ import './mobile.css'
  * `returnFocus()` when that is gone.
  */
 export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef, returnFocus,
-  textOnly = false }: {
+  textOnly = false, backLabel, onBack }: {
   open: boolean
   title: ReactNode
   titleExtra?: ReactNode
@@ -26,6 +27,9 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
    * keyboard can reach and scroll it (WCAG 2.1.1).
    */
   textOnly?: boolean
+  /** With both, Back shows before the title; the label names where it leads. */
+  backLabel?: string
+  onBack?: () => void
 }) {
   const headingId = useId()
   const opener = useRef<Element | null>(null)
@@ -56,6 +60,7 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
       if (label?.control && label.control !== event.target && !label.control.contains(event.target as Node)) labelledControl.current = label.control
     }}>
     <header className="floating-sheet-header">
+      {onBack && backLabel && <BackButton label={backLabel} onClick={onBack} />}
       <h2 id={headingId} className="floating-sheet-title">{title}</h2>
       {titleExtra}
       <div className="floating-sheet-actions">

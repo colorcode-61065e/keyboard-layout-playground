@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { createImportSession, issueCounts } from './importSession'
 import type { ImportFormat, ImportInput, ImportSample, ImportState } from './importSession'
+import { DialogHeader } from './DialogHeader'
+import { isDialogDismissal } from './dialogDismissal'
 import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
@@ -24,10 +26,12 @@ export function ImportSummary({ layout, format }: { layout: KeyboardLayout; form
   </section>
 }
 
-export function DocumentDialog({ kind, session, isCurrent, replace, close, samples = [], initialInput }: {
+export function DocumentDialog({ kind, session, isCurrent, replace, close, back, samples = [], initialInput }: {
   kind: 'new' | 'import'; session: object; isCurrent: () => boolean
   replace: (layout: KeyboardLayout) => boolean; close: () => void; samples?: readonly ImportSample[]
   initialInput?: ImportInput
+  /** Closes the dialog and goes back to the menu it was opened from. */
+  back?: () => void
 }) {
   const { t } = useTranslation()
   const id = useId()
@@ -53,7 +57,9 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
     initialFocus.current?.focus()
     return () => { controller.close() }
   }, [controller, initialInput, kind])
-  const cancel = () => { controller.close(); close() }
+  const leave = (next: () => void) => { controller.close(); next() }
+  const cancel = () => leave(close)
+  const dismiss = (event: SyntheticEvent) => { if (isDialogDismissal(event)) leave(back ?? close) }
   const confirm = () => {
     if (applied.current || !isCurrent()) return
     const layout = kind === 'new' ? createDefaultLayout({ name: '' }) : controller.take()
@@ -69,7 +75,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
     : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })
       : state.result ? t('document.dialog.failed') : t(blank ? 'document.dialog.inputMissing' : 'document.dialog.validationPending')
   return <dialog ref={dialog} className={kind === 'import' ? 'document-dialog import-dialog' : 'document-dialog'} aria-labelledby={id + '-title'}
-    aria-describedby={id + '-notice'} onCancel={event => event.preventDefault()}
+    aria-describedby={id + '-notice'} onCancel={dismiss} onClose={dismiss}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
       event.stopPropagation()
@@ -85,8 +91,9 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
         if (!composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) cancel()
       }
     }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <header><h2 id={id + '-title'}>{t(kind === 'new' ? 'document.dialog.newTitle' : 'document.dialog.importTitle')}</h2>
-      <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
+    <DialogHeader titleId={id + '-title'} title={t(kind === 'new' ? 'document.dialog.newTitle' : 'document.dialog.importTitle')}
+      backLabel={t('common.actions.backToMenu')} onBack={back && (() => leave(back))}
+      closeLabel={t('document.dialog.closeAria')} closeRef={initialFocus} onClose={cancel} />
     <div className="document-dialog-body">
       {kind === 'import' && <>
         <ChoiceGroup variant="segment" label={t('document.dialog.inputFormat')} value={state.format}

@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
+import { DialogHeader } from './DialogHeader'
+import { isDialogDismissal } from './dialogDismissal'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createInitialImageExportSettings, DEFAULT_PNG_RESOLUTION, imageUsesLegendFont,
   formatImagePixels, metadataTextForImage, PNG_RESOLUTIONS } from '../../../core/rendering/imageExport'
@@ -47,7 +49,7 @@ function parsePadding(value: string): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
-export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, isCurrent, clipboardWriter, close,
+export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, isCurrent, clipboardWriter, close, back,
   exportLegendFont, exportFontPreset, showDiagnostics = false }: {
   session: object
   initialSnapshot: ExportSnapshot
@@ -55,6 +57,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   getSnapshot: () => ExportSnapshot
   isCurrent: () => boolean
   clipboardWriter: ClipboardWriter
+  /** Closes the dialog and goes back to the menu it was opened from. */
+  back?: () => void
   close: () => void
   exportLegendFont: LegendFontRenderSpec
   exportFontPreset: LegendFontPreset
@@ -121,12 +125,14 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     if (imageUsesLegendFont(getSnapshot().layout, imageSettings)) imageController.invalidate()
   }, [exportFontPreset.id, getSnapshot, imageController, imageSettings])
 
-  const cancel = () => {
+  const leave = (next: () => void) => {
     ioGeneration.current++
     controller.close()
     imageController.close()
-    close()
+    next()
   }
+  const cancel = () => leave(close)
+  const dismiss = (event: SyntheticEvent) => { if (isDialogDismissal(event)) leave(back ?? close) }
   const generateImage = () => {
     if (!isImageFormat(format)) return
     const padding = parsePadding(paddingDraft)
@@ -224,7 +230,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   </>
 
   return <dialog ref={dialog} className="document-dialog export-dialog" aria-labelledby={id + '-title'}
-    aria-describedby={id + '-scope'} onCancel={event => event.preventDefault()}
+    aria-describedby={id + '-scope'} onCancel={dismiss} onClose={dismiss}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
       event.stopPropagation()
@@ -240,8 +246,9 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         if (!composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) cancel()
       }
     }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <header><h2 ref={narrowInitialFocus} tabIndex={-1} id={id + '-title'}>{t('document.dialog.exportTitle')}</h2>
-      <button ref={initialFocus} type="button" aria-label={t('document.dialog.closeExportAria')} onClick={cancel}>{t('common.actions.close')}</button></header>
+    <DialogHeader titleId={id + '-title'} title={t('document.dialog.exportTitle')} titleRef={narrowInitialFocus}
+      backLabel={t('common.actions.backToMenu')} onBack={back && (() => leave(back))}
+      closeLabel={t('document.dialog.closeExportAria')} closeRef={initialFocus} onClose={cancel} />
     <div className="document-dialog-body">
       <span className="visually-hidden" id={id + '-scope'}>{t('document.dialog.exportScope')}</span>
       <div className="inspector-field export-format-field"><div className="export-format-heading">

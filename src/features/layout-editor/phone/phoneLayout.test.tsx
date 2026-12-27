@@ -567,6 +567,82 @@ describe('phone Playground layout', () => {
     expect($('[data-testid="about"]')).not.toBeNull()
   })
 
+  describe('Back to the menu', () => {
+    const screens = [['New', 'New layout'], ['New from template…', 'Layout templates'], ['Import…', 'Import layout'], ['Export…', 'Export layout'],
+      ['Controls', 'Controls'], ['About this page', 'About this page']] as const
+    const menuItem = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.mobile-menu-card button')].find(item => item.textContent === label)!
+    const menuOpen = () => !$('.mobile-menu-card')!.hidden
+    const dialog = () => $<HTMLDialogElement>('dialog.document-dialog')
+    const opened = () => dialog() ?? $('.floating-sheet:not([hidden])')
+    const open = (label: string) => { click(button('Menu')); click(menuItem(label)) }
+    const frame = () => act(async () => { await new Promise(resolve => requestAnimationFrame(resolve)) })
+    const send = (target: Element, type: string, bubbles = false) => {
+      const event = new Event(type, { bubbles, cancelable: true })
+      act(() => { target.dispatchEvent(event) })
+      return event
+    }
+    beforeEach(() => {
+      // jsdom has no showModal.
+      Object.assign(HTMLDialogElement.prototype, { showModal(this: HTMLDialogElement) { this.open = true } })
+    })
+    afterEach(() => { Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal') })
+
+    it.each(screens)('closes %s and opens the menu again on its item', async (label, title) => {
+      render()
+      open(label)
+      expect(opened()!.querySelector('h2')!.textContent).toBe(title)
+      expect(menuOpen()).toBe(false)
+      const back = opened()!.querySelector<HTMLButtonElement>('header button')!
+      expect([back.textContent, back.getAttribute('aria-label')]).toEqual(['Back', 'Back to menu'])
+      click(back)
+      expect(opened()).toBeNull()
+      expect(menuOpen()).toBe(true)
+      await frame()
+      expect(document.activeElement).toBe(menuItem(label))
+    })
+    it('leads to the Playground with Close, and the next opening of the menu starts at its first item', async () => {
+      render()
+      open('Export…'); click(button('Back to menu'))
+      click(menuItem('Import…')); click(button('Close dialog'))
+      await frame()
+      expect([opened(), menuOpen()]).toEqual([null, false])
+      expect(document.activeElement).toBe(button('Menu'))
+      click(button('Menu'))
+      expect(document.activeElement).toBe(menuItem('New'))
+    })
+    it('goes back once on the back gesture of Android, but not on a file choice given up', () => {
+      render()
+      open('Import…')
+      expect(send($('dialog input[type="file"]')!, 'cancel', true).defaultPrevented).toBe(false)
+      expect(dialog()).not.toBeNull()
+      expect(send(dialog()!, 'cancel').defaultPrevented).toBe(true)
+      expect([dialog(), menuOpen()]).toEqual([null, true])
+      // Closed by the browser without asking first.
+      click(menuItem('New')); send(dialog()!, 'close')
+      expect([dialog(), menuOpen()]).toEqual([null, true])
+    })
+    it('closes with Escape, as before', () => {
+      render()
+      open('New from template…')
+      act(() => { dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+      expect([dialog(), menuOpen()]).toEqual([null, false])
+    })
+    it('has no Back in a dialog opened from the PC menu, where the back gesture closes it', () => {
+      phoneScreen = false
+      render()
+      click(button('File')); click(button('Export…'))
+      expect(dialog()!.querySelector('.back-button')).toBeNull()
+      send(dialog()!, 'cancel')
+      expect(dialog()).toBeNull()
+    })
+    it('has no Back in the sheets for adding a key and for details', () => {
+      render(true, ['a'])
+      click(button('Add key'))
+      expect($('.phone-add-sheet:not([hidden])')).not.toBeNull()
+      expect($('.phone-add-sheet .back-button, .phone-detail-sheet .back-button')).toBeNull()
+    })
+  })
+
   it('switches between Select, Multi-select and Move view, one at a time', () => {
     render()
     const pressed = () => [...host.querySelectorAll('.phone-tool-button')].map(item => item.getAttribute('aria-pressed'))

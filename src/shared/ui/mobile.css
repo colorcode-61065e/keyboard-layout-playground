@@ -20,9 +20,34 @@
 }
 .mobile-icon-button[aria-expanded="true"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); }
 .mobile-icon-button:disabled { opacity: .4; cursor: default; }
-:is(.mobile-icon-button, .mobile-menu-item, .zoom-control-button):focus-visible {
+:is(.mobile-icon-button, .mobile-menu-item, .zoom-control-button, .back-button):focus-visible {
   outline: 3px solid var(--ij-color-focus);
   outline-offset: 0;
+}
+
+/* "← Back" at the start of a heading. The class is doubled to outrank the general button rules of the dialogs. */
+.back-button.back-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ij-space-1);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--ij-space-2) 0 var(--ij-space-1);
+  border: 0;
+  border-radius: var(--ij-radius-control);
+  background: transparent;
+  color: var(--ij-color-text);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (max-width: 374px) {
+  .back-button.back-button { padding: 0; }
+  .back-button-text { display: none; }
 }
 
 /* Top bar and the menu that opens from it. */
@@ -78,6 +103,8 @@
   cursor: pointer;
 }
 .mobile-menu-item, .mobile-menu-item:visited { color: var(--ij-color-text); }
+/* Room for the focus outline when the menu opens scrolled to an item. */
+.mobile-menu-item { scroll-margin-block: var(--ij-space-2); }
 .mobile-menu-item > span { flex: 1 1 auto; min-width: 0; }
 .mobile-menu-item:disabled { opacity: .45; cursor: default; }
 .mobile-menu-item[aria-current="page"] { background: var(--ij-color-accent-soft); color: var(--ij-color-accent-text); font-weight: 500; }
@@ -119,6 +146,7 @@
 }
 .floating-sheet[hidden] { display: none; }
 .floating-sheet-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ij-space-2); padding: var(--ij-space-2) var(--ij-space-2) 0 var(--ij-space-4); }
+.floating-sheet-header:has(> .back-button) { padding-left: var(--ij-space-2); }
 .floating-sheet-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
 .floating-sheet-actions { display: flex; align-items: center; margin-left: auto; }
 .floating-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
@@ -171,6 +199,7 @@
 
 /* Hover tints only where a pointer can hover: on touch they would stick after a tap. */
 @media (hover: hover) {
+  .back-button.back-button:hover { background: var(--ij-color-surface-subtle); }
   .mobile-icon-button:hover:not(:disabled):not([aria-expanded="true"]) { background: var(--ij-color-surface-subtle); }
   .mobile-menu-item:hover:not(:disabled):not([aria-current="page"]) { background: var(--ij-color-surface-subtle); }
 }
