@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { appI18n } from '../shared/i18n/i18n'
+import { wholeText } from '../shared/ui/wholeText'
 import { tomlHandoffUrl } from '../shared/tomlHandoff'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
@@ -96,7 +97,7 @@ describe('TOML handed over from the guide', () => {
     const page = document.createElement('div')
     page.innerHTML = renderToStaticMarkup(<LayoutEditorPage />)
     expect(page.querySelector('dialog.document-dialog')).not.toBeNull()
-    expect(page.querySelector('.io-confirm')?.textContent).toBe(appI18n.t('document.dialog.replaceImport'))
+    expect(page.querySelector('.io-confirm')?.textContent).toBe(wholeText(appI18n.t('document.dialog.replaceImport')))
     expect(readEditorSessionRecovery()).toEqual(work)
   })
 })
@@ -142,7 +143,7 @@ describe('TOML handed over to a Playground tab that is already open', () => {
     writeEditorSessionRecovery(work)
     await mountAndNavigate()
     expect(window.location.hash).toBe('')
-    expect(container.querySelector('dialog.document-dialog .io-confirm')?.textContent).toBe(appI18n.t('document.dialog.replaceImport'))
+    expect(container.querySelector('dialog.document-dialog .io-confirm')?.textContent).toBe(wholeText(appI18n.t('document.dialog.replaceImport')))
     expect(readEditorSessionRecovery()).toEqual(work)
   })
 })

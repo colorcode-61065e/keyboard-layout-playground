@@ -44,7 +44,8 @@
 .io-issues [data-severity=error], .io-issues [data-severity=parse-error] { color: var(--ij-color-danger); }
 .io-issues [data-severity=warning] { color: var(--ij-color-warning); }
 .io-replacement-notice { padding: 12px; border: 1px solid var(--ij-color-warning-border); background: var(--ij-color-warning-soft); border-radius: var(--ij-radius-panel); color: var(--ij-color-warning); }
-.document-dialog button.io-confirm { border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); }
+/* Wraps between the phrases of its text (Phrases). */
+.document-dialog button.io-confirm { word-break: keep-all; border-color: var(--ij-color-accent); background: var(--ij-color-accent); color: var(--ij-color-inverse-text); }
 @media (hover: hover) { .document-dialog button.io-confirm:hover:not(:disabled) { border-color: var(--ij-color-accent-hover); background: var(--ij-color-accent-hover); } }
 .document-dialog button.io-confirm:active:not(:disabled) { border-color: var(--ij-color-accent-active); background: var(--ij-color-accent-active); }
 /* Options that do not fit in one row on a narrow phone go to a second one, not past the edge. */
@@ -117,6 +118,11 @@
   .document-dialog .dialog-close { display: inline-grid; place-items: center; width: 44px; padding: 0; border: 0; background: transparent; }
   .dialog-close > span { display: none; }
   .dialog-close > svg { display: block; }
+}
+/* The narrowest phones: room for both phrases of the button that imports, on a line each. */
+@media (max-width: 374px) {
+  .document-dialog.import-dialog .document-dialog-actions { gap: 8px; }
+  .document-dialog.import-dialog .document-dialog-actions button { padding-inline: 6px; }
 }
 /* A phone on its side: every line of the footer is taken from the text above it. */
 @media (orientation: landscape) and (max-height: 600px) {

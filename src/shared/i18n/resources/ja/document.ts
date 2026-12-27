@@ -1,11 +1,11 @@
 export const document = {
   document: {
     menuItems: { new: '新規作成', template: 'テンプレートから新規作成…', import: '読み込み…', export: '書き出し…' },
-    templates: { title: 'レイアウトテンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
+    templates: { title: 'テンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
     new: '新規',
     dialog: {
       newTitle: '新しいレイアウト', importTitle: 'レイアウトを読み込む', exportTitle: 'レイアウトを書き出す', closeAria: 'ダイアログを閉じる', closeExportAria: '書き出しを閉じる',
-      inputFormat: '入力形式', kleStandard: 'KLE JSON（標準JSON）', sampleLabel: '入力サンプル（開発用・レイアウトは置き換えません）', sampleChoose: '入力サンプルを選択', chooseFile: 'ファイルを選択', layoutText: 'レイアウトテキスト', reading: 'ファイルを読み込み中…', validating: '検証中…', validated: '読み込めます・警告{{warnings}}件・情報{{infos}}件', failed: 'エラーで読み込めません。', showIssues: '内容を見る', inputMissing: 'ファイルかテキストを入れてください。', validationPending: '入力が止まると、自動で検証します。', newDescription: '初期設定を使用して空のレイアウトを開きます。', replacementNotice: '現在のレイアウトと操作履歴を置き換えます。この操作は取り消せません。', replaceEmpty: '現在のレイアウトを空のレイアウトへ置き換える', replaceImport: '現在のレイアウトを置き換えて読み込む', importSummary: '読み込む内容の概要', readyImport: '読み込めます・{{format}}', emptyValue: '空／未指定', metadataName: 'レイアウト名', metadataAuthor: '作者名', metadataDescription: '説明',
+      inputFormat: '入力形式', kleStandard: 'KLE JSON（標準JSON）', sampleLabel: '入力サンプル（開発用・レイアウトは置き換えません）', sampleChoose: '入力サンプルを選択', chooseFile: 'ファイルを選択', layoutText: 'レイアウトテキスト', reading: 'ファイルを読み込み中…', validating: '検証中…', validated: '読み込めます・警告{{warnings}}件・情報{{infos}}件', failed: 'エラーで読み込めません。', showIssues: '内容を見る', inputMissing: 'ファイルかテキストを入れてください。', validationPending: '入力が止まると、自動で検証します。', newDescription: '初期設定を使用して空のレイアウトを開きます。', replacementNotice: '現在のレイアウトと操作履歴を置き換えます。この操作は取り消せません。', replaceEmpty: '現在のレイアウトを|空のレイアウトへ置き換える', replaceImport: '現在のレイアウトを|置き換えて読み込む', importSummary: '読み込む内容の概要', readyImport: '読み込めます・{{format}}', emptyValue: '空／未指定', metadataName: 'レイアウト名', metadataAuthor: '作者名', metadataDescription: '説明',
       exportScope: 'レイアウト全体を書き出します。編集中のレイアウト、操作履歴、選択、コピーしたキーは変わりません。', formatInfoLabel: '出力形式について', formatInfo: {
         toml: 'Playgroundで編集を続けるための形式。コメントや元の書式は残りません。',
         kle: 'Keyboard Layout Editorとのやり取り用。Playground固有の情報は一部残りません。',
