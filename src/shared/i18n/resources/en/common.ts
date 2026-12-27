@@ -20,7 +20,7 @@ export const common = {
     backTo: 'Back to {{target}}',
     on: 'on',
     off: 'off',
-    actions: { apply: 'Apply', cancel: 'Cancel', clear: 'Clear', close: 'Close', remove: 'Remove', create: 'Create' },
+    actions: { apply: 'Apply', cancel: 'Cancel', clear: 'Clear', close: 'Close', back: 'Back', backToMenu: 'Back to menu', remove: 'Remove', create: 'Create' },
     states: { unset: 'Unset', mixed: 'Mixed values', none: 'None', empty: 'Empty', notApplicable: 'Not applicable', unnamed: '(unnamed)' },
     warningCount_one: '{{count}} warning',
     warningCount_other: '{{count}} warnings',

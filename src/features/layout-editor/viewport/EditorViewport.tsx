@@ -81,14 +81,16 @@ type PhoneSheet = 'add' | 'detail' | 'help' | 'about'
 /** The file actions as items of the phone menu. */
 function DocumentMenuItems({ disabled, onChoose }: { disabled: boolean; onChoose: (action: DocumentAction) => void }) {
   const { t } = useTranslation()
-  return <>{DOCUMENT_ACTIONS.map(action => <MenuButton key={action} icon={DOCUMENT_ACTION_ICONS[action]}
+  return <>{DOCUMENT_ACTIONS.map(action => <MenuButton key={action} icon={DOCUMENT_ACTION_ICONS[action]} data-menu-item={action}
     disabled={disabled} data-inspector-navigation="" data-lifecycle-intent=""
     onClick={() => onChoose(action)}>{t(`document.menuItems.${action}`)}</MenuButton>)}</>
 }
 
-type DocumentModal =
-  | { kind: 'new' | 'import' | 'template'; session: object; token: object; input?: ImportInput }
-  | { kind: 'export'; session: object; token: object; snapshot: ExportSnapshot }
+type DocumentModal = { session: object; token: object
+  /** Opened from the phone menu, so Back leads there. */
+  fromMenu?: boolean } & (
+  | { kind: 'new' | 'import' | 'template'; input?: ImportInput }
+  | { kind: 'export'; snapshot: ExportSnapshot })
 
 export function EditorViewport({ layout, initialState, initialSelection, initialHover,
   initialTransformMode, initialAnchor, legendFont, fontPreference, initialInspectorTab,
@@ -291,14 +293,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     || isOwnInteractionActive() || isPlacementPointerActive() || viewportInteractionIsActive(),
   [isOwnInteractionActive, isPlacementPointerActive, viewportInteractionIsActive])
   useLanguageGuard(ioBusy || !!modal || imeComposing, languageGuard)
-  const openDocumentDialog = (kind: DocumentAction) => {
+  const openDocumentDialog = (kind: DocumentAction, fromMenu = false) => {
     if (modalLive.current || editor.isOwnInteractionActive() || placement.isPointerActive()
       || viewportInteractionIsActive()) return
     placement.cancel()
     setDraftRevision(value => value + 1)
     const next: DocumentModal = kind === 'export'
-      ? { kind, session, token: {}, snapshot: { layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() } }
-      : { kind, session, token: {} }
+      ? { kind, session, token: {}, fromMenu, snapshot: { layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() } }
+      : { kind, session, token: {}, fromMenu }
     modalLive.current = next
     setModal(next)
   }
@@ -352,6 +354,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     return true
   }
   const [menuOpen, setMenuOpen] = useState(false)
+  /** The menu item whose screen Back was pressed in: it takes the focus as the menu opens again. */
+  const [menuReturn, setMenuReturn] = useState<string>()
   const [moreOpen, setMoreOpen] = useState(false)
   const [sheet, setSheet] = useState<PhoneSheet | undefined>(undefined)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialInspectorTab ?? 'selection')
@@ -456,7 +460,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     if (sheet === 'add') placement.cancel()
     setSheet(undefined)
   }
-  const chooseDocumentAction = (action: DocumentAction) => { setMenuOpen(false); openDocumentDialog(action) }
+  const chooseDocumentAction = (action: DocumentAction) => { setMenuOpen(false); openDocumentDialog(action, true) }
+  const backToMenu = (item: string) => {
+    modalLive.current = undefined
+    setModal(undefined)
+    closeSheet()
+    setMenuReturn(item)
+    setMenuOpen(true)
+  }
   const openInspectorTab = (tab: InspectorTab) => { setInspectorTab(tab); openSheet('detail') }
   const tabLabel = (tab: InspectorTab) => String(t(`inspector.tabs.${tab}`)).replace('\n', '')
   const zoomPercent = Math.round(state.pixelsPerU / T.defaultPixelsPerU * 100)
@@ -505,18 +516,19 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
     <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
   </svg>
+  const dialogBack = phoneLayout && modal?.fromMenu ? () => backToMenu(modal.kind) : undefined
   const dialogs = <>
   {modal && modal.session === session && (modal.kind === 'new' || modal.kind === 'import') && <DocumentDialog kind={modal.kind} session={session} samples={importSamples} initialInput={modal.input}
-    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
+    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} back={dialogBack} replace={next => replaceFromModal(modal, next)} />}
   {modal && modal.session === session && modal.kind === 'template' && <TemplateDialog legendFont={legendFont}
-    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} replace={next => replaceFromModal(modal, next)} />}
+    isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} back={dialogBack} replace={next => replaceFromModal(modal, next)} />}
   {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
     initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
     exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
     exportFontPreset={exportFontPreset ?? resolveLegendFontPreset(undefined)}
     getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
     isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}
-    close={closeDocumentDialog} showDiagnostics={showLifecycleStatus} />}
+    close={closeDocumentDialog} back={dialogBack} showDiagnostics={showLifecycleStatus} />}
   </>
   const rootHandlers = {
     onCompositionStartCapture: () => { imeComposingLive.current = true; setImeComposing(true) },
@@ -591,14 +603,15 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     {dialogs}
     <IconTooltips />
     <div className="editor-phone-top" inert={!!modal}>
-      <MobileTopBar title={chrome.pageTitle} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} menuTriggerRef={menuTrigger}
+      <MobileTopBar title={chrome.pageTitle} menuOpen={menuOpen} menuTriggerRef={menuTrigger}
+        focusItem={menuReturn} onMenuOpenChange={open => { setMenuReturn(undefined); setMenuOpen(open) }}
         menu={<>
           {chrome.pagesMenu}
           <MenuSection label={t('site.menu.file')}>
             <DocumentMenuItems disabled={ioBusy} onChoose={chooseDocumentAction} />
-            <MenuButton icon="help" data-inspector-draft-preserve=""
+            <MenuButton icon="help" data-menu-item="help" data-inspector-draft-preserve=""
               onClick={() => { setMenuOpen(false); openSheet('help') }}>{t('viewport.cheatSheet.open')}</MenuButton>
-            <MenuButton icon="info" data-inspector-draft-preserve=""
+            <MenuButton icon="info" data-menu-item="about" data-inspector-draft-preserve=""
               onClick={() => { setMenuOpen(false); openSheet('about') }}>{t('site.menu.about')}</MenuButton>
           </MenuSection>
           {chrome.menuFooter}
@@ -660,8 +673,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         <KeyInspector {...inspectorProps} variant="sheet" tab={inspectorTab} onTabChange={setInspectorTab} />
       </FloatingSheet>
       <FloatingSheet open={sheet === 'help'} title={t('viewport.cheatSheet.open')} closeLabel={t('common.actions.close')}
+        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('help')}
         onClose={closeSheet} className="phone-help-sheet" textOnly><div className="phone-cheat-list"><ControlsCheatList /></div></FloatingSheet>
       <FloatingSheet open={sheet === 'about'} title={t('site.menu.about')} closeLabel={t('common.actions.close')}
+        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('about')}
         onClose={closeSheet} className="phone-about-sheet">{chrome.about}</FloatingSheet>
     </div>
     {secondaryControls}

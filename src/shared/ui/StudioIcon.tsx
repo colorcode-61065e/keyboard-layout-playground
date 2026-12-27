@@ -2,7 +2,7 @@ export type StudioIconName = 'zoom-in' | 'zoom-out' | 'fit' | 'undo' | 'redo'
   | 'duplicate' | 'copy' | 'paste' | 'delete' | 'menu' | 'info' | 'close'
   | 'pointer' | 'multi-select' | 'pan' | 'more' | 'chevron-up' | 'chevron-down' | 'chevron-right'
   | 'keyboard' | 'book' | 'code' | 'file' | 'layers' | 'folder' | 'download' | 'help' | 'external'
-  | 'plus' | 'reset' | 'tag' | 'sliders' | 'settings' | 'check-circle' | 'alert-circle' | 'list' | 'search'
+  | 'plus' | 'reset' | 'tag' | 'sliders' | 'settings' | 'check-circle' | 'alert-circle' | 'list' | 'search' | 'back'
 
 /**
  * Decorative Studio chrome icon; the containing control supplies its accessible name.
@@ -23,6 +23,7 @@ export function StudioIcon({ name, size = 24 }: { name: StudioIconName; size?: 1
     {name === 'menu' && <path d="M4 6h16M4 12h16M4 18h16"/>}
     {name === 'info' && <><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></>}
     {name === 'close' && <path d="M6 6l12 12M18 6 6 18"/>}
+    {name === 'back' && <path d="M20 12H4m7-7-7 7 7 7"/>}
     {name === 'pointer' && <path d="M5 4l5.5 15 2.3-6.2L19 10.5z"/>}
     {name === 'multi-select' && <path d="M4 7V4h3M11 4h2M17 4h3v3M20 11v2M20 17v3h-3M13 20h-2M7 20H4v-3M4 13v-2M12 9v6M9 12h6"/>}
     {name === 'pan' && <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>}

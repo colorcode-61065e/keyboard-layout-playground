@@ -20,7 +20,7 @@ export const common = {
     backTo: '{{target}}に戻る',
     on: 'オン',
     off: 'オフ',
-    actions: { apply: '適用', cancel: 'キャンセル', clear: 'クリア', close: '閉じる', remove: '削除', create: '作成' },
+    actions: { apply: '適用', cancel: 'キャンセル', clear: 'クリア', close: '閉じる', back: '戻る', backToMenu: 'メニューに戻る', remove: '削除', create: '作成' },
     states: { unset: '未指定', mixed: '複数の値', none: 'なし', empty: '空', notApplicable: '対象外', unnamed: '（名前なし）' },
     warningCount_other: '警告 {{count}}件', keyCount_other: 'キー{{count}}個', groupCount_other: 'グループ{{count}}個', tagCount_other: 'タグ{{count}}個', memberCount_other: 'メンバー{{count}}個',
   },

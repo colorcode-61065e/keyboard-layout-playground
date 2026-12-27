@@ -7,7 +7,9 @@
 .document-dialog header, .document-dialog footer { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 14px 18px; flex-shrink: 0; }
 .document-dialog header { border-bottom: 1px solid var(--ij-color-border); }
 .document-dialog footer { border-top: 1px solid var(--ij-color-border); }
-.document-dialog h2 { margin: 0; font-size: 1.3rem; }
+.document-dialog h2 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.document-dialog .dialog-close { flex: 0 0 auto; white-space: nowrap; }
+.dialog-close > svg { display: none; }
 .document-dialog footer { display: block; }
 .document-dialog button:where(:not(.export-format-info-trigger):not(.io-loss-review)) { border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; cursor: pointer; }
 @media (hover: hover) { .document-dialog button:where(:not(.export-format-info-trigger):not(.io-loss-review)):hover:not(:disabled):not([aria-selected="true"]) { background: var(--ij-color-accent-soft); } }
@@ -93,7 +95,7 @@
   .import-dialog .io-import-status { font-size: 14px; }
   .import-dialog footer .io-replacement-notice { padding-block: 8px; }
   .document-dialog.import-dialog .document-dialog-actions { display: grid; grid-template-columns: auto minmax(0, 1fr); }
-  .document-dialog header { padding: 12px; }
+  .document-dialog header { gap: 8px; padding: 12px; }
   .document-dialog footer { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
   .document-dialog-body { padding: 0 12px 12px; }
   .io-summary dl div { grid-template-columns: 1fr; gap: 2px; margin-bottom: 8px; }
@@ -108,6 +110,13 @@
   .image-export-preview img { height: min(280px, 34vh); }
   .io-export-output textarea { min-height: min(360px, 42vh); }
   .export-format-info dl { grid-template-columns: minmax(0, 1fr); }
+}
+/* The title needs the width more than the word "Close" does. */
+@media (max-width: 600px) {
+  .document-dialog h2 { font-size: 18px; }
+  .document-dialog .dialog-close { display: inline-grid; place-items: center; width: 44px; padding: 0; border: 0; background: transparent; }
+  .dialog-close > span { display: none; }
+  .dialog-close > svg { display: block; }
 }
 /* A phone on its side: every line of the footer is taken from the text above it. */
 @media (orientation: landscape) and (max-height: 600px) {
