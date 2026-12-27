@@ -153,7 +153,7 @@ export const tomlGuide = {
       openExample: 'Open in Playground on any example opens the Playground in a new tab with that example loaded. To load TOML you wrote yourself, follow these steps.',
       step1: 'In the Playground, choose Import… from the File menu.',
       step2: 'Choose KLP TOML as the input format, then paste the text or load a file.',
-      step3: 'Validate the input. If there are no errors, replace the current layout and import.',
+      step3: 'The input is validated automatically. If there are no errors, replace the current layout and import.',
       step4: 'To save, choose Export… from the same menu and select KLP TOML. You can copy the text or download it as a file.',
       extension: 'We recommend the `.klp.toml` file extension (for example, `foo.klp.toml`). Files ending in `.toml` can be imported too.',
       p1: 'Importing replaces the current layout and its undo history.',

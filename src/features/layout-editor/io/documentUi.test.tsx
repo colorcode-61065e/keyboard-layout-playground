@@ -8,6 +8,7 @@ import { DisplayPreferenceEditor } from '../../../app/DisplayPreferenceEditor'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { IO_SAMPLES } from './showcaseSamples'
 import { matrix } from '../viewport/testSvg'
+import { VALIDATION_DELAY_MS } from './importSession'
 import { appI18n } from '../../../shared/i18n/i18n'
 
 let host: HTMLDivElement
@@ -58,6 +59,8 @@ async function fileChange(file?: { name: string; text: () => Promise<string> }) 
     input.dispatchEvent(new Event('change', { bubbles: true }))
   })
 }
+/** Lets the text just typed rest for as long as its validation waits. */
+async function rest() { await act(async () => { vi.advanceTimersByTime(VALIDATION_DELAY_MS) }) }
 function textInput() { return host.querySelector<HTMLTextAreaElement>('dialog textarea')! }
 function diagnostics() { return host.querySelector('[aria-label="Lifecycle diagnostics"]')!.textContent! }
 function history() { return host.querySelector('[aria-label="Move status"]')!.textContent! }
@@ -83,10 +86,11 @@ async function importText(text: string, format = 'toml') {
     host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
   })
   await enterText(textInput(), text)
-  await click('Validate input')
+  await rest()
 }
 async function confirm() { await click('Replace current layout and import'); await measure() }
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   await appI18n.changeLanguage('en')
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
   observers = []; frames = []; width = 800; height = 360
@@ -105,7 +109,7 @@ beforeEach(async () => {
     setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn(),
   })
 })
-afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('Production document UI / session boundary', () => {
   it('closes an open menu on external session replacement and keeps locale-only changes non-destructive', async () => {
@@ -273,14 +277,13 @@ describe('Production document UI / session boundary', () => {
     expect(button('Replace current layout and import').disabled).toBe(false)
     const read = vi.fn(async () => sample.text)
     await fileChange({ name: 'not-the-metadata-name.unknown', text: read })
-    expect(button('Replace current layout and import').disabled).toBe(true)
-    await click('Validate input')
+    expect(button('Replace current layout and import').disabled).toBe(false)
     expect(host.querySelector('[aria-label="Summary of what will be imported"]')!.textContent).toBe(summary)
     expect(host.querySelector('[aria-label="Import issues"]')!.textContent).toBe(issues)
     await fileChange({ name: 'not-the-metadata-name.unknown', text: read })
     expect(read).toHaveBeenCalledTimes(2)
     expect(host.querySelector<HTMLInputElement>('dialog input[type="file"]')!.value).toBe('')
-    expect(button('Replace current layout and import').disabled).toBe(true)
+    expect(button('Replace current layout and import').disabled).toBe(false)
     expect(host.querySelector('img')).toBeNull()
   })
   it('accepts both .klp.toml and .toml files for KLP TOML import', async () => {
@@ -303,7 +306,7 @@ describe('Production document UI / session boundary', () => {
     const pending = new Promise<string>(done => { resolve = done })
     await fileChange({ name: 'slow.toml', text: () => pending })
     await enterText(textInput(), 'version = 1\n[metadata]\nname = "Manual"')
-    await click('Validate input')
+    await rest()
     await act(async () => { resolve('old file'); await pending })
     expect(textInput().value).toContain('Manual')
     expect(button('Replace current layout and import').disabled).toBe(false)
@@ -315,19 +318,74 @@ describe('Production document UI / session boundary', () => {
     expect(textInput().getAttribute('aria-invalid')).toBe('true')
     await enterText(textInput(), '[["Q"]]')
     expect(textInput().hasAttribute('aria-invalid')).toBe(false)
-    await click('Validate input')
+    await rest()
     expect(textInput().hasAttribute('aria-invalid')).toBe(false)
   })
-  it('text returned to original and format toggled back still require revalidation', async () => {
+  it('text returned to original is validated anew, and a format change at once', async () => {
     await mount(); await importText('version = 1')
     await enterText(textInput(), 'version = 2'); await enterText(textInput(), 'version = 1')
     expect(button('Replace current layout and import').disabled).toBe(true)
-    await click('Validate input')
-    for (const format of ['kle', 'toml']) await act(async () => {
+    await rest()
+    expect(button('Replace current layout and import').disabled).toBe(false)
+    for (const [format, blocked] of [['kle', true], ['toml', false]] as const) {
       // The format is a radio button now: choosing it is a click.
-      host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click()
+      await act(async () => host.querySelector<HTMLInputElement>(`dialog input[type="radio"][value="${format}"]`)!.click())
+      expect(button('Replace current layout and import').disabled).toBe(blocked)
+    }
+  })
+  it('chooses a file with a button, and shows its name until the text is changed by hand', async () => {
+    await mount(); await click('Import')
+    const choose = button('Choose file'), input = host.querySelector<HTMLInputElement>('dialog input[type="file"]')!
+    const opened = vi.spyOn(input, 'click').mockImplementation(() => {})
+    expect(input.hidden).toBe(true)
+    expect(host.querySelector('.io-file')!.textContent).toBe('Choose file')
+    expect(choose.hasAttribute('aria-describedby')).toBe(false)
+    await click('Choose file')
+    expect(opened).toHaveBeenCalledTimes(1)
+    await fileChange({ name: 'mine.klp.toml', text: async () => 'version = 1' })
+    expect(host.querySelector('.io-file')!.textContent).toBe('Choose filemine.klp.toml')
+    expect(document.getElementById(choose.getAttribute('aria-describedby')!)!.textContent).toBe('mine.klp.toml')
+    await enterText(textInput(), 'version = 1 ')
+    expect(host.querySelector('.io-file')!.textContent).toBe('Choose file')
+  })
+  it('tells the state of the validation above the confirm button, and no error for a blank text', async () => {
+    await mount(); await click('Import')
+    const status = () => host.querySelector('dialog footer [role="status"]')!.textContent
+    expect(status()).toBe('Choose a file or enter the text.')
+    await enterText(textInput(), 'version = [')
+    expect(status()).toBe('Validated automatically when you stop typing.')
+    await rest()
+    expect(status()).toBe('Cannot import this. Check the errors listed above.')
+    expect(host.querySelector('.document-dialog-body .io-issues')).not.toBeNull()
+    await enterText(textInput(), ' \n ')
+    await rest()
+    expect(status()).toBe('Choose a file or enter the text.')
+    expect(host.querySelector('.io-issues')).toBeNull()
+    expect(textInput().hasAttribute('aria-invalid')).toBe(false)
+    await enterText(textInput(), 'version = 1'); await rest()
+    expect(status()).toBe('Ready to import · 0 warnings · 0 info')
+    expect(diagnostics()).toContain('Document session: 1')
+  })
+  it('validates a development sample at once', async () => {
+    await mount(); await click('Import')
+    const select = host.querySelector<HTMLSelectElement>('dialog select')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, '0')
+      select.dispatchEvent(new Event('change', { bubbles: true }))
     })
+    expect(textInput().value).toBe(IO_SAMPLES[0].text)
+    expect(button('Replace current layout and import').disabled).toBe(false)
+  })
+  it('waits for the end of an IME composition', async () => {
+    await mount(); await click('Import')
+    const composition = async (type: string) => act(async () => { textInput().dispatchEvent(new CompositionEvent(type, { bubbles: true })) })
+    await composition('compositionstart')
+    await enterText(textInput(), 'version = 1'); await rest(); await rest()
     expect(button('Replace current layout and import').disabled).toBe(true)
+    await composition('compositionend')
+    expect(button('Replace current layout and import').disabled).toBe(true)
+    await rest()
+    expect(button('Replace current layout and import').disabled).toBe(false)
   })
   it('armed Placement is cancelled on open and not rearmed on Cancel', async () => {
     await mount(); await click('Add key'); await click('Place 1.00u')
@@ -385,7 +443,7 @@ describe('Production document UI / session boundary', () => {
     const before = diagnostics(); const branches = history(); const source = structuredClone(layout)
     await importText(IO_SAMPLES[0].text)
     expect(button('Replace current layout and import').disabled).toBe(false)
-    await enterText(textInput(), 'version = ['); await click('Validate input')
+    await enterText(textInput(), 'version = ['); await rest()
     expect(button('Replace current layout and import').disabled).toBe(true)
     await click('Cancel')
     expect(diagnostics()).toBe(before); expect(history()).toBe(branches); expect(layout).toEqual(source)
@@ -497,7 +555,7 @@ describe('Production document UI / session boundary', () => {
     await mount(); await click('Duplicate keys')
     const before = history()
     await click('Import')
-    for (const target of [textInput(), button('Validate input')]) {
+    for (const target of [textInput(), button('Choose file')]) {
       await act(async () => target.focus())
       for (const code of ['Delete', 'KeyC', 'KeyV', 'KeyZ', 'Space']) await key(target, code, { ctrlKey: code.startsWith('Key') })
     }

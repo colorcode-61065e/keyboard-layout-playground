@@ -11,7 +11,7 @@ export function IoShowcase() {
     <p>12A complete / user review passed · 12B implementation complete / user review pending</p>
   </header><section aria-label="I/O interactive review">
     <button type="button" onClick={() => setFixture({ layout: createLifecycleFixture('groups').layout, session: {} })}>Reset starting layout (replaces session)</button>
-    <p>Importを開きsampleを選択 → Validate input → summaryとIssueを確認 → Replace current layout and import。
+    <p>Importを開きsampleを選択 → 自動の検証 → summaryとIssueを確認 → Replace current layout and import。
       sample選択だけでは表示Documentを変更しません。</p>
     <DisplayPreferenceEditor layout={fixture.layout} documentSession={fixture.session} importSamples={IO_SAMPLES} showLifecycleStatus />
   </section><section aria-label="Export starting layouts"><h2>Export starting layouts</h2>

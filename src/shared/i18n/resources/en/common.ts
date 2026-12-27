@@ -1,7 +1,7 @@
 export const common = {
   app: {
     language: { label: 'Language', ja: '日本語', en: 'English' },
-    editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyu on X', guideSource: 'Example from the TOML guide', intro: {
+    editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyu on X', intro: {
       lead1: 'Experiment with, create, and edit keyboard layouts freely.',
       lead2: 'You can use this page on both desktop computers and smartphones.',
       template: 'Use the File menu to create a new layout from a template.',

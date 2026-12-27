@@ -7,6 +7,7 @@ import { LanguageSelect } from '../../shared/i18n/LanguageSelect'
 import { DisplayPreferenceEditor } from '../DisplayPreferenceEditor'
 import { createSettingsShowcaseLayout } from '../../features/layout-editor/settings/showcaseFixtures'
 import { matrix } from '../../features/layout-editor/viewport/testSvg'
+import { VALIDATION_DELAY_MS } from '../../features/layout-editor/io/importSession'
 import { appI18n } from '../../shared/i18n/i18n'
 import { LANGUAGE_STORAGE_KEY } from '../../shared/i18n/languagePreference'
 import { LEGEND_FONT_STORAGE_KEY } from '../displayPreference'
@@ -202,7 +203,8 @@ describe('production language selector and editor state boundary', () => {
 
     await click('インポート')
     await textareaInput(host.querySelector<HTMLTextAreaElement>('dialog textarea')!, 'version = 1\n[metadata]\nname = "Manual"')
-    await click('入力を検証')
+    // The text is validated once the typing has rested.
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, VALIDATION_DELAY_MS + 20)) })
     await click('現在のレイアウトを置き換えて読み込む')
     expect(host.querySelector<HTMLSelectElement>('.app-language-select select')!.value).toBe('ja')
     expect(document.documentElement.lang).toBe('ja')

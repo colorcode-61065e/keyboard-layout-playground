@@ -34,14 +34,18 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
   const dialog = useRef<HTMLDialogElement>(null)
   const initialFocus = useRef<HTMLButtonElement>(null)
   const composing = useRef(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const results = useRef<HTMLDivElement>(null)
   const applied = useRef(false)
   const [state, setState] = useState<ImportState>({ format: 'toml', text: '', phase: 'editing' })
+  /** Room kept for the results while typing hides them, so that the dialog does not shrink and grow at every pause. */
+  const [resultsHeight, setResultsHeight] = useState(0)
   const [applyMessage, setApplyMessage] = useState<UiMessageDescriptor>()
   const [controller] = useState(() => createImportSession(session, isCurrent, setState))
   useEffect(() => {
     controller.activate()
     if (kind === 'import' && initialInput) {
-      controller.edit(initialInput.format, initialInput.text, initialInput.source)
+      controller.edit(initialInput.format, initialInput.text)
       controller.validate()
     }
     if (!dialog.current?.open) dialog.current?.showModal()
@@ -58,7 +62,12 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
     else setApplyMessage({ code: 'import-apply-failed', kind: 'alert' })
   }
   const counts = issueCounts(state.result?.issues ?? [])
-  return <dialog ref={dialog} className="document-dialog" aria-labelledby={id + '-title'}
+  const blank = state.text.trim() === ''
+  const message = state.operationError ?? applyMessage
+  const status = state.phase === 'reading' ? t('document.dialog.reading') : state.phase === 'validating' ? t('document.dialog.validating')
+    : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })
+      : state.result ? t('document.dialog.failed') : t(blank ? 'document.dialog.inputMissing' : 'document.dialog.validationPending')
+  return <dialog ref={dialog} className={kind === 'import' ? 'document-dialog import-dialog' : 'document-dialog'} aria-labelledby={id + '-title'}
     aria-describedby={id + '-notice'} onCancel={event => event.preventDefault()}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
@@ -81,34 +90,41 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, sampl
       {kind === 'import' && <>
         <ChoiceGroup variant="segment" label={t('document.dialog.inputFormat')} value={state.format}
           options={[{ value: 'toml', label: 'KLP TOML' }, { value: 'kle', label: t('document.dialog.kleStandard') }]}
-          onChange={format => controller.edit(format as ImportFormat, state.text, state.source)} />
+          onChange={format => controller.changeFormat(format as ImportFormat)} />
         {samples.length > 0 && <label className="inspector-field"><span>{t('document.dialog.sampleLabel')}</span>
           <select defaultValue="" onChange={event => {
             const sample = samples[Number(event.target.value)]
-            if (sample) controller.edit(sample.format, sample.text, `Sample: ${sample.name}`)
+            if (sample) { controller.edit(sample.format, sample.text); controller.validate() }
             event.target.value = ''
           }}><option value="" disabled>{t('document.dialog.sampleChoose')}</option>{samples.map((sample, index) =>
             <option key={index} value={index}>{sample.name}</option>)}</select></label>}
-        <label className="io-file"><span>{t('document.dialog.fileLabel')}</span><input type="file"
+        {/* The browser's own field says "no file chosen" once its value is cleared, which choosing the same file again needs. */}
+        <div className="io-file"><button type="button" aria-describedby={state.fileName ? id + '-file' : undefined}
+          onClick={() => fileInput.current?.click()}>{t('document.dialog.chooseFile')}</button>
+          {state.fileName && <span id={id + '-file'} className="io-file-name">{state.fileName}</span>}
+          <input ref={fileInput} type="file" hidden
           accept={state.format === 'toml' ? '.klp.toml,.toml,text/plain' : '.json,application/json'} onChange={event => {
             const file = event.currentTarget.files?.[0]
             event.currentTarget.value = ''
             if (file) void controller.read(file)
-          }} /></label>
-        <p>{t('document.dialog.source', { source: state.source ?? t('document.dialog.textInput'), format: state.format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</p>
+          }} /></div>
         <label className="inspector-field"><span>{t('document.dialog.layoutText')}</span><textarea rows={9} spellCheck={false} value={state.text}
-          aria-invalid={state.result?.ok === false || undefined} onChange={event => controller.edit(state.format, event.target.value, undefined)} /></label>
-        <button type="button" disabled={state.phase === 'reading' || state.phase === 'validating'} onClick={controller.validate}>{t('document.dialog.validate')}</button>
-        <p role="status">{state.phase === 'reading' ? t('document.dialog.reading') : state.phase === 'validating' ? t('document.dialog.validating')
-          : state.result?.ok ? t('document.dialog.validated', { warnings: counts.warnings, infos: counts.infos })
-            : state.result ? t('document.dialog.failed') : t('document.dialog.validateLatest')}</p>
-        <UiMessage message={state.operationError ?? applyMessage} className="io-notification" />
-        {state.result?.ok && <ImportSummary layout={state.result.layout} format={state.format} />}
-        {state.result && <IssueList issues={state.result.issues} />}
+          aria-invalid={state.result?.ok === false || undefined} onCompositionStart={() => controller.setComposing(true)} onCompositionEnd={() => controller.setComposing(false)}
+          onChange={event => {
+            if (state.result) setResultsHeight(results.current?.offsetHeight ?? 0)
+            controller.type(event.target.value)
+          }} /></label>
+        <div ref={results} style={state.result || blank ? undefined : { minHeight: resultsHeight }}>
+          {state.result?.ok && <ImportSummary layout={state.result.layout} format={state.format} />}
+          {state.result && <IssueList issues={state.result.issues} />}
+        </div>
       </>}
       {kind === 'new' && <p>{t('document.dialog.newDescription')}</p>}
     </div>
     <footer><p id={id + '-notice'} className="io-replacement-notice">{t('document.dialog.replacementNotice')}</p>
+      {/* Next to the button it enables, in sight however far the body is scrolled. */}
+      {kind === 'import' && <><p role="status" className="io-import-status" data-failed={state.result?.ok === false || undefined}>{message ? '' : status}</p>
+        <UiMessage message={message} className="io-notification" /></>}
       <div className="document-dialog-actions"><button type="button" onClick={cancel}>{t('common.actions.cancel')}</button><button type="button" className="io-confirm"
       disabled={kind === 'import' && !controller.canApply()} onClick={confirm}>
       {t(kind === 'new' ? 'document.dialog.replaceEmpty' : 'document.dialog.replaceImport')}</button></div></footer>

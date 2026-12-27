@@ -1,7 +1,7 @@
 export const common = {
   app: {
     language: { label: '表示言語', ja: '日本語', en: 'English' },
-    editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyuのXプロフィール', guideSource: 'TOMLガイドの例', intro: {
+    editor: { brand: 'indiviJewel Box', title: 'Keyboard Layout Playground', authorLink: 'kiyuのXプロフィール', intro: {
       lead1: 'キーボードレイアウトを自由に試しながら、作成・編集できるページです。',
       lead2: 'PC・スマートフォンのどちらからでも操作できます。',
       template: '「ファイル」のメニューから、テンプレートを使って新しいレイアウトを作成できます。',
