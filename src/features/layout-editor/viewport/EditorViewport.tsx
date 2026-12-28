@@ -451,6 +451,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   })
   useEffect(() => { if (revealRequest > 0) revealSelection() }, [revealRequest])
   useEffect(() => () => cancelAnimationFrame(revealFrame.current), [])
+  // Counts the choices in the menu: choosing the sheet that is already open moves the focus to it as well.
+  const [menuSheetRequest, setMenuSheetRequest] = useState(0)
   const openSheet = (next: PhoneSheet) => {
     if (sheet === 'add' && next !== 'add') placement.cancel()
     if (next === 'detail' && fineOpen) setFineState({ session, open: false })
@@ -460,6 +462,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     if (sheet === 'add') placement.cancel()
     setSheet(undefined)
   }
+  const openMenuSheet = (next: 'help' | 'about') => { setMenuOpen(false); setMenuSheetRequest(value => value + 1); openSheet(next) }
   const chooseDocumentAction = (action: DocumentAction) => { setMenuOpen(false); openDocumentDialog(action, true) }
   const backToMenu = (item: string) => {
     modalLive.current = undefined
@@ -610,9 +613,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
           <MenuSection label={t('site.menu.file')}>
             <DocumentMenuItems disabled={ioBusy} onChoose={chooseDocumentAction} />
             <MenuButton icon="help" data-menu-item="help" data-inspector-draft-preserve=""
-              onClick={() => { setMenuOpen(false); openSheet('help') }}>{t('viewport.cheatSheet.open')}</MenuButton>
+              onClick={() => openMenuSheet('help')}>{t('viewport.cheatSheet.open')}</MenuButton>
             <MenuButton icon="info" data-menu-item="about" data-inspector-draft-preserve=""
-              onClick={() => { setMenuOpen(false); openSheet('about') }}>{t('site.menu.about')}</MenuButton>
+              onClick={() => openMenuSheet('about')}>{t('site.menu.about')}</MenuButton>
           </MenuSection>
           {chrome.menuFooter}
         </>}
@@ -673,10 +676,10 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
         <KeyInspector {...inspectorProps} variant="sheet" tab={inspectorTab} onTabChange={setInspectorTab} />
       </FloatingSheet>
       <FloatingSheet open={sheet === 'help'} title={t('viewport.cheatSheet.open')} closeLabel={t('common.actions.close')}
-        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('help')}
+        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('help')} menuRequest={menuSheetRequest}
         onClose={closeSheet} className="phone-help-sheet" textOnly><div className="phone-cheat-list"><ControlsCheatList /></div></FloatingSheet>
       <FloatingSheet open={sheet === 'about'} title={t('site.menu.about')} closeLabel={t('common.actions.close')}
-        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('about')}
+        backLabel={t('common.actions.backToMenu')} onBack={() => backToMenu('about')} menuRequest={menuSheetRequest}
         onClose={closeSheet} className="phone-about-sheet">{chrome.about}</FloatingSheet>
     </div>
     {secondaryControls}

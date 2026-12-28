@@ -635,6 +635,77 @@ describe('phone Playground layout', () => {
       send(dialog()!, 'cancel')
       expect(dialog()).toBeNull()
     })
+    describe.each([['Controls', '.phone-help-sheet'], ['About this page', '.phone-about-sheet']])('the sheet %s', (label, selector) => {
+      const sheet = () => $(selector)!
+      const escape = () => act(() => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+      /** Stands in for the browser's: only the newest one that is still there gets the back gesture. */
+      class FakeCloseWatcher extends EventTarget {
+        static live: FakeCloseWatcher[] = []
+        constructor() { super(); FakeCloseWatcher.live.push(this) }
+        destroy() { FakeCloseWatcher.live = FakeCloseWatcher.live.filter(item => item !== this) }
+        requestClose() { this.destroy(); this.dispatchEvent(new Event('close')) }
+      }
+      const goBack = () => act(() => { FakeCloseWatcher.live.at(-1)!.requestClose() })
+      beforeEach(() => { FakeCloseWatcher.live = []; vi.stubGlobal('CloseWatcher', FakeCloseWatcher) })
+
+      it('gives its title the focus without scrolling, also when it is chosen again while open', () => {
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+        render(); open(label)
+        expect(document.activeElement).toBe(sheet().querySelector('h2'))
+        expect(focus).toHaveBeenLastCalledWith({ preventScroll: true })
+        open(label)
+        expect(document.activeElement).toBe(sheet().querySelector('h2'))
+      })
+      it.each(['Close', 'Escape'])('gives the focus back to the menu button on %s, without the menu or its name', how => {
+        render(); open(label)
+        const matches = Element.prototype.matches
+        // jsdom has no focus made visible by the keyboard.
+        vi.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, query) {
+          return query === ':focus-visible' ? this === document.activeElement : matches.call(this, query)
+        })
+        if (how === 'Escape') escape()
+        else click(sheet().querySelector('button[aria-label="Close"]')!)
+        expect([opened(), menuOpen()]).toEqual([null, false])
+        expect(document.activeElement).toBe(button('Menu'))
+        expect($('.icon-tooltip')).toBeNull()
+        expect(FakeCloseWatcher.live).toEqual([])
+      })
+      it('goes back to the menu on the back gesture of Android, every time', () => {
+        render()
+        for (let time = 0; time < 3; time += 1) {
+          open(label)
+          expect(FakeCloseWatcher.live).toHaveLength(1)
+          goBack()
+          expect([opened(), menuOpen()]).toEqual([null, true])
+          expect(document.activeElement).toBe(menuItem(label))
+          expect(FakeCloseWatcher.live).toEqual([])
+          click(button('Close menu'))
+          open(label); click(sheet().querySelector('button[aria-label="Close"]')!)
+        }
+      })
+      it('leaves nothing listening for the back gesture once the page is gone', () => {
+        render(); open(label)
+        act(() => root.render(null))
+        expect(FakeCloseWatcher.live).toEqual([])
+      })
+      it('opens and closes in a browser without CloseWatcher', () => {
+        vi.stubGlobal('CloseWatcher', undefined)
+        render(); open(label)
+        expect(document.activeElement).toBe(sheet().querySelector('h2'))
+        escape()
+        expect(opened()).toBeNull()
+      })
+    })
+    it('leaves the focus and the back gesture alone in the other sheets', () => {
+      const watcher = vi.fn()
+      vi.stubGlobal('CloseWatcher', watcher)
+      render()
+      const add = button('Add key')
+      add.focus(); click(add)
+      expect(document.activeElement).toBe(add)
+      expect($('.phone-add-sheet h2')!.hasAttribute('tabindex')).toBe(false)
+      expect(watcher).not.toHaveBeenCalled()
+    })
     it('has no Back in the sheets for adding a key and for details', () => {
       render(true, ['a'])
       click(button('Add key'))

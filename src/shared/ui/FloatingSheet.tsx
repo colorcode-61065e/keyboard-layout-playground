@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { BackButton } from './BackButton'
-import { ESCAPE_RANK, openerToFocus, useEscapeLayer } from './escapeLayers'
+import { ESCAPE_RANK, giveFocusBack, openerToFocus, useEscapeLayer } from './escapeLayers'
 import { StudioIcon } from './StudioIcon'
+import { useBackGesture } from './useBackGesture'
 import './mobile.css'
 
 /**
@@ -11,7 +12,7 @@ import './mobile.css'
  * `returnFocus()` when that is gone.
  */
 export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, onClose, children, className = '', sheetRef, returnFocus,
-  textOnly = false, backLabel, onBack }: {
+  textOnly = false, backLabel, onBack, menuRequest }: {
   open: boolean
   title: ReactNode
   titleExtra?: ReactNode
@@ -30,12 +31,31 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
   /** With both, Back shows before the title; the label names where it leads. */
   backLabel?: string
   onBack?: () => void
+  /**
+   * For a sheet opened from a menu that closes on the choice, which leaves the focus nowhere: how often it has been
+   * asked for. Each time the title takes the focus, Close gives it back as Escape does, and the back gesture of
+   * Android goes Back. The canvas stays usable, so the focus is not kept inside.
+   */
+  menuRequest?: number
 }) {
   const headingId = useId()
   const opener = useRef<Element | null>(null)
   // Read before the browser paints the opened sheet, while focus is still on what opened it.
-  useLayoutEffect(() => { if (open) opener.current = document.activeElement }, [open])
-  useEscapeLayer(open, ESCAPE_RANK.sheet, onClose, () => openerToFocus(opener.current) ?? returnFocus?.())
+  const fromMenu = menuRequest !== undefined
+  const heading = useRef<HTMLHeadingElement>(null)
+  useLayoutEffect(() => {
+    if (!open) return
+    opener.current = document.activeElement
+    if (fromMenu) heading.current?.focus({ preventScroll: true })
+  }, [open, fromMenu, menuRequest])
+  const focusOnClose = () => openerToFocus(opener.current) ?? returnFocus?.()
+  useEscapeLayer(open, ESCAPE_RANK.sheet, onClose, focusOnClose)
+  useBackGesture(open && fromMenu && !!onBack, () => onBack?.())
+  const pressClose = () => {
+    const target = fromMenu ? focusOnClose() : undefined
+    onClose()
+    if (target) giveFocusBack(target)
+  }
   const pressedInside = useRef(false)
   // The control a label inside the sheet hands its click to: the browser clicks it right after the label,
   // as part of the same tap.
@@ -61,11 +81,11 @@ export function FloatingSheet({ open, title, titleExtra, actions, closeLabel, on
     }}>
     <header className="floating-sheet-header">
       {onBack && backLabel && <BackButton label={backLabel} onClick={onBack} />}
-      <h2 id={headingId} className="floating-sheet-title">{title}</h2>
+      <h2 ref={heading} id={headingId} tabIndex={fromMenu ? -1 : undefined} className="floating-sheet-title">{title}</h2>
       {titleExtra}
       <div className="floating-sheet-actions">
         {actions}
-        <button type="button" className="mobile-icon-button" aria-label={closeLabel} onClick={onClose}>
+        <button type="button" className="mobile-icon-button" aria-label={closeLabel} onClick={pressClose}>
           <StudioIcon name="close" /></button>
       </div>
     </header>

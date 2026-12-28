@@ -161,6 +161,8 @@
 .floating-sheet-header { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ij-space-2); padding: var(--ij-space-2) var(--ij-space-2) 0 var(--ij-space-4); }
 .floating-sheet-header:has(> .back-button) { padding-left: var(--ij-space-2); }
 .floating-sheet-title { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 18px; font-weight: 500; }
+/* As the title of a document dialog (io.css), which takes the focus the same way. */
+.floating-sheet-title:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .floating-sheet-actions { display: flex; align-items: center; margin-left: auto; }
 .floating-sheet-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ij-space-2) var(--ij-space-3) var(--ij-space-3); }
 .floating-sheet-body:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: -3px; border-radius: var(--ij-radius-control); }

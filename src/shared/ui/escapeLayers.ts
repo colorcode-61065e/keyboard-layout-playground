@@ -49,11 +49,18 @@ function keydown(event: KeyboardEvent) {
 }
 
 /**
- * Whether focus is being moved back to an opener by Escape: the name bubble does not show for it, so the next
+ * Whether focus is being moved back to an opener by Escape, or by `giveFocusBack`: the name bubble does not show for it, so the next
  * Escape closes the next thing instead of only hiding a bubble the press itself brought up.
  */
 export function isReturningFocus(): boolean {
   return returning
+}
+
+/** Moves the focus back to an opener as Escape does, without its name bubble, for a Close button. */
+export function giveFocusBack(target: HTMLElement | SVGElement | null | undefined) {
+  returning = true
+  target?.focus({ preventScroll: true })
+  returning = false
 }
 
 /** Registers an open thing; the returned function removes it once it closes. */
