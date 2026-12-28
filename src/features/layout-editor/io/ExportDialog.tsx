@@ -4,9 +4,9 @@ import type { TFunction } from 'i18next'
 import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
-import { createInitialImageExportSettings, DEFAULT_PNG_RESOLUTION, imageUsesLegendFont,
-  formatImagePixels, metadataTextForImage, PNG_RESOLUTIONS } from '../../../core/rendering/imageExport'
-import type { ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import { createInitialImageExportSettings, DEFAULT_PNG_DPI, imageUsesLegendFont,
+  formatImagePixels, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
+import type { ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { createClipboardWriter, downloadExportBlob, downloadExportText } from './browserIo'
@@ -98,10 +98,10 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     (layout, request, signal) => request.format === 'svg'
       ? generateSvgImage(layout, request.settings, request.font, { signal })
       : generatePngImage(layout, request.settings, request.fontPreset,
-        request.resolution ?? DEFAULT_PNG_RESOLUTION, { signal }),
+        request.dpi ?? DEFAULT_PNG_DPI, { signal }),
     result => URL.revokeObjectURL(result.previewUrl)))
   const [imageSettings, setImageSettings] = useState<ImageExportSettings>(() => createInitialImageExportSettings(initialSnapshot.layout))
-  const [pngResolution, setPngResolution] = useState<PngResolution>(DEFAULT_PNG_RESOLUTION)
+  const [pngDpi, setPngDpi] = useState<PngDpi>(DEFAULT_PNG_DPI)
   const [paddingDraft, setPaddingDraft] = useState(String(imageSettings.padding))
   const [printOptions, setPrintOptions] = useState(INITIAL_PRINT_OPTIONS)
   const print = usePrintPdf(format === 'pdf', { ...printOptions, revision, settings: imageSettings, fontPreset: exportFontPreset }, getSnapshot)
@@ -114,7 +114,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     settings,
     font: imageFormat === 'svg' ? exportLegendFont : legendFontRenderSpec(exportFontPreset),
     fontPreset: exportFontPreset,
-    ...(imageFormat === 'png' ? { resolution: pngResolution } : {}),
+    ...(imageFormat === 'png' ? { dpi: pngDpi } : {}),
   })
 
   useEffect(() => {
@@ -362,29 +362,30 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <ChoiceGroup variant="segment" label={t('imageExport.background')} value={imageSettings.background}
             options={[{ value: 'document', label: t('imageExport.backgroundDocument') }, { value: 'transparent', label: t('imageExport.backgroundTransparent') }]}
             onChange={background => updateImageSettings({ ...imageSettings, background })} />
-          <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showGroups}
-            onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
-          <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showLegends}
-            onChange={event => updateImageSettings({ ...imageSettings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
-          <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showTitleInImage}
-            onChange={event => updateImageSettings({ ...imageSettings, showTitleInImage: event.target.checked })} /> {t('imageExport.showTitle')}</label>
-          {imageSettings.showTitleInImage
-            && !metadataTextForImage(getSnapshot().layout.metadata.name, true)
-            && <p className="image-export-help">{t('imageExport.titleMissing')}</p>}
-          <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showAuthorInImage}
-            onChange={event => updateImageSettings({ ...imageSettings, showAuthorInImage: event.target.checked })} /> {t('imageExport.showAuthor')}</label>
-          {imageSettings.showAuthorInImage
-            && !metadataTextForImage(getSnapshot().layout.metadata.author, true)
-            && <p className="image-export-help">{t('imageExport.authorMissing')}</p>}
+          <div className="image-export-checkboxes">
+            <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showGroups}
+              onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
+            <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showLegends}
+              onChange={event => updateImageSettings({ ...imageSettings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
+            <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showTitleInImage}
+              onChange={event => updateImageSettings({ ...imageSettings, showTitleInImage: event.target.checked })} /> {t('imageExport.showTitle')}</label>
+            {imageSettings.showTitleInImage
+              && !metadataTextForImage(getSnapshot().layout.metadata.name, true)
+              && <p className="image-export-help">{t('imageExport.titleMissing')}</p>}
+            <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showAuthorInImage}
+              onChange={event => updateImageSettings({ ...imageSettings, showAuthorInImage: event.target.checked })} /> {t('imageExport.showAuthor')}</label>
+            {imageSettings.showAuthorInImage
+              && !metadataTextForImage(getSnapshot().layout.metadata.author, true)
+              && <p className="image-export-help">{t('imageExport.authorMissing')}</p>}
+          </div>
           <p className="image-export-help">{t('imageExport.metadataHelp')}</p>
           <p>{t('imageExport.groupStrength', { strength: Math.round(imageSettings.groupOpacity * 100) })}</p>
           <p>{t('imageExport.font', { preset: exportFontPreset.label, font: legendFontDisplayName(exportFontPreset.id, t) })}</p>
           {format === 'png' && <>
-            <ChoiceGroup variant="segment" label={t('imageExport.resolution')} value={String(pngResolution)}
-              options={PNG_RESOLUTIONS.map(resolution => ({ value: String(resolution), label: resolution === DEFAULT_PNG_RESOLUTION
-                ? t('imageExport.resolutionStandard', { resolution }) : t('imageExport.resolutionValue', { resolution }) }))}
+            <ChoiceGroup variant="segment" className="image-export-dpi" label={t('imageExport.resolution')} value={String(pngDpi)}
+              options={PNG_DPIS.map(dpi => ({ value: String(dpi), label: dpi, ariaLabel: t('imageExport.resolutionValue', { dpi }) }))}
               onChange={value => {
-                setPngResolution(Number(value) as PngResolution)
+                setPngDpi(Number(value) as PngDpi)
                 imageController.invalidate()
                 setOperationStatus(undefined)
               }} />
@@ -407,7 +408,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <section className="io-export-state" aria-label={t('imageExport.aria.availability')}><strong>{t('imageExport.ready', { format: format.toUpperCase() })}</strong>
             <p>{format === 'png'
               ? t('imageExport.pngDimensions', { width: imageCandidate.bounds.width, height: imageCandidate.bounds.height,
-                resolution: imageCandidate.resolution })
+                dpi: imageCandidate.dpi })
               : t('imageExport.dimensions', { width: formatImagePixels(imageCandidate.bounds.width),
                 height: formatImagePixels(imageCandidate.bounds.height) })}</p>
             {showDiagnostics && <p>Showcase diagnostics · candidate generation {imageCandidate.generation} · committed revision {imageCandidate.revision}</p>}

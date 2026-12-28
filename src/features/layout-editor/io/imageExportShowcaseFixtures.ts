@@ -72,8 +72,8 @@ function overflowLayout() {
 function pngProductLimitLayout() {
   const layout = createDefaultLayout({ name: 'PNG total-pixel limit boundary' })
   const key = createDefaultKey({ id: 'large-safe-vector', position: { x: 0, y: 0 },
-    primary: { width: 31, height: 31 }, profile: 'DCS' })
-  key.legend.text.center = '128 px/u: 4096 × 4096 is rejected\n64 px/u remains available'
+    primary: { width: 37, height: 37 }, profile: 'DCS' })
+  key.legend.text.center = '150 dpi: 4275 × 4275 is rejected\n72 dpi remains available'
   layout.keys = [key]
   layout.appearance.backgroundColor = '#102030'
   return layout
@@ -90,7 +90,7 @@ export const IMAGE_EXPORT_SHOWCASE_FIXTURES: readonly ImageExportShowcaseFixture
   { name: 'Composite · rotated ISO / stepped / JEWEL / negative', description: '通常複合Layout。Group theme、負座標、回転、Secondary、stepped、JEWELを含む。', layout: complexLayout() },
   { name: 'Text · 12 positions / multiline / long names', description: '英字・日本語・記号・連続space・明示改行・HTML風文字列・長いGroup名。', layout: longTextLayout() },
   { name: 'Metadata · long multiline / dark background', description: '狭いArtworkより長いタイトル、作者名、明示改行、前後・連続space、HTML風文字列、暗い背景を確認する。', layout: metadataLayout() },
-  { name: 'PNG limit · 4096 × 4096 total pixels', description: '128 px/uは総画素数上限でallocation前に拒否し、64 px/uなら生成できる。SVGにはPNG上限を適用しない。', layout: pngProductLimitLayout() },
+  { name: 'PNG limit · 4275 × 4275 total pixels', description: '150 dpiは総画素数上限でallocation前に拒否し、72 dpiなら生成できる。SVGにはPNG上限を適用しない。', layout: pngProductLimitLayout() },
   { name: 'Neo Retro · visible / hidden legends', description: 'SettingsでNeo Retroを選択。PNGはLegend表示時に未対応説明、Legend OFFならGroup名を別fontで生成できる。', layout: neoRetroBoundaryLayout() },
   { name: 'Empty document', description: 'TOML / KLEは維持しつつ、SVG / PNG画像は空対象Errorになる。', layout: emptyLayout(false) },
   { name: 'Entity-only document', description: '空Groupだけを持ち、SVG / PNG画像対象KeyなしErrorになる。', layout: emptyLayout(true) },

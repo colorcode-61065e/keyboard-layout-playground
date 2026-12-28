@@ -10,8 +10,8 @@ import { releasePngProbe, runPngTechnicalProbe } from '../features/layout-editor
 import type { PngProbeResult } from '../features/layout-editor/io/pngTechnicalProbe'
 import { ImageExportFailure } from '../features/layout-editor/io/svgImageExport'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec } from '../shared/legend-fonts/registry'
-import { createInitialImageExportSettings } from '../core/rendering/imageExport'
-import type { PngResolution } from '../core/rendering/imageExport'
+import { createInitialImageExportSettings, DEFAULT_PNG_DPI } from '../core/rendering/imageExport'
+import type { PngDpi } from '../core/rendering/imageExport'
 import { legendFontDisplayName } from '../shared/i18n/legendFontDisplayName'
 import { releaseCanvasLegendProbe, runCanvasLegendProbe } from '../features/layout-editor/io/canvasLegendProbe'
 import type { CanvasLegendProbeResult } from '../features/layout-editor/io/canvasLegendProbe'
@@ -91,14 +91,14 @@ export function ImageExportShowcase() {
       : [{ severity: 'error', code: 'image.png_decode_failed', message: String(error), path: 'neo-metadata-pixel-verification' }]))
       .finally(() => setRunning(undefined))
   }
-  const runCanvasComparison = (id: 'neutral' | 'pixel' | 'neo-retro', resolution: PngResolution) => {
+  const runCanvasComparison = (id: 'neutral' | 'pixel' | 'neo-retro', dpi: PngDpi) => {
     const preset = LEGEND_FONT_PRESETS.find(item => item.id === id)!
-    const key = `${id}-${resolution}`
+    const key = `${id}-${dpi}`
     setCanvasRunning(key); setProbeIssues([]); setCanvasStatus('')
     const settings = { ...createInitialImageExportSettings(probeLayout), padding: .5, showGroups: true, showLegends: true }
-    const product = id === 'neo-retro' || resolution !== 128 ? Promise.resolve(undefined)
+    const product = id === 'neo-retro' || dpi !== DEFAULT_PNG_DPI ? Promise.resolve(undefined)
       : runPngTechnicalProbe(probeLayout, preset)
-    void Promise.all([runCanvasLegendProbe(probeLayout, settings, preset, resolution), product]).then(([result, reference]) => {
+    void Promise.all([runCanvasLegendProbe(probeLayout, settings, preset, dpi), product]).then(([result, reference]) => {
       setCanvasResults(previous => {
         const old = previous[key]
         if (old) releaseCanvasLegendProbe(old)
@@ -113,7 +113,7 @@ export function ImageExportShowcase() {
         probeResultsRef.current = next
         return next
       })
-      setCanvasStatus(`${preset.label} ${resolution} px/u · ${result.loadedFace} · ${result.width} × ${result.height}px`)
+      setCanvasStatus(`${preset.label} ${dpi} dpi · ${result.loadedFace} · ${result.width} × ${result.height}px`)
     }, error => setProbeIssues(error instanceof ImageExportFailure
       ? error.issues.map(item => ({ ...item, severity: 'error' as const }))
       : [{ severity: 'error', code: 'image.png_blob_failed', message: String(error), path: 'canvas-legend' }]))
@@ -167,19 +167,18 @@ export function ImageExportShowcase() {
   <section aria-labelledby="neo-canvas-probe"><h2 id="neo-canvas-probe">{t('showcase.imageExport.neoProbe')}</h2>
     <p>{t('showcase.imageExport.neoProbeHelp')}</p>
     <div className="png-probe-actions">
-      {([['neutral', 128], ['pixel', 128], ['neo-retro', 64], ['neo-retro', 128], ['neo-retro', 256]] as const)
-        .map(([preset, resolution]) => <button key={`${preset}-${resolution}`} type="button"
-          disabled={canvasRunning !== undefined} onClick={() => runCanvasComparison(preset, resolution)}>
+      {([['neutral', 150], ['pixel', 150], ['neo-retro', 72], ['neo-retro', 150], ['neo-retro', 300]] as const)
+        .map(([preset, dpi]) => <button key={`${preset}-${dpi}`} type="button"
+          disabled={canvasRunning !== undefined} onClick={() => runCanvasComparison(preset, dpi)}>
           {t('showcase.imageExport.canvasRun', {
-            preset: LEGEND_FONT_PRESETS.find(item => item.id === preset)!.label, resolution,
+            preset: LEGEND_FONT_PRESETS.find(item => item.id === preset)!.label, dpi,
           })}</button>)}
     </div>
     {canvasStatus && <p role="status">{canvasStatus}</p>}
     {probeIssues.length > 0 && <IssueList issues={probeIssues} kind="export" />}
     <div className="canvas-legend-comparison-grid">{(['neutral', 'pixel', 'neo-retro'] as const).map((id, index) => {
       const preset = LEGEND_FONT_PRESETS.find(item => item.id === id)!
-      const resolution = id === 'neo-retro' ? 128 : 128
-      const result = canvasResults[`${id}-${resolution}`]
+      const result = canvasResults[`${id}-${DEFAULT_PNG_DPI}`]
       const visual = computeLayoutVisual(probeLayout, { legendFont: legendFontRenderSpec(preset), showGroups: true, showLegends: true })
       return <article key={id}><h3>{preset.label} ({legendFontDisplayName(preset.id, t)})</h3>
         <div className="canvas-legend-comparison-pair"><figure><figcaption>{t('showcase.imageExport.canvasReference', { preset: preset.label })}</figcaption>
@@ -190,14 +189,14 @@ export function ImageExportShowcase() {
               <LayoutArtwork visual={visual} resourceNamespace={`canvas-reference-${index}`} /></svg>}</figure>
           <figure><figcaption>{t('showcase.imageExport.canvasResult', { preset: preset.label })}</figcaption>
             {result ? <><img src={result.url} alt={`${preset.label} Canvas Legend comparison`} />
-              <button type="button" onClick={() => downloadExportBlob(result.blob, `${id}-canvas-legend-${resolution}.png`)}>
+              <button type="button" onClick={() => downloadExportBlob(result.blob, `${id}-canvas-legend-${DEFAULT_PNG_DPI}dpi.png`)}>
                 {t('showcase.imageExport.canvasDownload')}</button></> : <p>{t('showcase.imageExport.canvasNotRun')}</p>}</figure></div>
       </article>
     })}</div>
-    <div className="png-probe-grid">{([64, 256] as const).map(resolution => {
-      const result = canvasResults[`neo-retro-${resolution}`]
-      return <article key={resolution}><h3>Neo Retro · {resolution} px/u</h3>
-        {result ? <><img src={result.url} alt={`Neo Retro Canvas Legend ${resolution} px/u`} />
+    <div className="png-probe-grid">{([72, 300] as const).map(dpi => {
+      const result = canvasResults[`neo-retro-${dpi}`]
+      return <article key={dpi}><h3>Neo Retro · {dpi} dpi</h3>
+        {result ? <><img src={result.url} alt={`Neo Retro Canvas Legend ${dpi} dpi`} />
           <p>{result.width} × {result.height}px</p></> : <p>{t('showcase.imageExport.canvasNotRun')}</p>}</article>
     })}</div>
   </section></main>

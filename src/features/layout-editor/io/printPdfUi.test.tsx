@@ -28,9 +28,9 @@ layout.keys = [createDefaultKey({ id: 'a', position: { x: 0, y: 0 }, primary: { 
 const preset = resolveLegendFontPreset('neutral')
 const SESSION = {}
 const initialSnapshot = { layout, revision: 1 }
-async function show(revision = 1) {
+async function show(revision = 1, shown = layout) {
   await act(async () => root.render(<StrictMode><ExportDialog session={SESSION} initialSnapshot={initialSnapshot} revision={revision}
-    getSnapshot={() => ({ layout, revision })} isCurrent={() => true} clipboardWriter={{ isPending: () => false, write: vi.fn() }} close={close}
+    getSnapshot={() => ({ layout: shown, revision })} isCurrent={() => true} clipboardWriter={{ isPending: () => false, write: vi.fn() }} close={close}
     exportLegendFont={legendFontExternalRenderSpec(preset)} exportFontPreset={preset} /></StrictMode>))
 }
 const radio = (value: string) => host.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`)
@@ -63,6 +63,37 @@ beforeEach(async () => {
   await act(async () => { await appI18n.changeLanguage('ja') })
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+describe('PNG settings in the export dialog', () => {
+  it('offers 72, 150 and 300 dpi, read out with their unit, and makes the PNG at the chosen one', async () => {
+    await show(); await choose('png')
+    const group = radio('150')!.closest('fieldset')!
+    expect(group.querySelector('legend')!.textContent).toBe('解像度（dpi）')
+    const options = Array.from(group.querySelectorAll('input'))
+    expect(options.map(input => [input.value, input.checked, input.getAttribute('aria-label')])).toEqual([
+      ['72', false, '72 dpi'], ['150', true, '150 dpi'], ['300', false, '300 dpi']])
+    expect(Array.from(group.querySelectorAll('.choice')).map(choice => choice.textContent)).toEqual(['72', '150', '300'])
+    expect(images.generatePngImage.mock.lastCall![3]).toBe(150)
+    await choose('300')
+    await act(async () => button('PNGプレビューを再生成')!.click())
+    expect(images.generatePngImage.mock.lastCall![3]).toBe(300)
+  })
+})
+
+describe('checkboxes of the image settings', () => {
+  it('stand together in one list, a note right after its own row', async () => {
+    const untitled = createDefaultLayout({ name: '' })
+    untitled.keys = layout.keys
+    await show(1, untitled)
+    const rows = () => Array.from(host.querySelector('.image-export-checkboxes')!.children).map(row => row.textContent!.trim())
+    await choose('svg')
+    expect(rows()).toEqual(['グループを表示', '印字を表示', 'タイトルを表示', '作者名を表示'])
+    await act(async () => checkbox('タイトルを表示')!.click())
+    expect(rows()).toEqual(['グループを表示', '印字を表示', 'タイトルを表示', 'レイアウト名が空のため、タイトル領域は追加されません。', '作者名を表示'])
+    await choose('pdf')
+    expect(rows()).toHaveLength(3)
+  })
+})
 
 describe('PDF in the export dialog', () => {
   it('is the last format, and does nothing until it is chosen', async () => {

@@ -1,12 +1,14 @@
-import type { ImageExportIssue } from '../../../core/rendering/imageExport'
+import { pngPixelsPerMetre } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, PngDpi } from '../../../core/rendering/imageExport'
+import { withPngPixelsPerMetre } from '../../../core/rendering/pngDensity'
 import { ImageExportFailure } from './svgImageExport'
 
 function issue(message: string): ImageExportIssue {
   return { severity: 'error', code: 'image.png_blob_failed', message, path: 'canvas' }
 }
 
-export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
+function encodeCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
     try {
       canvas.toBlob(blob => {
         if (blob?.type === 'image/png') resolve(blob)
@@ -17,4 +19,12 @@ export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
         `PNG encoding failed: ${error instanceof Error ? error.message : 'Unexpected failure.'}`)]))
     }
   })
+}
+
+/** The canvas as a PNG file that states `dpi`, the resolution the canvas was drawn at. */
+export async function canvasToPngBlob(canvas: HTMLCanvasElement, dpi: PngDpi): Promise<Blob> {
+  const encoded = await encodeCanvas(canvas)
+  const png = withPngPixelsPerMetre(new Uint8Array(await encoded.arrayBuffer()), pngPixelsPerMetre(dpi))
+  if (!png) throw new ImageExportFailure([issue('Canvas returned data that is not a complete PNG.')])
+  return new Blob([png], { type: 'image/png' })
 }

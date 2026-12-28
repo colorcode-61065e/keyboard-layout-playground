@@ -2,11 +2,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
-import type { PngResolution } from '../../../core/rendering/imageExport'
+import type { PngDpi } from '../../../core/rendering/imageExport'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { legendFontSliceSet, parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
 import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
+import { TINY_PNG } from '../../../core/rendering/fixtures/tinyPng'
 
 // Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
 // resolveLegendFontPreset('neo-retro') gives Neutral then.
@@ -27,17 +28,21 @@ describe('PNG product browser boundary', () => {
   const noLegend = (layout: ReturnType<typeof fixture>) => ({ ...createInitialImageExportSettings(layout), showLegends: false })
   const image = (decode: () => Promise<void>, width = 128, height = 128) => ({ decode, naturalWidth: width,
     naturalHeight: height, set src(_value: string) {} }) as HTMLImageElement
-  const canvas = (context: CanvasRenderingContext2D | null, blob = new Blob(['png'], { type: 'image/png' })) => ({
+  const canvas = (context: CanvasRenderingContext2D | null, blob = new Blob([TINY_PNG], { type: 'image/png' })) => ({
     width: 0, height: 0, getContext: () => context, toBlob: (callback: BlobCallback) => callback(blob),
   }) as unknown as HTMLCanvasElement
 
   it('rejects a throwing encoder and a non-PNG Blob without substituting output', async () => {
     const throwing = { toBlob: () => { throw new DOMException('blocked', 'SecurityError') } } as unknown as HTMLCanvasElement
-    await expect(canvasToPngBlob(throwing)).rejects.toMatchObject({
+    await expect(canvasToPngBlob(throwing, 150)).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.png_blob_failed' })],
     })
     const wrong = { toBlob: (callback: BlobCallback) => callback(new Blob(['x'], { type: 'image/jpeg' })) } as unknown as HTMLCanvasElement
-    await expect(canvasToPngBlob(wrong)).rejects.toMatchObject({
+    await expect(canvasToPngBlob(wrong, 150)).rejects.toMatchObject({
+      issues: [expect.objectContaining({ code: 'image.png_blob_failed' })],
+    })
+    const broken = { toBlob: (callback: BlobCallback) => callback(new Blob(['png'], { type: 'image/png' })) } as unknown as HTMLCanvasElement
+    await expect(canvasToPngBlob(broken, 150)).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.png_blob_failed' })],
     })
   })
@@ -45,14 +50,14 @@ describe('PNG product browser boundary', () => {
   it('rejects unsupported resolution and an oversized raster before fetch or DOM allocation', async () => {
     const layout = fixture()
     const settings = createInitialImageExportSettings(layout)
-    expect(() => preflightPngImage(layout, settings, resolveLegendFontPreset('neutral'), 96 as PngResolution))
+    expect(() => preflightPngImage(layout, settings, resolveLegendFontPreset('neutral'), 96 as PngDpi))
       .toThrow(expect.objectContaining({ issues: [expect.objectContaining({ code: 'image.invalid_resolution' })] }))
-    layout.keys[0].shape.primary.width = 100
+    layout.keys[0].shape.primary.width = 200
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     const createSpy = vi.spyOn(document, 'createElement')
-    await expect(generatePngImage(layout, settings, resolveLegendFontPreset('neutral'), 64))
+    await expect(generatePngImage(layout, settings, resolveLegendFontPreset('neutral'), 72))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.png_size_limit', values: expect.objectContaining({
-        maxLongEdge: 4096, maxPixels: 16_000_000,
+        maxLongEdge: 8192, maxPixels: 16_000_000,
       }) })] })
     expect(fetchSpy).not.toHaveBeenCalled()
     expect(createSpy).not.toHaveBeenCalled()
@@ -66,7 +71,7 @@ describe('PNG product browser boundary', () => {
       arrayBuffer: async () => new TextEncoder().encode('not-woff2').buffer } as Response)
     const createSpy = vi.spyOn(document, 'createElement')
     await expect(generatePngImage(layout, createInitialImageExportSettings(layout),
-      resolveLegendFontPreset('modern'), 128)).rejects.toMatchObject({
+      resolveLegendFontPreset('modern'), 150)).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.font_response_invalid' })],
     })
     expect(createSpy).not.toHaveBeenCalled()
@@ -77,19 +82,19 @@ describe('PNG product browser boundary', () => {
   it('selects the validated Canvas Legend product path only when visible Neo Retro key legend text requires it', () => {
     const layout = fixture('A')
     const settings = createInitialImageExportSettings(layout)
-    expect(preflightPngImage(layout, settings, neoRetro, 128))
+    expect(preflightPngImage(layout, settings, neoRetro, 150))
       .toMatchObject({ usesLegendFont: true, renderMethod: 'canvas-legend' })
-    expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neutral'), 128))
+    expect(preflightPngImage(layout, settings, resolveLegendFontPreset('neutral'), 150))
       .toMatchObject({ usesLegendFont: true, renderMethod: 'embedded-svg' })
     expect(preflightPngImage(layout, { ...settings, showLegends: false },
-      neoRetro, 128).usesLegendFont).toBe(false)
+      neoRetro, 150).usesLegendFont).toBe(false)
     layout.keys[0].legend.text.center = ''
-    expect(preflightPngImage(layout, settings, neoRetro, 128).usesLegendFont).toBe(false)
+    expect(preflightPngImage(layout, settings, neoRetro, 150).usesLegendFont).toBe(false)
     layout.keys[0].legend.text.center = '\n'
-    expect(preflightPngImage(layout, settings, neoRetro, 128).usesLegendFont).toBe(false)
+    expect(preflightPngImage(layout, settings, neoRetro, 150).usesLegendFont).toBe(false)
     layout.metadata.name = 'Neo metadata 日本語'
     const metadataOnly = { ...settings, showTitleInImage: true }
-    expect(preflightPngImage(layout, metadataOnly, neoRetro, 128))
+    expect(preflightPngImage(layout, metadataOnly, neoRetro, 150))
       .toMatchObject({ usesLegendFont: false, renderMethod: 'none' })
   })
 
@@ -99,14 +104,14 @@ describe('PNG product browser boundary', () => {
     layout.metadata.author = 'Alice\nBob'
     const result = { blob: new Blob(['png'], { type: 'image/png' }), previewUrl: 'blob:neo-product',
       bounds: { artwork: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, viewBox: { minX: 0, minY: 0, maxX: 1, maxY: 1 },
-        width: 128, height: 128 }, hasText: true, issues: [], resolution: 128 as const, mimeType: 'image/png' as const,
+        width: 128, height: 128 }, hasText: true, issues: [], dpi: 150 as const, mimeType: 'image/png' as const,
       loadedFace: 'Legend Kaisotai Next UP B 600 normal' }
     const generateCanvasLegend = vi.fn(async () => result)
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
-    await expect(generatePngImage(layout, settings, neoRetro, 128,
+    await expect(generatePngImage(layout, settings, neoRetro, 150,
       { generateCanvasLegend })).resolves.toBe(result)
     expect(generateCanvasLegend).toHaveBeenCalledWith(layout, settings, expect.objectContaining({ id: 'neo-retro' }),
-      128, expect.objectContaining({ timeoutMs: 10000 }))
+      150, expect.objectContaining({ timeoutMs: 10000 }))
     expect(fetchSpy).not.toHaveBeenCalled()
     fetchSpy.mockRestore()
   })
@@ -117,16 +122,16 @@ describe('PNG product browser boundary', () => {
     const preset = resolveLegendFontPreset('neutral')
     const fontFailure = new ImageExportFailure([{ severity: 'error', code: 'image.font_decode_failed', path: 'font',
       message: 'Font decode failed.' }])
-    await expect(generatePngImage(layout, settings, preset, 128, { generateSvg: async () => { throw fontFailure } }))
+    await expect(generatePngImage(layout, settings, preset, 150, { generateSvg: async () => { throw fontFailure } }))
       .rejects.toBe(fontFailure)
 
     const revokeDecode = vi.fn()
-    await expect(generatePngImage(layout, settings, preset, 128, { generateSvg: async () => fakeSvg(),
+    await expect(generatePngImage(layout, settings, preset, 150, { generateSvg: async () => fakeSvg(),
       createImage: () => image(async () => { throw Error('decode') }), revokeObjectUrl: revokeDecode }))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.decode_failed' })] })
     expect(revokeDecode).toHaveBeenCalledWith('blob:svg')
 
-    await expect(generatePngImage(layout, settings, preset, 128, { generateSvg: async () => fakeSvg(),
+    await expect(generatePngImage(layout, settings, preset, 150, { generateSvg: async () => fakeSvg(),
       createImage: () => image(async () => undefined), createCanvas: () => canvas(null), revokeObjectUrl: vi.fn() }))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.canvas_unavailable' })] })
   })
@@ -138,7 +143,7 @@ describe('PNG product browser boundary', () => {
     const context = { drawImage: vi.fn() } as unknown as CanvasRenderingContext2D
     const revoked = vi.fn()
     let images = [image(async () => undefined), image(async () => { throw Error('png decode') })]
-    await expect(generatePngImage(layout, settings, preset, 128, { generateSvg: async () => fakeSvg(),
+    await expect(generatePngImage(layout, settings, preset, 150, { generateSvg: async () => fakeSvg(),
       createImage: () => images.shift()!, createCanvas: () => canvas(context), createObjectUrl: () => 'blob:png',
       revokeObjectUrl: revoked })).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.png_decode_failed' })],
@@ -147,7 +152,7 @@ describe('PNG product browser boundary', () => {
     expect(revoked).toHaveBeenCalledWith('blob:svg')
 
     images = [image(async () => undefined), image(async () => undefined, 127, 128)]
-    await expect(generatePngImage(layout, settings, preset, 128, { generateSvg: async () => fakeSvg(),
+    await expect(generatePngImage(layout, settings, preset, 150, { generateSvg: async () => fakeSvg(),
       createImage: () => images.shift()!, createCanvas: () => canvas(context), createObjectUrl: () => 'blob:png-2',
       revokeObjectUrl: vi.fn() })).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.png_dimension_mismatch' })],
@@ -230,7 +235,7 @@ describe('Legend Font files embedded in a PNG', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2font').buffer }) as Response)
     let style = ''
-    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset(id), 128, {
+    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset(id), 150, {
       generateSvg: async (_layout, _settings, _font, options) => { style = options?.embeddedStyle ?? ''; throw new Error('stop') },
     }).catch(() => undefined)
     const rules = style.split('\n')
@@ -256,7 +261,7 @@ describe('Legend Font files embedded in a PNG', () => {
       return { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2font').buffer } as Response
     })
     let style = ''
-    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset('neutral'), 128, {
+    await generatePngImage(layout, createInitialImageExportSettings(layout), resolveLegendFontPreset('neutral'), 150, {
       generateSvg: async (_layout, _settings, _font, options) => { style = options?.embeddedStyle ?? ''; throw new Error('stop') },
     }).catch(() => undefined)
     expect(fetched).toHaveLength(1)

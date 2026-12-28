@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
+import { TINY_PNG } from '../../../core/rendering/fixtures/tinyPng'
+import { withPngPixelsPerMetre } from '../../../core/rendering/pngDensity'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -42,7 +44,7 @@ function neoProduct(fontSet: Pick<FontFaceSet, 'load' | 'check'>, timeoutMs = 10
   const preset = neoRetro
   const draw = { ...context().value, drawImage: vi.fn() }
   const createCanvas = () => ({ width: 0, height: 0, getContext: () => draw,
-    toBlob: (callback: BlobCallback) => callback(new Blob(['png'], { type: 'image/png' })) }) as unknown as HTMLCanvasElement
+    toBlob: (callback: BlobCallback) => callback(new Blob([TINY_PNG], { type: 'image/png' })) }) as unknown as HTMLCanvasElement
   const createImage = () => ({ naturalWidth: 128, naturalHeight: 128, decode: async () => undefined,
     set src(_value: string) {} }) as HTMLImageElement
   const generateSvg = vi.fn(async () => ({ blob: new Blob(['svg']), svgText: '<svg/>', previewUrl: 'blob:base',
@@ -54,18 +56,18 @@ function neoProduct(fontSet: Pick<FontFaceSet, 'load' | 'check'>, timeoutMs = 10
 }
 
 describe('Canvas Legend adapter', () => {
-  it.each([64, 128, 256] as const)('uses resolved lines, font, rotation and exactly one %s px/u conversion', resolution => {
+  it.each([54, 112.5, 225])('uses resolved lines, font, rotation and exactly one %s px/u conversion', pixelsPerU => {
     const visual = fixture('pixel')
     const mock = context()
-    const bounds = measureCanvasLegendBounds(visual, resolution, mock.value)
+    const bounds = measureCanvasLegendBounds(visual, pixelsPerU, mock.value)
     expect(bounds).toBeDefined()
     expect(Object.values(bounds!).every(Number.isFinite)).toBe(true)
-    paintCanvasLegends(mock.value, visual, { minX: -2, minY: 1, maxX: 2, maxY: 4 }, resolution)
+    paintCanvasLegends(mock.value, visual, { minX: -2, minY: 1, maxX: 2, maxY: 4 }, pixelsPerU)
     const painted = mock.calls.filter(call => call[0] === 'fillText')
     expect(painted.map(call => call[1])).toEqual(['A  日本語', 'Front', '二行'])
-    expect(mock.calls).toContainEqual(['translate', resolution, resolution])
+    expect(mock.calls).toContainEqual(['translate', pixelsPerU, pixelsPerU])
     expect(mock.calls).toContainEqual(['rotate', Math.PI / 2])
-    expect(mock.value.font).toContain(`${visual.keys[0].legends.at(-1)!.fontSize * resolution}px`)
+    expect(mock.value.font).toContain(`${visual.keys[0].legends.at(-1)!.fontSize * pixelsPerU}px`)
     expect(mock.value.font).toContain('Legend BestTen CRT')
   })
 
@@ -87,15 +89,17 @@ describe('Canvas Legend adapter', () => {
     const fontSet = { load: vi.fn<FontFaceSet['load']>().mockRejectedValueOnce(new Error('missing asset'))
       .mockResolvedValueOnce([face]), check: vi.fn(() => true) }
     const { layout, settings, options } = neoProduct(fontSet)
-    await expect(generateCanvasLegendPng(layout, settings, preset, 128, options)).rejects.toMatchObject({
+    await expect(generateCanvasLegendPng(layout, settings, preset, 150, options)).rejects.toMatchObject({
       issues: [expect.objectContaining({ code: 'image.font_load_failed' })],
     })
-    await expect(generateCanvasLegendPng(layout, settings, preset, 128, options)).resolves.toMatchObject({
+    const result = await generateCanvasLegendPng(layout, settings, preset, 150, options)
+    expect(result).toMatchObject({
       previewUrl: 'blob:png', loadedFace: 'Legend Kaisotai Next UP B 600 normal', mimeType: 'image/png',
     })
+    expect(new Uint8Array(await result.blob.arrayBuffer())).toEqual(withPngPixelsPerMetre(TINY_PNG, 5906))
     expect(fontSet.load).toHaveBeenCalledTimes(2)
     expect(options.generateSvg).toHaveBeenCalledWith(layout, settings, expect.anything(), expect.objectContaining({
-      omitLegendsInFinal: true, rasterResolution: 128,
+      omitLegendsInFinal: true, pngDpi: 150,
     }))
   })
 
@@ -107,7 +111,7 @@ describe('Canvas Legend adapter', () => {
     const face = { family, weight, style: 'normal', status: 'loaded' } as FontFace
     const fontSet = { load: vi.fn<FontFaceSet['load']>().mockResolvedValue([face]), check: vi.fn(() => check) }
     const { layout, settings, preset, options, draw } = neoProduct(fontSet)
-    await expect(generateCanvasLegendPng(layout, settings, preset, 128, options)).resolves.toMatchObject({
+    await expect(generateCanvasLegendPng(layout, settings, preset, 150, options)).resolves.toMatchObject({
       loadedFace: 'Legend Kaisotai Next UP B 600 normal', mimeType: 'image/png',
     })
     expect(fontSet.load).toHaveBeenCalledWith('normal 600 32px "Legend Kaisotai Next UP B"', expect.stringContaining('Neo 日本語'))
@@ -120,7 +124,7 @@ describe('Canvas Legend adapter', () => {
     for (const faces of [[], [{ family: preset.cssFamily, weight: '600', style: 'normal', status: 'unloaded' } as FontFace]]) {
       const fontSet = { load: vi.fn<FontFaceSet['load']>().mockResolvedValue(faces), check: vi.fn(() => true) }
       const { layout, settings, options } = neoProduct(fontSet)
-      await expect(generateCanvasLegendPng(layout, settings, preset, 128, options)).rejects.toMatchObject({
+      await expect(generateCanvasLegendPng(layout, settings, preset, 150, options)).rejects.toMatchObject({
         issues: [expect.objectContaining({ code: 'image.font_load_failed', path: 'font' })],
       })
     }
@@ -130,17 +134,17 @@ describe('Canvas Legend adapter', () => {
     const rejected = { load: vi.fn<FontFaceSet['load']>().mockRejectedValue(new Error('font unavailable')),
       check: vi.fn(() => true) }
     const failure = neoProduct(rejected)
-    await expect(generateCanvasLegendPng(failure.layout, failure.settings, failure.preset, 128, failure.options))
+    await expect(generateCanvasLegendPng(failure.layout, failure.settings, failure.preset, 150, failure.options))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.font_load_failed', path: 'font' })] })
     const domRejected = { load: vi.fn<FontFaceSet['load']>().mockRejectedValue(new DOMException('font syntax', 'SyntaxError')),
       check: vi.fn(() => true) }
     const domFailure = neoProduct(domRejected)
-    await expect(generateCanvasLegendPng(domFailure.layout, domFailure.settings, domFailure.preset, 128, domFailure.options))
+    await expect(generateCanvasLegendPng(domFailure.layout, domFailure.settings, domFailure.preset, 150, domFailure.options))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.font_load_failed', path: 'font' })] })
     const pending = { load: vi.fn<FontFaceSet['load']>().mockReturnValue(new Promise<FontFace[]>(() => {})),
       check: vi.fn(() => true) }
     const timeout = neoProduct(pending, 5)
-    await expect(generateCanvasLegendPng(timeout.layout, timeout.settings, timeout.preset, 128, timeout.options))
+    await expect(generateCanvasLegendPng(timeout.layout, timeout.settings, timeout.preset, 150, timeout.options))
       .rejects.toMatchObject({ issues: [expect.objectContaining({ code: 'image.font_load_timeout', path: 'font' })] })
   })
 })

@@ -133,7 +133,7 @@ export const issue = {
       imagePngBlobFailed: 'This browser could not make the PNG. Try SVG.',
       imagePngDecodeFailed: 'This browser could not make the PNG. Try SVG.',
       imagePngDimensionMismatch: 'The generated PNG dimensions do not match the measured output size.',
-      imageInvalidResolution: 'PNG resolution must be 64, 128, or 256 px/u.',
+      imageInvalidResolution: 'PNG resolution must be 72, 150, or 300 dpi.',
       imagePngSizeLimit: 'The PNG size {{width}} × {{height}} px is over the limit (longest side {{maxLongEdge}} px, {{maxPixels}} pixels in all). Choose a lower resolution or SVG.',
       imageMeasurementFailed: 'The image could not be made.',
       imageInvalidBounds: 'The measured image bounds or output dimensions are invalid.',
