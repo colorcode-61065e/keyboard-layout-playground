@@ -66,10 +66,23 @@ export interface PreparedImageExport {
 
 export const DEFAULT_IMAGE_PADDING_U = 0.5
 export const SVG_PIXELS_PER_U = 128
-export const PNG_RESOLUTIONS = [64, 128, 256] as const
-export type PngResolution = (typeof PNG_RESOLUTIONS)[number]
-export const DEFAULT_PNG_RESOLUTION: PngResolution = 128
-export const PNG_MAX_LONG_EDGE = 4096
+/** The resolutions offered for a PNG, in dots per inch. Only the functions below turn them into other units. */
+export const PNG_DPIS = [72, 150, 300] as const
+export type PngDpi = (typeof PNG_DPIS)[number]
+export const DEFAULT_PNG_DPI: PngDpi = 150
+/** 1u is 19.05mm (core/units/measurement.ts) and an inch is 25.4mm. */
+const INCHES_PER_U = 0.75
+const METRES_PER_INCH = 0.0254
+/** 54, 112.5 or 225: not always a whole number. */
+export function pngPixelsPerU(dpi: PngDpi): number {
+  return dpi * INCHES_PER_U
+}
+/** The whole number a PNG file states its resolution with. */
+export function pngPixelsPerMetre(dpi: PngDpi): number {
+  return Math.round(dpi / METRES_PER_INCH)
+}
+/** Safari on iOS has allowed 4096 × 4096 = 16,777,216 pixels in a canvas; no edge has a limit of its own there. */
+export const PNG_MAX_LONG_EDGE = 8192
 export const PNG_MAX_PIXELS = 16_000_000
 export const IMAGE_METADATA_TOKENS = Object.freeze({
   titleFontSize: 0.32,
@@ -200,7 +213,7 @@ export function unionBounds(first: Bounds, second: Bounds): Bounds {
 }
 
 /**
- * The image edges are kept on a grid of 1/10000 u (0.0128 px at 128 px/u, 0.0256 px at 256 px/u).
+ * The image edges are kept on a grid of 1/10000 u (0.0128 px at 128 px/u, 0.0225 px at 225 px/u).
  * Measured boxes are single-precision floats and padding is any decimal the user typed, so the
  * raw edges carry noise such as 4.0000003 that showed up as 536.0000038 px, or as one extra PNG
  * pixel after Math.ceil. Edges move outward to the grid, so nothing painted is cut; an edge
@@ -243,15 +256,16 @@ export function finalizeImageBounds(artworkBounds: Bounds, padding: number,
 
 /** Pixel dimensions expand only the right/bottom edge; geometry and the common px/u scale stay unchanged. */
 export function computePngRasterBounds(artworkBounds: Bounds, padding: number,
-  resolution: number): ImageOutputBounds | undefined {
-  if (!PNG_RESOLUTIONS.includes(resolution as PngResolution)) return undefined
+  dpi: PngDpi): ImageOutputBounds | undefined {
+  if (!PNG_DPIS.includes(dpi)) return undefined
+  const pixelsPerU = pngPixelsPerU(dpi)
   const base = finalizeImageBounds(artworkBounds, padding)
   if (!base) return undefined
-  const width = Math.ceil(gridSpan(base.viewBox.minX, base.viewBox.maxX) * resolution / IMAGE_EDGE_GRID_PER_U)
-  const height = Math.ceil(gridSpan(base.viewBox.minY, base.viewBox.maxY) * resolution / IMAGE_EDGE_GRID_PER_U)
+  const width = Math.ceil(gridSpan(base.viewBox.minX, base.viewBox.maxX) * pixelsPerU / IMAGE_EDGE_GRID_PER_U)
+  const height = Math.ceil(gridSpan(base.viewBox.minY, base.viewBox.maxY) * pixelsPerU / IMAGE_EDGE_GRID_PER_U)
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return undefined
-  const viewBox = { ...base.viewBox, maxX: base.viewBox.minX + width / resolution,
-    maxY: base.viewBox.minY + height / resolution }
+  const viewBox = { ...base.viewBox, maxX: base.viewBox.minX + width / pixelsPerU,
+    maxY: base.viewBox.minY + height / pixelsPerU }
   if (![viewBox.maxX, viewBox.maxY].every(Number.isFinite)) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
 }

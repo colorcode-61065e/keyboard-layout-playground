@@ -1,6 +1,6 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { imageSettingsIdentity, imageUsesLegendFont, legendFontIdentity, pngLegendRenderMethod } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { PngImageExportResult } from './pngImageExport'
@@ -14,7 +14,7 @@ export interface ImageExportRequest {
   readonly settings: ImageExportSettings
   readonly font: LegendFontRenderSpec
   readonly fontPreset: LegendFontPreset
-  readonly resolution?: PngResolution
+  readonly dpi?: PngDpi
 }
 export type GeneratedImageResult = SvgImageExportResult | PngImageExportResult
 export interface ImageExportCandidate extends Omit<SvgImageExportResult, 'svgText'> {
@@ -23,7 +23,7 @@ export interface ImageExportCandidate extends Omit<SvgImageExportResult, 'svgTex
   readonly generation: number
   readonly revision: number
   readonly format: ImageProductFormat
-  readonly resolution?: PngResolution
+  readonly dpi?: PngDpi
   readonly settingsIdentity: string
   readonly fontIdentity: string
   readonly fontResourceIdentity: string
@@ -67,7 +67,7 @@ export function createImageExportSession(session: object, isCurrent: () => boole
       if (!current() || requestNumber !== generation) { release(result); return }
       activeAbort = undefined
       update({ phase: 'result', generation: requestNumber, candidate: { ...result, generation: requestNumber,
-        revision: snapshot.revision, format: request.format, resolution: request.resolution,
+        revision: snapshot.revision, format: request.format, dpi: request.dpi,
         settingsIdentity: imageSettingsIdentity(request.settings), fontIdentity: requestFontIdentity,
         fontResourceIdentity: requestFontResourceIdentity, renderMethodIdentity: requestRenderMethodIdentity } })
     }, error => {
@@ -95,7 +95,7 @@ export function createImageExportSession(session: object, isCurrent: () => boole
     if (!current() || state.phase !== 'result' || !candidate || candidate.generation !== generation
       || (candidateGeneration !== undefined && candidate.generation !== candidateGeneration)
       || candidate.revision !== revision || candidate.format !== request.format
-      || candidate.resolution !== request.resolution
+      || candidate.dpi !== request.dpi
       || candidate.settingsIdentity !== imageSettingsIdentity(request.settings)
       || (candidate.fontIdentity !== '' && candidate.fontIdentity !== legendFontIdentity(request.font))
       || (candidate.fontResourceIdentity !== '' && candidate.fontResourceIdentity !== request.fontPreset.id)

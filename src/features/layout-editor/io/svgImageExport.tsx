@@ -5,7 +5,7 @@ import type { Bounds } from '../../../core/geometry/rect'
 import { computePngRasterBounds, finalizeImageBounds, pngDimensionsWithinProductLimit,
   IMAGE_METADATA_TOKENS, imageTextLines, imageViewBoxAttribute, measurementImageBounds, PNG_MAX_LONG_EDGE,
   PNG_MAX_PIXELS, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -287,14 +287,14 @@ async function decodePreview(blob: Blob, signal?: AbortSignal): Promise<string> 
 
 export async function generateSvgImage(layout: KeyboardLayout, settings: ImageExportSettings,
   legendFont: LegendFontRenderSpec, options: { readonly embeddedStyle?: string; readonly fontTimeoutMs?: number;
-    readonly rasterResolution?: number; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
+    readonly pngDpi?: PngDpi; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
     readonly fontLoadFailureCode?: ImageExportIssue['code']; readonly omitLegendsInFinal?: boolean;
     readonly additionalArtworkBounds?: Bounds } = {}): Promise<SvgImageExportResult> {
   checkAbort(options.signal)
   const prepared = prepareImageExport(structuredClone(layout), settings, legendFont)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
-  if (options.rasterResolution !== undefined) {
-    const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, options.rasterResolution)
+  if (options.pngDpi !== undefined) {
+    const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, options.pngDpi)
     if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution', 'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
     if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([issue('image.png_size_limit',
       `PNG dimensions ${preliminary.width} × ${preliminary.height}px exceed the product limit before font measurement.`,
@@ -322,11 +322,11 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
     if (options.additionalArtworkBounds) artworkBounds = unionBounds(artworkBounds, options.additionalArtworkBounds)
     const metadataLayout = computeMetadataLayout(measurementSvg, artworkBounds, prepared)
     artworkBounds = metadataLayout.bounds
-    const bounds = options.rasterResolution === undefined
+    const bounds = options.pngDpi === undefined
       ? finalizeImageBounds(artworkBounds, settings.padding, options.pixelsPerU)
-      : computePngRasterBounds(artworkBounds, settings.padding, options.rasterResolution)
+      : computePngRasterBounds(artworkBounds, settings.padding, options.pngDpi)
     if (!bounds) throw new ImageExportFailure([issue('image.invalid_bounds', 'The measured image bounds or output dimensions are invalid.')])
-    if (options.rasterResolution !== undefined && !pngDimensionsWithinProductLimit(bounds.width, bounds.height)) {
+    if (options.pngDpi !== undefined && !pngDimensionsWithinProductLimit(bounds.width, bounds.height)) {
       throw new ImageExportFailure([issue('image.png_size_limit',
         `PNG dimensions ${bounds.width} × ${bounds.height}px exceed the product limit.`,
         'dimensions', { width: bounds.width, height: bounds.height,

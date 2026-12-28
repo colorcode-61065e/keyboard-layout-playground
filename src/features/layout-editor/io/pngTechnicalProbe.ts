@@ -1,5 +1,5 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
+import { createInitialImageExportSettings, DEFAULT_PNG_DPI } from '../../../core/rendering/imageExport'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { canvasToPngBlob, generatePngImage, releasePngImage } from './pngImageExport'
 
@@ -17,7 +17,7 @@ export interface PngProbeResult {
 export async function runPngTechnicalProbe(layout: KeyboardLayout, preset: LegendFontPreset,
   timeoutMs = 5000): Promise<PngProbeResult> {
   const result = await generatePngImage(layout,
-    { ...createInitialImageExportSettings(layout), padding: .5 }, preset, 128, { timeoutMs })
+    { ...createInitialImageExportSettings(layout), padding: .5 }, preset, DEFAULT_PNG_DPI, { timeoutMs })
   return { blob: result.blob, url: result.previewUrl, width: result.bounds.width,
     height: result.bounds.height, presetId: preset.id }
 }

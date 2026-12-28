@@ -64,6 +64,22 @@ beforeEach(async () => {
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+describe('PNG settings in the export dialog', () => {
+  it('offers 72, 150 and 300 dpi, read out with their unit, and makes the PNG at the chosen one', async () => {
+    await show(); await choose('png')
+    const group = radio('150')!.closest('fieldset')!
+    expect(group.querySelector('legend')!.textContent).toBe('解像度（dpi）')
+    const options = Array.from(group.querySelectorAll('input'))
+    expect(options.map(input => [input.value, input.checked, input.getAttribute('aria-label')])).toEqual([
+      ['72', false, '72 dpi'], ['150', true, '150 dpi'], ['300', false, '300 dpi']])
+    expect(Array.from(group.querySelectorAll('.choice')).map(choice => choice.textContent)).toEqual(['72', '150', '300'])
+    expect(images.generatePngImage.mock.lastCall![3]).toBe(150)
+    await choose('300')
+    await act(async () => button('PNGプレビューを再生成')!.click())
+    expect(images.generatePngImage.mock.lastCall![3]).toBe(300)
+  })
+})
+
 describe('PDF in the export dialog', () => {
   it('is the last format, and does nothing until it is chosen', async () => {
     await show()

@@ -128,7 +128,7 @@ export const issue = {
       imagePngBlobFailed: 'このブラウザではPNGを作れませんでした。SVGを試してください。',
       imagePngDecodeFailed: 'このブラウザではPNGを作れませんでした。SVGを試してください。',
       imagePngDimensionMismatch: '作ったPNGの大きさが、測った大きさと合いません。',
-      imageInvalidResolution: 'PNG解像度は64、128、256 px/uのいずれかを指定してください。',
+      imageInvalidResolution: 'PNG解像度は72、150、300 dpiのいずれかを指定してください。',
       imagePngSizeLimit: 'PNGの大きさ {{width}} × {{height}} px が上限（長い辺 {{maxLongEdge}} px、全体 {{maxPixels}} 画素）を超えます。低い解像度かSVGを選んでください。',
       imageMeasurementFailed: '画像を作れませんでした。',
       imageInvalidBounds: '測定した画像範囲または出力寸法が不正です。',

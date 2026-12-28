@@ -54,7 +54,7 @@ describe('image export async candidate lifetime', () => {
     expect(controller.output(5, request(), generation)).toBeUndefined()
     expect(controller.output(4, request({ settings: { ...settings, padding: .25 } }), generation)).toBeUndefined()
     expect(controller.output(4, request({ font: { ...font, fontWeight: 700 } }), generation)).toBeUndefined()
-    expect(controller.output(4, request({ format: 'png', resolution: 128 }), generation)).toBeUndefined()
+    expect(controller.output(4, request({ format: 'png', dpi: 150 }), generation)).toBeUndefined()
     expect(controller.output(4, request(), generation + 1)).toBeUndefined()
   })
 
@@ -63,11 +63,11 @@ describe('image export async candidate lifetime', () => {
     const controller = createImageExportSession({}, () => true, value => { state = value },
       async () => result('blob:no-legend'), vi.fn())
     const hidden = { ...settings, showLegends: false }
-    controller.generate(snapshot(6), request({ format: 'png', settings: hidden, resolution: 128,
+    controller.generate(snapshot(6), request({ format: 'png', settings: hidden, dpi: 150,
       fontPreset: neoRetro })); await Promise.resolve(); await Promise.resolve()
     expect(state!.candidate!.fontIdentity).toBe('')
     expect(state!.candidate!.fontResourceIdentity).toBe('')
-    expect(controller.output(6, request({ format: 'png', settings: hidden, resolution: 128,
+    expect(controller.output(6, request({ format: 'png', settings: hidden, dpi: 150,
       font: { ...font, fontFamily: 'Font B, sans-serif' }, fontPreset: resolveLegendFontPreset('neutral') }))?.blob)
       .toBe(state!.candidate!.blob)
   })
@@ -89,21 +89,21 @@ describe('image export async candidate lifetime', () => {
     let state: ImageExportState | undefined
     const controller = createImageExportSession({}, () => true, value => { state = value },
       async (_layout, _request, signal) => { signals.push(signal); return result('blob:' + signals.length) }, vi.fn())
-    const png = request({ format: 'png', resolution: 64, fontPreset: resolveLegendFontPreset('pixel') })
+    const png = request({ format: 'png', dpi: 72, fontPreset: resolveLegendFontPreset('pixel') })
     controller.generate(snapshot(8), png)
-    controller.generate(snapshot(8), { ...png, resolution: 256 })
+    controller.generate(snapshot(8), { ...png, dpi: 300 })
     await Promise.resolve(); await Promise.resolve()
     expect(signals[0].aborted).toBe(true)
-    expect(state!.candidate).toMatchObject({ format: 'png', resolution: 256, fontResourceIdentity: 'pixel' })
-    expect(controller.output(8, { ...png, resolution: 64 })).toBeUndefined()
-    expect(controller.output(8, { ...png, resolution: 256 })?.blob).toBe(state!.candidate!.blob)
+    expect(state!.candidate).toMatchObject({ format: 'png', dpi: 300, fontResourceIdentity: 'pixel' })
+    expect(controller.output(8, { ...png, dpi: 72 })).toBeUndefined()
+    expect(controller.output(8, { ...png, dpi: 300 })?.blob).toBe(state!.candidate!.blob)
   })
 
   it('binds the validated Neo Retro Canvas Legend render method to the product candidate', async () => {
     let state: ImageExportState | undefined
     const controller = createImageExportSession({}, () => true, value => { state = value },
       async () => result('blob:neo'), vi.fn())
-    const neo = request({ format: 'png', resolution: 128, fontPreset: neoRetro })
+    const neo = request({ format: 'png', dpi: 150, fontPreset: neoRetro })
     controller.generate(snapshot(9), neo)
     await Promise.resolve(); await Promise.resolve()
     expect(state!.candidate).toMatchObject({ renderMethodIdentity: 'canvas-legend', fontResourceIdentity: 'neo-retro' })

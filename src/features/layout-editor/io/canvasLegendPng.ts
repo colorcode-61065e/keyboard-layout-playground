@@ -1,7 +1,7 @@
 import type { Bounds } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { pngDimensionsWithinProductLimit, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import { pngDimensionsWithinProductLimit, pngPixelsPerU, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { KeyVisualModel, LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -10,7 +10,7 @@ import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 import type { SvgImageExportResult } from './svgImageExport'
 
 export interface CanvasLegendPngResult extends Omit<SvgImageExportResult, 'svgText'> {
-  readonly resolution: PngResolution
+  readonly dpi: PngDpi
   readonly mimeType: 'image/png'
   readonly loadedFace: string
 }
@@ -60,7 +60,7 @@ function transformPoint(x: number, y: number, key: KeyVisualModel) {
 }
 
 function lineInkBounds(context: CanvasRenderingContext2D, text: string, x: number, centerY: number,
-  anchor: CanvasTextAlign, resolution: number): Bounds | undefined {
+  anchor: CanvasTextAlign, pixelsPerU: number): Bounds | undefined {
   if (text === '') return undefined
   context.textAlign = anchor
   context.textBaseline = 'alphabetic'
@@ -68,22 +68,22 @@ function lineInkBounds(context: CanvasRenderingContext2D, text: string, x: numbe
   const values = [metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight,
     metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent]
   if (!values.every(Number.isFinite)) throw failure('image.measurement_failed', 'Canvas text ink metrics are unavailable.')
-  const ascent = metrics.actualBoundingBoxAscent / resolution
-  const descent = metrics.actualBoundingBoxDescent / resolution
+  const ascent = metrics.actualBoundingBoxAscent / pixelsPerU
+  const descent = metrics.actualBoundingBoxDescent / pixelsPerU
   const baseline = centerY + (ascent - descent) / 2
-  return { minX: x - metrics.actualBoundingBoxLeft / resolution, minY: baseline - ascent,
-    maxX: x + metrics.actualBoundingBoxRight / resolution, maxY: baseline + descent }
+  return { minX: x - metrics.actualBoundingBoxLeft / pixelsPerU, minY: baseline - ascent,
+    maxX: x + metrics.actualBoundingBoxRight / pixelsPerU, maxY: baseline + descent }
 }
 
-export function measureCanvasLegendBounds(visual: LayoutVisualModel, resolution: PngResolution,
+export function measureCanvasLegendBounds(visual: LayoutVisualModel, pixelsPerU: number,
   context: CanvasRenderingContext2D): Bounds | undefined {
   let result: Bounds | undefined
   for (const key of visual.keys) for (const legend of key.legends) {
-    context.font = fontCss(legend.fontSize * resolution, legend.fontFamily, legend.fontWeight, legend.fontStyle)
+    context.font = fontCss(legend.fontSize * pixelsPerU, legend.fontFamily, legend.fontWeight, legend.fontStyle)
     context.fontKerning = 'normal'
     context.direction = 'ltr'
     for (const line of legend.lines) {
-      const local = lineInkBounds(context, line.text, legend.x, line.centerY, canvasAlign(legend.textAnchor), resolution)
+      const local = lineInkBounds(context, line.text, legend.x, line.centerY, canvasAlign(legend.textAnchor), pixelsPerU)
       if (!local) continue
       const corners = [transformPoint(local.minX, local.minY, key), transformPoint(local.maxX, local.minY, key),
         transformPoint(local.maxX, local.maxY, key), transformPoint(local.minX, local.maxY, key)]
@@ -96,13 +96,13 @@ export function measureCanvasLegendBounds(visual: LayoutVisualModel, resolution:
 }
 
 export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: LayoutVisualModel,
-  bounds: Bounds, resolution: PngResolution) {
+  bounds: Bounds, pixelsPerU: number) {
   for (const key of visual.keys) for (const legend of key.legends) {
     context.save()
-    context.translate((key.position.x - bounds.minX) * resolution, (key.position.y - bounds.minY) * resolution)
+    context.translate((key.position.x - bounds.minX) * pixelsPerU, (key.position.y - bounds.minY) * pixelsPerU)
     context.rotate(key.rotation * Math.PI / 180)
     context.fillStyle = legend.color.value
-    context.font = fontCss(legend.fontSize * resolution, legend.fontFamily, legend.fontWeight, legend.fontStyle)
+    context.font = fontCss(legend.fontSize * pixelsPerU, legend.fontFamily, legend.fontWeight, legend.fontStyle)
     context.fontKerning = 'normal'
     context.direction = 'ltr'
     context.textAlign = canvasAlign(legend.textAnchor)
@@ -116,8 +116,8 @@ export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: La
         context.restore()
         throw failure('image.measurement_failed', 'Canvas text baseline metrics are unavailable.')
       }
-      const baseline = line.centerY * resolution + (ascent - descent) / 2
-      context.fillText(line.text, legend.x * resolution, baseline)
+      const baseline = line.centerY * pixelsPerU + (ascent - descent) / 2
+      context.fillText(line.text, legend.x * pixelsPerU, baseline)
     }
     context.restore()
   }
@@ -166,8 +166,9 @@ async function decode(url: string, timeoutMs: number, createImage: () => HTMLIma
 }
 
 export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: ImageExportSettings,
-  preset: LegendFontPreset, resolution: PngResolution, options: CanvasLegendPngOptions = {}): Promise<CanvasLegendPngResult> {
+  preset: LegendFontPreset, dpi: PngDpi, options: CanvasLegendPngOptions = {}): Promise<CanvasLegendPngResult> {
   const timeoutMs = options.timeoutMs ?? 10000
+  const pixelsPerU = pngPixelsPerU(dpi)
   const font = legendFontRenderSpec(preset)
   const prepared = prepareImageExport(structuredClone(layout), settings, font)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
@@ -180,9 +181,9 @@ export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: 
   metricsCanvas.height = 1
   const metrics = metricsCanvas.getContext('2d')
   if (!metrics) throw failure('image.canvas_unavailable', 'Canvas text measurement context is unavailable.')
-  const legendBounds = measureCanvasLegendBounds(prepared.visual, resolution, metrics)
+  const legendBounds = measureCanvasLegendBounds(prepared.visual, pixelsPerU, metrics)
   checkAbort(options.signal)
-  const base = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { rasterResolution: resolution,
+  const base = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { pngDpi: dpi,
     signal: options.signal, omitLegendsInFinal: true, additionalArtworkBounds: legendBounds })
   const createImage = options.createImage ?? (() => new Image())
   const createObjectUrl = options.createObjectUrl ?? URL.createObjectURL
@@ -199,8 +200,8 @@ export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: 
     const context = canvas.getContext('2d')
     if (!context) throw failure('image.canvas_unavailable', 'Canvas Legend rendering context is unavailable.')
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    paintCanvasLegends(context, prepared.visual, base.bounds.viewBox, resolution)
-    const blob = await canvasToPngBlob(canvas)
+    paintCanvasLegends(context, prepared.visual, base.bounds.viewBox, pixelsPerU)
+    const blob = await canvasToPngBlob(canvas, dpi)
     checkAbort(options.signal)
     previewUrl = createObjectUrl(blob)
     const decoded = await decode(previewUrl, timeoutMs, createImage, options.signal)
@@ -208,7 +209,7 @@ export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: 
       throw failure('image.png_dimension_mismatch', 'Canvas Legend PNG dimensions do not match its measured bounds.', 'png')
     }
     return { blob, previewUrl, bounds: base.bounds, hasText: base.hasText, issues: base.issues,
-      resolution, mimeType: 'image/png', loadedFace }
+      dpi, mimeType: 'image/png', loadedFace }
   } catch (error) {
     if (previewUrl) revokeObjectUrl(previewUrl)
     throw error

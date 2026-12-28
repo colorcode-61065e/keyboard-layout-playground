@@ -1,7 +1,7 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { computePngRasterBounds, pngDimensionsWithinProductLimit,
   pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, prepareImageExport } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -15,7 +15,7 @@ import { canvasToPngBlob } from './pngCanvas'
 export { canvasToPngBlob } from './pngCanvas'
 
 export interface PngImageExportResult extends Omit<SvgImageExportResult, 'svgText'> {
-  readonly resolution: PngResolution
+  readonly dpi: PngDpi
   readonly mimeType: 'image/png'
 }
 
@@ -130,11 +130,11 @@ export async function embeddedFontCss(preset: LegendFontPreset, text: string, ti
 }
 
 export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportSettings, preset: LegendFontPreset,
-  resolution: PngResolution) {
+  dpi: PngDpi) {
   const font = legendFontRenderSpec(preset)
   const prepared = prepareImageExport(structuredClone(layout), settings, font)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
-  const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, resolution)
+  const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, dpi)
   if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution',
     'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
   if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([
@@ -149,7 +149,7 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
 }
 
 export async function generatePngImage(layout: KeyboardLayout, settings: ImageExportSettings,
-  preset: LegendFontPreset, resolution: PngResolution,
+  preset: LegendFontPreset, dpi: PngDpi,
   options: { readonly timeoutMs?: number; readonly signal?: AbortSignal;
     readonly generateSvg?: typeof generateSvgImage; readonly createImage?: () => HTMLImageElement;
     readonly createCanvas?: () => HTMLCanvasElement; readonly createObjectUrl?: (blob: Blob) => string;
@@ -157,9 +157,9 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
     readonly generateCanvasLegend?: typeof generateCanvasLegendPng } = {}): Promise<PngImageExportResult> {
   checkAbort(options.signal)
   const timeoutMs = options.timeoutMs ?? 10000
-  const { font, usesLegendFont, renderMethod, legendText } = preflightPngImage(layout, settings, preset, resolution)
+  const { font, usesLegendFont, renderMethod, legendText } = preflightPngImage(layout, settings, preset, dpi)
   if (renderMethod === 'canvas-legend') {
-    return (options.generateCanvasLegend ?? generateCanvasLegendPng)(layout, settings, preset, resolution, {
+    return (options.generateCanvasLegend ?? generateCanvasLegendPng)(layout, settings, preset, dpi, {
       timeoutMs, signal: options.signal, generateSvg: options.generateSvg, createImage: options.createImage,
       createCanvas: options.createCanvas, createObjectUrl: options.createObjectUrl, revokeObjectUrl: options.revokeObjectUrl,
     })
@@ -168,7 +168,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
   if (usesLegendFont) embeddedStyle = await embeddedFontCss(preset, legendText, timeoutMs, options.signal)
   checkAbort(options.signal)
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs,
-    rasterResolution: resolution, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed' })
+    pngDpi: dpi, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed' })
   let pngUrl: string | undefined
   try {
     checkAbort(options.signal)
@@ -183,7 +183,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
     const context = canvas.getContext('2d')
     if (!context) throw new ImageExportFailure([issue('image.canvas_unavailable', 'A 2D canvas context is unavailable.', 'canvas')])
     context.drawImage(image, 0, 0, svg.bounds.width, svg.bounds.height)
-    const blob = await canvasToPngBlob(canvas)
+    const blob = await canvasToPngBlob(canvas, dpi)
     checkAbort(options.signal)
     pngUrl = (options.createObjectUrl ?? URL.createObjectURL)(blob)
     const decoded = options.createImage?.() ?? new Image()
@@ -196,7 +196,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
         'png', { width: svg.bounds.width, height: svg.bounds.height })])
     }
     return { blob, previewUrl: pngUrl, bounds: svg.bounds, hasText: svg.hasText, issues: svg.issues,
-      resolution, mimeType: 'image/png' }
+      dpi, mimeType: 'image/png' }
   } catch (error) {
     if (pngUrl) (options.revokeObjectUrl ?? URL.revokeObjectURL)(pngUrl)
     if (error instanceof ImageExportFailure || error instanceof DOMException) throw error

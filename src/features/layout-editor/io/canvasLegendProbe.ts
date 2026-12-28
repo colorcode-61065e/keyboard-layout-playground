@@ -1,6 +1,6 @@
 import type { Bounds } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import type { ImageExportSettings, PngResolution } from '../../../core/rendering/imageExport'
+import type { ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { generateCanvasLegendPng } from './canvasLegendPng'
 
@@ -11,17 +11,17 @@ export interface CanvasLegendProbeResult {
   readonly url: string
   readonly width: number
   readonly height: number
-  readonly resolution: PngResolution
+  readonly dpi: PngDpi
   readonly bounds: Bounds
   readonly loadedFace: string
 }
 
 /** Showcase wrapper around the same browser pipeline used by product Neo Retro PNG export. */
 export async function runCanvasLegendProbe(layout: KeyboardLayout, settings: ImageExportSettings,
-  preset: LegendFontPreset, resolution: PngResolution, signal?: AbortSignal): Promise<CanvasLegendProbeResult> {
-  const result = await generateCanvasLegendPng(layout, settings, preset, resolution, { signal })
+  preset: LegendFontPreset, dpi: PngDpi, signal?: AbortSignal): Promise<CanvasLegendProbeResult> {
+  const result = await generateCanvasLegendPng(layout, settings, preset, dpi, { signal })
   return { blob: result.blob, url: result.previewUrl, width: result.bounds.width, height: result.bounds.height,
-    resolution, bounds: result.bounds.viewBox, loadedFace: result.loadedFace }
+    dpi, bounds: result.bounds.viewBox, loadedFace: result.loadedFace }
 }
 
 export function releaseCanvasLegendProbe(result: Pick<CanvasLegendProbeResult, 'url'>) {

@@ -1,6 +1,8 @@
+import { uToMm } from '../units/measurement'
+import type { PngDpi } from './imageExport'
 import { describe, expect, it } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
-import { authorTextForImage, computePngRasterBounds, finalizeImageBounds, formatImagePixels, IMAGE_AUTHOR_PREFIX,
+import { DEFAULT_PNG_DPI, PNG_DPIS, pngPixelsPerMetre, pngPixelsPerU, authorTextForImage, computePngRasterBounds, finalizeImageBounds, formatImagePixels, IMAGE_AUTHOR_PREFIX,
   IMAGE_METADATA_TOKENS, imageSettingsIdentity, imageTextLines, imageViewBoxAttribute, measurementImageBounds,
   metadataTextForImage, pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
 
@@ -134,31 +136,45 @@ describe('image export preparation', () => {
     expect(on.issues).toContainEqual(expect.objectContaining({ code: 'image.invalid_text_character', path: 'metadata.name' }))
   })
 
-  it.each([64, 128, 256])('computes outward integer PNG bounds at %s px/u without separate axis scaling', resolution => {
+  it('turns each dpi into px/u and into the whole pixels per metre a PNG states, 150 dpi first', () => {
+    expect(PNG_DPIS.map(dpi => [dpi, pngPixelsPerU(dpi), pngPixelsPerMetre(dpi)])).toEqual([[72, 54, 2835], [150, 112.5, 5906], [300, 225, 11811]])
+    for (const dpi of PNG_DPIS) expect(pngPixelsPerU(dpi)).toBeCloseTo(dpi * uToMm(1) / 25.4, 10)
+    expect(DEFAULT_PNG_DPI).toBe(150)
+  })
+
+  it.each(PNG_DPIS)('computes outward integer PNG bounds at %s dpi without separate axis scaling', dpi => {
+    const pixelsPerU = pngPixelsPerU(dpi)
     const artwork = { minX: -1.125, minY: .2, maxX: 1.208, maxY: 2.701 }
-    const result = computePngRasterBounds(artwork, .05, resolution)!
-    const exactWidth = (artwork.maxX - artwork.minX + .1) * resolution
-    const exactHeight = (artwork.maxY - artwork.minY + .1) * resolution
+    const result = computePngRasterBounds(artwork, .05, dpi)!
+    const exactWidth = (artwork.maxX - artwork.minX + .1) * pixelsPerU
+    const exactHeight = (artwork.maxY - artwork.minY + .1) * pixelsPerU
     expect(result.width).toBe(Math.ceil(exactWidth))
     expect(result.height).toBe(Math.ceil(exactHeight))
     // The edges are the exact decimals, not the float sums such as 0.15000000000000002.
     expect(result.viewBox.minX).toBe(-1.175)
     expect(result.viewBox.minY).toBe(.15)
-    expect((result.viewBox.maxX - result.viewBox.minX) * resolution).toBeCloseTo(result.width, 10)
-    expect((result.viewBox.maxY - result.viewBox.minY) * resolution).toBeCloseTo(result.height, 10)
+    expect((result.viewBox.maxX - result.viewBox.minX) * pixelsPerU).toBeCloseTo(result.width, 10)
+    expect((result.viewBox.maxY - result.viewBox.minY) * pixelsPerU).toBeCloseTo(result.height, 10)
     expect(result.viewBox.maxX).toBeGreaterThanOrEqual(artwork.maxX + .05)
     expect(result.viewBox.maxY).toBeGreaterThanOrEqual(artwork.maxY + .05)
   })
 
   it('enforces both inclusive PNG product limits without applying them to SVG bounds', () => {
-    expect(pngDimensionsWithinProductLimit(4096, 3906)).toBe(true)
+    expect(pngDimensionsWithinProductLimit(8192, 1953)).toBe(true)
     expect(pngDimensionsWithinProductLimit(4000, 4000)).toBe(true)
     expect(pngDimensionsWithinProductLimit(4096, 4096)).toBe(false)
-    expect(pngDimensionsWithinProductLimit(4097, 1)).toBe(false)
+    expect(pngDimensionsWithinProductLimit(8192, 1954)).toBe(false)
+    expect(pngDimensionsWithinProductLimit(8193, 1)).toBe(false)
     expect(pngDimensionsWithinProductLimit(Number.MAX_SAFE_INTEGER, 2)).toBe(false)
-    expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0, 128)).toMatchObject({ width: 5120, height: 5120 })
+    expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0, 150)).toMatchObject({ width: 4500, height: 4500 })
     expect(finalizeImageBounds({ minX: 0, minY: 0, maxX: 40, maxY: 40 }, 0)).toMatchObject({ width: 5120, height: 5120 })
-    expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 1, maxY: 1 }, 0, 96)).toBeUndefined()
+    expect(computePngRasterBounds({ minX: 0, minY: 0, maxX: 1, maxY: 1 }, 0, 96 as PngDpi)).toBeUndefined()
+  })
+
+  it('takes a full-size keyboard at 300 dpi', () => {
+    const { width, height } = computePngRasterBounds({ minX: 0, minY: 0, maxX: 22.5, maxY: 6.5 }, .5, 300)!
+    expect([width, height]).toEqual([5288, 1688])
+    expect(pngDimensionsWithinProductLimit(width, height)).toBe(true)
   })
 })
 
@@ -177,9 +193,9 @@ describe('image size without float noise', () => {
     expect(imageViewBoxAttribute(bounds.viewBox)).toBe('-0.5 -0.5 4.25 2.83')
   })
 
-  it.each([[64, 256], [128, 512], [256, 1024]])('gives an exact 4 u image %s px/u PNG of %s px, not one more', (resolution, pixels) => {
+  it.each([[72, 216], [150, 450], [300, 900]] as const)('gives an exact 4 u image a %s dpi PNG of %s px, not one more', (dpi, pixels) => {
     const fourU = { minX: f32(.5 - 1e-7), minY: f32(.5 - 1e-7), maxX: f32(3.5 + 1e-7), maxY: f32(3.5 + 1e-7) }
-    expect(computePngRasterBounds(fourU, .5, resolution)).toMatchObject({ width: pixels, height: pixels })
+    expect(computePngRasterBounds(fourU, .5, dpi)).toMatchObject({ width: pixels, height: pixels })
     expect(finalizeImageBounds(fourU, .5)).toMatchObject({ width: 512, height: 512 })
   })
 
@@ -188,7 +204,7 @@ describe('image size without float noise', () => {
     expect(bounds.viewBox).toEqual({ minX: -.3005, minY: -.3, maxX: 1.5346, maxY: 1.3 })
     expect(bounds.width).toBe(234.8928)
     expect(bounds.height).toBe(204.8)
-    expect(computePngRasterBounds({ minX: -.00043, minY: 0, maxX: 1.23456, maxY: 1 }, .3, 64)).toMatchObject({ width: 118, height: 103 })
+    expect(computePngRasterBounds({ minX: -.00043, minY: 0, maxX: 1.23456, maxY: 1 }, .3, 72)).toMatchObject({ width: 100, height: 87 })
   })
 
   it('keeps exact drawn edges such as half a group stroke where they are', () => {
@@ -197,7 +213,9 @@ describe('image size without float noise', () => {
     const bounds = finalizeImageBounds(measured, .5)!
     expect(bounds.viewBox).toEqual({ minX: -.6075, minY: -.5, maxX: 8.2075, maxY: 4.9075 })
     expect([bounds.width, bounds.height]).toEqual([1128.32, 692.16])
-    expect(computePngRasterBounds(measured, .5, 128)).toMatchObject({ width: 1129, height: 693 })
+    // 8.815 × 5.4075 u at 54, 112.5 and 225 px/u.
+    expect(PNG_DPIS.map(dpi => { const png = computePngRasterBounds(measured, .5, dpi)!; return [png.width, png.height] }))
+      .toEqual([[477, 293], [992, 609], [1984, 1217]])
   })
 
   it('keeps typed padding exact on the grid', () => {
