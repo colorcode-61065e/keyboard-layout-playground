@@ -34,7 +34,7 @@ async function show(revision = 1) {
     exportLegendFont={legendFontExternalRenderSpec(preset)} exportFontPreset={preset} /></StrictMode>))
 }
 const radio = (value: string) => host.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`)
-const choose = async (value: string) => act(async () => radio(value)!.click())
+const choose = async (value: string) => act(async () => (radio(value) ?? host.querySelector<HTMLButtonElement>(`.export-list button[value="${value}"]`))!.click())
 const checkbox = (name: string) => Array.from(host.querySelectorAll('label')).find(label => label.textContent!.trim() === name)?.querySelector('input')
 const button = (name: string) => Array.from(host.querySelectorAll<HTMLButtonElement>('button')).find(item => item.textContent === name)
 const text = () => host.querySelector('dialog')!.textContent!

@@ -58,6 +58,8 @@
 .back-button.back-button { justify-self: start; }
 .back-button ~ :last-child { justify-self: end; }
 .back-button ~ h2 { text-align: center; }
+/* The empty half of a last "）" would count as part of the title and push it to the left. */
+.back-button ~ h2:lang(ja) { font-feature-settings: "halt"; }
 /* Japanese glyphs sit about 1px below the middle of their line, so next to an icon they look too low. */
 :is(.back-button-text, .back-button ~ h2):lang(ja) { position: relative; top: -1px; }
 
