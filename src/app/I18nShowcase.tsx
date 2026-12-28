@@ -112,6 +112,8 @@ const NOTIFICATION_FIXTURES: readonly UiMessageDescriptor[] = [
   { code: 'file-read-failed', kind: 'alert', detail: '<File.text rejected>' },
   { code: 'validation-exception', kind: 'alert', detail: '<unexpected validation failure>' },
   { code: 'output-selected', kind: 'status' },
+  { code: 'output-selected-narrow', kind: 'status' },
+  { code: 'output-selected-only', kind: 'status' },
 ]
 
 export function I18nShowcase() {

@@ -11,7 +11,7 @@ export type UiMessageCode =
   | 'lifecycle-add-rejected' | 'lifecycle-duplicate-rejected' | 'lifecycle-paste-rejected' | 'lifecycle-delete-rejected'
   | 'clipboard-copying' | 'clipboard-success' | 'clipboard-busy' | 'clipboard-unavailable' | 'clipboard-failed'
   | 'download-started' | 'download-failed' | 'file-read-failed' | 'validation-exception'
-  | 'export-generation-failed' | 'import-apply-failed' | 'output-selected'
+  | 'export-generation-failed' | 'import-apply-failed' | 'output-selected' | 'output-selected-narrow' | 'output-selected-only'
 
 export interface UiMessageDescriptor {
   readonly code: UiMessageCode
@@ -54,6 +54,8 @@ export const UI_MESSAGE_DEFINITIONS = {
   'export-generation-failed': { key: 'notification.export.generationFailed' },
   'import-apply-failed': { key: 'notification.import.applyFailed' },
   'output-selected': { key: 'notification.export.outputSelected' },
+  'output-selected-narrow': { key: 'notification.export.outputSelectedNarrow' },
+  'output-selected-only': { key: 'notification.export.outputSelectedOnly' },
 } as const satisfies Record<UiMessageCode, MessageDefinition>
 
 export function uiMessageText(message: UiMessageDescriptor, t: TFunction): string {
