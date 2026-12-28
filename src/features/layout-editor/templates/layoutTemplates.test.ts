@@ -8,6 +8,8 @@ import { exportToml } from '../../../core/io/toml/export'
 import { importToml } from '../../../core/io/toml/import'
 import { serializeNumber } from '../../../core/io/toml/serialize'
 import { exportKle } from '../../../core/io/kle/export'
+import { importKle } from '../../../core/io/kle/import'
+import type { Key } from '../../../core/model/layout'
 import { revalidateTomlRunHints } from '../../../core/io/toml/runHints'
 import { LAYOUT_TEMPLATES, LAYOUT_TEMPLATE_CATEGORIES } from './layoutTemplates'
 
@@ -73,7 +75,7 @@ describe('Formal Layout Template factories', () => {
   })
   it.each(['split', 'ortho'] as const)('%s topology and legends remain identical across pitches', kind => {
     const variants = [
-      [`${kind}-65-1u`, 1, .25], [`${kind}-65-16mm`, .84, .21], [`${kind}-65-17mm`, .89, .2225],
+      [`${kind}-65-1u`, 1, .25], [`${kind}-65-16mm`, .84, .21], [`${kind}-65-17mm`, .8924, .2231],
     ] as const
     const layouts = variants.map(([id, pitch, grid]) => {
       const template = LAYOUT_TEMPLATES.find(item => item.id === id)!
@@ -231,6 +233,26 @@ describe('Formal Layout Template factories', () => {
       ['split-65-16mm', 14, 0], ['ortho-65-16mm', 5, 0],
       ['split-65-17mm', 14, 0], ['ortho-65-17mm', 5, 0],
     ])
+  })
+  it.each(['split-65-17mm', 'ortho-65-17mm'])('%s: comes back from KLE JSON and TOML with every key in place, as large as the 17mm key of the list', id => {
+    const layout = LAYOUT_TEMPLATES.find(template => template.id === id)!.createLayout()
+    const listed = KEY_PALETTE_PRESETS.find(preset => preset.id === '17mm-square')!.shape.primary
+    for (const key of layout.keys) expect(key.shape.primary).toEqual(listed)
+    const geometry = (keys: readonly Key[]) => keys.map(({ position: { x, y }, shape: { primary } }) =>
+      [x, y, primary.width, primary.height].map(serializeNumber).join(' ')).sort()
+    const kle = exportKle(layout)
+    if (!kle.ok) throw new Error('KLE export')
+    const fromKle = importKle(kle.text)
+    if (!fromKle.ok) throw new Error('KLE import')
+    expect(geometry(fromKle.layout.keys)).toEqual(geometry(layout.keys))
+    const toml = exportToml(layout)
+    if (!toml.ok) throw new Error('TOML export')
+    // Nothing is rounded on the way out.
+    expect(toml.text).toContain('0.8924')
+    expect(toml.text).toMatch(/grid_spacing = 0\.2231\n/)
+    const fromToml = importToml(toml.text)
+    if (!fromToml.ok) throw new Error('TOML import')
+    expect(geometry(fromToml.layout.keys)).toEqual(geometry(layout.keys))
   })
   it('keeps KLE export viable for reordered fixtures other than the deliberately multiline ISO legends', () => {
     for (const template of LAYOUT_TEMPLATES) {
