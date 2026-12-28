@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { uToMm } from '../../../core/units/measurement'
 import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
 
 const preset = (id: string) => KEY_PALETTE_PRESETS.find(value => value.id === id)!
@@ -6,12 +7,18 @@ const preset = (id: string) => KEY_PALETTE_PRESETS.find(value => value.id === id
 describe('Key Palette presets', () => {
   it.each([
     ['16mm-square', .84, '16mm'],
-    ['17mm-square', .89, '17mm'],
+    ['17mm-square', .8924, '17mm'],
   ] as const)('$0 is a square representative preset with its pitch label', (id, size, pitch) => {
     const value = preset(id)
     expect(value.shape.primary).toEqual({ width: size, height: size })
     expect(value.label).toContain(pitch)
     expect(value.shape.stepped).toBe(false)
+  })
+
+  it('makes keys as wide as their pitch, within 0.03mm over ten of them', () => {
+    for (const [id, mm] of [['16mm-square', 16], ['17mm-square', 17]] as const) {
+      expect(Math.abs(uToMm(preset(id).shape.primary.width * 10) - mm * 10), id).toBeLessThan(.03)
+    }
   })
 
   it.each(['16mm-square', '17mm-square'])('%s uses the shared UI factory defaults', id => {

@@ -1,7 +1,7 @@
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { almostEqual } from '../../../core/geometry/angle'
 import type { Key, KeyboardLayout, TomlRunDirection } from '../../../core/model/layout'
-import { KEY_PALETTE_PRESETS } from '../palette/presets'
+import { KEY_PALETTE_PRESETS, KEY_PITCH_17MM } from '../palette/presets'
 
 export type LayoutTemplateCategory = '1u' | '16mm' | '17mm'
 export const LAYOUT_TEMPLATE_CATEGORIES: readonly LayoutTemplateCategory[] = ['1u', '16mm', '17mm']
@@ -230,6 +230,6 @@ export const LAYOUT_TEMPLATES: readonly LayoutTemplate[] = [
   { id: 'ortho-65-1u', label: '65% Ortholinear', category: '1u', createLayout: () => createMatrixLayout('ortho', 1) },
   { id: 'split-65-16mm', label: '65% Split column-staggered', category: '16mm', createLayout: () => createMatrixLayout('split', .84) },
   { id: 'ortho-65-16mm', label: '65% Ortholinear', category: '16mm', createLayout: () => createMatrixLayout('ortho', .84) },
-  { id: 'split-65-17mm', label: '65% Split column-staggered', category: '17mm', createLayout: () => createMatrixLayout('split', .89) },
-  { id: 'ortho-65-17mm', label: '65% Ortholinear', category: '17mm', createLayout: () => createMatrixLayout('ortho', .89) },
+  { id: 'split-65-17mm', label: '65% Split column-staggered', category: '17mm', createLayout: () => createMatrixLayout('split', KEY_PITCH_17MM) },
+  { id: 'ortho-65-17mm', label: '65% Ortholinear', category: '17mm', createLayout: () => createMatrixLayout('ortho', KEY_PITCH_17MM) },
 ]

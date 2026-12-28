@@ -9,10 +9,16 @@ export interface KeyPalettePreset {
   readonly shape: KeyShape
 }
 
+/**
+ * 17mm in u, as 17.0002mm. Not mmToU(17), which never ends: rounded to the six decimals of TOML, the keys no longer
+ * stand at even steps and no [[run]] is written. This value and its quarter, the grid of the templates, are exact there.
+ */
+export const KEY_PITCH_17MM = .8924
+
 export const KEY_PALETTE_PRESETS: readonly KeyPalettePreset[] = [
   { id: '1u', label: '1.00u', shape: { primary: { width: 1, height: 1 }, stepped: false } },
   { id: '16mm-square', label: '0.84u (16mm)', shape: { primary: { width: .84, height: .84 }, stepped: false } },
-  { id: '17mm-square', label: '0.89u (17mm)', shape: { primary: { width: .89, height: .89 }, stepped: false } },
+  { id: '17mm-square', label: '0.89u (17mm)', shape: { primary: { width: KEY_PITCH_17MM, height: KEY_PITCH_17MM }, stepped: false } },
   { id: '1.25u', label: '1.25u', shape: { primary: { width: 1.25, height: 1 }, stepped: false } },
   { id: '1.5u', label: '1.50u', shape: { primary: { width: 1.5, height: 1 }, stepped: false } },
   { id: '1.75u', label: '1.75u', shape: { primary: { width: 1.75, height: 1 }, stepped: false } },
