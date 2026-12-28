@@ -22,7 +22,7 @@
 .document-dialog-actions button { white-space: normal; overflow-wrap: anywhere; }
 .document-dialog footer .io-replacement-notice { margin: 0 0 12px; }
 .document-dialog-body { padding: 0 18px 18px; overflow: auto; min-height: 0; overflow-wrap: anywhere; }
-.document-dialog textarea { width: 100%; min-height: 150px; resize: vertical; box-sizing: border-box; white-space: pre; overflow: auto; }
+.document-dialog textarea { width: 100%; min-height: 150px; resize: none; box-sizing: border-box; white-space: pre; overflow: auto; }
 .io-file { display: flex; align-items: center; gap: 12px; margin: 14px 0; }
 .io-file button { flex-shrink: 0; }
 .io-file-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
@@ -196,5 +196,4 @@
   color: var(--ij-color-text);
   font-family: var(--ij-font-mono);
   font-size: 13px;
-  resize: none;
 }
