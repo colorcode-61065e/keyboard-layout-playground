@@ -3,6 +3,8 @@ import { createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { createImportSession, issueCounts } from './importSession'
 import type { ImportFormat, ImportInput, ImportSample, ImportState } from './importSession'
+import { Phrases } from '../../../shared/ui/Phrases'
+import { wholeText } from '../../../shared/ui/wholeText'
 import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
 import { IssueList } from './IssueList'
@@ -59,6 +61,7 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, back,
   }, [controller, initialInput, kind])
   const leave = (next: () => void) => { controller.close(); next() }
   const cancel = () => leave(close)
+  const confirmText = t(kind === 'new' ? 'document.dialog.replaceEmpty' : 'document.dialog.replaceImport')
   const dismiss = (event: SyntheticEvent) => { if (isDialogDismissal(event)) leave(back ?? close) }
   const confirm = () => {
     if (applied.current || !isCurrent()) return
@@ -131,16 +134,16 @@ export function DocumentDialog({ kind, session, isCurrent, replace, close, back,
     </div>
     <footer><p id={id + '-notice'} className="io-replacement-notice">{t('document.dialog.replacementNotice')}</p>
       {/* Next to the button it enables, in sight however far the body is scrolled. */}
-      {kind === 'import' && <><div className="io-import-state">
-        <p role="status" id={id + '-status'} className="io-import-status" data-failed={state.result?.ok === false || undefined}>{message ? '' : status}</p>
+      {kind === 'import' && <><div className="io-footer-state">
+        <p role="status" id={id + '-status'} className="io-footer-status" data-failed={state.result?.ok === false || undefined}>{message ? '' : status}</p>
         {/* On a phone the list is below the visible part of the body. It is never scrolled to unasked: that would move the text being typed. */}
-        {state.result?.ok === false && !message && <button type="button" className="io-import-show-issues" aria-describedby={id + '-status'} onClick={() => {
+        {state.result?.ok === false && !message && <button type="button" className="io-footer-link" aria-describedby={id + '-status'} onClick={() => {
           issues.current?.focus({ preventScroll: true })
           issues.current?.scrollIntoView({ block: 'start' })
         }}>{t('document.dialog.showIssues')}</button>}</div>
         <UiMessage message={message} className="io-notification" /></>}
-      <div className="document-dialog-actions"><button type="button" onClick={cancel}>{t('common.actions.cancel')}</button><button type="button" className="io-confirm"
+      <div className="document-dialog-actions"><button type="button" onClick={cancel}>{t('common.actions.cancel')}</button><button type="button" className="io-confirm" aria-label={wholeText(confirmText)}
       disabled={kind === 'import' && !controller.canApply()} onClick={confirm}>
-      {t(kind === 'new' ? 'document.dialog.replaceEmpty' : 'document.dialog.replaceImport')}</button></div></footer>
+      <Phrases text={confirmText} /></button></div></footer>
   </dialog>
 }

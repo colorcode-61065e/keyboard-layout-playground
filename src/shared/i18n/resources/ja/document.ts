@@ -1,19 +1,19 @@
 export const document = {
   document: {
     menuItems: { new: '新規作成', template: 'テンプレートから新規作成…', import: '読み込み…', export: '書き出し…' },
-    templates: { title: 'レイアウトテンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
+    templates: { title: 'テンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
     new: '新規',
     dialog: {
-      newTitle: '新しいレイアウト', importTitle: 'レイアウトを読み込む', exportTitle: 'レイアウトを書き出す', closeAria: 'ダイアログを閉じる', closeExportAria: '書き出しを閉じる',
-      inputFormat: '入力形式', kleStandard: 'KLE JSON（標準JSON）', sampleLabel: '入力サンプル（開発用・レイアウトは置き換えません）', sampleChoose: '入力サンプルを選択', chooseFile: 'ファイルを選択', layoutText: 'レイアウトテキスト', reading: 'ファイルを読み込み中…', validating: '検証中…', validated: '読み込めます・警告{{warnings}}件・情報{{infos}}件', failed: 'エラーで読み込めません。', showIssues: '内容を見る', inputMissing: 'ファイルかテキストを入れてください。', validationPending: '入力が止まると、自動で検証します。', newDescription: '初期設定を使用して空のレイアウトを開きます。', replacementNotice: '現在のレイアウトと操作履歴を置き換えます。この操作は取り消せません。', replaceEmpty: '現在のレイアウトを空のレイアウトへ置き換える', replaceImport: '現在のレイアウトを置き換えて読み込む', importSummary: '読み込む内容の概要', readyImport: '読み込めます・{{format}}', emptyValue: '空／未指定', metadataName: 'レイアウト名', metadataAuthor: '作者名', metadataDescription: '説明',
+      newTitle: '新しいレイアウト', importTitle: 'レイアウトを|読み込む', exportTitle: 'レイアウトを|書き出す', closeAria: 'ダイアログを閉じる', closeExportAria: '書き出しを閉じる',
+      inputFormat: '入力形式', kleStandard: 'KLE JSON（標準JSON）', sampleLabel: '入力サンプル（開発用・レイアウトは置き換えません）', sampleChoose: '入力サンプルを選択', chooseFile: 'ファイルを選択', layoutText: 'レイアウトテキスト', reading: 'ファイルを読み込み中…', validating: '検証中…', validated: '読み込めます・警告{{warnings}}件・情報{{infos}}件', failed: 'エラーで読み込めません。', showIssues: '内容を見る', inputMissing: 'ファイルかテキストを入れてください。', validationPending: '入力が止まると、自動で検証します。', newDescription: '初期設定を使用して空のレイアウトを開きます。', replacementNotice: '現在のレイアウトと操作履歴を置き換えます。この操作は取り消せません。', replaceEmpty: '現在のレイアウトを|空のレイアウトへ置き換える', replaceImport: '現在のレイアウトを|置き換えて読み込む', importSummary: '読み込む内容の概要', readyImport: '読み込めます・{{format}}', emptyValue: '空／未指定', metadataName: 'レイアウト名', metadataAuthor: '作者名', metadataDescription: '説明',
       exportScope: 'レイアウト全体を書き出します。編集中のレイアウト、操作履歴、選択、コピーしたキーは変わりません。', formatInfoLabel: '出力形式について', formatInfo: {
         toml: 'Playgroundで編集を続けるための形式。コメントや元の書式は残りません。',
         kle: 'Keyboard Layout Editorとのやり取り用。Playground固有の情報は一部残りません。',
         svg: 'ベクター画像。文字はテキストとして残ります。', png: 'ピクセル画像。',
         pdf: '1u = 19.05mm の実寸で印刷するためのファイルです。大きいレイアウトは、複数のページに分かれます。',
       }, exportDetails: '書き出しの詳細', lossCompact: 'KLE JSONには一部の情報が残りません（{{count}}件）',
-      reviewLoss: '残らない情報を確認', blockedCompact: '出力できません · エラー{{errors}}件',
-      outputFormat: '出力形式', tomlOption: 'KLP TOML — 後で編集を継続', formatChoice: { toml: { name: 'KLP TOML', description: '後で編集を継続' }, kle: { name: 'KLE JSON', description: 'KLE互換の交換形式' }, svg: { name: 'SVG画像', description: 'テキストを保持' }, png: { name: 'PNG画像', description: 'ピクセル' }, pdf: { name: 'PDF（原寸印刷）', description: '実寸で紙に印刷' } }, kleOption: 'KLE JSON — KLE互換の交換形式', exportAvailability: '書き出せるか', exportSummary: '書き出す内容の概要', outputReady: '出力できます', outputBlocked: '出力できません', generating: '{{format}}を生成中…', regenerationRequired: '再生成が必要です', stale: 'レイアウトが変わりました。コピーやダウンロードの前に、出力を作り直してください。', regenerate: '最新のレイアウトで作り直す', retry: 'もう一度作る', exportFailed: '書き出しに失敗しました', candidateCounts: 'キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個・問題{{issues}}件', lossConfirmation: '残らない情報の確認', notRequired: '不要', lossWarnings: '書き出し固有の警告 {{count}}件', reviewRequired: 'アプリ操作の前に確認が必要です', actionsAvailable: 'コピーとダウンロードを利用できます', actionsUnavailable: 'コピーとダウンロードを利用できません', issueSummary: '警告{{warnings}}件・情報{{infos}}件', blockedSummary: 'エラー{{errors}}件のため出力できません。コピーまたはダウンロードできるテキストはありません。', lossAria: 'KLE JSONに残らない情報の確認', lossTitle: 'KLE JSONに残らない情報', lossDescription: '下の一覧の警告{{count}}件は、KLE JSONに残せない情報を示しています。', lossAcknowledge: '上の情報がこの出力に残らないことを確認しました。', filenameBasename: 'ファイル名（拡張子なし）', finalFilename: '最終ファイル名:', filenameChanged: '使用できない文字または名前をダウンロード時だけ置換しました', generatedOutput: '生成済み出力（読み取り専用）', returnFix: 'Playgroundに戻って直す', switchToml: 'KLP TOMLへ切り替え', exportNotice: '出力は、開いた時点のレイアウトから作ります。書き出しても「保存済み」にはならず、画面の状態までは残りません。',
+      reviewLoss: '残らない情報を確認', lossPending: '残らない情報の確認が必要です。', goToLoss: '確認する', blockedShort: 'エラーで出力できません。', blockedCompact: '出力できません · エラー{{errors}}件',
+      backToFormats: '出力形式に戻る', outputFormat: '出力形式', tomlOption: 'KLP TOML — 後で編集を継続', formatChoice: { toml: { name: 'KLP TOML', description: '後で編集を継続' }, kle: { name: 'KLE JSON', description: 'KLE互換の交換形式' }, svg: { name: 'SVG画像', description: 'テキストを保持' }, png: { name: 'PNG画像', description: 'ピクセル' }, pdf: { name: 'PDF（原寸印刷）', description: '実寸で紙に印刷' } }, kleOption: 'KLE JSON — KLE互換の交換形式', exportAvailability: '書き出せるか', exportSummary: '書き出す内容の概要', outputReady: '出力できます', outputBlocked: '出力できません', generating: '{{format}}を生成中…', regenerationRequired: '再生成が必要です', stale: 'レイアウトが変わりました。コピーやダウンロードの前に、出力を作り直してください。', regenerate: '最新のレイアウトで作り直す', retry: 'もう一度作る', exportFailed: '書き出しに失敗しました', candidateCounts: 'キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個・問題{{issues}}件', lossConfirmation: '残らない情報の確認', notRequired: '不要', lossWarnings: '書き出し固有の警告 {{count}}件', reviewRequired: 'アプリ操作の前に確認が必要です', actionsAvailable: 'コピーとダウンロードを利用できます', actionsUnavailable: 'コピーとダウンロードを利用できません', issueSummary: '警告{{warnings}}件・情報{{infos}}件', blockedSummary: 'エラー{{errors}}件のため出力できません。コピーまたはダウンロードできるテキストはありません。', lossAria: 'KLE JSONに残らない情報の確認', lossTitle: 'KLE JSONに残らない情報', lossDescription: '下の一覧の警告{{count}}件は、KLE JSONに残せない情報を示しています。', lossAcknowledge: '上の情報がこの出力に残らないことを確認しました。', filenameBasename: 'ファイル名（拡張子なし）', finalFilename: '最終ファイル名:', filenameChanged: '使用できない文字または名前をダウンロード時だけ置換しました', generatedOutput: '生成済み出力（読み取り専用）', returnFix: 'Playgroundに戻って直す', switchToml: 'KLP TOMLへ切り替え', exportNotice: '出力は、開いた時点のレイアウトから作ります。書き出しても「保存済み」にはならず、画面の状態までは残りません。',
     },
   },
   notification: {
@@ -46,6 +46,6 @@ export const document = {
     },
     download: { started: '{{format}}のダウンロードを開始しました: {{filename}}', failed: 'ファイルのダウンロードを開始できませんでした。' },
     import: { fileReadFailed: 'ファイルを読み込めませんでした。', validationException: '入力の検証を完了できませんでした。', applyFailed: 'レイアウトを読み込めませんでした。' },
-    export: { generationFailed: '出力の生成を完了できませんでした。', outputSelected: '出力を選びました。Ctrl/Cmd+Cか右クリックのメニューでコピーしてください。' },
+    export: { generationFailed: '出力の生成を完了できませんでした。', outputSelectedNarrow: '出力を選びました。「コピー」でもコピーできます。', outputSelectedOnly: '出力を選びました。', outputSelected: '出力を選びました。Ctrl/Cmd+Cか右クリックのメニューでコピーしてください。' },
   },
 } as const

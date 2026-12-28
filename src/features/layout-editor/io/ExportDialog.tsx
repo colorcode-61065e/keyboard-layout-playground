@@ -18,12 +18,14 @@ import { issueCounts } from './importSession'
 import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
+import { NARROW_DIALOG } from './narrowDialog'
 import { PrintPdfPanel } from './PrintPdfPanel'
 import { INITIAL_PRINT_OPTIONS } from './printPdfSession'
 import { usePrintPdf } from './usePrintPdf'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { matchesMedia, useMediaQuery } from '../../../shared/ui/useMediaQuery'
 import { UiMessage } from '../feedback/UiMessage'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
@@ -49,6 +51,10 @@ function parsePadding(value: string): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
+/**
+ * Exports the layout as one of the formats. A wide dialog shows the formats and what belongs to the chosen one
+ * together. A narrow one has two steps: the list of the formats, then the chosen one, with Back to the list.
+ */
 export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, isCurrent, clipboardWriter, close, back,
   exportLegendFont, exportFontPreset, showDiagnostics = false }: {
   session: object
@@ -68,13 +74,22 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const initialFocus = useRef<HTMLButtonElement>(null)
-  const narrowInitialFocus = useRef<HTMLHeadingElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const listPane = useRef<HTMLDivElement>(null)
+  const detailPane = useRef<HTMLDivElement>(null)
+  const loss = useRef<HTMLElement>(null)
+  const acknowledgement = useRef<HTMLInputElement>(null)
+  const issues = useRef<HTMLElement>(null)
   const preview = useRef<HTMLTextAreaElement>(null)
   const details = useRef<HTMLDetailsElement>(null)
   const composing = useRef(false)
   const ioGeneration = useRef(0)
   const fontId = useRef(exportFontPreset.id)
   const [format, setFormat] = useState<OutputFormat>('toml')
+  const narrow = useMediaQuery(NARROW_DIALOG)
+  /** Shown only in a narrow dialog. A wide one keeps it up to date, for when the window becomes narrow. */
+  const [step, setStep] = useState<'list' | 'detail'>('list')
+  const shown = useRef({ narrow, step, format })
   const [formatInfoOpen, setFormatInfoOpen] = useState(false)
   const [textState, setTextState] = useState<ExportState>({ format: 'toml', phase: 'generating' })
   const [controller] = useState(() => createExportSession(session, isCurrent, setTextState))
@@ -106,11 +121,33 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     controller.activate()
     imageController.activate()
     if (!dialog.current?.open) dialog.current?.showModal()
-    if (window.matchMedia?.('(max-width: 600px)').matches) narrowInitialFocus.current?.focus({ preventScroll: true })
+    if (matchesMedia(NARROW_DIALOG)) heading.current?.focus({ preventScroll: true })
     else initialFocus.current?.focus()
     controller.generate('toml', initialSnapshot)
     return () => { controller.close(); imageController.close() }
   }, [controller, imageController, initialSnapshot])
+
+  useEffect(() => {
+    const before = shown.current
+    shown.current = { narrow, step, format }
+    if (before.narrow !== narrow) {
+      // What had the focus may be gone or in the step that is not shown.
+      const focused = document.activeElement
+      if (!dialog.current?.contains(focused) || focused?.closest('[inert]')) heading.current?.focus({ preventScroll: true })
+      return
+    }
+    if (!narrow || before.step === step && before.format === format) return
+    const scrollers = [dialog.current, listPane.current, detailPane.current]
+    for (const scroller of scrollers) if (scroller) scroller.scrollTop = 0
+    if (step === 'detail') { heading.current?.focus({ preventScroll: true }); return }
+    const button = listPane.current?.querySelector<HTMLElement>(`button[value="${format}"]`)
+    if (!button) return
+    // Scrolled by hand and only down: the browser would also scroll sideways to a step that is still sliding in.
+    button.focus({ preventScroll: true })
+    for (const scroller of scrollers) {
+      if (scroller?.contains(button)) scroller.scrollTop += Math.max(0, button.getBoundingClientRect().bottom + 8 - scroller.getBoundingClientRect().bottom)
+    }
+  }, [format, narrow, step])
 
   useEffect(() => {
     const candidate = controller.getState().candidate
@@ -132,7 +169,14 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     next()
   }
   const cancel = () => leave(close)
-  const dismiss = (event: SyntheticEvent) => { if (isDialogDismissal(event)) leave(back ?? close) }
+  const inDetail = narrow && step === 'detail'
+  const dismiss = (event: SyntheticEvent) => {
+    if (!isDialogDismissal(event)) return
+    if (!inDetail) { leave(back ?? close); return }
+    // Without asking first, the browser has already closed the dialog.
+    if (!dialog.current?.open) dialog.current?.showModal()
+    setStep('list')
+  }
   const generateImage = () => {
     if (!isImageFormat(format)) return
     const padding = parsePadding(paddingDraft)
@@ -156,6 +200,12 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         imageController.generate(getSnapshot(), imageRequest(next, settings))
       }
     } else if (isTextFormat(next)) controller.generate(next, getSnapshot())
+  }
+  /** Opens a format from the list. The one that was open before is as it was left. */
+  const openFormat = (next: OutputFormat) => {
+    setStep('detail')
+    if (next !== format) changeFormat(next)
+    else if (!copying) setOperationStatus(undefined)
   }
   const regenerate = () => {
     ioGeneration.current++
@@ -223,19 +273,41 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     setOperationStatus({ code: 'output-selected', kind: 'status' })
   }
 
+  /** Why the actions are disabled. In a narrow dialog it is out of sight, so the footer says it and leads there. */
+  const blocked = !narrow || !candidate || textState.phase !== 'result' ? undefined
+    : !candidate.ok ? 'error' : candidate.lossIssues.length > 0 && !candidate.acknowledged ? 'loss' : undefined
+  const showBlocked = () => {
+    if (blocked === 'loss') {
+      acknowledgement.current?.focus({ preventScroll: true })
+      loss.current?.scrollIntoView({ block: 'start' })
+      // On a low screen the section may be taller than what is in sight.
+      acknowledgement.current?.closest('label')?.scrollIntoView({ block: 'nearest' })
+      return
+    }
+    if (details.current) details.current.open = true
+    issues.current?.focus({ preventScroll: true })
+    issues.current?.scrollIntoView({ block: 'start' })
+  }
+  // A phone has no Ctrl key or right click, and Copy may still wait for the confirmation.
+  const footerMessage: UiMessageDescriptor | undefined = narrow && operationStatus?.code === 'output-selected'
+    ? { ...operationStatus, code: textOutputReady ? 'output-selected-narrow' : 'output-selected-only' } : operationStatus
+
   const filenameField = <>
     <label className="inspector-field io-export-filename"><span>{t('document.dialog.filenameBasename')}</span>
       <input value={basename} onChange={event => setBasename(event.target.value)} /></label>
     <p>{t('document.dialog.finalFilename')} <code>{filename.filename}</code>{filename.changed ? ` · ${t('document.dialog.filenameChanged')}` : ''}</p>
   </>
 
-  return <dialog ref={dialog} className="document-dialog export-dialog" aria-labelledby={id + '-title'}
+  const paneClass = narrow ? 'document-dialog-body export-pane' : undefined
+
+  return <dialog ref={dialog} className={`document-dialog export-dialog${narrow ? ' export-steps' : ''}`} aria-labelledby={id + '-title'}
     aria-describedby={id + '-scope'} onCancel={dismiss} onClose={dismiss}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
       event.stopPropagation()
       if (event.key === 'Tab' && !event.nativeEvent.isComposing) {
-        const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]'))
+        const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]'))
+          .filter(element => !element.closest('[inert]'))
         const first = elements[0]
         const last = elements[elements.length - 1]
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
@@ -246,27 +318,36 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
         if (!composing.current && !event.nativeEvent.isComposing && event.keyCode !== 229) cancel()
       }
     }} onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <DialogHeader titleId={id + '-title'} title={t('document.dialog.exportTitle')} titleRef={narrowInitialFocus}
-      backLabel={t('common.actions.backToMenu')} onBack={back && (() => leave(back))}
+    <DialogHeader titleId={id + '-title'} title={inDetail ? t(`document.dialog.formatChoice.${format}.name`) : t('document.dialog.exportTitle')} titleRef={heading}
+      backLabel={t(inDetail ? 'document.dialog.backToFormats' : 'common.actions.backToMenu')}
+      onBack={inDetail ? () => setStep('list') : back && (() => leave(back))}
       closeLabel={t('document.dialog.closeExportAria')} closeRef={initialFocus} onClose={cancel} />
-    <div className="document-dialog-body">
+    <div className={narrow ? 'export-panes' : 'document-dialog-body'}>
       <span className="visually-hidden" id={id + '-scope'}>{t('document.dialog.exportScope')}</span>
+      <div ref={listPane} className={paneClass && `${paneClass} export-list`} inert={inDetail}>
       <div className="inspector-field export-format-field"><div className="export-format-heading">
         <span id={id + '-format'} aria-hidden="true">{t('document.dialog.outputFormat')}</span>
         <button type="button" className="export-format-info-trigger" aria-label={t('document.dialog.formatInfoLabel')}
           aria-expanded={formatInfoOpen} aria-controls={id + '-format-info'} onClick={() => setFormatInfoOpen(value => !value)}>
           <StudioIcon name="info" /></button></div>
-        {/* Each format is a card with its name and what it is for. */}
-        <ChoiceGroup variant="cards" hideLabel label={t('document.dialog.outputFormat')} value={format}
+        {/* Each format is a card with its name and what it is for. In the list of a narrow dialog the card opens the format:
+            a radio button that is already chosen could not. */}
+        {narrow ? <div role="group" className="export-format-buttons" aria-label={t('document.dialog.outputFormat')}>
+          {OUTPUT_FORMATS.map(item => <button key={item} type="button" className="export-format-button" value={item} onClick={() => openFormat(item)}>
+            <span className="choice-name">{t(`document.dialog.formatChoice.${item}.name`)}</span>
+            <span className="choice-description">{t(`document.dialog.formatChoice.${item}.description`)}</span></button>)}
+        </div> : <ChoiceGroup variant="cards" hideLabel label={t('document.dialog.outputFormat')} value={format}
           options={OUTPUT_FORMATS.map(item => ({ value: item,
             label: t(`document.dialog.formatChoice.${item}.name`), description: t(`document.dialog.formatChoice.${item}.description`) }))}
-          onChange={changeFormat} /></div>
+          onChange={next => { setStep('detail'); changeFormat(next) }} />}</div>
       <section id={id + '-format-info'} className="export-format-info" aria-label={t('document.dialog.formatInfoLabel')} hidden={!formatInfoOpen}>
         <dl>{OUTPUT_FORMATS.map(item => <div key={item}>
           <dt>{item === 'kle' ? 'KLE JSON' : item === 'toml' ? 'KLP TOML' : item.toUpperCase()}</dt><dd>{t(`document.dialog.formatInfo.${item}`)}</dd>
         </div>)}</dl>
       </section>
+      </div>
 
+      <div ref={detailPane} className={paneClass && `${paneClass} export-detail`} inert={narrow && !inDetail} onFocusCapture={() => setStep('detail')}>
       {isImageFormat(format) ? <>
         <section className="image-export-settings" aria-label={t('imageExport.aria.settings')}>
           <h3>{t('imageExport.settings', { format: format.toUpperCase() })}</h3>
@@ -361,11 +442,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               spellCheck={false} value={candidate.text} /></label>
           </>}
           {!candidate.ok && <p role="alert" className="io-export-blocked">{t('document.dialog.blockedCompact', { errors: counts.errors })}</p>}
-          {candidate.ok && candidate.lossIssues.length > 0 && <section className="io-loss-confirmation" aria-label={t('document.dialog.lossAria')}>
+          {candidate.ok && candidate.lossIssues.length > 0 && <section ref={loss} className="io-loss-confirmation" aria-label={t('document.dialog.lossAria')}>
             <h3>{t('document.dialog.lossCompact', { count: candidate.lossIssues.length })}</h3>
             <button type="button" className="io-loss-review" onClick={() => { if (details.current) details.current.open = true }}>
               {t('document.dialog.reviewLoss')}</button>
-            <label><input type="checkbox" checked={candidate.acknowledged}
+            <label><input ref={acknowledgement} type="checkbox" checked={candidate.acknowledged}
               onChange={event => controller.acknowledge(event.target.checked)} /> {t('document.dialog.lossAcknowledge')}</label>
           </section>}
           <details ref={details} className="io-export-details" open={!candidate.ok}>
@@ -377,7 +458,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               <div><dt>{t('document.dialog.lossConfirmation')}</dt><dd>{candidate.lossIssues.length === 0 ? t('document.dialog.notRequired') : t('document.dialog.lossWarnings', { count: candidate.lossIssues.length })}</dd></div></dl>
             <p>{t('document.dialog.issueSummary', { warnings: counts.warnings, infos: counts.infos })}</p>
             {showDiagnostics && <p>Showcase diagnostics · candidate generation {candidate.generation} · committed revision {candidate.revision} · loss count {candidate.lossIssues.length}</p>}
-            <IssueList issues={candidate.issues} kind="export" />
+            <IssueList ref={issues} issues={candidate.issues} kind="export" />
           </details>
           {!candidate.ok && <div className="document-dialog-actions io-error-actions">
             <button type="button" onClick={cancel}>{t('document.dialog.returnFix')}</button>
@@ -388,17 +469,23 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       {!isTextFormat(format) && <details className="io-export-details"><summary>{t('document.dialog.exportDetails')}</summary>
         <p>{t('document.dialog.exportScope')}</p><p>{t('document.dialog.exportNotice')}</p>
       </details>}
+      </div>
     </div>
-    <footer><UiMessage message={operationStatus} className="io-notification" />
+    {(!narrow || inDetail) && <footer><UiMessage message={footerMessage} className="io-notification" />
+      {blocked && <div className="io-footer-state">
+        <p role="status" id={id + '-blocked'} className="io-footer-status" data-failed={blocked === 'error' || undefined}>
+          {t(blocked === 'error' ? 'document.dialog.blockedShort' : 'document.dialog.lossPending')}</p>
+        <button type="button" className="io-footer-link" aria-describedby={id + '-blocked'} onClick={showBlocked}>
+          {t(blocked === 'error' ? 'document.dialog.showIssues' : 'document.dialog.goToLoss')}</button></div>}
       <div className="document-dialog-actions export-dialog-actions">
         {isTextFormat(format) && <button type="button" aria-label={t('imageExport.actions.selectAria')}
           onClick={selectOutput} disabled={!candidate?.ok || candidate.text === undefined}>
-          <span className="export-action-label-long">{t('imageExport.actions.select')}</span>
-          <span className="export-action-label-short">{t('imageExport.actions.selectShort')}</span></button>}
+          {t(narrow ? 'imageExport.actions.selectShort' : 'imageExport.actions.select')}</button>}
         {isTextFormat(format) && <button type="button" onClick={copy} disabled={!textOutputReady || copying}>
           {copying ? t('imageExport.actions.copying') : t('imageExport.actions.copy')}</button>}
         <button type="button" onClick={download} disabled={!outputReady}>{t('imageExport.actions.download')}</button>
-        <button type="button" onClick={cancel}>{t('imageExport.actions.close')}</button>
-      </div></footer>
+        {/* A narrow dialog has only the one in the heading. */}
+        {!narrow && <button type="button" onClick={cancel}>{t('imageExport.actions.close')}</button>}
+      </div></footer>}
   </dialog>
 }

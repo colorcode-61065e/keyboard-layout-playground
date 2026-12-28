@@ -18,8 +18,8 @@ export const document = {
         svg: 'Vector image with editable text.', png: 'Pixel image.',
         pdf: 'A file for printing at actual size: 1u = 19.05mm. A large layout is split over several pages.',
       }, exportDetails: 'Export details', lossCompact: 'Some information is not kept in KLE JSON ({{count}}).',
-      reviewLoss: 'Review information not kept', blockedCompact: 'Output blocked · {{errors}} errors',
-      outputFormat: 'Output format', tomlOption: 'KLP TOML — continue editing later', formatChoice: { toml: { name: 'KLP TOML', description: 'Continue editing later' }, kle: { name: 'KLE JSON', description: 'KLE-compatible exchange' }, svg: { name: 'SVG image', description: 'Editable text' }, png: { name: 'PNG image', description: 'Pixels' }, pdf: { name: 'PDF (actual size)', description: 'Print on paper at actual size' } }, kleOption: 'KLE JSON — KLE-compatible exchange',
+      reviewLoss: 'Review information not kept', lossPending: 'Confirm what is not kept.', goToLoss: 'Review', blockedShort: 'Errors prevent the export.', blockedCompact: 'Output blocked · {{errors}} errors',
+      backToFormats: 'Back to output formats', outputFormat: 'Output format', tomlOption: 'KLP TOML — continue editing later', formatChoice: { toml: { name: 'KLP TOML', description: 'Continue editing later' }, kle: { name: 'KLE JSON', description: 'KLE-compatible exchange' }, svg: { name: 'SVG image', description: 'Editable text' }, png: { name: 'PNG image', description: 'Pixels' }, pdf: { name: 'PDF (actual size)', description: 'Print on paper at actual size' } }, kleOption: 'KLE JSON — KLE-compatible exchange',
       exportAvailability: 'Whether the export is ready', exportSummary: 'Summary of the export', outputReady: 'Output ready', outputBlocked: 'Output blocked',
       generating: 'Generating {{format}}…', regenerationRequired: 'Regeneration required', stale: 'The layout has changed. Make the output again before copying or downloading.', regenerate: 'Make it again from the latest layout', retry: 'Try again', exportFailed: 'Export failed',
       candidateCounts: '{{keys}} keys · {{groups}} groups · {{tags}} tags · {{issues}} issues', lossConfirmation: 'Confirmation of information not kept', notRequired: 'Not required', lossWarnings: '{{count}} output-specific warnings',
@@ -60,6 +60,6 @@ export const document = {
     },
     download: { started: '{{format}} download started: {{filename}}', failed: 'The file download could not be started.' },
     import: { fileReadFailed: 'The file could not be read.', validationException: 'Input validation could not be completed.', applyFailed: 'The layout could not be imported.' },
-    export: { generationFailed: 'Output generation could not be completed.', outputSelected: 'Output selected. Copy it with Ctrl/Cmd+C or the right-click menu.' },
+    export: { generationFailed: 'Output generation could not be completed.', outputSelectedNarrow: 'Output selected. The Copy button copies it too.', outputSelectedOnly: 'Output selected.', outputSelected: 'Output selected. Copy it with Ctrl/Cmd+C or the right-click menu.' },
   },
 } as const

@@ -260,15 +260,12 @@ describe('Production Export dialog', () => {
     expect(host.textContent).not.toContain('Copied to the clipboard')
   })
 
-  it('focuses the visible heading at narrow width and keeps text actions in one shared footer row', async () => {
+  it('focuses the visible heading at narrow width', async () => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: true })) })
     await mount(fixture()); await click('Export')
     const heading = host.querySelector<HTMLHeadingElement>('dialog h2')!
     expect(document.activeElement).toBe(heading)
     expect(heading.tabIndex).toBe(-1)
-    const actionRow = host.querySelector('.export-dialog-actions')!
-    expect(actionRow.querySelectorAll('button')).toHaveLength(4)
-    expect(Array.from(actionRow.querySelectorAll('button')).map(item => item.getAttribute('aria-label') ?? item.textContent))
-      .toEqual(['Select output text', 'Copy', 'Download', 'Close'])
+    expect(host.querySelector('.export-format-field')!.textContent).toContain('KLP TOML')
   })
 })

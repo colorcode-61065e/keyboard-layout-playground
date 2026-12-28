@@ -8,14 +8,13 @@ import type { TranslationKey } from '../../../shared/i18n/resources'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { useMediaQuery } from '../../../shared/ui/useMediaQuery'
 import { IssueList } from './IssueList'
+import { NARROW_DIALOG } from './narrowDialog'
 import type { PrintOptions, PrintPdfFailure, PrintPdfPreview, PrintPdfState } from './printPdfSession'
 import './printPdf.css'
 
 /** Names of the papers, the same in every language. The sizes stay with the PDF code, which loads later. */
 const PAPER_LABELS: Record<PrintPaper, string> = { a4: 'A4', a3: 'A3', letter: 'Letter' }
 const PAPERS = Object.keys(PAPER_LABELS) as PrintPaper[]
-/** The dialog's own narrow layout (io.css). */
-const NARROW_DIALOG = '(max-width: 600px), (orientation: landscape) and (max-height: 600px)'
 
 /** The image export words these for a PNG or an image. */
 const PRINT_ISSUE_KEYS: Partial<Record<ImageExportIssueCode, TranslationKey>> = {
