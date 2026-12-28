@@ -116,12 +116,14 @@ export function PrintPdfPanel({ options, onOptions, settings, onSettings, state,
       <ChoiceGroup variant="segment" label={t('printPdf.orientationLabel')} value={options.orientation}
         options={(['auto', 'portrait', 'landscape'] as const).map(orientation => ({ value: orientation, label: t(`printPdf.orientation.${orientation}`) }))}
         onChange={orientation => onOptions({ ...options, orientation })} />
-      <label className="image-export-checkbox"><input type="checkbox" checked={options.whiteBackground}
-        onChange={event => onOptions({ ...options, whiteBackground: event.target.checked })} /> {t('printPdf.whiteBackground')}</label>
-      <label className="image-export-checkbox"><input type="checkbox" checked={settings.showGroups}
-        onChange={event => onSettings({ ...settings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
-      <label className="image-export-checkbox"><input type="checkbox" checked={settings.showLegends}
-        onChange={event => onSettings({ ...settings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
+      <div className="image-export-checkboxes">
+        <label className="image-export-checkbox"><input type="checkbox" checked={options.whiteBackground}
+          onChange={event => onOptions({ ...options, whiteBackground: event.target.checked })} /> {t('printPdf.whiteBackground')}</label>
+        <label className="image-export-checkbox"><input type="checkbox" checked={settings.showGroups}
+          onChange={event => onSettings({ ...settings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
+        <label className="image-export-checkbox"><input type="checkbox" checked={settings.showLegends}
+          onChange={event => onSettings({ ...settings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
+      </div>
     </section>
     {/* Read out when the work begins and ends; the pages in between are only shown. */}
     <div className="print-status"><p ref={status} tabIndex={-1} role="status" className="visually-hidden">

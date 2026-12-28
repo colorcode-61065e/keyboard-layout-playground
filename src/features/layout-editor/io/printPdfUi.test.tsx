@@ -28,9 +28,9 @@ layout.keys = [createDefaultKey({ id: 'a', position: { x: 0, y: 0 }, primary: { 
 const preset = resolveLegendFontPreset('neutral')
 const SESSION = {}
 const initialSnapshot = { layout, revision: 1 }
-async function show(revision = 1) {
+async function show(revision = 1, shown = layout) {
   await act(async () => root.render(<StrictMode><ExportDialog session={SESSION} initialSnapshot={initialSnapshot} revision={revision}
-    getSnapshot={() => ({ layout, revision })} isCurrent={() => true} clipboardWriter={{ isPending: () => false, write: vi.fn() }} close={close}
+    getSnapshot={() => ({ layout: shown, revision })} isCurrent={() => true} clipboardWriter={{ isPending: () => false, write: vi.fn() }} close={close}
     exportLegendFont={legendFontExternalRenderSpec(preset)} exportFontPreset={preset} /></StrictMode>))
 }
 const radio = (value: string) => host.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`)
@@ -77,6 +77,21 @@ describe('PNG settings in the export dialog', () => {
     await choose('300')
     await act(async () => button('PNGプレビューを再生成')!.click())
     expect(images.generatePngImage.mock.lastCall![3]).toBe(300)
+  })
+})
+
+describe('checkboxes of the image settings', () => {
+  it('stand together in one list, a note right after its own row', async () => {
+    const untitled = createDefaultLayout({ name: '' })
+    untitled.keys = layout.keys
+    await show(1, untitled)
+    const rows = () => Array.from(host.querySelector('.image-export-checkboxes')!.children).map(row => row.textContent!.trim())
+    await choose('svg')
+    expect(rows()).toEqual(['グループを表示', '印字を表示', 'タイトルを表示', '作者名を表示'])
+    await act(async () => checkbox('タイトルを表示')!.click())
+    expect(rows()).toEqual(['グループを表示', '印字を表示', 'タイトルを表示', 'レイアウト名が空のため、タイトル領域は追加されません。', '作者名を表示'])
+    await choose('pdf')
+    expect(rows()).toHaveLength(3)
   })
 })
 
