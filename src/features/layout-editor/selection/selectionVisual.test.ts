@@ -69,6 +69,7 @@ describe('pure Editor overlay visual', () => {
       hover: { color: 'var(--ij-color-text-subtle)', widthPx: 1.5, opacity: .85 },
       selection: { color: 'var(--ij-color-accent)', widthPx: 2, opacity: 1 },
       active: { color: 'var(--ij-color-accent)', widthPx: 3, opacity: 1 },
+      anchor: { color: 'var(--ij-color-selection)', widthPx: 3, opacity: 1 },
       bounds: { color: 'var(--ij-color-accent)', widthPx: 1, dashPx: [5, 4], opacity: 1 },
     })
     expect(DEFAULT_EDITOR_OVERLAY_TOKENS).not.toBe(DEFAULT_RENDER_TOKENS)

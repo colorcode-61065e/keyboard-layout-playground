@@ -53,6 +53,12 @@ export interface MarqueeInteraction {
 
 export type MoveInteractionState = { readonly kind: 'idle' } | PendingMove | ActiveMove | MarqueeInteraction
 
+/** What a move in grid mode shows: the key that decides where the move stops, and its corner on the grid. */
+export interface MoveSnapFeedback {
+  readonly anchorKeyId: string
+  readonly corner: Point
+}
+
 interface Options {
   svg: SVGSVGElement
   keyboard: Window
@@ -62,8 +68,8 @@ interface Options {
   setSelection: (selection: SelectionState) => void
   setHover: (hover: HoverTarget) => void
   setPreview: (preview: readonly KeyGeometrySnapshot[] | undefined) => void
-  /** The corner on the grid while a move snaps to it; `undefined` when there is none to mark. */
-  setSnappedCorner?: (corner: Point | undefined) => void
+  /** Set while a move is in grid mode; `undefined` in the other modes and when the move ends. */
+  setSnapFeedback?: (feedback: MoveSnapFeedback | undefined) => void
   finishGesture: (result: GestureCommitResult) => void
   setMarqueeBounds?: (bounds: Bounds | undefined) => void
   setMovePhase?: (phase: MoveInteractionState['kind']) => void
@@ -101,7 +107,8 @@ export function attachEditorMoveInteractions(options: Options) {
   let state: MoveInteractionState = IDLE
   const showRuntime = (runtime: GestureRuntime | undefined) => {
     options.setPreview(runtime?.displayPreview)
-    options.setSnappedCorner?.(runtime?.snappedCorner)
+    options.setSnapFeedback?.(runtime?.snappedCorner && runtime.session.kind === 'move'
+      ? { anchorKeyId: runtime.session.anchorKeyId, corner: runtime.snappedCorner } : undefined)
   }
   const worldAtClient = (client: Point) => options.viewport?.clientToWorld(client) ?? clientPointToWorld(svg, client)
   const ownership = (value: MoveInteractionState): { kind: 'move' | 'marquee'; pointerId: number } | undefined => {

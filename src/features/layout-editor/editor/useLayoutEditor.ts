@@ -9,7 +9,6 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Bounds } from '../../../core/geometry/rect'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
-import type { Point } from '../../../core/model/geometry'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
@@ -25,7 +24,7 @@ import type { HoverTarget } from '../selection/interactions'
 import { useEditorSelection } from '../selection/useEditorSelection'
 import { applyGeometryCommit, redoGeometry, undoGeometry } from '../move/document'
 import { attachEditorMoveInteractions } from '../move/interactions'
-import type { MoveInteractionState } from '../move/interactions'
+import type { MoveInteractionState, MoveSnapFeedback } from '../move/interactions'
 import { projectGeometryPreview, projectPropertyPreview } from '../move/previewProjection'
 import type { InteractionCancelReason } from '../pointer/cancelReason'
 import type { PointerOwnershipController } from '../pointer/ownership'
@@ -74,7 +73,7 @@ export function useLayoutEditor(
   const [formalSession, setFormalSession] = useState(documentSession)
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
-  const [snappedCorner, setSnappedCorner] = useState<Point>()
+  const [moveSnap, setMoveSnap] = useState<MoveSnapFeedback>()
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
   const [controlGesture, setStoredControlGesture] = useState<ControlGestureAppearance>(IDLE_CONTROL)
   const [transformMode, setStoredTransformMode] = useState<TransformMode>(() =>
@@ -147,7 +146,7 @@ export function useLayoutEditor(
     setFormalSession(liveSession.current)
     resetDocument(nextLayout)
     setPreview(undefined)
-    setSnappedCorner(undefined)
+    setMoveSnap(undefined)
     setPropertyPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
@@ -239,7 +238,7 @@ export function useLayoutEditor(
       setSelection: next => { liveSelection.current = next; setSelection(next) },
       setHover,
       setPreview,
-      setSnappedCorner,
+      setSnapFeedback: setMoveSnap,
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
@@ -368,7 +367,7 @@ export function useLayoutEditor(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, snappedCorner, history, issues,
+    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, moveSnap, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty, previewDocument,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,

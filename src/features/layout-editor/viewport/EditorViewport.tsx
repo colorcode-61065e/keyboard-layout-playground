@@ -514,12 +514,12 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
     <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
     <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
-      pixelsPerU={state.pixelsPerU} />
+      pixelsPerU={state.pixelsPerU} anchorKeyId={editor.moveSnap?.anchorKeyId} />
     <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
     {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
     <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
-    <SnapCornerMarker corner={editor.snappedCorner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
+    <SnapCornerMarker corner={editor.moveSnap?.corner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
   </svg>
   const dialogBack = phoneLayout && modal?.fromMenu ? () => backToMenu(modal.kind) : undefined
   const dialogs = <>

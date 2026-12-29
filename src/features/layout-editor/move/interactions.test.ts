@@ -9,6 +9,7 @@ import { attachViewportInteractions } from '../viewport/interactions'
 import { emit, matrix, testSvg } from '../viewport/testSvg'
 import { applyMoveCommit } from './document'
 import { attachEditorMoveInteractions } from './interactions'
+import type { MoveSnapFeedback } from './interactions'
 
 function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; snapMode?: 'free' | 'grid' | 'relative-grid'; grid?: { x: number; y: number }; multiSelect?: boolean
   onKeyTap?: (tap: { keyId: string; pointerType: string; wasSelected: boolean }) => void } = {}) {
@@ -31,7 +32,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
   const groupAreas = [{ groupId: 'g', bounds: { x: .8, y: -.5, width: 3.7, height: 2.8 } }]
   let selection: SelectionState = selectKeys(layout.keys, options.selected ?? [])
   let preview: readonly KeyGeometrySnapshot[] | undefined
-  let snappedCorner: { x: number; y: number } | undefined
+  let snapFeedback: MoveSnapFeedback | undefined
   let history = createHistory()
   let hover: unknown
   let viewport = createDefaultViewport()
@@ -42,7 +43,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
   const controller = attachEditorMoveInteractions({ svg, keyboard: keyboard as unknown as Window,
     getLayout: () => layout, getGroupAreas: () => groupAreas, getSelection: () => selection,
     setSelection: next => { selection = next }, setHover: next => { hover = next },
-    setPreview: next => { preview = next }, setSnappedCorner: next => { snappedCorner = next }, setMovePhase: phase => phases.push(phase),
+    setPreview: next => { preview = next }, setSnapFeedback: next => { snapFeedback = next }, setMovePhase: phase => phases.push(phase),
     getMultiSelectMode: () => options.multiSelect ?? false, onKeyTap: options.onKeyTap,
     finishGesture: result => { const next = applyMoveCommit(layout, history, result); layout = next.layout; history = next.history },
     isEditorFocused: () => true })
@@ -52,7 +53,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
       clientX: ctm.a * world.x + ctm.c * world.y + ctm.e,
       clientY: ctm.b * world.x + ctm.d * world.y + ctm.f, ...extras })
   return { svg, raw, keyboard, controller, pointer, phases, layout: () => layout, selection: () => selection,
-    preview: () => preview, snappedCorner: () => snappedCorner, history: () => history, hover: () => hover, viewport: () => viewport,
+    preview: () => preview, snappedCorner: () => snapFeedback?.corner, anchorKeyId: () => snapFeedback?.anchorKeyId, history: () => history, hover: () => hover, viewport: () => viewport,
     detach: () => { controller.detach(); detachViewport() } }
 }
 
@@ -111,6 +112,29 @@ describe('mark on the corner that is on the grid', () => {
     h.pointer('pointermove', { x: .3, y: .5 })
     expect(h.preview()).toBeDefined()
     expect(h.snappedCorner()).toBeUndefined()
+    expect(h.anchorKeyId()).toBeUndefined()
+  })
+  it.each(['pointerup', 'pointercancel', 'Escape', 'blur'] as const)('names the dragged key, not the active one, until %s', end => {
+    const h = setup({ snapMode: 'grid', selected: ['a', 'adjacent'] })
+    const active = h.selection().activeKeyId
+    const dragged = active === 'a' ? { id: 'adjacent', x: 7.5 } : { id: 'a', x: -.5 }
+    h.pointer('pointerdown', { x: dragged.x, y: .5 })
+    expect(h.anchorKeyId()).toBeUndefined()
+    h.pointer('pointermove', { x: dragged.x + .5, y: .5 })
+    expect(h.anchorKeyId()).toBe(dragged.id)
+    expect(h.selection().activeKeyId).toBe(active)
+    expect(active).not.toBe(dragged.id)
+    if (end === 'blur') h.keyboard.dispatchEvent(new Event('blur'))
+    else if (end === 'Escape') h.keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Escape' }))
+    else h.pointer(end, { x: dragged.x + .5, y: .5 })
+    expect(h.anchorKeyId()).toBeUndefined()
+  })
+  it('names the active key when a group is dragged by its label', () => {
+    const h = setup({ snapMode: 'grid' })
+    h.pointer('pointerdown', { x: .9, y: -.4 })
+    h.pointer('pointermove', { x: 1.4, y: -.4 })
+    expect(h.anchorKeyId()).toBe(h.selection().activeKeyId)
+    expect(['b', 'c']).toContain(h.anchorKeyId())
   })
 })
 
