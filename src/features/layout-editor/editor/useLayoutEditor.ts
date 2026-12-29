@@ -9,6 +9,7 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Bounds } from '../../../core/geometry/rect'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
+import type { Point } from '../../../core/model/geometry'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
@@ -73,6 +74,7 @@ export function useLayoutEditor(
   const [formalSession, setFormalSession] = useState(documentSession)
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
+  const [snappedCorner, setSnappedCorner] = useState<Point>()
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
   const [controlGesture, setStoredControlGesture] = useState<ControlGestureAppearance>(IDLE_CONTROL)
   const [transformMode, setStoredTransformMode] = useState<TransformMode>(() =>
@@ -145,6 +147,7 @@ export function useLayoutEditor(
     setFormalSession(liveSession.current)
     resetDocument(nextLayout)
     setPreview(undefined)
+    setSnappedCorner(undefined)
     setPropertyPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
@@ -236,6 +239,7 @@ export function useLayoutEditor(
       setSelection: next => { liveSelection.current = next; setSelection(next) },
       setHover,
       setPreview,
+      setSnappedCorner,
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
@@ -364,7 +368,7 @@ export function useLayoutEditor(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
+    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, snappedCorner, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty, previewDocument,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,

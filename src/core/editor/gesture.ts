@@ -31,13 +31,15 @@ export type GestureSession = SessionBase & (
 )
 
 export type GestureCandidate =
-  | { readonly valid: true; readonly geometry: readonly KeyGeometrySnapshot[] }
+  | { readonly valid: true; readonly geometry: readonly KeyGeometrySnapshot[]; readonly snappedCorner?: Point }
   | Extract<ResizePreviewResult, { valid: false }>
 
 export interface GestureRuntime {
   readonly session: GestureSession
   readonly displayPreview: readonly KeyGeometrySnapshot[]
   readonly candidateValid: boolean
+  /** The corner on the grid (World, after the move). Only while moving in `grid` mode. */
+  readonly snappedCorner?: Point
 }
 
 export type GestureCommitResult =
@@ -46,6 +48,12 @@ export type GestureCommitResult =
 
 function requireFinitePoint(point: Point): void {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) throw new RangeError('Expected a finite World pointer')
+}
+
+function runtimeOf(session: GestureSession, candidate: GestureCandidate, fallback: readonly KeyGeometrySnapshot[]): GestureRuntime {
+  if (!candidate.valid) return { session, candidateValid: false, displayPreview: fallback }
+  return { session, candidateValid: true, displayPreview: candidate.geometry,
+    ...(candidate.snappedCorner ? { snappedCorner: candidate.snappedCorner } : {}) }
 }
 
 /** Captures owned immutable start geometry. Caller replaces/drops this runtime on finish. */
@@ -87,8 +95,7 @@ export function beginGesture(
       break
   }
   const frozenSession = Object.freeze(session)
-  const candidate = evaluateGesture(frozenSession, pointerStart)
-  return { session: frozenSession, candidateValid: candidate.valid, displayPreview: candidate.valid ? candidate.geometry : startSnapshots }
+  return runtimeOf(frozenSession, evaluateGesture(frozenSession, pointerStart), startSnapshots)
 }
 
 /** The sole candidate evaluation path: no display preview or prior candidate is an input. */
@@ -101,7 +108,11 @@ export function evaluateGesture(session: GestureSession, pointerCurrent: Point):
   requireFinitePoint(pointerCurrent)
   let geometry: readonly KeyGeometrySnapshot[]
   switch (session.kind) {
-    case 'move': geometry = previewMove(startSnapshots, pointerStart, pointerCurrent, session); break
+    case 'move': {
+      const move = previewMove(startSnapshots, pointerStart, pointerCurrent, session)
+      return { valid: true, geometry: snapshotGeometry(move.geometry),
+        ...(move.snappedCorner ? { snappedCorner: Object.freeze(move.snappedCorner) } : {}) }
+    }
     case 'rotate-individual': geometry = rotateKeysIndividually(startSnapshots, session.anchor, session.referenceKeyId, pointerStart, pointerCurrent); break
     case 'rotate-selection': geometry = previewRotation(startSnapshots, pointerStart, pointerCurrent, session.pivot); break
   }
@@ -109,8 +120,7 @@ export function evaluateGesture(session: GestureSession, pointerCurrent: Point):
 }
 
 export function updateGesture(runtime: GestureRuntime, pointerCurrent: Point): GestureRuntime {
-  const candidate = evaluateGesture(runtime.session, pointerCurrent)
-  return { session: runtime.session, candidateValid: candidate.valid, displayPreview: candidate.valid ? candidate.geometry : runtime.displayPreview }
+  return runtimeOf(runtime.session, evaluateGesture(runtime.session, pointerCurrent), runtime.displayPreview)
 }
 
 export function cancelGesture(runtime: GestureRuntime): GestureCommitResult {

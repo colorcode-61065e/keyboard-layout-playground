@@ -24,7 +24,7 @@ it.each(['grid', 'relative-grid', 'free'] as const)('18 by 17mm %s keeps one Anc
     createDefaultKey({ id: 'b', position: { x: .03, y: -.07 }, primary: { width: .9, height: 1 } })]
   const start = { x: 4, y: -5 }, end = { x: 5.6, y: -6.4 }
   const delta = { x: end.x - start.x, y: end.y - start.y }
-  const moved = previewMove(keys, start, end, { gridSpacing: spacing, snapMode, anchorKeyId: 'b' })
+  const moved = previewMove(keys, start, end, { gridSpacing: spacing, snapMode, anchorKeyId: 'b' }).geometry
   const expected = snapMode === 'free' ? delta : snapMode === 'relative-grid' ? snapPoint(delta, spacing)
     : { x: snapScalar(keys[1].position.x + delta.x, spacing.x) - keys[1].position.x,
       y: snapScalar(keys[1].position.y + delta.y, spacing.y) - keys[1].position.y }
@@ -63,7 +63,7 @@ it('property: rectangular snap is on each axis grid and shared movement preserve
     for (const axis of ['x', 'y'] as const) expect(snapped[axis] / gridSpacing[axis]).toBeCloseTo(Math.round(snapped[axis] / gridSpacing[axis]), 10)
     const keys = [a, b].map((position, i) => createDefaultKey({ id: String(i), position, primary: { width: 1, height: 1 } }))
     for (const snapMode of ['grid', 'relative-grid', 'free'] as const) {
-      const moved = previewMove(keys, { x: 0, y: 0 }, delta, { gridSpacing, snapMode, anchorKeyId: '1' })
+      const moved = previewMove(keys, { x: 0, y: 0 }, delta, { gridSpacing, snapMode, anchorKeyId: '1' }).geometry
       expect(moved[0].position.x - moved[1].position.x).toBeCloseTo(a.x - b.x, 10)
       expect(moved[0].position.y - moved[1].position.y).toBeCloseTo(a.y - b.y, 10)
     }

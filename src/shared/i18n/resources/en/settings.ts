@@ -30,7 +30,7 @@ export const settings = {
     snap: {
       mode: 'Snap mode',
       description: {
-        grid: 'New keys and moved keys snap their reference position to the grid. Switching modes does not move keys already on the canvas; the next move snaps the anchor key to the nearest grid point. Multi-selections and groups keep their relative arrangement and move together.',
+        grid: 'New keys and moved keys snap the nearest of their four corners to the grid. Switching modes does not move keys already on the canvas; the next move snaps a corner of the key you drag. Multi-selections and groups keep their relative arrangement and move together.',
         relativeGrid: 'Existing keys keep their current offset from the grid; only the movement distance snaps to the grid spacing. Switching modes does not move existing keys. New keys snap to the grid just like Grid mode.',
         free: 'No grid snapping is applied. Keys move and are placed freely. Switching modes does not move keys already on the canvas.',
       },

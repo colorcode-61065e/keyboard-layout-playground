@@ -1,8 +1,10 @@
 import { computeSelectionBounds } from '../../../core/geometry/selection'
+import type { Point } from '../../../core/model/geometry'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { computeSilhouette } from '../../../core/rendering/silhouette'
 import type { GroupVisual, KeySilhouette } from '../../../core/rendering/types'
+import { DEFAULT_EDITOR_CONTROL_TOKENS as CONTROL_TOKENS } from '../controls/tokens'
 import type { HoverTarget } from './interactions'
 
 export interface EditorOverlayTokens {
@@ -35,6 +37,18 @@ export interface EditorOverlayVisual {
   readonly groupHover?: { readonly group: GroupVisual; readonly color: string; readonly strokeWidth: number; readonly opacity: number }
   readonly selectionBounds?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number;
     readonly color: string; readonly strokeWidth: number; readonly dash: readonly number[]; readonly opacity: number }
+}
+
+export interface SnapCornerVisual {
+  readonly center: Point
+  readonly radius: number
+  readonly strokeWidth: number
+}
+
+/** Mark on the corner that is on the grid: the size of the pivot marker, the same on screen at any zoom. */
+export function computeSnapCornerVisual(corner: Point, pixelsPerU: number): SnapCornerVisual {
+  return { center: corner, radius: CONTROL_TOKENS.pivotMarkerSizePx / 2 / pixelsPerU,
+    strokeWidth: CONTROL_TOKENS.guideWidthPx / pixelsPerU }
 }
 
 /** Pure Editor visual calculation; zero inset/radius preserves the Formal shape union exactly. */

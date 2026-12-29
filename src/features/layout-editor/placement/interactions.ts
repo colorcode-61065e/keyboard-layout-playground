@@ -5,8 +5,8 @@ import { createKeyFromPalettePreset } from '../palette/presets'
 import type { KeyPalettePreset } from '../palette/presets'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
-import { createPlacementSnapshot, placementPosition } from './placement'
-import type { PlacementSnapshot } from './placement'
+import { createPlacementSnapshot, placementCandidate } from './placement'
+import type { PlacementCandidate, PlacementSnapshot } from './placement'
 import { liftedTouchClientPoint, touchPaletteIntent } from './touchPlacement'
 import type { TouchPaletteIntent } from './touchPlacement'
 import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
@@ -15,6 +15,8 @@ export interface PlacementAppearance {
   readonly phase: 'idle' | 'armed' | 'pending-drag' | 'drag' | 'placing'
   readonly preset?: KeyPalettePreset
   readonly previewKey?: Key
+  /** The preview key's corner that is on the grid (World). */
+  readonly snappedCorner?: Point
 }
 interface PointerPlacement {
   readonly pointerId: number
@@ -104,7 +106,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     showArmed()
     return true
   }
-  const positionAt = (actual: Point): Point | undefined => {
+  const candidateAt = (actual: Point): PlacementCandidate | undefined => {
     if (!snapshot || !onCanvas(actual)) return undefined
     try {
       let effective = actual
@@ -116,15 +118,16 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
         effective = lifted
       }
       const world = options.viewport?.clientToWorld(effective) ?? clientPointToWorld(svg, effective)
-      return world ? placementPosition(snapshot, world) : undefined
+      return world ? placementCandidate(snapshot, world) : undefined
     } catch { return undefined }
   }
   const previewAt = (actual: Point) => {
     if (!snapshot) return
-    const position = positionAt(actual)
+    const candidate = candidateAt(actual)
     const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
     show({ phase, preset: snapshot.preset,
-      ...(position ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', position) } : {}) })
+      ...(candidate ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', candidate.position) } : {}),
+      ...(candidate?.snappedCorner ? { snappedCorner: candidate.snappedCorner } : {}) })
   }
   const discardTouchIntent = () => {
     const current = pointer
@@ -243,7 +246,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
       return
     }
     const finalSnapshot = snapshot
-    const position = positionAt(current.currentClient)
+    const position = candidateAt(current.currentClient)?.position
     const completedGeneration = ++generation
     clear()
     // SVG pointerup capture guards clear before the single Document transaction.

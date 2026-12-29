@@ -102,8 +102,8 @@ it('shows raw multiline layout metadata in the independent localized overview an
 })
 it('renders the selected Snap behavior, common position-only note, and unchanged enum values in both locales', () => {
   for (const [locale, title, open, help] of [
-    ['en', 'Snap mode', 'Open Settings Snap mode', 'New keys and moved keys snap their reference position to the grid.'],
-    ['ja', 'スナップモード', '設定「スナップモード」を開く', '新規配置と移動後の基準位置をグリッドに合わせます。'],
+    ['en', 'Snap mode', 'Open Settings Snap mode', 'New keys and moved keys snap the nearest of their four corners to the grid.'],
+    ['ja', 'スナップモード', '設定「スナップモード」を開く', '新規配置と移動で、キーの4つの角のうち、いちばん近いものがグリッドに吸着します。'],
   ] as const) {
     const layout = createSettingsShowcaseLayout()
     const root = renderInLocale(locale, <EditorSettingsContent open={undefined} onOpenChange={vi.fn()} layout={layout}
@@ -126,7 +126,7 @@ it('renders the selected Snap behavior, common position-only note, and unchanged
   }
 })
 it.each([
-  ['grid', 'the next move snaps the anchor key', '次に移動すると基準キーが最寄りのグリッドへ吸着'],
+  ['grid', 'the next move snaps a corner of the key you drag', '次に移動すると、つかんだキーの角が吸着します'],
   ['relative-grid', 'only the movement distance snaps', '移動量だけをグリッド刻みに合わせます'],
   ['free', 'Keys move and are placed freely', '自由に移動・配置します'],
 ] as const)('describes %s without changing its selected value', (mode, english, japanese) => {

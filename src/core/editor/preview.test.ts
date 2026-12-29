@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { pointsAlmostEqual, subtractPoints } from '../geometry/point'
 import { keyAnchorWorld, rotateKeysIndividually } from '../geometry/rotation'
-import { selectionAnchors } from '../geometry/selection'
+import { keyPrimaryWorldVertices, selectionAnchors } from '../geometry/selection'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
 import { previewMove, previewRotation } from './preview'
 import type { MovePreviewOptions } from './preview'
@@ -13,13 +13,17 @@ const keys: KeyGeometrySnapshot[] = [
 ]
 const pointerStart = { x: -1, y: 2 }
 const pointerEnd = { x: -0.87, y: 1.87 }
+const radians = (degrees: number) => degrees * Math.PI / 180
+// The top-right vertex of each key is the nearest to the grid after the raw move: (1.391, -0.377) for b, (-0.008, 3.468) for a.
+const topRightB = { x: 0.03 + 1.25 * Math.cos(radians(350)), y: -0.03 + 1.25 * Math.sin(radians(350)) }
+const topRightA = { x: -2.07 + 2 * Math.cos(radians(15)), y: 3.08 + 2 * Math.sin(radians(15)) }
 const options: MovePreviewOptions = { snapMode: 'grid', gridSpacing: { x: 0.125, y: 0.125 }, anchorKeyId: 'b' }
 
 describe('Move preview (§8, §12.2)', () => {
   it.each([
-    ['free', 0.13, -0.13], ['grid', 0.095, -0.095], ['relative-grid', 0.125, -0.125],
+    ['free', 0.13, -0.13], ['grid', 1.375 - topRightB.x, -0.375 - topRightB.y], ['relative-grid', 0.125, -0.125],
   ] as const)('%s applies one translation to all off-grid keys', (snapMode, x, y) => {
-    const after = previewMove(keys, pointerStart, pointerEnd, { ...options, snapMode })
+    const { geometry: after, snappedCorner } = previewMove(keys, pointerStart, pointerEnd, { ...options, snapMode })
     after.forEach((key, i) => {
       expect(pointsAlmostEqual(subtractPoints(key.position, keys[i].position), { x, y })).toBe(true)
       expect(key.rotation).toBe(keys[i].rotation)
@@ -28,16 +32,17 @@ describe('Move preview (§8, §12.2)', () => {
     })
     expect(pointsAlmostEqual(subtractPoints(after[0].position, after[1].position), subtractPoints(keys[0].position, keys[1].position))).toBe(true)
     if (snapMode === 'grid') {
-      expect(after[1].position).toEqual({ x: 0.125, y: -0.125 })
+      expect(pointsAlmostEqual(snappedCorner!, { x: 1.375, y: -0.375 })).toBe(true)
+      expect(pointsAlmostEqual(keyPrimaryWorldVertices(after[1])[1], snappedCorner!)).toBe(true)
       // Non-anchor A stays off grid; snapping it independently would break the pair.
       expect(Math.abs(after[0].position.x / 0.125 - Math.round(after[0].position.x / 0.125))).toBeGreaterThan(0.1)
-    }
+    } else expect(snappedCorner).toBeUndefined()
   })
   it('uses the explicit Anchor Key rather than the first key', () => {
-    const after = previewMove(keys, pointerStart, pointerEnd, { ...options, anchorKeyId: 'a' })
-    expect(after[0].position).toEqual({ x: -2, y: 3 })
-    expect(pointsAlmostEqual(subtractPoints(after[1].position, keys[1].position), { x: 0.07, y: -0.08 })).toBe(true)
-    expect(after).not.toEqual(previewMove(keys, pointerStart, pointerEnd, options))
+    const after = previewMove(keys, pointerStart, pointerEnd, { ...options, anchorKeyId: 'a' }).geometry
+    expect(pointsAlmostEqual(keyPrimaryWorldVertices(after[0])[1], { x: 0, y: 3.5 })).toBe(true)
+    expect(pointsAlmostEqual(subtractPoints(after[1].position, keys[1].position), { x: -topRightA.x, y: 3.5 - topRightA.y })).toBe(true)
+    expect(after).not.toEqual(previewMove(keys, pointerStart, pointerEnd, options).geometry)
   })
   it.each(['free', 'grid', 'relative-grid'] as const)('rejects missing Anchor Key for %s, including empty targets', snapMode => {
     for (const targets of [keys, []]) {
@@ -58,7 +63,7 @@ describe('Move preview (§8, §12.2)', () => {
     const point = fc.record({ x: coordinate, y: coordinate })
     fc.assert(fc.property(point, point, point, point, fc.constantFrom('free', 'grid', 'relative-grid'), (a, b, start, end, snapMode) => {
       const before = [{ ...keys[0], position: a }, { ...keys[1], position: b }]
-      const after = previewMove(before, start, end, { ...options, snapMode })
+      const after = previewMove(before, start, end, { ...options, snapMode }).geometry
       expect(pointsAlmostEqual(subtractPoints(after[0].position, after[1].position), subtractPoints(a, b))).toBe(true)
       expect(pointsAlmostEqual(subtractPoints(after[0].position, a), subtractPoints(after[1].position, b))).toBe(true)
     }), { seed: 20260909, numRuns: 1000 })

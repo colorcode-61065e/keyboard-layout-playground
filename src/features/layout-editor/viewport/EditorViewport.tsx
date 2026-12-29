@@ -23,6 +23,7 @@ import { IconTooltips } from '../../../shared/ui/IconTooltips'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
+import { SnapCornerMarker } from '../selection/SnapCornerMarker'
 import type { HoverTarget } from '../selection/interactions'
 import { useLayoutEditor } from '../editor/useLayoutEditor'
 import { EditorControlOverlay } from '../controls/EditorControlOverlay'
@@ -518,6 +519,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
     <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
+    <SnapCornerMarker corner={editor.snappedCorner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
   </svg>
   const dialogBack = phoneLayout && modal?.fromMenu ? () => backToMenu(modal.kind) : undefined
   const dialogs = <>

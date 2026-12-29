@@ -77,6 +77,23 @@ describe('single placement interaction ownership', () => {
     await flush()
     expect(h.commit).toHaveBeenCalledWith(expect.anything(), { x: 2, y: 2 })
   })
+  it('reports the snapped corner with the preview only, and none in free mode', () => {
+    const h = setup()
+    h.layout.editor.gridSpacing = { x: .75, y: .75 }
+    h.controller.arm(preset())
+    expect(h.controller.getAppearance().snappedCorner).toBeUndefined()
+    // Pointer at World (1, 0.5): the raw key is at (0.5, 0), and its right side is on 1.5.
+    h.pointer('pointermove', 464, 272)
+    expect(h.controller.getAppearance()).toMatchObject({ previewKey: { position: { x: .5, y: 0 } }, snappedCorner: { x: 1.5, y: 0 } })
+    h.pointer('pointerdown', 464, 272)
+    h.pointer('pointerup', 464, 272)
+    expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
+    h.layout.editor.snapMode = 'free'
+    h.controller.arm(preset())
+    h.pointer('pointermove', 464, 272)
+    expect(h.controller.getAppearance().previewKey).toBeDefined()
+    expect(h.controller.getAppearance().snappedCorner).toBeUndefined()
+  })
   it('keeps preview independent from event count, Document and production IDs', async () => {
     const h = setup()
     const before = structuredClone(h.layout)

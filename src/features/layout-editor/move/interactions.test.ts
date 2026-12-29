@@ -31,6 +31,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
   const groupAreas = [{ groupId: 'g', bounds: { x: .8, y: -.5, width: 3.7, height: 2.8 } }]
   let selection: SelectionState = selectKeys(layout.keys, options.selected ?? [])
   let preview: readonly KeyGeometrySnapshot[] | undefined
+  let snappedCorner: { x: number; y: number } | undefined
   let history = createHistory()
   let hover: unknown
   let viewport = createDefaultViewport()
@@ -41,7 +42,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
   const controller = attachEditorMoveInteractions({ svg, keyboard: keyboard as unknown as Window,
     getLayout: () => layout, getGroupAreas: () => groupAreas, getSelection: () => selection,
     setSelection: next => { selection = next }, setHover: next => { hover = next },
-    setPreview: next => { preview = next }, setMovePhase: phase => phases.push(phase),
+    setPreview: next => { preview = next }, setSnappedCorner: next => { snappedCorner = next }, setMovePhase: phase => phases.push(phase),
     getMultiSelectMode: () => options.multiSelect ?? false, onKeyTap: options.onKeyTap,
     finishGesture: result => { const next = applyMoveCommit(layout, history, result); layout = next.layout; history = next.history },
     isEditorFocused: () => true })
@@ -51,7 +52,7 @@ function setup(options: { selected?: string[]; ctm?: ReturnType<typeof matrix>; 
       clientX: ctm.a * world.x + ctm.c * world.y + ctm.e,
       clientY: ctm.b * world.x + ctm.d * world.y + ctm.f, ...extras })
   return { svg, raw, keyboard, controller, pointer, phases, layout: () => layout, selection: () => selection,
-    preview: () => preview, history: () => history, hover: () => hover, viewport: () => viewport,
+    preview: () => preview, snappedCorner: () => snappedCorner, history: () => history, hover: () => hover, viewport: () => viewport,
     detach: () => { controller.detach(); detachViewport() } }
 }
 
@@ -85,6 +86,31 @@ describe('key taps reported to the page', () => {
     h.pointer('pointerup', { x: -.5, y: .5 }, touch)
     expect(onKeyTap).not.toHaveBeenCalled()
     expect(h.selection().selectedKeyIds).toEqual(['adjacent'])
+  })
+})
+
+describe('mark on the corner that is on the grid', () => {
+  it.each(['pointerup', 'pointercancel', 'Escape', 'blur'] as const)('follows a grid move and goes away on %s', end => {
+    const h = setup({ snapMode: 'grid', grid: { x: .75, y: .75 } })
+    h.pointer('pointerdown', { x: -.5, y: .5 })
+    expect(h.snappedCorner()).toBeUndefined()
+    h.pointer('pointermove', { x: -.25, y: .5 })
+    expect(h.snappedCorner()).toEqual({ x: -.75, y: 0 })
+    // The left side is 0.35u from the grid here, and the right side 0.15u.
+    h.pointer('pointermove', { x: .1, y: .5 })
+    expect(h.snappedCorner()).toEqual({ x: .75, y: 0 })
+    expect(h.preview()?.[0].position).toEqual({ x: -.25, y: 0 })
+    if (end === 'blur') h.keyboard.dispatchEvent(new Event('blur'))
+    else if (end === 'Escape') h.keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code: 'Escape' }))
+    else h.pointer(end, { x: .1, y: .5 })
+    expect(h.snappedCorner()).toBeUndefined()
+  })
+  it.each(['free', 'relative-grid'] as const)('is not shown in %s mode', snapMode => {
+    const h = setup({ snapMode })
+    h.pointer('pointerdown', { x: -.5, y: .5 })
+    h.pointer('pointermove', { x: .3, y: .5 })
+    expect(h.preview()).toBeDefined()
+    expect(h.snappedCorner()).toBeUndefined()
   })
 })
 
