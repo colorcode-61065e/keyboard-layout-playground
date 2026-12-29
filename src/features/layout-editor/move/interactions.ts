@@ -53,6 +53,12 @@ export interface MarqueeInteraction {
 
 export type MoveInteractionState = { readonly kind: 'idle' } | PendingMove | ActiveMove | MarqueeInteraction
 
+/** What a move in grid mode shows: the key that decides where the move stops, and its corner on the grid. */
+export interface MoveSnapFeedback {
+  readonly anchorKeyId: string
+  readonly corner: Point
+}
+
 interface Options {
   svg: SVGSVGElement
   keyboard: Window
@@ -62,6 +68,8 @@ interface Options {
   setSelection: (selection: SelectionState) => void
   setHover: (hover: HoverTarget) => void
   setPreview: (preview: readonly KeyGeometrySnapshot[] | undefined) => void
+  /** Set while a move is in grid mode; `undefined` in the other modes and when the move ends. */
+  setSnapFeedback?: (feedback: MoveSnapFeedback | undefined) => void
   finishGesture: (result: GestureCommitResult) => void
   setMarqueeBounds?: (bounds: Bounds | undefined) => void
   setMovePhase?: (phase: MoveInteractionState['kind']) => void
@@ -97,6 +105,11 @@ export function attachEditorMoveInteractions(options: Options) {
   const { svg, keyboard } = options
   const viewportPanPointers = new Set<number>()
   let state: MoveInteractionState = IDLE
+  const showRuntime = (runtime: GestureRuntime | undefined) => {
+    options.setPreview(runtime?.displayPreview)
+    options.setSnapFeedback?.(runtime?.snappedCorner && runtime.session.kind === 'move'
+      ? { anchorKeyId: runtime.session.anchorKeyId, corner: runtime.snappedCorner } : undefined)
+  }
   const worldAtClient = (client: Point) => options.viewport?.clientToWorld(client) ?? clientPointToWorld(svg, client)
   const ownership = (value: MoveInteractionState): { kind: 'move' | 'marquee'; pointerId: number } | undefined => {
     if (isMarquee(value)) return { kind: 'marquee', pointerId: value.pointerId }
@@ -137,7 +150,7 @@ export function attachEditorMoveInteractions(options: Options) {
     if (current.kind === 'idle') return false
     autoPan?.stop()
     transition(IDLE)
-    options.setPreview(undefined)
+    showRuntime(undefined)
     options.setHover(undefined)
     if (isMarquee(current)) {
       options.setSelection(current.selectionAtPointerDown)
@@ -165,14 +178,14 @@ export function attachEditorMoveInteractions(options: Options) {
     transition(active)
     svg.setPointerCapture(pending.pointerId)
     options.setHover(undefined)
-    options.setPreview(runtime.displayPreview)
+    showRuntime(runtime)
     return active
   }
   const complete = (active: ActiveMove, pointerCurrent: Point | undefined, event?: PointerEvent) => {
     autoPan?.stop()
     const result = pointerCurrent === undefined ? cancelGesture(active.runtime) : commitGesture(active.runtime, pointerCurrent)
     transition(IDLE)
-    options.setPreview(undefined)
+    showRuntime(undefined)
     release(active.pending.pointerId)
     options.finishGesture(result)
     if (event) hoverAt(event)
@@ -190,7 +203,7 @@ export function attachEditorMoveInteractions(options: Options) {
     if (!world) return
     const runtime = updateGesture(state.runtime, world)
     transition({ ...state, runtime })
-    options.setPreview(runtime.displayPreview)
+    showRuntime(runtime)
   }
   const autoPan = options.viewport ? createEdgeAutoPanDriver({
     viewport: options.viewport,

@@ -18,6 +18,13 @@ export function keyWorldVertices(key: KeyGeometrySnapshot): Point[] {
     boundsVertices(rect).map(point => localToWorld(point, key.position, key.rotation)))
 }
 
+/** The four vertices of the Primary Rectangle, clockwise from the rotation origin (its Local top-left). */
+export function keyPrimaryWorldVertices(key: KeyGeometrySnapshot): Point[] {
+  const { width, height } = key.shape.primary
+  return boundsVertices({ minX: 0, minY: 0, maxX: width, maxY: height })
+    .map(point => localToWorld(point, key.position, key.rotation))
+}
+
 export function keyWorldBounds(key: KeyGeometrySnapshot): Bounds {
   // A valid Key always has the four primary vertices.
   return pointsBounds(keyWorldVertices(key))!

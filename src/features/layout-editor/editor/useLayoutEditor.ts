@@ -24,7 +24,7 @@ import type { HoverTarget } from '../selection/interactions'
 import { useEditorSelection } from '../selection/useEditorSelection'
 import { applyGeometryCommit, redoGeometry, undoGeometry } from '../move/document'
 import { attachEditorMoveInteractions } from '../move/interactions'
-import type { MoveInteractionState } from '../move/interactions'
+import type { MoveInteractionState, MoveSnapFeedback } from '../move/interactions'
 import { projectGeometryPreview, projectPropertyPreview } from '../move/previewProjection'
 import type { InteractionCancelReason } from '../pointer/cancelReason'
 import type { PointerOwnershipController } from '../pointer/ownership'
@@ -73,6 +73,7 @@ export function useLayoutEditor(
   const [formalSession, setFormalSession] = useState(documentSession)
   const [marquee, setMarqueeBounds] = useState<Bounds>()
   const [preview, setPreview] = useState<readonly KeyGeometrySnapshot[]>()
+  const [moveSnap, setMoveSnap] = useState<MoveSnapFeedback>()
   const [movePhase, setStoredMovePhase] = useState<MoveInteractionState['kind']>('idle')
   const [controlGesture, setStoredControlGesture] = useState<ControlGestureAppearance>(IDLE_CONTROL)
   const [transformMode, setStoredTransformMode] = useState<TransformMode>(() =>
@@ -145,6 +146,7 @@ export function useLayoutEditor(
     setFormalSession(liveSession.current)
     resetDocument(nextLayout)
     setPreview(undefined)
+    setMoveSnap(undefined)
     setPropertyPreview(undefined)
     setMovePhase('idle')
     setControlGesture(IDLE_CONTROL)
@@ -236,6 +238,7 @@ export function useLayoutEditor(
       setSelection: next => { liveSelection.current = next; setSelection(next) },
       setHover,
       setPreview,
+      setSnapFeedback: setMoveSnap,
       finishGesture,
       setMovePhase,
       setMarqueeBounds,
@@ -364,7 +367,7 @@ export function useLayoutEditor(
 
   const interactionActive = movePhase !== 'idle' || controlGesture.kind !== 'idle'
   return {
-    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, history, issues,
+    formalLayout, formalSession, documentRevision, effectiveLayout, visual, selection, hover, movePhase, marquee, moveSnap, history, issues,
     transformMode, anchor, controls, controlGesture, controlHover, interactionActive,
     setTransformMode, setAnchor, applyNumericResize, applyNumericRotation, applyKeyProperty, previewKeyProperty, previewDocument,
     applyDocumentOperation, applyBulkKeyProperties, selectKeyIds, isInteractionActive,

@@ -59,3 +59,18 @@ it('renders Group hover from GroupVisual bounds without adding it to Artwork geo
   expect(overlay).toContain('stroke-width="0.0234375"')
   expect(overlay).not.toContain('data-overlay-key-id')
 })
+it('adds the anchor outline over the others without changing them, also when it is not the active Key', () => {
+  const layout = createDefaultLayout({ name: 'Anchor outline' })
+  layout.keys = ['dragged', 'active'].map((id, index) =>
+    createDefaultKey({ id, position: { x: index, y: 0 }, primary: { width: 1, height: 1 } }))
+  const draw = (anchorKeyId?: string) => renderToStaticMarkup(<EditorSelectionOverlay layout={layout} groups={[]}
+    selection={{ selectedKeyIds: ['dragged', 'active'], activeKeyId: 'active' }} hover={undefined} pixelsPerU={64} anchorKeyId={anchorKeyId} />)
+  const without = draw()
+  const anchor = draw('dragged')
+  expect(without).not.toContain('data-overlay-anchor-key-id')
+  const outline = /<path data-overlay-anchor-key-id="dragged"[^>]*><\/path>/.exec(anchor)![0]
+  expect(outline).toContain('stroke="var(--ij-color-selection)" stroke-width="0.046875"')
+  expect(anchor.replace(outline, '')).toBe(without)
+  // Last, so neither the next key's outline nor the selection box covers it.
+  expect(anchor.endsWith(outline + '</g>')).toBe(true)
+})

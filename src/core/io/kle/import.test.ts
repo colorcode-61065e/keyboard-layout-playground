@@ -389,7 +389,7 @@ describe('KLE integration with existing Core', () => {
     const snapshots = snapshotGeometry(keys)
     expect(keyWorldBounds(snapshots[1])).toEqual(keyWorldBounds(keys[1]))
     expect(snapshots[1]).not.toHaveProperty('kleRoundTrip')
-    const moved = previewMove(keys, { x: 0, y: 0 }, { x: .123456789, y: -.25 }, { snapMode: 'free', gridSpacing: { x: .25, y: .25 }, anchorKeyId: 'key-1' })
+    const moved = previewMove(keys, { x: 0, y: 0 }, { x: .123456789, y: -.25 }, { snapMode: 'free', gridSpacing: { x: .25, y: .25 }, anchorKeyId: 'key-1' }).geometry
     expect(moved[1].position.x).toBe(keys[1].position.x + .123456789)
     const rotated = previewRotation(keys, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: 0 })
     expect(rotated[1].rotation).toBe(105)

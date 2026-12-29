@@ -1,6 +1,7 @@
 import type { GridSpacing } from '../units/measurement'
 import type { Point } from '../model/geometry'
 import { addPoints, subtractPoints } from './point'
+import type { Bounds } from './rect'
 
 export type SnapMode = 'free' | 'grid' | 'relative-grid'
 
@@ -55,6 +56,51 @@ export function snapTranslation(startPosition: Point, rawDelta: Point, mode: Sna
     case 'relative-grid': return snapPoint(rawDelta, spacing)
     case 'grid': return subtractPoints(snapPoint(addPoints(startPosition, rawDelta), spacing), startPosition)
   }
+}
+
+/**
+ * How much nearer (in u) another edge or corner must be before it replaces the preferred one. Far above the
+ * 0.000012u between a 17mm key (0.8924u) and four 4.25mm steps, which must not decide where the key stops, and
+ * far below any difference that can be seen on the canvas.
+ */
+export const CORNER_SNAP_MARGIN_U = 0.001
+
+export interface CornerSnap {
+  /** Translation from the starting position, for every key that moves. */
+  readonly translation: Point
+  /** The corner that was put on the grid, after the translation (World). */
+  readonly corner: Point
+}
+
+/**
+ * For a rectangle whose sides follow the axes. X and Y are decided separately: the left or right edge, and the
+ * top or bottom edge. Left and top win unless the other edge is nearer by the margin.
+ */
+export function snapAxisAlignedCorners(start: Bounds, rawDelta: Point, spacing: GridSpacing): CornerSnap {
+  const preferred = snapTranslation({ x: start.minX, y: start.minY }, rawDelta, 'grid', spacing)
+  const opposite = snapTranslation({ x: start.maxX, y: start.maxY }, rawDelta, 'grid', spacing)
+  const oppositeWins = (axis: 'x' | 'y') =>
+    Math.abs(opposite[axis] - rawDelta[axis]) <= Math.abs(preferred[axis] - rawDelta[axis]) - CORNER_SNAP_MARGIN_U
+  const right = oppositeWins('x')
+  const bottom = oppositeWins('y')
+  const translation = { x: right ? opposite.x : preferred.x, y: bottom ? opposite.y : preferred.y }
+  return { translation,
+    corner: addPoints({ x: right ? start.maxX : start.minX, y: bottom ? start.maxY : start.minY }, translation) }
+}
+
+/** For any other angle: one vertex goes onto a grid point. The first wins unless another is nearer by the margin. */
+export function snapRotatedCorners(startVertices: readonly Point[], rawDelta: Point, spacing: GridSpacing): CornerSnap {
+  if (startVertices.length === 0) throw new RangeError('Expected at least one vertex')
+  const [preferred, ...others] = startVertices.map(vertex => {
+    const translation = snapTranslation(vertex, rawDelta, 'grid', spacing)
+    return { translation, corner: addPoints(vertex, translation),
+      distance: Math.hypot(translation.x - rawDelta.x, translation.y - rawDelta.y) }
+  })
+  let best = preferred
+  for (const candidate of others) {
+    if (candidate.distance <= preferred.distance - CORNER_SNAP_MARGIN_U && candidate.distance < best.distance) best = candidate
+  }
+  return { translation: best.translation, corner: best.corner }
 }
 
 /** Validate both axes at the API boundary, even when free movement does not snap. */

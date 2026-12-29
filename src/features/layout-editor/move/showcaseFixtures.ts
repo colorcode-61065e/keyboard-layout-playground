@@ -54,7 +54,7 @@ export function createMoveShowcaseCases(): MoveShowcaseCase[] {
       initialState: view({ x: 1.7, y: .75 }, 88), initialSelection: abc },
     { id: 'free', title: 'Snap · free', description: 'raw World deltaを丸めず適用します。', layout: trio('Free', 'free'),
       initialState: view({ x: 1.7, y: .75 }, 88), initialSelection: { selectedKeyIds: ['B'], activeKeyId: 'B' } },
-    { id: 'grid-025', title: 'Snap · grid · 0.25u', description: 'Anchor Keyの絶対positionを0.25uへSnapします。',
+    { id: 'grid-025', title: 'Snap · grid · 0.25u', description: 'Anchor Keyの4つの角のうち、いちばん近いものを0.25uのGridへSnapします。',
       layout: trio('Grid 0.25', 'grid'), initialState: view({ x: 1.7, y: .75 }, 88), initialSelection: { selectedKeyIds: ['B'], activeKeyId: 'B' } },
     { id: 'relative-025', title: 'Snap · relative-grid · 0.25u', description: 'off-grid開始offsetを保ち、translationだけをSnapします。',
       layout: trio('Relative 0.25', 'relative-grid'), initialState: view({ x: 1.7, y: .75 }, 88), initialSelection: { selectedKeyIds: ['B'], activeKeyId: 'B' } },
