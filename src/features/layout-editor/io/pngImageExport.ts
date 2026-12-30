@@ -1,5 +1,5 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { computePngRasterBounds, pngDimensionsWithinProductLimit,
+import { computePngRasterBounds, IMAGE_METADATA_SYSTEM_FONT, imageTextLines, pngDimensionsWithinProductLimit,
   pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
@@ -134,7 +134,7 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
   const font = legendFontRenderSpec(preset)
   const prepared = prepareImageExport(structuredClone(layout), settings, font)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
-  const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, dpi)
+  const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, dpi, settings.aspectRatio)
   if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution',
     'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
   if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([
@@ -145,7 +145,9 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
   if (prepared.hasLegendText && renderMethod !== 'canvas-legend' && (!preset.canBundle || !preset.canEmbedInSvg)) throw new ImageExportFailure([
     issue('image.font_unsupported_png',
       'The selected Legend Font is not supported by the current PNG generation method. Choose another font or hide legends.', 'font')])
-  return { font, usesLegendFont: prepared.hasLegendText, renderMethod, legendText: legendFontText(prepared.visual) }
+  const metadataLines = [prepared.titleText, prepared.authorText].flatMap(text => text === undefined ? [] : imageTextLines(text))
+  return { font, usesLegendFont: renderMethod !== 'none', renderMethod,
+    legendText: [legendFontText(prepared.visual), ...metadataLines].join('\n') }
 }
 
 export async function generatePngImage(layout: KeyboardLayout, settings: ImageExportSettings,
@@ -168,7 +170,8 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
   if (usesLegendFont) embeddedStyle = await embeddedFontCss(preset, legendText, timeoutMs, options.signal)
   checkAbort(options.signal)
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs,
-    pngDpi: dpi, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed' })
+    pngDpi: dpi, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed',
+    ...(preset.canEmbedInSvg ? {} : { metadataFont: IMAGE_METADATA_SYSTEM_FONT }) })
   let pngUrl: string | undefined
   try {
     checkAbort(options.signal)

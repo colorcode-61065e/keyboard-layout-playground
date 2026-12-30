@@ -113,7 +113,7 @@ describe('image export preparation', () => {
       showLegends: false, groupOpacity: .25, showTitleInImage: true, showAuthorInImage: true }, font)
     if (!('visual' in prepared)) throw new Error('unexpected error')
     expect(IMAGE_METADATA_TOKENS.titleFontSize).toBe(.32)
-    expect(IMAGE_METADATA_TOKENS.authorFontSize).toBe(.16)
+    expect(IMAGE_METADATA_TOKENS.authorFontSize).toBe(.2)
     expect(prepared.authorText).toBe('Designed by   Alice\r\nBob <author> \\n  ')
     expect(imageTextLines(prepared.authorText!)).toEqual(['Designed by   Alice', 'Bob <author> \\n  '])
     expect(authorTextForImage('Ayano', true)).toBe('Designed by Ayano')

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
+import type { ImageExportSettings } from '../../../core/rendering/imageExport'
 import { legendFontExternalRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { generateSvgImage } from './svgImageExport'
 
@@ -182,6 +183,51 @@ describe('image export measurement', () => {
     const metadata = roots.filter(root => root.role !== null)
     expect(metadata.map(root => root.role).sort()).toEqual(['author', 'title'])
     for (const root of metadata) expect(root).toMatchObject({ viewBox: '0 0 1 1', width: '128', height: '128' })
+  })
+
+  /** Texts measure as the unit box, as every element does here. */
+  async function withNames(settings: Partial<ImageExportSettings>, background?: string) {
+    const layout = layoutWithLegend(MARK)
+    layout.metadata.name = 'Title'
+    layout.metadata.author = 'Me'
+    if (background) layout.appearance.backgroundColor = background
+    const proto = window.SVGElement.prototype as unknown as Record<string, unknown>
+    proto.getComputedTextLength = () => 1
+    // The author is anchored at its end.
+    pick = element => element.getAttribute('data-export-metadata') === 'author' ? { x: -1, y: -.3, width: 1, height: 1 } : undefined
+    try {
+      const result = await generateSvgImage(layout, { ...createInitialImageExportSettings(layout), showTitleInImage: true, showAuthorInImage: true, ...settings },
+        legendFontExternalRenderSpec(resolveLegendFontPreset('kawaii')))
+      const svg = new DOMParser().parseFromString(result.svgText, 'text/html')
+      const [title, author] = ['title', 'author'].map(role => {
+        const text = svg.querySelector(`[data-export-metadata="${role}"]`)!
+        const [x, y] = /translate\(([^ ]+) ([^)]+)\)/.exec(text.parentElement!.getAttribute('transform')!)!.slice(1).map(Number)
+        return { text, x, y }
+      })
+      return { ...result.bounds, title, author }
+    } finally { delete proto.getComputedTextLength }
+  }
+
+  it('writes the layout name and the author in the Legend Font, in a colour for the background', async () => {
+    for (const [background, color] of [['#FFFFFF', '#333333'], ['#222222', '#F2F2F2']]) {
+      const { title, author } = await withNames({}, background)
+      for (const { text } of [title, author]) {
+        expect([text.getAttribute('font-family'), text.getAttribute('font-weight'), text.getAttribute('fill')])
+          .toEqual(['"にくまるフォント", "Noto Sans JP", sans-serif', '800', color])
+      }
+    }
+  })
+
+  it('lines them up with the ends of the artwork, or puts them into the corners of an image with a ratio', async () => {
+    const artwork = await plainBounds()
+    const auto = await withNames({})
+    expect(auto.title.x).toBeCloseTo(artwork.minX)
+    expect(auto.author.x).toBeCloseTo(artwork.maxX)
+    const wide = await withNames({ aspectRatio: '16:9', padding: .25 })
+    expect(wide.title.x).toBeCloseTo(wide.viewBox.minX + .25)
+    expect(wide.title.y).toBeCloseTo(wide.viewBox.minY + .25)
+    expect(wide.author.x).toBeCloseTo(wide.viewBox.maxX - .25)
+    expect(wide.author.y + .2 * 1.28).toBeCloseTo(wide.viewBox.maxY - .25)
   })
 
   it('writes the final svg size and viewBox without float noise', async () => {
