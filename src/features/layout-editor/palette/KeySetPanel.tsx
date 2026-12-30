@@ -1,11 +1,13 @@
-import { useEffect, useId, useMemo, useRef } from 'react'
-import type { MouseEvent, PointerEvent } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import { BLANK_SET_MAX, BLANK_SET_MIN, createKeySet, KEY_SET_IDS, KEY_SET_PITCHES, keySetKeys } from './keySets'
 import type { KeySet, KeySetId, KeySetSettings, PlacementItem } from './keySets'
 import { keySetDetail, keySetName } from './keySetText'
+import { revealPalettePreset } from './paletteFocus'
+import type { PlacementAppearance } from '../placement/interactions'
 
 /** The sets' state, kept while the page is open. */
 export interface KeySetPaletteState {
@@ -15,8 +17,8 @@ export interface KeySetPaletteState {
   readonly currentId: KeySetId
   readonly settings: KeySetSettings
   readonly onSettingsChange: (settings: KeySetSettings) => void
-  /** Whether a finger is dragging a set, after a long press on its card. */
-  readonly isTouchDragging: () => boolean
+  /** Of the placement of a set; idle for a single key. */
+  readonly phase: PlacementAppearance['phase']
 }
 
 const THUMBNAIL = { width: 72, height: 26, unit: 8 }
@@ -57,41 +59,67 @@ function Stepper({ label, value, decrease, increase, disabled, onChange }: {
   </div>
 }
 
-export function KeySetPanel({ state, disabled, showDetail, beginPalettePointer, handlePresetClick }: {
+export function KeySetPanel({ state, disabled, variant, kindChoice, beginPalettePointer, handlePresetClick }: {
   state: KeySetPaletteState
   disabled: boolean
-  /** The line with the kind of keys and the size (PC). */
-  showDetail: boolean
+  /** `card`: the PC's, with the texts, folded to the chosen set while it waits to be placed. `sheet`: the phone's. */
+  variant: 'card' | 'sheet'
+  /** The switch to the single keys. */
+  kindChoice: ReactNode
   beginPalettePointer: (item: PlacementItem, event: PointerEvent<HTMLButtonElement>) => void
   handlePresetClick: (item: PlacementItem, event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const { t } = useTranslation()
-  const { settings, onSettingsChange, selectedId, currentId, isTouchDragging } = state
+  const { settings, onSettingsChange, selectedId, currentId, phase } = state
   const list = useRef<HTMLDivElement>(null)
-  // The cards scroll under a finger. After the long press that starts a drag, the scroll and the browser's own
-  // long-press menu must not take it over. React's touchmove is passive, and Chrome wants the listener there before the touch.
-  useEffect(() => {
-    const element = list.current!
-    const keep = (event: Event) => { if (isTouchDragging() && event.cancelable) event.preventDefault() }
-    element.addEventListener('touchmove', keep, { passive: false })
-    element.addEventListener('contextmenu', keep)
-    return () => { element.removeEventListener('touchmove', keep); element.removeEventListener('contextmenu', keep) }
-  }, [isTouchDragging])
+  const chooseAnother = useRef<HTMLButtonElement>(null)
   const sets = useMemo(() => KEY_SET_IDS.map((id): KeySet => createKeySet(id, settings)), [settings])
   const current = sets.find(set => set.id === currentId)!
-  return <>
-    <div className="key-set-list" ref={list}>
-      <div className="key-palette-presets" data-lifecycle-intent="">
+  // Folded by the click, not by the placement that starts at the pointerup before it: a card that is gone gets no click.
+  const [cards, setCards] = useState<'shown' | 'folded' | 'reopened'>('shown')
+  if (phase === 'idle' && cards !== 'shown') setCards('shown')
+  const folded = cards === 'folded' && (phase === 'armed' || phase === 'placing')
+  // The keyboard's focus follows what replaces the element it was on; Escape needs it inside the editor.
+  const wasFolded = useRef(false)
+  const focusInCards = useRef(false)
+  useLayoutEffect(() => {
+    if (wasFolded.current === folded) return
+    wasFolded.current = folded
+    if (folded) { if (focusInCards.current) chooseAnother.current?.focus({ preventScroll: true }) }
+    else if (document.activeElement === document.body) list.current?.querySelector<HTMLElement>('[data-current]')?.focus({ preventScroll: true })
+  }, [folded])
+  useLayoutEffect(() => {
+    const card = list.current?.querySelector<HTMLButtonElement>('[data-current]')
+    if (card) revealPalettePreset(card)
+  }, [currentId, selectedId, folded])
+  const setName = t(`palette.sets.names.${current.id}`)
+  return <section className="key-palette" data-kind="set" data-variant={variant} aria-label={t('palette.title')}
+    data-folded={folded || undefined} data-below-banner={cards !== 'shown' || phase === 'drag' || undefined}>
+    {folded ? <div className="key-set-chosen">
+      <h3>{setName}</h3>
+      <button type="button" ref={chooseAnother} className="palette-cancel" data-inspector-navigation="" data-lifecycle-intent=""
+        onClick={() => setCards('reopened')}>{t('palette.sets.chooseAnother')}</button>
+    </div> : <>
+      {kindChoice}
+      {variant === 'card' && <p className="key-palette-help key-set-instruction">{t('palette.sets.instruction')}</p>}
+      <div className="key-palette-presets key-set-list" data-lifecycle-intent="" ref={list}>
         {sets.map(set => <button type="button" className="key-palette-preset key-set-card" key={set.id}
           data-inspector-navigation="" data-lifecycle-intent="" aria-label={t('palette.place', { preset: keySetName(set, t) })}
           aria-pressed={selectedId === set.id} data-current={set.id === currentId || undefined} disabled={disabled}
-          onPointerDown={event => beginPalettePointer(set, event)} onClick={event => handlePresetClick(set, event)}>
+          // A pointer focuses the card as it is pressed: moving the row then would pull it from under the finger.
+          onFocus={event => { if (event.currentTarget.matches(':focus-visible')) revealPalettePreset(event.currentTarget) }}
+          onPointerDown={event => beginPalettePointer(set, event)}
+          onClick={event => {
+            focusInCards.current = document.activeElement === event.currentTarget
+            handlePresetClick(set, event)
+            if (variant === 'card') setCards('folded')
+          }}>
           <span className="key-set-picture"><SetThumbnail id={set.id} settings={settings} /></span>
           <span className="key-set-name">{t(`palette.sets.cards.${set.id}`)}</span>
         </button>)}
       </div>
-    </div>
-    <div className="key-set-settings" role="group" aria-label={t('palette.sets.settings', { name: t(`palette.sets.names.${current.id}`) })}>
+    </>}
+    <div className="key-set-settings" role="group" aria-label={t('palette.sets.settings', { name: setName })}>
       {current.id === 'blank' && <div className="key-set-steppers">
         <Stepper label={t('palette.sets.columns')} value={settings.columns} disabled={disabled}
           decrease={t('palette.sets.fewerColumns')} increase={t('palette.sets.moreColumns')}
@@ -108,7 +136,7 @@ export function KeySetPanel({ state, disabled, showDetail, beginPalettePointer, 
       </div>
       {current.id !== 'blank' && <label className="key-set-legends"><input type="checkbox" checked={settings.legends} disabled={disabled}
         onChange={event => onSettingsChange({ ...settings, legends: event.currentTarget.checked })} />{t('palette.sets.legends')}</label>}
-      {showDetail && <p className="key-set-detail">{keySetDetail(current, t)}</p>}
+      {variant === 'card' && <p className="key-set-detail">{keySetDetail(current, t)}</p>}
     </div>
-  </>
+  </section>
 }

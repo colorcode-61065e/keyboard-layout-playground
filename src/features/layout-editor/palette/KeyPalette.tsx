@@ -55,12 +55,8 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
   const kindChoice = sets && <ChoiceGroup variant="segment" className="key-palette-kind" label={t('palette.kind.label')} hideLabel
     value={kind} disabled={disabled} options={(['key', 'set'] as const).map(value => ({ value, label: t(`palette.kind.${value}`) }))}
     onChange={value => { cancelPlacement?.(); setKind(value) }} />
-  if (sets && kind === 'set') return <section className="key-palette" data-kind="set" data-variant={variant} aria-label={t('palette.title')}>
-    {kindChoice}
-    {variant === 'card' && <p className="key-palette-help key-set-instruction">{t('palette.sets.instruction')}</p>}
-    <KeySetPanel state={sets} disabled={disabled} showDetail={variant === 'card'}
-      beginPalettePointer={beginPalettePointer} handlePresetClick={handlePresetClick} />
-  </section>
+  if (sets && kind === 'set') return <KeySetPanel state={sets} disabled={disabled} variant={variant} kindChoice={kindChoice}
+    beginPalettePointer={beginPalettePointer} handlePresetClick={handlePresetClick} />
   return <section className="key-palette" aria-label={t('palette.title')}>
     {kindChoice}
     <div className="key-palette-instruction">

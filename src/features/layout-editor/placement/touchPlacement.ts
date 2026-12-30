@@ -3,8 +3,6 @@ import type { Point } from '../../../core/model/geometry'
 
 export const TOUCH_PALETTE_DIRECTION_RATIO = 1.5
 export const TOUCH_PLACEMENT_GAP_CSS_PX = 32
-/** How long a finger rests on a set's card before it drags the set: shorter than the browser's own long press. */
-export const TOUCH_SET_HOLD_MS = 400
 export type TouchPaletteIntent = 'pending' | 'scroll' | 'drag'
 
 /** Direction is fixed at pointerdown; diagonal ambiguity never eagerly becomes a drag. */

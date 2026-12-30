@@ -279,7 +279,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const placingSet = placingItem && isKeySet(placingItem) ? placingItem : undefined
   const [currentSetId, setCurrentSetId] = useState<KeySetId>('blank')
   if (placingSet && placingSet.id !== currentSetId) setCurrentSetId(placingSet.id)
-  const keySets: KeySetPaletteState = { selectedId: placingSet?.id, currentId: currentSetId, settings: keySetSettings, isTouchDragging: placement.isTouchDragging,
+  const keySets: KeySetPaletteState = { selectedId: placingSet?.id, currentId: currentSetId, settings: keySetSettings, phase: placingSet ? placement.appearance.phase : 'idle',
     onSettingsChange: (next: KeySetSettings) => {
       setKeySetSettings(next)
       if (placingSet) placement.updateItem(createKeySet(placingSet.id, next))

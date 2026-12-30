@@ -4,7 +4,7 @@ import { createKeySet, DEFAULT_KEY_SET_SETTINGS } from '../palette/keySets'
 import { KEY_PALETTE_PRESETS } from '../palette/presets'
 import { emit, matrix, testSvg } from '../viewport/testSvg'
 import { attachPlacementInteractions } from './interactions'
-import { liftedTouchClientPoint, TOUCH_SET_HOLD_MS } from './touchPlacement'
+import { liftedTouchClientPoint } from './touchPlacement'
 
 const blank = (columns: number, rows: number, pitch: '1u' | '17mm' = '1u') => createKeySet('blank', { ...DEFAULT_KEY_SET_SETTINGS, columns, rows, pitch })
 
@@ -94,11 +94,9 @@ describe('placing a set', () => {
   })
 
   it('is lifted above the finger by the height of the whole set', () => {
-    vi.useFakeTimers()
     const h = setup(), set = blank(2, 5, '17mm')
     h.layout.editor = { ...h.layout.editor, snapMode: 'free' }
     h.press(set, 400, 600, 'touch')
-    vi.advanceTimersByTime(TOUCH_SET_HOLD_MS)
     h.pointer('pointermove', 400, 460, 'touch')
     const lifted = liftedTouchClientPoint({ x: 400, y: 460 }, 5 * .8924, { x: 0, y: 64 })!
     const { previewPosition } = h.controller.getAppearance()
@@ -107,72 +105,40 @@ describe('placing a set', () => {
   })
 })
 
-describe('a finger on the card of a set, among cards that scroll', () => {
-  const hold = () => vi.advanceTimersByTime(TOUCH_SET_HOLD_MS)
+describe('a finger on a card, for a set as for a single key', () => {
+  const items = [['a set', blank(1, 1)], ['a key', KEY_PALETTE_PRESETS[0]]] as const
 
-  it('drags after a long press, and places where it is lifted', async () => {
-    vi.useFakeTimers()
-    const h = setup(), set = blank(2, 1)
-    h.press(set, 400, 600, 'touch')
-    vi.advanceTimersByTime(TOUCH_SET_HOLD_MS - 1)
-    expect(h.controller.isTouchDragging()).toBe(false)
-    expect(h.controller.getAppearance().phase).toBe('idle')
-    vi.advanceTimersByTime(1)
-    expect(h.controller.isTouchDragging()).toBe(true)
-    expect(h.controller.getAppearance()).toEqual({ phase: 'drag', preset: set })
-    h.pointer('pointermove', 400, 304, 'touch')
-    // The lower edge is 32px above the finger: at 272.
-    expect(h.controller.getAppearance().previewPosition).toEqual({ x: -1, y: -.5 })
-    h.pointer('pointerup', 400, 304, 'touch')
-    await Promise.resolve()
-    expect(h.commit.mock.calls).toEqual([[set, { x: -1, y: -.5 }]])
-    expect(h.controller.isTouchDragging()).toBe(false)
-  })
-
-  it.each([[400, 500], [400, 640], [460, 600]])('scrolls when it moves first, even towards the canvas (%i, %i)', async (x, y) => {
-    vi.useFakeTimers()
+  it.each(items)('scrolls sideways and places nothing: %s', async (_, item) => {
     const h = setup()
-    h.press(blank(2, 1), 400, 600, 'touch')
-    h.pointer('pointermove', x, y, 'touch')
-    hold()
-    h.pointer('pointermove', 400, 240, 'touch')
+    h.press(item, 400, 600, 'touch')
+    h.pointer('pointermove', 340, 590, 'touch')
+    // Once it scrolls, going up does not turn it into a drag.
+    h.pointer('pointermove', 340, 240, 'touch')
     expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
-    h.pointer('pointerup', 400, 240, 'touch')
+    h.pointer('pointerup', 340, 240, 'touch')
     await Promise.resolve()
     expect(h.commit).not.toHaveBeenCalled()
     expect(h.controller.isActive()).toBe(false)
   })
 
-  it.each(['pointercancel', 'cancel'])('does not start a drag after %s', how => {
-    vi.useFakeTimers()
+  it.each(items)('drags at once towards the canvas, and places where it is lifted: %s', async (_, item) => {
     const h = setup()
-    h.press(blank(2, 1), 400, 600, 'touch')
-    if (how === 'cancel') h.controller.cancel()
-    else h.pointer('pointercancel', 400, 600, 'touch')
-    hold()
-    expect(h.controller.isActive()).toBe(false)
-    expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
-  })
-
-  it.each([100, TOUCH_SET_HOLD_MS + 300])('arms the set when lifted in place after %ims', ms => {
-    vi.useFakeTimers()
-    const h = setup(), set = blank(2, 1)
-    h.press(set, 400, 600, 'touch')
-    vi.advanceTimersByTime(ms)
-    h.pointer('pointerup', 402, 598, 'touch')
-    hold()
-    expect(h.controller.getAppearance()).toEqual({ phase: 'armed', preset: set })
-  })
-
-  it('leaves the single keys as they were: a drag towards the canvas starts at once', () => {
-    vi.useFakeTimers()
-    const h = setup()
-    h.press(KEY_PALETTE_PRESETS[0], 400, 600, 'touch')
-    h.pointer('pointermove', 400, 400, 'touch')
+    h.press(item, 400, 600, 'touch')
+    h.pointer('pointermove', 402, 560, 'touch')
     expect(h.controller.getAppearance().phase).toBe('drag')
-    h.controller.cancel()
-    h.press(KEY_PALETTE_PRESETS[0], 400, 600, 'touch')
-    hold()
-    expect(h.controller.getAppearance().phase).toBe('idle')
+    h.pointer('pointermove', 400, 304, 'touch')
+    h.pointer('pointerup', 400, 304, 'touch')
+    await Promise.resolve()
+    expect(h.commit.mock.calls).toEqual([[item, { x: -.5, y: -.5 }]])
+  })
+
+  it.each(items)('starts nothing by resting, however long, and chooses the card when lifted there: %s', (_, item) => {
+    vi.useFakeTimers()
+    const h = setup()
+    h.press(item, 400, 600, 'touch')
+    vi.advanceTimersByTime(5000)
+    expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
+    h.pointer('pointerup', 402, 598, 'touch')
+    expect(h.controller.getAppearance()).toEqual({ phase: 'armed', preset: item })
   })
 })

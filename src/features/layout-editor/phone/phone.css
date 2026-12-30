@@ -418,15 +418,21 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 }
 /* The names of the sets are words, not sizes: on one line, in the font of the text. */
 :is(.phone-add-sheet, .editor-add-card) .key-set-card .key-set-name { font-family: inherit; white-space: nowrap; }
-/* The card whose settings show, also when it is not being placed. A finger scrolls the cards, and drags one after a long press. */
-:is(.phone-add-sheet, .editor-add-card) .key-set-list .key-palette-presets { touch-action: pan-y pinch-zoom; }
-:is(.phone-add-sheet, .editor-add-card) .key-set-card { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+/* The card whose settings show, also when it is not being placed. */
 :is(.phone-add-sheet, .editor-add-card) .key-set-card[data-current]:not([aria-pressed="true"]) { border-color: var(--ij-color-border-strong); }
-.phone-add-sheet .key-set-card { padding-inline: 0; }
-.phone-add-sheet .key-set-card .key-set-name { font-size: 11px; letter-spacing: -.02em; }
-/* Three columns where the longest name does not fit in a quarter: in English, and on the narrowest phones. */
-.phone-add-sheet:lang(en) .key-set-list .key-palette-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone-add-sheet .key-set-list { display: flex; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -3px; padding: 3px; scrollbar-width: thin; touch-action: pan-x pinch-zoom; }
+.phone-add-sheet .key-set-card { flex: 0 0 120px; }
+/* Where three of those would just fit, wider ones keep the third cut off. */
+@media (min-width: 405px) { .phone-add-sheet .key-set-card { flex-basis: 140px; } }
+/* The columns and the rows side by side, in English too. */
 @media (max-width: 359px) {
-  .phone-add-sheet .key-set-list .key-palette-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .phone-add-sheet:lang(en) .key-set-card .key-set-name { font-size: 10px; }
+  .phone-add-sheet .key-set-stepper button { width: 40px; }
+  .phone-add-sheet .key-set-stepper output { width: 20px; }
+}
+/* On a low screen (320 x 568) half of it still holds the row of cards and every setting. The segments' touch area stays 44px high. */
+@media (max-height: 600px) {
+  .phone-add-sheet .key-set-card { min-height: 48px; gap: 0; padding-block: 0; }
+  .phone-add-sheet .key-palette[data-kind="set"] .choice-group-segment .choice { min-height: 36px; }
+  .phone-add-sheet .key-palette[data-kind="set"] .key-palette-kind { margin-bottom: var(--ij-space-1); }
+  .phone-add-sheet .key-set-settings { gap: var(--ij-space-1); margin-top: 0; padding-top: var(--ij-space-1); }
 }

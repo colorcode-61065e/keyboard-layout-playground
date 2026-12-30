@@ -43,12 +43,14 @@
 .key-set-legends { display: flex; align-items: center; gap: var(--ij-space-2); width: fit-content; min-height: 44px; font-size: 14px; cursor: pointer; }
 .key-set-legends input { width: 20px; height: 20px; margin: 0; accent-color: var(--ij-color-accent); }
 
-/* In the phone's sheet only the cards scroll; the settings stay at its bottom. On a screen too low for both, the whole body scrolls. */
-.floating-sheet-body:has(> .key-palette[data-kind="set"]) { display: flex; flex-direction: column; }
-.key-palette[data-variant="sheet"] { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.key-palette[data-variant="sheet"] > :not(.key-set-list) { flex: none; }
+/* On a PC, while the chosen set waits to be placed: its name in place of the cards. */
+.key-set-chosen { display: flex; align-items: center; justify-content: space-between; gap: var(--ij-space-3); padding-left: var(--ij-space-2); }
+.key-set-chosen h3 { min-width: 0; margin: 0; font-size: 14px; font-weight: 500; }
+.key-set-chosen button { flex: none; }
+.key-palette[data-folded] .key-set-detail { letter-spacing: -.02em; }
+
+/* In the phone's sheet: one row of cards that scrolls sideways, as wide as the longest name, with the last one cut off. */
 .key-palette[data-variant="sheet"] .key-palette-kind { margin-bottom: var(--ij-space-2); }
-.key-palette[data-variant="sheet"] .key-set-list { flex: 1 1 0; min-height: 80px; overflow: auto; overscroll-behavior: contain; margin: 0 -3px; padding: 3px; }
 .key-palette[data-variant="sheet"] .key-set-settings { margin-top: var(--ij-space-1); padding-top: var(--ij-space-2); }
 .key-palette[data-variant="sheet"] .key-set-steppers { gap: var(--ij-space-2); justify-content: space-between; }
 .key-palette[data-variant="sheet"] .key-set-stepper { gap: var(--ij-space-1); }
