@@ -88,6 +88,58 @@ describe('the shape of a case', () => {
       for (let turn = 0; turn < 12; turn++) expect(outlineContains(outline, { x: p.x + .299 * Math.cos(turn * Math.PI / 6), y: p.y + .299 * Math.sin(turn * Math.PI / 6) })).toBe(true)
     }
   })
+  it.each(['ansi-full', 'iso-jp-full', 'ansi-75', 'ansi-65'])('is a rectangle for %s', id => {
+    const [outline] = outlines(template(id)), keys = template(id).keys.flatMap(keyWorldVertices)
+    expect(outline.loops[0]).toHaveLength(8)
+    expect(outline.bounds.maxX - outline.bounds.minX).toBeCloseTo(Math.max(...keys.map(p => p.x)) - Math.min(...keys.map(p => p.x)) + .6, 9)
+    expect(outline.bounds.maxY - outline.bounds.minY).toBeCloseTo(Math.max(...keys.map(p => p.y)) - Math.min(...keys.map(p => p.y)) + .6, 9)
+  })
+  it('has straight tops for a split keyboard, and keeps the deep corner beside the thumb keys', () => {
+    const cases = outlines(template('split-65-1u'))
+    expect(cases).toHaveLength(2)
+    for (const { bounds, loops } of cases) {
+      const corner = (x: number, y: number) => outlineContains({ loops } as never, { x, y })
+      // Two rounded corners at the top, two at the bottom, and the step with one rounded each way.
+      expect(corner(bounds.minX + .4, bounds.minY + .05) && corner(bounds.maxX - .4, bounds.minY + .05)).toBe(true)
+      expect([corner(bounds.minX + .4, bounds.maxY - .4), corner(bounds.maxX - .4, bounds.maxY - .4)].sort()).toEqual([false, true])
+    }
+  })
+  describe.each([0, 17, -30, 90])('with a dent, turned by %i degrees', rotation => {
+    const angle = rotation * Math.PI / 180
+    const at = (x: number, y: number) => ({ x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) })
+    /** Rectangles as x, y, width and height, turned together about the origin. */
+    const board = (...rectangles: [number, number, number, number][]) => outlines(layoutOf(rectangles.map(([x, y, width, height]) => {
+      // A key turns about its position, the top left corner.
+      const corner = at(x, y)
+      return key(corner.x, corner.y, { width, height, rotation })
+    })))[0]
+    const inside = (outline: ReturnType<typeof board>, x: number, y: number) => outlineContains(outline, at(x, y))
+    it.each([.25, .5, 1, 1.005])('fills one that is %d u deep, narrow or wide', depth => {
+      for (const width of [1.5, 3, 8]) {
+        const middle = board([0, 0, 2, 3], [2, depth, width, 3 - depth], [2 + width, 0, 2, 3])
+        const end = board([0, 0, 2, 3], [2, depth, width, 3 - depth])
+        expect(middle.loops[0]).toHaveLength(8)
+        expect(end.loops[0]).toHaveLength(8)
+        expect(inside(middle, 2 + width / 2, -.29)).toBe(true)
+        expect(inside(end, 1.9 + width, -.29)).toBe(true)
+      }
+    })
+    it('keeps one that is deeper', () => {
+      const middle = board([0, 0, 2, 3], [2, 1.1, 5, 1.9], [7, 0, 2, 3]), end = board([0, 0, 2, 3], [2, 1.1, 5, 1.9])
+      expect(inside(middle, 4.5, .2)).toBe(false)
+      expect(inside(end, 6.5, .2)).toBe(false)
+    })
+    it('does not fill a part of a deeper one', () => {
+      // The last key lies .75 u behind the second, which is hidden from it by the first: 1.25 u behind that.
+      const outline = board([.5, 0, 2, 1], [0, 1, 2.5, 1], [1.25, 2, 1.25, 2])
+      expect(inside(outline, .3, 3.5)).toBe(false)
+      expect(inside(outline, 0, .1)).toBe(true)
+    })
+    it('looks past a slot as narrow as the gaps of one keyboard', () => {
+      const outline = board([0, 0, 3, 5], [4, 0, 3, 5], [8, 1, 4, 4])
+      expect(outline.loops[0]).toHaveLength(8)
+    })
+  })
   it('gives the same paths every time, also for 400 keys', () => {
     const layout = layoutOf(Array.from({ length: 400 }, (_, index) => key((index % 25) * 1.25, Math.floor(index / 25) * 1.5)))
     const first = computeCaseVisuals(layout, AUTO, '#888888')

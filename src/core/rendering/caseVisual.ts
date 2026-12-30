@@ -16,6 +16,10 @@ export const CASE_TOKENS = Object.freeze({
   maximumGap: 1.25,
   /** Keys that face each other over at least this width get the gap between them filled straight. */
   minimumFacing: .25,
+  /** Dents of the outline up to this deep are filled, however wide they are. */
+  maximumDent: 1,
+  /** Added to it: positions are decimals, some converted from mm. */
+  dentTolerance: .01,
   /** Room between the keys and the outer edge, in every direction; also the radius of the outer corners. */
   bezel: .3,
   /** The same for the plate below the keys. */
@@ -47,24 +51,28 @@ function keyRectangles(key: KeyGeometrySnapshot): Point[][] {
   return Array.from({ length: vertices.length / 4 }, (_, index) => vertices.slice(index * 4, index * 4 + 4))
 }
 
-/** Keys that belong together, as indexes in their order: from any one to any other over gaps of at most `maximumGap`. */
-export function groupNearKeys(keys: readonly KeyGeometrySnapshot[], maximumGap: number = CASE_TOKENS.maximumGap): number[][] {
-  const shapes = keys.map(keyRectangles)
+/** Sets of shapes that belong together, as indexes in their order: from any one to any other over gaps of at most `maximumGap`. */
+function groupNear(shapes: readonly (readonly (readonly Point[])[])[], maximumGap: number): number[][] {
   const boxes = shapes.map(shape => { const all = shape.flat(); return { minX: Math.min(...all.map(p => p.x)), minY: Math.min(...all.map(p => p.y)),
     maxX: Math.max(...all.map(p => p.x)), maxY: Math.max(...all.map(p => p.y)) } })
-  // Positions are decimals: 0.75 may come out as 0.7500000000000001.
+  // Positions are decimals: 1.25 may come out as 1.2500000000000002.
   const limit = maximumGap + 1e-6
   const near = (a: number, b: number) => boxes[a].minX - boxes[b].maxX <= limit && boxes[b].minX - boxes[a].maxX <= limit
     && boxes[a].minY - boxes[b].maxY <= limit && boxes[b].minY - boxes[a].maxY <= limit
     && shapes[a].some(first => shapes[b].some(second => convexGap(first, second) <= limit))
-  const left = new Set(keys.keys())
+  const left = new Set(shapes.keys())
   const groups: number[][] = []
-  for (const start of keys.keys()) if (left.delete(start)) {
+  for (const start of shapes.keys()) if (left.delete(start)) {
     const group = [start]
     for (const index of group) for (const other of left) if (near(index, other)) { left.delete(other); group.push(other) }
     groups.push(group.sort((a, b) => a - b))
   }
   return groups
+}
+
+/** The keys of each keyboard, as indexes in their order. */
+export function groupNearKeys(keys: readonly KeyGeometrySnapshot[], maximumGap: number = CASE_TOKENS.maximumGap): number[][] {
+  return groupNear(keys.map(keyRectangles), maximumGap)
 }
 
 /** The part of a convex polygon whose distance along `axis` from the origin is within the range. */
@@ -116,11 +124,94 @@ function gapFillers(shapes: readonly (readonly Point[])[]): Point[][] {
   return fillers
 }
 
+/** Rectangles turned alike and near each other: their edges have the same four directions. */
+function alignedGroups(rectangles: readonly (readonly Point[])[]): (readonly Point[])[][] {
+  const turned = new Map<number, (readonly Point[])[]>()
+  for (const rectangle of rectangles) {
+    const degrees = Math.atan2(rectangle[1].y - rectangle[0].y, rectangle[1].x - rectangle[0].x) * 180 / Math.PI
+    // In hundredths of a degree; a quarter turn makes no difference.
+    const turn = ((Math.round(degrees * 100) % 9000) + 9000) % 9000
+    turned.set(turn, [...turned.get(turn) ?? [], rectangle])
+  }
+  return [...turned.values()].flatMap(list => groupNear(list.map(rectangle => [rectangle]), CASE_TOKENS.maximumGap)
+    .map(group => group.map(index => list[index])))
+}
+
+/**
+ * Fills the shallow dents in each of the four sides of rectangles turned alike, such as above the numeric keypad.
+ * Seen from one side, every edge is a level, and what lies behind it between two parts that reach it, or up to the
+ * end of the side, is a dent. It is filled up to that level when no part of it is deeper than `maximumDent`. Slots as
+ * narrow as the gaps in one keyboard are closed first and do not count as deep, such as the one between the navigation
+ * keys and the keypad. Otherwise depths are those of the keys: one filled dent does not make the next one shallower.
+ */
+function dentFillers(rectangles: readonly (readonly Point[])[]): Point[][] {
+  const [origin, end] = rectangles[0], length = Math.hypot(end.x - origin.x, end.y - origin.y)
+  const along = { x: (end.x - origin.x) / length, y: (end.y - origin.y) / length }
+  const { maximumGap, minimumFacing } = CASE_TOKENS, limit = CASE_TOKENS.maximumDent + CASE_TOKENS.dentTolerance
+  const fillers: Point[][] = []
+  let axis = along
+  for (let side = 0; side < 4; side++) {
+    // `axis` runs clockwise along this side, and `inward` from it into the keys.
+    const inward = { x: -axis.y, y: axis.x }
+    const boxes = rectangles.map(rectangle => {
+      const across = rectangle.map(p => p.x * axis.x + p.y * axis.y), depth = rectangle.map(p => p.x * inward.x + p.y * inward.y)
+      return { from: Math.min(...across), to: Math.max(...across), depth: Math.min(...depth), end: Math.max(...depth) }
+    })
+    const cuts = boxes.flatMap(box => [box.from, box.to]).sort((a, b) => a - b).filter((value, index, all) => index === 0 || value - all[index - 1] > 1e-6)
+    const parts = cuts.slice(1).map((to, index) => {
+      const from = cuts[index], middle = (from + to) / 2
+      return { from, to, depth: Math.min(...boxes.filter(box => box.from < middle && middle < box.to).map(box => box.depth)) }
+    })
+    const levels = [...new Set(parts.map(part => part.depth))].filter(Number.isFinite).sort((a, b) => a - b)
+    const fill = (from: number, to: number, level: number, depth: number) => fillers.push([[from, level], [to, level], [to, depth], [from, depth]]
+      .map(([a, d]) => ({ x: axis.x * a + inward.x * d, y: axis.y * a + inward.y * d })))
+    /** Runs of parts that lie behind the level, as first and last index. */
+    const behind = (level: number) => {
+      const runs: [number, number][] = []
+      parts.forEach((part, index) => {
+        if (part.depth - level <= 1e-6) return
+        if (runs.length && runs[runs.length - 1][1] === index - 1) runs[runs.length - 1][1] = index
+        else runs.push([index, index])
+      })
+      return runs
+    }
+    // A slot has a wall on both sides that begins at the level or before it and goes on past it.
+    const wall = (at: number, level: number) => boxes.some(box => box.from <= at + 1e-6 && box.to >= at - 1e-6
+      && box.depth <= level + 1e-6 && box.end >= level + minimumFacing)
+    for (const level of levels) for (const [first, last] of behind(level)) {
+      const { from } = parts[first], { to } = parts[last]
+      if (first === 0 || last === parts.length - 1 || to - from > maximumGap + 1e-6 || !wall(from, level) || !wall(to, level)) continue
+      for (let index = first; index <= last; index++) {
+        const part = parts[index]
+        if (!Number.isFinite(part.depth)) continue
+        fill(part.from, part.to, level, Math.min(part.depth, level + limit))
+        part.depth = level
+      }
+    }
+    // The outermost level first: what it fills needs no other.
+    const filled = new Set<number>()
+    for (const level of levels) for (const [first, last] of behind(level)) {
+      // The rim is the nearer of its two sides. Behind another level, this is only a part of a deeper dent.
+      const rim = Math.max(parts[first - 1]?.depth ?? -Infinity, parts[last + 1]?.depth ?? -Infinity)
+      if (Math.abs(rim - level) > 1e-6) continue
+      const dent = parts.slice(first, last + 1)
+      if (dent.every(part => part.depth - level <= limit)) dent.forEach((part, index) => {
+        if (filled.has(first + index)) return
+        filled.add(first + index)
+        fill(part.from, part.to, level, part.depth)
+      })
+    }
+    axis = inward
+  }
+  return fillers
+}
+
 /** What each case goes around. The keys of a tag that are apart get their convex hull, so that they have one case. */
 export function caseShapes(layout: Pick<KeyboardLayout, 'keys' | 'tags'>, selection: CaseSelection): Point[][][] {
   const rectangles = (keys: readonly KeyGeometrySnapshot[]) => {
     const shapes = keys.flatMap(keyRectangles)
-    return [...shapes, ...gapFillers(shapes)]
+    const groups = alignedGroups(shapes)
+    return [...shapes, ...gapFillers(shapes), ...groups.flatMap(group => dentFillers([...group, ...gapFillers(group)]))]
   }
   if (selection.range === 'auto') return groupNearKeys(layout.keys).map(group => rectangles(group.map(index => layout.keys[index])))
   return layout.tags.filter(tag => selection.tagIds.includes(tag.id)).flatMap(tag => {
