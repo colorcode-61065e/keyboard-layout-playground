@@ -230,6 +230,23 @@ describe('image export measurement', () => {
     expect(wide.author.y + .2 * 1.28).toBeCloseTo(wide.viewBox.maxY - .25)
   })
 
+  it('draws the case under everything else and counts it as artwork, with the padding outside it', async () => {
+    pick = () => undefined
+    const layout = layoutWithLegend(MARK)
+    const font = legendFontExternalRenderSpec(resolveLegendFontPreset('neutral'))
+    const settings = createInitialImageExportSettings(layout)
+    const plain = await generateSvgImage(layout, settings, font)
+    const framed = await generateSvgImage(layout, { ...settings, case: { show: true, range: 'auto', tagIds: [] } }, font)
+    expect(plain.svgText).not.toContain('data-layer="cases"')
+    expect(framed.svgText.indexOf('data-layer="cases"')).toBeGreaterThan(0)
+    expect(framed.svgText.indexOf('data-layer="cases"')).toBeLessThan(framed.svgText.indexOf('data-layer="bodies"'))
+    // One key is measured as the unit box; the case is 0.3 u wider on every side whatever a browser would measure for it.
+    expect(framed.bounds.viewBox).toEqual({ minX: -.8, minY: -.8, maxX: 1.8, maxY: 1.8 })
+    expect(framed.svgText).not.toMatch(/<(filter|pattern|image|script|foreignObject)/)
+    const again = await generateSvgImage(layout, { ...settings, case: { show: true, range: 'auto', tagIds: [] } }, font)
+    expect(again.svgText).toBe(framed.svgText)
+  })
+
   it('writes the final svg size and viewBox without float noise', async () => {
     const result = await exportWith(MARK, legendText({ x: Math.fround(.1), y: Math.fround(.2), width: Math.fround(.8), height: Math.fround(1.2300001) }))
     const root = /<svg[^>]*>/.exec(result.svgText)![0]

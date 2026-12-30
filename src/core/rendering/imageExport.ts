@@ -2,6 +2,8 @@ import { computeSelectionBounds } from '../geometry/selection'
 import type { Bounds } from '../geometry/rect'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
+import { automaticCaseColor, caseBounds, computeCaseVisuals } from './caseVisual'
+import type { CaseSelection } from './caseVisual'
 import { contrastRatio, resolveRenderColor } from './color'
 import { computeLayoutVisual } from './layoutVisual'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
@@ -15,6 +17,14 @@ const ASPECT_RATIO_PARTS: Record<Exclude<ImageAspectRatio, 'auto'>, { readonly w
   '1:1': { width: 1, height: 1 }, '4:3': { width: 4, height: 3 }, '16:9': { width: 16, height: 9 },
 }
 
+/** The frame around the keys that looks like the case of a keyboard. */
+export interface ImageCaseSettings extends CaseSelection {
+  readonly show: boolean
+  /** Left out, it follows the colour of the keys. */
+  readonly color?: string
+}
+export const INITIAL_IMAGE_CASE: ImageCaseSettings = Object.freeze({ show: false, range: 'auto', tagIds: Object.freeze([]) })
+
 export interface ImageExportSettings {
   readonly padding: number
   readonly background: 'document' | 'transparent'
@@ -25,6 +35,8 @@ export interface ImageExportSettings {
   readonly showAuthorInImage: boolean
   /** Left out, it is 'auto'. */
   readonly aspectRatio?: ImageAspectRatio
+  /** Left out, there is no case. */
+  readonly case?: ImageCaseSettings
 }
 
 export type ImageExportIssueCode =
@@ -66,6 +78,8 @@ export interface PreparedImageExport {
   readonly legendFont: LegendFontRenderSpec
   readonly visual: LayoutVisualModel
   readonly formalBounds: Bounds
+  /** The keys and the cases: known without measuring, and drawn at least this far. */
+  readonly knownBounds: Bounds
   readonly hasLegendText: boolean
   readonly hasGroupText: boolean
   readonly titleText?: string
@@ -124,14 +138,23 @@ export interface ImageOutputBounds {
 
 export function createInitialImageExportSettings(layout: KeyboardLayout): ImageExportSettings {
   return { padding: DEFAULT_IMAGE_PADDING_U, background: 'document', showGroups: layout.editor.showGroups,
-    showLegends: true, groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false, aspectRatio: 'auto' }
+    showLegends: true, groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false, aspectRatio: 'auto',
+    case: INITIAL_IMAGE_CASE }
+}
+
+/** Nothing while no case is drawn, so that its other settings do not make an image old that has none. */
+function caseIdentity(settings: ImageExportSettings): string[] {
+  const frame = settings.case
+  if (!frame?.show || frame.range === 'tags' && frame.tagIds.length === 0) return []
+  return ['case:' + JSON.stringify([frame.range === 'auto' ? 'auto' : [...frame.tagIds].sort(), frame.color ?? 'auto'])]
 }
 
 export function imageSettingsIdentity(settings: ImageExportSettings): string {
   return [settings.padding, settings.background, settings.showGroups ? 1 : 0,
     settings.showLegends ? 1 : 0, settings.groupOpacity, settings.showTitleInImage ? 1 : 0,
     settings.showAuthorInImage ? 1 : 0,
-    ...(settings.aspectRatio && settings.aspectRatio !== 'auto' ? [settings.aspectRatio] : [])].join('|')
+    ...(settings.aspectRatio && settings.aspectRatio !== 'auto' ? [settings.aspectRatio] : []),
+    ...caseIdentity(settings)].join('|')
 }
 
 export function legendFontIdentity(font: LegendFontRenderSpec): string {
@@ -210,6 +233,17 @@ export function metadataTextColor(settings: ImageExportSettings, backgroundColor
   return readable ?? (contrastRatio('#000000', backgroundColor) >= contrastRatio('#FFFFFF', backgroundColor) ? '#000000' : '#FFFFFF')
 }
 
+function imageBackground(layout: KeyboardLayout, settings: ImageExportSettings): string | undefined {
+  return settings.background === 'transparent' ? undefined
+    : resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value
+}
+
+/** The colour a case has while none is chosen. */
+export function imageCaseColor(layout: KeyboardLayout, settings: ImageExportSettings): string {
+  return settings.case?.color ?? automaticCaseColor(computeLayoutVisual(layout, { showGroups: settings.showGroups,
+    groupOpacity: settings.groupOpacity, showLegends: false }).keys, imageBackground(layout, settings))
+}
+
 /** Display line splitting never mutates the Formal metadata string. */
 export function imageTextLines(value: string): readonly string[] {
   return value.split(/\r\n|\r|\n/)
@@ -231,14 +265,18 @@ export function prepareImageExport(layout: KeyboardLayout, settings: ImageExport
   const formalBounds = computeSelectionBounds(layout.keys)
   if (!formalBounds) return { issues: [{ severity: 'error', code: 'image.invalid_bounds', path: 'keys',
     message: 'Image bounds could not be determined.' }] }
-  const visual = computeLayoutVisual(layout, { legendFont, showBackground: settings.background === 'document',
+  const plainVisual = computeLayoutVisual(layout, { legendFont, showBackground: settings.background === 'document',
     showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends })
+  const cases = settings.case?.show ? computeCaseVisuals(layout, settings.case,
+    settings.case.color ?? automaticCaseColor(plainVisual.keys, imageBackground(layout, settings))) : []
+  const visual = cases.length ? { ...plainVisual, cases } : plainVisual
+  const framed = caseBounds(cases)
   const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))
   const hasGroupText = visual.groups.some(group => group.label !== undefined && group.label.text !== '')
   const titleText = metadataTextForImage(layout.metadata.name, settings.showTitleInImage)
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
   const hasMetadataText = titleText !== undefined || authorText !== undefined
-  return { layout, settings, legendFont, visual, formalBounds, hasLegendText, hasGroupText,
+  return { layout, settings, legendFont, visual, formalBounds, knownBounds: framed ? unionBounds(formalBounds, framed) : formalBounds, hasLegendText, hasGroupText,
     titleText, authorText, hasMetadataText,
     metadataColor: metadataTextColor(settings, resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value),
     hasText: hasLegendText || hasGroupText || hasMetadataText, issues }

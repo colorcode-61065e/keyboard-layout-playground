@@ -134,7 +134,7 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
   const font = legendFontRenderSpec(preset)
   const prepared = prepareImageExport(structuredClone(layout), settings, font)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
-  const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, dpi, settings.aspectRatio)
+  const preliminary = computePngRasterBounds(prepared.knownBounds, settings.padding, dpi, settings.aspectRatio)
   if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution',
     'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
   if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([

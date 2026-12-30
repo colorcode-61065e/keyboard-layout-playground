@@ -11,6 +11,7 @@ export interface Choice<T extends string> {
   readonly ariaLabel?: string
   /** A card's second line. */
   readonly description?: ReactNode
+  readonly disabled?: boolean
 }
 
 export interface ChoiceSection<T extends string> {
@@ -60,8 +61,8 @@ export function ChoiceGroup<T extends string>({ variant, label, hideLabel = fals
       <div className="choice-options" style={variant === 'grid' ? { '--choice-columns': columns } as React.CSSProperties : undefined}>
         {group.options.map(option => {
           const held = isMixed && mixed.includes(option.value)
-          return <label key={option.value} className="choice" data-held={held || undefined}>
-            <input type="radio" name={name} value={option.value} checked={!isMixed && value === option.value}
+          return <label key={option.value} className="choice" data-held={held || undefined} data-disabled={option.disabled || undefined}>
+            <input type="radio" name={name} value={option.value} checked={!isMixed && value === option.value} disabled={option.disabled}
               aria-label={option.ariaLabel} tabIndex={tabStop === undefined ? undefined : tabStop === option.value ? 0 : -1}
               onChange={() => onChange(option.value)} />
             <span className="choice-text"><span className="choice-name">{option.label}</span>

@@ -10,7 +10,7 @@
 .choice-name { font-size: 14px; font-weight: 500; line-height: 20px; }
 .choice-description { color: var(--ij-color-text-muted); font-size: 12px; line-height: 1.5; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
-.choice-group:disabled .choice { opacity: .45; cursor: default; }
+.choice-group:disabled .choice, .choice[data-disabled] { opacity: .45; cursor: default; }
 /* A value a multi-selection holds, when they differ. */
 .choice-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--ij-color-accent); }
 
