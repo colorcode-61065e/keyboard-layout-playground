@@ -123,9 +123,9 @@ describe('The two steps of a narrow export dialog', () => {
     await show(); await click(format('toml'))
     await type($<HTMLInputElement>('.io-export-filename input')!, 'mine')
     await click($('.back-button')!); await click(format('svg'))
-    await type($<HTMLInputElement>('.image-export-settings input')!, '3')
+    await type($<HTMLInputElement>('.image-export-settings input[type="text"]')!, '3')
     await click($('.back-button')!); await click(format('svg'))
-    expect($<HTMLInputElement>('.image-export-settings input')!.value).toBe('3')
+    expect($<HTMLInputElement>('.image-export-settings input[type="text"]')!.value).toBe('3')
     expect(images.generateSvgImage).toHaveBeenCalledTimes(1)
     await click($('.back-button')!); await click(format('toml'))
     expect($<HTMLInputElement>('.io-export-filename input')!.value).toBe('mine')
@@ -206,7 +206,7 @@ describe('The two steps of a narrow export dialog', () => {
     expect(title().textContent).toBe('レイアウトを書き出す')
     expect(actions().at(-1)).toBe('閉じる')
     await click($<HTMLInputElement>('input[type="radio"][value="svg"]')!)
-    const padding = $<HTMLInputElement>('.image-export-settings input')!
+    const padding = $<HTMLInputElement>('.image-export-settings input[type="text"]')!
     await type(padding, '3'); padding.focus()
     await setNarrow(true)
     expect([title().textContent, inert(list()), inert(detail())]).toEqual(['SVG画像', true, false])

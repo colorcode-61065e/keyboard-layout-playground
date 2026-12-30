@@ -4,9 +4,9 @@ import type { TFunction } from 'i18next'
 import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
-import { createInitialImageExportSettings, DEFAULT_PNG_DPI, imageUsesLegendFont,
-  formatImagePixels, IMAGE_ASPECT_RATIOS, imageCaseColor, INITIAL_IMAGE_CASE, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
-import type { ImageCaseSettings, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
+import { createInitialImageExportSettings, DEFAULT_DESK_PNG_WIDTH, DEFAULT_PNG_DPI, DESK_PNG_WIDTHS, imageUsesLegendFont,
+  formatImagePixels, IMAGE_ASPECT_RATIOS, imageCaseColor, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
+import type { DeskPngWidth, ImageCaseSettings, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { createClipboardWriter, downloadExportBlob, downloadExportText } from './browserIo'
@@ -16,12 +16,14 @@ import { createImageExportSession } from './imageExportSession'
 import type { ImageExportRequest, ImageExportState, ImageProductFormat } from './imageExportSession'
 import { issueCounts } from './importSession'
 import { ImageCaseFields } from './ImageCaseFields'
+import { ImageDeskFields } from './ImageDeskFields'
 import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
 import { NARROW_DIALOG } from './narrowDialog'
 import { PrintPdfPanel } from './PrintPdfPanel'
 import { INITIAL_PRINT_OPTIONS } from './printPdfSession'
+import { useDeskOverflow } from './useDeskOverflow'
 import { usePrintPdf } from './usePrintPdf'
 import { legendFontDisplayName } from '../../../shared/i18n/legendFontDisplayName'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
@@ -99,10 +101,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     (layout, request, signal) => request.format === 'svg'
       ? generateSvgImage(layout, request.settings, request.font, { signal })
       : generatePngImage(layout, request.settings, request.fontPreset,
-        request.dpi ?? DEFAULT_PNG_DPI, { signal }),
+        request.pngWidth ? { width: request.pngWidth } : request.dpi ?? DEFAULT_PNG_DPI, { signal }),
     result => URL.revokeObjectURL(result.previewUrl)))
   const [imageSettings, setImageSettings] = useState<ImageExportSettings>(() => createInitialImageExportSettings(initialSnapshot.layout))
   const [pngDpi, setPngDpi] = useState<PngDpi>(DEFAULT_PNG_DPI)
+  const [deskPngWidth, setDeskPngWidth] = useState<DeskPngWidth>(DEFAULT_DESK_PNG_WIDTH)
   const [paddingDraft, setPaddingDraft] = useState(String(imageSettings.padding))
   const [printOptions, setPrintOptions] = useState(INITIAL_PRINT_OPTIONS)
   const print = usePrintPdf(format === 'pdf', { ...printOptions, revision, settings: imageSettings, fontPreset: exportFontPreset }, getSnapshot)
@@ -118,12 +121,15 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       tagIds: frame.tagIds.filter(tagId => layoutTags.some(tag => tag.id === tagId)) } })
   }
 
+  const desk = imageSettings.desk ?? INITIAL_IMAGE_DESK
+  const deskOverflows = useDeskOverflow(getSnapshot().layout, imageSettings)
+
   const imageRequest = (imageFormat: ImageProductFormat, settings = imageSettings): ImageExportRequest => ({
     format: imageFormat,
     settings,
     font: imageFormat === 'svg' ? exportLegendFont : legendFontRenderSpec(exportFontPreset),
     fontPreset: exportFontPreset,
-    ...(imageFormat === 'png' ? { dpi: pngDpi } : {}),
+    ...(imageFormat !== 'png' ? {} : settings.desk?.show ? { pngWidth: deskPngWidth } : { dpi: pngDpi }),
   })
 
   useEffect(() => {
@@ -186,9 +192,11 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     if (!dialog.current?.open) dialog.current?.showModal()
     setStep('list')
   }
+  /** What is typed for a plain image does not hold up one with a desk, which has no padding. */
+  const chosenPadding = () => parsePadding(paddingDraft) ?? (desk.show ? imageSettings.padding : undefined)
   const generateImage = () => {
     if (!isImageFormat(format)) return
-    const padding = parsePadding(paddingDraft)
+    const padding = chosenPadding()
     if (padding === undefined) { imageController.invalidate(); return }
     const next = { ...imageSettings, padding }
     setImageSettings(next)
@@ -202,7 +210,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     if (isImageFormat(format)) imageController.invalidate()
     setFormat(next)
     if (isImageFormat(next)) {
-      const padding = parsePadding(paddingDraft)
+      const padding = chosenPadding()
       if (padding !== undefined) {
         const settings = { ...imageSettings, padding }
         setImageSettings(settings)
@@ -238,7 +246,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const imageOutput = currentImageRequest
     ? imageController.output(revision, currentImageRequest, imageCandidate?.generation) : undefined
   const outputReady = isImageFormat(format) ? imageOutput !== undefined : format === 'pdf' ? print.blob !== undefined : textOutputReady
-  const paddingValid = parsePadding(paddingDraft) !== undefined
+  const transparent = !desk.show && imageSettings.background === 'transparent'
+  const paddingValid = chosenPadding() !== undefined
 
   const copy = () => {
     if (!candidate) return
@@ -363,6 +372,12 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
       {isImageFormat(format) ? <>
         <section className="image-export-settings" aria-label={t('imageExport.aria.settings')}>
           <h3>{t('imageExport.settings', { format: format.toUpperCase() })}</h3>
+          <ChoiceGroup variant="segment" label={t('imageExport.scene')} value={desk.show ? 'desk' : 'plain'}
+            options={[{ value: 'plain', label: t('imageExport.scenePlain') }, { value: 'desk', label: t('imageExport.sceneDesk') }]}
+            // Without a case the keys would seem to float above the mat. It can be turned off again.
+            onChange={scene => updateImageSettings({ ...imageSettings, desk: { ...desk, show: scene === 'desk' },
+              ...(scene === 'desk' ? { case: { ...frame, show: true } } : {}) })} />
+          {desk.show ? <ImageDeskFields settings={desk} overflows={deskOverflows} onChange={next => updateImageSettings({ ...imageSettings, desk: next })} /> : <>
           <label className="inspector-field"><span>{t('imageExport.padding')}</span><input type="text" inputMode="decimal"
             value={paddingDraft} aria-invalid={!paddingValid} onChange={event => {
               setPaddingDraft(event.target.value)
@@ -378,6 +393,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <ChoiceGroup variant="segment" label={t('imageExport.background')} value={imageSettings.background}
             options={[{ value: 'document', label: t('imageExport.backgroundDocument') }, { value: 'transparent', label: t('imageExport.backgroundTransparent') }]}
             onChange={background => updateImageSettings({ ...imageSettings, background })} />
+          </>}
           <div className="image-export-checkboxes">
             <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showGroups}
               onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
@@ -400,7 +416,14 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <p className="image-export-help">{t('imageExport.metadataHelp')}</p>
           <p>{t('imageExport.groupStrength', { strength: Math.round(imageSettings.groupOpacity * 100) })}</p>
           <p>{t('imageExport.font', { preset: exportFontPreset.label, font: legendFontDisplayName(exportFontPreset.id, t) })}</p>
-          {format === 'png' && <>
+          {format === 'png' && desk.show && <ChoiceGroup variant="segment" className="image-export-dpi" label={t('imageExport.imageWidth')} value={String(deskPngWidth)}
+            options={DESK_PNG_WIDTHS.map(width => ({ value: String(width), label: width, ariaLabel: `${width} px` }))}
+            onChange={value => {
+              setDeskPngWidth(Number(value) as DeskPngWidth)
+              imageController.invalidate()
+              setOperationStatus(undefined)
+            }} />}
+          {format === 'png' && !desk.show && <>
             <ChoiceGroup variant="segment" className="image-export-dpi" label={t('imageExport.resolution')} value={String(pngDpi)}
               options={PNG_DPIS.map(dpi => ({ value: String(dpi), label: dpi, ariaLabel: t('imageExport.resolutionValue', { dpi }) }))}
               onChange={value => {
@@ -425,17 +448,17 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
           <button type="button" disabled={!paddingValid} onClick={generateImage}>{t('imageExport.regenerate', { format: format.toUpperCase() })}</button></section>}
         {imageCandidate && imageCandidate.format === format && imageState.phase === 'result' && <>
           <section className="io-export-state" aria-label={t('imageExport.aria.availability')}><strong>{t('imageExport.ready', { format: format.toUpperCase() })}</strong>
-            <p>{format === 'png'
+            <p>{format === 'png' && imageCandidate.pngWidth ? `${imageCandidate.bounds.width} × ${imageCandidate.bounds.height} px` : format === 'png'
               ? t('imageExport.pngDimensions', { width: imageCandidate.bounds.width, height: imageCandidate.bounds.height,
                 dpi: imageCandidate.dpi })
               : t('imageExport.dimensions', { width: formatImagePixels(imageCandidate.bounds.width),
                 height: formatImagePixels(imageCandidate.bounds.height) })}</p>
             {showDiagnostics && <p>Showcase diagnostics · candidate generation {imageCandidate.generation} · committed revision {imageCandidate.revision}</p>}
           </section>
-          <figure className={`image-export-preview${imageSettings.background === 'transparent' ? ' image-export-preview-transparent' : ''}`}
+          <figure className={`image-export-preview${transparent ? ' image-export-preview-transparent' : ''}`}
             aria-label={t('imageExport.aria.preview')}><figcaption>{t('imageExport.preview', { format: format.toUpperCase() })}</figcaption>
             <img src={imageCandidate.previewUrl} alt={t('imageExport.previewAlt', { format: format.toUpperCase() })} /></figure>
-          {imageSettings.background === 'transparent' && <p className="image-export-help">{t('imageExport.transparentHelp', { format: format.toUpperCase() })}</p>}
+          {transparent && <p className="image-export-help">{t('imageExport.transparentHelp', { format: format.toUpperCase() })}</p>}
           {format === 'svg' && imageCandidate.hasText && <p className="image-export-font-warning">{t('imageExport.fontWarning')}</p>}
           <IssueList issues={imageCandidate.issues} kind="export" />
           {filenameField}

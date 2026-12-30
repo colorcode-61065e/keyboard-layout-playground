@@ -75,10 +75,11 @@ describe('preparing the artwork of a print', () => {
 
   it('turns title, author and padding off, embeds the font and sizes the SVG for 300dpi', async () => {
     const { generateSvg, result } = prepare(fixture(), { showTitleInImage: true, showAuthorInImage: true, padding: 2, background: 'transparent', aspectRatio: '16:9',
-      case: { show: true, range: 'auto', tagIds: [], color: '#FF0000' } })
+      case: { show: true, range: 'auto', tagIds: [], color: '#FF0000' },
+      desk: { show: true, color: 'black', mat: '600x300', mouse: true, aspectRatio: '1:1' } })
     await result
     expect(generateSvg).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ showTitleInImage: false, showAuthorInImage: false,
-      padding: 0, background: 'transparent', aspectRatio: 'auto', case: { show: false, range: 'auto', tagIds: [] } }), expect.anything(), expect.objectContaining({ pixelsPerU: 225, embeddedStyle: '@font-face{}' }))
+      padding: 0, background: 'transparent', aspectRatio: 'auto', case: { show: false, range: 'auto', tagIds: [] }, desk: expect.objectContaining({ show: false }) }), expect.anything(), expect.objectContaining({ pixelsPerU: 225, embeddedStyle: '@font-face{}' }))
   })
 
   it('gives the bounds in mm, takes drawn parts generously and keeps no object URL', async () => {

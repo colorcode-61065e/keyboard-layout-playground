@@ -31,6 +31,15 @@ function staticImports(entry: string): Set<string> {
   return seen
 }
 
+it('what images load later shares no module between two import()s, which the build would add to the first load', () => {
+  const first = staticImports(PRODUCTION_PAGES['layout-sandbox'].entry), folder = 'src/features/layout-editor/io/'
+  const imports = [...readFileSync(folder + 'imageExportParts.ts', 'utf8').matchAll(/ import\('([^']+)'\) :/g)].map(match => match[1])
+  expect(imports).toHaveLength(2)
+  const later = imports.flatMap(path => [...staticImports(folder + path + '.ts')].filter(file => !first.has(file)))
+  expect(later.length).toBeGreaterThan(4)
+  expect(later.filter((file, index) => later.indexOf(file) !== index)).toEqual([])
+})
+
 // Loaded only after the first test: adding them writes into the app's resources too (i18next extends the bundle).
 const load = async () => (await import('./showcaseResources')).showcaseResources
 
@@ -67,5 +76,11 @@ describe('the development pages\' texts', () => {
     expect(reached.filter(path => /showcase/i.test(path))).toEqual([])
     expect(reached).not.toContain('src/DevelopmentApp.tsx')
     expect(reached).not.toContain('src/App.tsx')
+    // Loaded only for an image with a case or a desk (io/imageExportParts.ts).
+    for (const path of ['src/core/rendering/caseVisual.ts', 'src/core/rendering/roundedOutline.ts', 'src/core/geometry/convexGap.ts',
+      'src/core/rendering/deskScene.ts', 'src/features/layout-editor/rendering/DeskVisual.tsx']) {
+      expect(existsSync(path)).toBe(true)
+      expect(reached).not.toContain(path)
+    }
   })
 })

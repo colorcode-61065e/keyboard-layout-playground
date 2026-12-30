@@ -2,9 +2,10 @@ import { computeSelectionBounds } from '../geometry/selection'
 import type { Bounds } from '../geometry/rect'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
-import { automaticCaseColor, caseBounds, computeCaseVisuals } from './caseVisual'
+import { automaticCaseColor } from './caseColor'
 import type { CaseSelection } from './caseVisual'
 import { contrastRatio, resolveRenderColor } from './color'
+import type { DeskScene } from './deskScene'
 import { computeLayoutVisual } from './layoutVisual'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
 import type { LayoutVisualModel, LegendFontRenderSpec } from './types'
@@ -25,6 +26,28 @@ export interface ImageCaseSettings extends CaseSelection {
 }
 export const INITIAL_IMAGE_CASE: ImageCaseSettings = Object.freeze({ show: false, range: 'auto', tagIds: Object.freeze([]) })
 
+export const DESK_COLORS = ['wood', 'white', 'black'] as const
+export type DeskColor = (typeof DESK_COLORS)[number]
+/** Width x depth of the desk mat in mm. */
+export const DESK_MATS = ['600x300', '800x300', '800x400', '900x400'] as const
+export type DeskMat = (typeof DESK_MATS)[number]
+export const DESK_ASPECT_RATIOS = ['1:1', '4:3', '16:9'] as const satisfies readonly ImageAspectRatio[]
+/** The widths offered for a PNG with a desk, in pixels. The height follows from the aspect ratio. */
+export const DESK_PNG_WIDTHS = [1920, 2560, 3840] as const
+export type DeskPngWidth = (typeof DESK_PNG_WIDTHS)[number]
+export const DEFAULT_DESK_PNG_WIDTH: DeskPngWidth = 1920
+
+/** The keyboard on a mat on a desk, seen from above, instead of on a plain background. */
+export interface ImageDeskSettings {
+  readonly show: boolean
+  readonly color: DeskColor
+  readonly mat: DeskMat
+  readonly mouse: boolean
+  /** Its own: the one of a plain image stays as it was. */
+  readonly aspectRatio: (typeof DESK_ASPECT_RATIOS)[number]
+}
+export const INITIAL_IMAGE_DESK: ImageDeskSettings = Object.freeze({ show: false, color: 'wood', mat: '800x400', mouse: true, aspectRatio: '16:9' })
+
 export interface ImageExportSettings {
   readonly padding: number
   readonly background: 'document' | 'transparent'
@@ -37,6 +60,14 @@ export interface ImageExportSettings {
   readonly aspectRatio?: ImageAspectRatio
   /** Left out, there is no case. */
   readonly case?: ImageCaseSettings
+  /** Left out, there is no desk. With one, the padding, the background and the aspect ratio above do not count. */
+  readonly desk?: ImageDeskSettings
+}
+
+/** Code that is loaded only for the images that need it (features/layout-editor/io/imageExportParts.ts). */
+export interface ImageExportParts {
+  readonly caseVisual?: Pick<typeof import('./caseVisual'), 'computeCaseVisuals'>
+  readonly deskScene?: Pick<typeof import('./deskScene'), 'computeDeskScene' | 'placeDeskName'>
 }
 
 export type ImageExportIssueCode =
@@ -63,6 +94,7 @@ export type ImageExportIssueCode =
   | 'image.png_decode_failed'
   | 'image.png_dimension_mismatch'
   | 'image.font_unsupported_png'
+  | 'image.code_load_failed'
 
 export interface ImageExportIssue extends DiagnosticMetadata {
   readonly severity: 'error' | 'warning' | 'info'
@@ -74,12 +106,14 @@ export interface ImageExportIssue extends DiagnosticMetadata {
 
 export interface PreparedImageExport {
   readonly layout: KeyboardLayout
+  /** Those that count: with a desk, its aspect ratio, no padding and the background of the layout. */
   readonly settings: ImageExportSettings
   readonly legendFont: LegendFontRenderSpec
   readonly visual: LayoutVisualModel
   readonly formalBounds: Bounds
   /** The keys and the cases: known without measuring, and drawn at least this far. */
   readonly knownBounds: Bounds
+  readonly desk?: DeskScene
   readonly hasLegendText: boolean
   readonly hasGroupText: boolean
   readonly titleText?: string
@@ -139,7 +173,7 @@ export interface ImageOutputBounds {
 export function createInitialImageExportSettings(layout: KeyboardLayout): ImageExportSettings {
   return { padding: DEFAULT_IMAGE_PADDING_U, background: 'document', showGroups: layout.editor.showGroups,
     showLegends: true, groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false, aspectRatio: 'auto',
-    case: INITIAL_IMAGE_CASE }
+    case: INITIAL_IMAGE_CASE, desk: INITIAL_IMAGE_DESK }
 }
 
 /** Nothing while no case is drawn, so that its other settings do not make an image old that has none. */
@@ -149,12 +183,16 @@ function caseIdentity(settings: ImageExportSettings): string[] {
   return ['case:' + JSON.stringify([frame.range === 'auto' ? 'auto' : [...frame.tagIds].sort(), frame.color ?? 'auto'])]
 }
 
+function deskIdentity({ desk }: ImageExportSettings): string[] {
+  return desk?.show ? ['desk:' + [desk.color, desk.mat, desk.mouse ? 1 : 0, desk.aspectRatio].join(',')] : []
+}
+
 export function imageSettingsIdentity(settings: ImageExportSettings): string {
   return [settings.padding, settings.background, settings.showGroups ? 1 : 0,
     settings.showLegends ? 1 : 0, settings.groupOpacity, settings.showTitleInImage ? 1 : 0,
     settings.showAuthorInImage ? 1 : 0,
     ...(settings.aspectRatio && settings.aspectRatio !== 'auto' ? [settings.aspectRatio] : []),
-    ...caseIdentity(settings)].join('|')
+    ...caseIdentity(settings), ...deskIdentity(settings)].join('|')
 }
 
 export function legendFontIdentity(font: LegendFontRenderSpec): string {
@@ -238,8 +276,14 @@ function imageBackground(layout: KeyboardLayout, settings: ImageExportSettings):
     : resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value
 }
 
+/** The mat has the colour of the layout's background and is never transparent; the image is as large as the mat needs. */
+function settingsThatCount(settings: ImageExportSettings): ImageExportSettings {
+  return settings.desk?.show ? { ...settings, padding: 0, background: 'document', aspectRatio: settings.desk.aspectRatio } : settings
+}
+
 /** The colour a case has while none is chosen. */
-export function imageCaseColor(layout: KeyboardLayout, settings: ImageExportSettings): string {
+export function imageCaseColor(layout: KeyboardLayout, chosen: ImageExportSettings): string {
+  const settings = settingsThatCount(chosen)
   return settings.case?.color ?? automaticCaseColor(computeLayoutVisual(layout, { showGroups: settings.showGroups,
     groupOpacity: settings.groupOpacity, showLegends: false }).keys, imageBackground(layout, settings))
 }
@@ -249,8 +293,11 @@ export function imageTextLines(value: string): readonly string[] {
   return value.split(/\r\n|\r|\n/)
 }
 
-export function prepareImageExport(layout: KeyboardLayout, settings: ImageExportSettings,
-  legendFont: LegendFontRenderSpec): PreparedImageExport | { readonly issues: readonly ImageExportIssue[] } {
+/** `parts` has to hold what the settings ask for: the shape of a case, the desk. */
+export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSettings,
+  legendFont: LegendFontRenderSpec, parts: ImageExportParts = {}): PreparedImageExport | { readonly issues: readonly ImageExportIssue[] } {
+  if (chosen.case?.show && !parts.caseVisual || chosen.desk?.show && !parts.deskScene) throw new Error('The code for the case or the desk is not loaded.')
+  const settings = settingsThatCount(chosen)
   const issues: ImageExportIssue[] = []
   if (layout.keys.length === 0) issues.push({ severity: 'error', code: 'image.empty', path: 'keys',
     message: 'There are no keys to export as an image.' })
@@ -267,18 +314,22 @@ export function prepareImageExport(layout: KeyboardLayout, settings: ImageExport
     message: 'Image bounds could not be determined.' }] }
   const plainVisual = computeLayoutVisual(layout, { legendFont, showBackground: settings.background === 'document',
     showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends })
-  const cases = settings.case?.show ? computeCaseVisuals(layout, settings.case,
+  const cases = settings.case?.show ? parts.caseVisual!.computeCaseVisuals(layout, settings.case,
     settings.case.color ?? automaticCaseColor(plainVisual.keys, imageBackground(layout, settings))) : []
   const visual = cases.length ? { ...plainVisual, cases } : plainVisual
-  const framed = caseBounds(cases)
+  const knownBounds = cases.reduce((bounds, item) => unionBounds(bounds, item.bounds), formalBounds)
+  const matColor = resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value
+  const inCase = (tagIds: readonly string[]) => settings.case?.range === 'auto' || tagIds.some(id => settings.case?.tagIds.includes(id))
+  const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, settings: settings.desk, keys: plainVisual.keys, cases,
+    looseKeyIds: new Set(layout.keys.filter(key => !cases.length || !inCase(key.tagIds)).map(key => key.id)), keyboard: knownBounds, matColor }) : undefined
   const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))
   const hasGroupText = visual.groups.some(group => group.label !== undefined && group.label.text !== '')
   const titleText = metadataTextForImage(layout.metadata.name, settings.showTitleInImage)
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
   const hasMetadataText = titleText !== undefined || authorText !== undefined
-  return { layout, settings, legendFont, visual, formalBounds, knownBounds: framed ? unionBounds(formalBounds, framed) : formalBounds, hasLegendText, hasGroupText,
+  return { layout, settings, legendFont, visual, formalBounds, knownBounds, ...(desk ? { desk } : {}), hasLegendText, hasGroupText,
     titleText, authorText, hasMetadataText,
-    metadataColor: metadataTextColor(settings, resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value),
+    metadataColor: metadataTextColor(settings, matColor),
     hasText: hasLegendText || hasGroupText || hasMetadataText, issues }
 }
 
@@ -388,6 +439,25 @@ export function computePngRasterBounds(artworkBounds: Bounds, padding: number,
   const viewBox = { minX, minY, maxX: minX + width / pixelsPerU, maxY: minY + height / pixelsPerU }
   if (![viewBox.maxX, viewBox.maxY].every(Number.isFinite)) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
+}
+
+/**
+ * A PNG with a desk is as wide as chosen, and its height is the whole number the aspect ratio gives. What is drawn is
+ * the same as in the SVG; only the scale differs.
+ */
+export function computeDeskPngBounds(image: Bounds, width: DeskPngWidth, aspectRatio: ImageDeskSettings['aspectRatio']): ImageOutputBounds | undefined {
+  const base = DESK_PNG_WIDTHS.includes(width) ? finalizeImageBounds(image, 0, SVG_PIXELS_PER_U, aspectRatio) : undefined
+  const parts = ASPECT_RATIO_PARTS[aspectRatio]
+  return base && { ...base, width, height: width / parts.width * parts.height }
+}
+
+/** How a PNG is sized: by its resolution, or with a desk by its width. */
+export type PngSize = PngDpi | { readonly width: DeskPngWidth }
+
+/** The size of the PNG as far as it is known before anything is measured; with a desk it is final. */
+export function preliminaryPngBounds({ desk, settings, knownBounds }: PreparedImageExport, size: PngSize): ImageOutputBounds | undefined {
+  if (typeof size === 'number') return desk ? undefined : computePngRasterBounds(knownBounds, settings.padding, size, settings.aspectRatio)
+  return desk && settings.desk && computeDeskPngBounds(desk.image, size.width, settings.desk.aspectRatio)
 }
 
 /** viewBox attribute text; the subtraction for its size must not bring float noise back. */

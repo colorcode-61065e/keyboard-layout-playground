@@ -132,6 +132,7 @@ export const issue = {
       imagePngSizeLimit: 'PNGの大きさ {{width}} × {{height}} px が上限（長い辺 {{maxLongEdge}} px、全体 {{maxPixels}} 画素）を超えます。低い解像度かSVGを選んでください。',
       imageMeasurementFailed: '画像を作れませんでした。',
       imageInvalidBounds: '測定した画像範囲または出力寸法が不正です。',
+      imageCodeLoadFailed: '画像を作る機能を読み込めませんでした。通信が途切れたか、サイトが更新された可能性があります。もう一度試してください。直らないときは、レイアウトをKLP TOMLで保存してから、ページを再読み込みしてください。',
       imageSerializeFailed: '画像を作れませんでした。',
       imageDecodeFailed: '画像を作れませんでした。',
     },

@@ -4,7 +4,8 @@ import { keyWorldVertices } from '../geometry/selection'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
 import type { Key, KeyboardLayout } from '../model/layout'
 import { LAYOUT_TEMPLATES } from '../../features/layout-editor/templates/layoutTemplates'
-import { automaticCaseColor, CASE_TOKENS, caseShapes, computeCaseVisuals, groupNearKeys, mostCommonKeyColor } from './caseVisual'
+import { automaticCaseColor, CASE_COLOR_TOKENS, mostCommonKeyColor } from './caseColor'
+import { CASE_TOKENS, caseShapes, computeCaseVisuals, groupNearKeys } from './caseVisual'
 import type { CaseSelection } from './caseVisual'
 import { contrastRatio } from './color'
 import { computePngRasterBounds, createInitialImageExportSettings, imageSettingsIdentity, prepareImageExport } from './imageExport'
@@ -167,7 +168,7 @@ describe('the colour of a case', () => {
   it('stands out from the background', () => {
     for (const color of ['#F5F3ED', '#FFFFFF', '#000000', '#303034', '#808080', '#8A63A8']) for (const background of ['#E8E8E8', '#FFFFFF', '#000000', '#222226', '#808080', '#C9C7C2']) {
       const { keys } = computeLayoutVisual(layoutOf([key(0, 0, { color })]))
-      expect(contrastRatio(automaticCaseColor(keys, background), background)).toBeGreaterThanOrEqual(CASE_TOKENS.minimumContrast)
+      expect(contrastRatio(automaticCaseColor(keys, background), background)).toBeGreaterThanOrEqual(CASE_COLOR_TOKENS.minimumContrast)
     }
   })
 })
@@ -188,7 +189,7 @@ describe('the case in the image settings', () => {
     expect(identity({ case: tags })).toBe(identity({}))
   })
   it('is known before anything is measured, so that the size check counts it', () => {
-    const plain = prepareImageExport(layout, initial, FONT), framed = prepareImageExport(layout, { ...initial, case: frame }, FONT)
+    const plain = prepareImageExport(layout, initial, FONT), framed = prepareImageExport(layout, { ...initial, case: frame }, FONT, { caseVisual: { computeCaseVisuals } })
     if (!('visual' in plain) || !('visual' in framed)) throw new Error('not prepared')
     expect(plain.visual).not.toHaveProperty('cases')
     expect(plain.knownBounds).toBe(plain.formalBounds)
