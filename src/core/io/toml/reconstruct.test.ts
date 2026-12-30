@@ -30,10 +30,29 @@ it('uses explicit pitch only when size adjacency cannot reproduce spacing', () =
   expect(reconstruct([key('a', 0), key('b', 2), key('c', 4)]).runs[0]).toContain('pitch = 2')
 })
 it.each([1, 2])('does not infer a %s-key run', count => {
-  expect(reconstruct(Array.from({ length: count }, (_, i) => key(String(i), i)))).toEqual({ runs: [], prefixLength: 0 })
+  const keys = Array.from({ length: count }, (_, i) => key(String(i), i))
+  expect(reconstruct(keys)).toEqual({ runs: [], keys, prefixLength: 0 })
 })
-it('stops at the first independent key instead of moving a later run to the front', () => {
-  expect(reconstruct([key('a', 10, 7), key('b', 0), key('c', 1), key('d', 2)])).toEqual({ runs: [], prefixLength: 0 })
+it('puts runs before independent keys, both in the order of the model', () => {
+  const at = { a: [10, 7], b: [0, 0], c: [1, 0], d: [2, 0], e: [-4, 3], f: [5, 5], g: [5, 6], h: [5, 7] } as const
+  const keys = Object.entries(at).map(([id, [x, y]]) => key(id, x, y))
+  const result = reconstruct(keys)
+  expect(result.runs.map(text => /direction = "(.*)"/.exec(text)![1])).toEqual(['row', 'column'])
+  expect(result.keys.map(item => item.id).join('')).toBe('bcdfghae')
+  expect(result.prefixLength).toBe(6)
+  expect(keys.map(item => item.id).join('')).toBe('abcdefgh')
+})
+it('orders a hinted and a detected run by their first keys, not by sourceOrder', () => {
+  const keys = [key('x', 9, 9), key('a', 0), key('b', 1), key('c', 2), key('y', -7, 4), key('d', 0, 5), key('e', 1, 5), key('f', 2, 5), key('g', 0, 7), key('h', 1, 7), key('i', 2, 7)]
+  const layout = { ...createDefaultLayout({ name: '' }), keys, tomlRunHints: [
+    { keyIds: ['g', 'h', 'i'], direction: 'row' as const, sourceOrder: 0 }, { keyIds: ['a', 'b', 'c'], direction: 'row' as const, sourceOrder: 1 }] }
+  expect(reconstructRuns(layout, () => true).keys.map(item => item.id).join('')).toBe('abcdefghixy')
+})
+it('finds the run that independent keys make once the runs between them are gone', () => {
+  const keys = [key('p', 0, 9), key('a', 0), key('b', 1), key('c', 2), key('q', 1, 9), key('d', 0, 4), key('e', 1, 4), key('f', 2, 4), key('r', 2, 9)]
+  const result = reconstruct(keys)
+  expect(result.runs).toHaveLength(3)
+  expect(result.keys.map(item => item.id).join('')).toBe('pqrabcdef')
 })
 it('requires matching rotation for a newly detected run', () => {
   expect(reconstruct([key('a', 0), { ...key('b', 1), rotation: 30 }, key('c', 2)]).prefixLength).toBe(0)
@@ -46,7 +65,7 @@ it('fits a rotated run around its first position', () => {
 })
 it('never adopts a fit whose serialized re-expansion was rejected', () => {
   const layout = { ...createDefaultLayout({ name: '' }), keys: [key('a', 0), key('b', 1), key('c', 2)] }
-  expect(reconstructRuns(layout, () => false)).toEqual({ runs: [], prefixLength: 0 })
+  expect(reconstructRuns(layout, () => false)).toEqual({ runs: [], keys: layout.keys, prefixLength: 0 })
 })
 it('respects valid later hints and uses sourceOrder only to resolve overlapping hints', () => {
   const layout = { ...createDefaultLayout({ name: '' }), keys: Array.from({ length: 6 }, (_, i) => key(String(i), i)), tomlRunHints: [

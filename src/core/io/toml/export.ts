@@ -95,36 +95,33 @@ function generate(layout: KeyboardLayout): { text: string; expected: string } {
     if (accepted) expected.forEach(key => projected.set(key.id, key))
     return accepted
   })
-  // Only selected prefix runs affect the representation; unused candidates cannot affect fallback keys.
-  const expectedKeys = layout.keys.map((key, i) => i < result.prefixLength ? projected.get(key.id) ?? key : key)
-  return { text: serializeLayout(layout, result.runs, result.prefixLength), expected: layoutProjection({ ...layout, keys: expectedKeys }) }
+  // Only the keys in runs take the projected position; unused candidates cannot affect fallback keys.
+  const expectedKeys = result.keys.map((key, i) => i < result.prefixLength ? projected.get(key.id) ?? key : key)
+  return { text: serializeLayout({ ...layout, keys: [...result.keys] }, result.runs, result.prefixLength),
+    expected: layoutProjection({ ...layout, keys: expectedKeys }) }
 }
+
+const MAX_CANONICAL_STEPS = 4
 
 /** Pure canonical export. Every candidate and the final document cross the real Import API. */
 export function exportToml(layout: KeyboardLayout): TomlExportResult {
   const issues: TomlExportIssue[] = [...validateKeyboardLayout(layout), ...formatIssues(layout)]
   if (issues.some(issue => issue.severity === 'error')) return { ok: false, issues }
   try {
-    const generated = generate(layout)
-    const expected = generated.expected
-    let text = generated.text
-    let imported = importToml(text)
-    if (!imported.ok) return { ok: false, issues: [...issues, error('reimport', '', 'Generated TOML failed final Import validation.'), ...imported.issues] }
-    if (layoutProjection(imported.layout) !== expected) {
-      return { ok: false, issues: [...issues, error('round_trip', '', 'Canonical TOML did not preserve the document at six-decimal precision.')] }
-    }
-    // Canonicalization can make formerly distinct values identical (e.g. sizes rounded to 1).
-    // Resolve that representational change once, then require an actual fixed point.
-    const canonical = generate(imported.layout).text
-    if (canonical !== text) {
-      text = canonical
-      imported = importToml(text)
+    let generated = generate(layout)
+    // Canonicalization can make formerly distinct values identical (e.g. sizes rounded to 1), and so make a run, which
+    // goes before the independent keys. Each text is verified against the layout it was made from, until one is a fixed point.
+    for (let step = 0; step < MAX_CANONICAL_STEPS; step++) {
+      const imported = importToml(generated.text)
       if (!imported.ok) return { ok: false, issues: [...issues, error('reimport', '', 'Generated TOML failed final Import validation.'), ...imported.issues] }
-      if (layoutProjection(imported.layout) !== expected || generate(imported.layout).text !== text) {
-        return { ok: false, issues: [...issues, error('unstable', '', 'A stable canonical representation could not be verified.')] }
+      if (layoutProjection(imported.layout) !== generated.expected) {
+        return { ok: false, issues: [...issues, error('round_trip', '', 'Canonical TOML did not preserve the document at six-decimal precision.')] }
       }
+      const canonical = generate(imported.layout)
+      if (canonical.text === generated.text) return { ok: true, text: generated.text, issues }
+      generated = canonical
     }
-    return { ok: true, text, issues }
+    return { ok: false, issues: [...issues, error('unstable', '', 'A stable canonical representation could not be verified.')] }
   } catch (cause) {
     if (!(cause instanceof RangeError)) throw cause
     return { ok: false, issues: [...issues, error('unrepresentable', '', cause.message)] }

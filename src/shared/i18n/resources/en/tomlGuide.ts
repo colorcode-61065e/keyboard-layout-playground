@@ -157,7 +157,7 @@ export const tomlGuide = {
       step4: 'To save, choose Export… from the same menu and select KLP TOML. You can copy the text or download it as a file.',
       extension: 'We recommend the `.klp.toml` file extension (for example, `foo.klp.toml`). Files ending in `.toml` can be imported too.',
       p1: 'Importing replaces the current layout and its undo history.',
-      p2: 'Exported KLP TOML is written in a standard form. Comments and formatting are not kept, every key gets an `id`, and keys are grouped into runs again where possible. The layout itself does not change.',
+      p2: 'Exported KLP TOML is written in a standard form. Comments and formatting are not kept, every key gets an `id`, and keys are grouped into runs again where possible. Runs are written first and the remaining keys after them, so the order of the keys can change; where keys overlap, the later one is drawn on top. The position and contents of each key do not change.',
       formats: 'Use KLE JSON to exchange layouts with Keyboard Layout Editor, and KLP TOML when you want to keep groups, tags, editor settings and everything else the Playground knows about.',
     },
     issues: {

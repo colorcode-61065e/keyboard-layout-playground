@@ -275,7 +275,8 @@ describe('Formal Layout Template factories', () => {
     if (!exported.ok) return
     const imported = importToml(exported.text)
     expect(imported.ok).toBe(true)
-    if (imported.ok) expect(imported.layout.keys.map(key => key.id)).toEqual(layout.keys.map(key => key.id))
+    // The moved key is in no run now, so it goes after them; the others keep their order.
+    if (imported.ok) expect(imported.layout.keys.map(key => key.id)).toEqual([...layout.keys.slice(1), layout.keys[0]].map(key => key.id))
     expect(layout.keys[0].position.x).toBe(.1)
   })
 })
