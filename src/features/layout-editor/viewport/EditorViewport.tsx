@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { KeyPalette } from '../palette/KeyPalette'
+import { createKeySet, DEFAULT_KEY_SET_SETTINGS, isKeySet } from '../palette/keySets'
+import type { KeySetSettings } from '../palette/keySets'
+import { keySetPlacing } from '../palette/keySetText'
+import type { KeySetPaletteState } from '../palette/KeySetPanel'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
 import { PlacementPreview } from '../placement/PlacementPreview'
 import { useKeyLifecycle } from '../lifecycle/useKeyLifecycle'
@@ -269,6 +273,17 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       else ownershipBridge.release('placement')
     },
     onCancel: () => { lifecycleIntent.current = false } })
+  // Here rather than in the palette, which goes away when it closes: kept while the page is open.
+  const [keySetSettings, setKeySetSettings] = useState(DEFAULT_KEY_SET_SETTINGS)
+  const placingItem = placement.appearance.preset
+  const placingSet = placingItem && isKeySet(placingItem) ? placingItem : undefined
+  const keySets: KeySetPaletteState = { selectedId: placingSet?.id, settings: keySetSettings,
+    onSettingsChange: (next: KeySetSettings) => {
+      setKeySetSettings(next)
+      if (placingSet) placement.updateItem(createKeySet(placingSet.id, next))
+    } }
+  const placementBanner = placement.active && placingItem && <PlacementBanner cancel={placement.cancel}
+    {...(isKeySet(placingItem) ? { text: keySetPlacing(placingItem, t) } : { preset: placingItem.label })} />
   useLayoutEffect(() => {
     placementActive.current = placement.isActive
     interactionControllers.current = { getMove: editor.getMoveController, getControl: editor.getControlController }
@@ -518,7 +533,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
     {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
-    <PlacementPreview previewKey={placement.appearance.previewKey} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
+    <PlacementPreview previewKey={placement.appearance.previewKey} setKeys={placingSet?.keys}
+      position={placement.appearance.previewPosition} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
     <SnapCornerMarker corner={editor.moveSnap?.corner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
   </svg>
   const dialogBack = phoneLayout && modal?.fromMenu ? () => backToMenu(modal.kind) : undefined
@@ -638,9 +654,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <div className="canvas-region">
         {canvasSvg}
         <div ref={canvasTopRef} className="phone-canvas-top">
-          {placement.active && placement.appearance.preset
-            ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
-            : <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
+          {placementBanner
+            || <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
               mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
               setMode={next => {
                 editor.setTransformMode(next)
@@ -666,7 +681,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <div className="editor-phone-sheets" inert={!!modal}>
       <FloatingSheet open={sheet === 'add'} title={t('palette.add')} closeLabel={t('common.actions.close')} onClose={closeSheet}
         className="phone-add-sheet">
-        {sheet === 'add' && <KeyPalette selectedPresetId={placement.appearance.preset?.id}
+        {sheet === 'add' && <KeyPalette variant="sheet" sets={keySets} cancelPlacement={placement.cancel} selectedPresetId={placingItem?.id}
           disabled={interactionActive || viewportInteractionActive}
           legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
           handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}
@@ -718,9 +733,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       <div className="canvas-region">
         {canvasSvg}
         <div ref={canvasTopRef} className="phone-canvas-top">
-          {placement.active && placement.appearance.preset
-            ? <PlacementBanner preset={placement.appearance.preset.label} cancel={placement.cancel} />
-            : <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
+          {placementBanner
+            || <TransformHudControls key={document.number} layout={formalLayout} selection={selection}
               mode={editor.transformMode} anchor={editor.anchor} interactionActive={busy}
               setMode={next => {
                 editor.setTransformMode(next)
@@ -743,7 +757,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
               <button type="button" className="mobile-icon-button" aria-label={t('common.actions.close')}
                 data-inspector-navigation="" data-lifecycle-intent="" onClick={() => setAddOpen(false)}><StudioIcon name="close" /></button>
             </header>
-            {addOpen && <KeyPalette selectedPresetId={placement.appearance.preset?.id}
+            {addOpen && <KeyPalette sets={keySets} cancelPlacement={placement.cancel} selectedPresetId={placingItem?.id}
               disabled={interactionActive || viewportInteractionActive}
               legendFont={legendFont} beginPalettePointer={placement.beginPalettePointer}
               handlePresetClick={(preset, event) => { setDraftRevision(value => value + 1); placement.handlePresetClick(preset, event) }} />}

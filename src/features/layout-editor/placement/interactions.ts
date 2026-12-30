@@ -2,7 +2,8 @@ import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { Point } from '../../../core/model/geometry'
 import type { EditorSettings, Key } from '../../../core/model/layout'
 import { createKeyFromPalettePreset } from '../palette/presets'
-import type { KeyPalettePreset } from '../palette/presets'
+import { isKeySet, placementSize } from '../palette/keySets'
+import type { PlacementItem } from '../palette/keySets'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
 import { createPlacementSnapshot, placementCandidate } from './placement'
@@ -13,9 +14,12 @@ import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
 
 export interface PlacementAppearance {
   readonly phase: 'idle' | 'armed' | 'pending-drag' | 'drag' | 'placing'
-  readonly preset?: KeyPalettePreset
+  readonly preset?: PlacementItem
+  /** The key a preset would add. */
   readonly previewKey?: Key
-  /** The preview key's corner that is on the grid (World). */
+  /** Where the top left of a set would go: its keys do not change while it moves. */
+  readonly previewPosition?: Point
+  /** The preview's corner that is on the grid (World). */
   readonly snappedCorner?: Point
 }
 interface PointerPlacement {
@@ -24,7 +28,7 @@ interface PointerPlacement {
   readonly startClient: Point
   readonly capture: Element
   readonly origin: 'palette' | 'canvas'
-  readonly candidate: PlacementSnapshot
+  candidate: PlacementSnapshot
   readonly canvasDirection: -1 | 1
   currentClient: Point
   dragged: boolean
@@ -37,7 +41,7 @@ export interface PlacementInteractionOptions {
   readonly keyboard: Window
   readonly getSettings: () => EditorSettings
   readonly isBlocked: () => boolean
-  readonly commit: (preset: KeyPalettePreset, position: Point) => boolean
+  commit(item: PlacementItem, position: Point): boolean
   readonly setAppearance: (appearance: PlacementAppearance) => void
   readonly setPointerActive?: (active: boolean) => void
   readonly isCanvasPoint?: (point: Point) => boolean
@@ -61,6 +65,8 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   const { svg, keyboard } = options
   let snapshot: PlacementSnapshot | undefined
   let pointer: PointerPlacement | undefined
+  /** Where a mouse without a pressed button last was over the canvas, for a preview that changes under it. */
+  let hover: Point | undefined
   let space = false
   let generation = 0
   let detached = false
@@ -82,7 +88,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   const release = (current: PointerPlacement | undefined) => {
     if (current?.capture.hasPointerCapture(current.pointerId)) current.capture.releasePointerCapture(current.pointerId)
   }
-  const showArmed = () => show(snapshot ? { phase: 'armed', preset: snapshot.preset } : { phase: 'idle' })
+  const showArmed = () => { hover = undefined; show(snapshot ? { phase: 'armed', preset: snapshot.preset } : { phase: 'idle' }) }
   const suppressGestureClick = (current: PointerPlacement) => {
     if (current.origin === 'palette') suppressedClick = { pointerId: current.pointerId, presetId: current.candidate.preset.id }
   }
@@ -90,6 +96,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     const current = pointer
     pointer = undefined
     snapshot = undefined
+    hover = undefined
     show({ phase: 'idle' })
     release(current)
   }
@@ -99,7 +106,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     clear()
     options.onCancel?.()
   }
-  const arm = (preset: KeyPalettePreset) => {
+  const arm = (preset: PlacementItem) => {
     if (pointer || options.isBlocked()) return false
     generation++
     snapshot = createPlacementSnapshot(preset, options.getSettings())
@@ -113,7 +120,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
       if (pointer?.origin === 'palette' && pointer.pointerType === 'touch' && pointer.dragged) {
         const matrix = svg.getScreenCTM()
         if (!matrix) return undefined
-        const lifted = liftedTouchClientPoint(actual, snapshot.preset.shape.primary.height, { x: matrix.c, y: matrix.d })
+        const lifted = liftedTouchClientPoint(actual, placementSize(snapshot.preset).height, { x: matrix.c, y: matrix.d })
         if (!lifted) return undefined
         effective = lifted
       }
@@ -126,8 +133,18 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     const candidate = candidateAt(actual)
     const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
     show({ phase, preset: snapshot.preset,
-      ...(candidate ? { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', candidate.position) } : {}),
+      ...(!candidate ? {} : isKeySet(snapshot.preset) ? { previewPosition: candidate.position }
+        : { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', candidate.position) }),
       ...(candidate?.snappedCorner ? { snappedCorner: candidate.snappedCorner } : {}) })
+  }
+  /** Changes what is being placed, keeping the snap of the session; nothing when no placement is waiting. */
+  const update = (item: PlacementItem) => {
+    if (pointer) pointer.candidate = { ...pointer.candidate, preset: item }
+    if (!snapshot) return
+    snapshot = { ...snapshot, preset: item }
+    const at = pointer ? pointer.origin === 'canvas' || pointer.dragged ? pointer.currentClient : undefined : hover
+    if (at) previewAt(at)
+    else show({ ...appearance, preset: item })
   }
   const discardTouchIntent = () => {
     const current = pointer
@@ -139,7 +156,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     showArmed()
     options.onCancel?.()
   }
-  const beginPalettePointer = (preset: KeyPalettePreset, event: PointerEvent, button: HTMLButtonElement) => {
+  const beginPalettePointer = (preset: PlacementItem, event: PointerEvent, button: HTMLButtonElement) => {
     if (event.button !== 0 || event.isPrimary === false || pointer || options.isBlocked()) return
     suppressedClick = undefined
     const candidate = createPlacementSnapshot(preset, options.getSettings())
@@ -163,7 +180,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     button.focus({ preventScroll: true })
     show({ phase: 'pending-drag', preset: snapshot.preset })
   }
-  const presetClick = (preset: KeyPalettePreset, detail: number, pointerId?: number) => {
+  const presetClick = (preset: PlacementItem, detail: number, pointerId?: number) => {
     const fromGesture = detail !== 0 && suppressedClick?.presetId === preset.id
       && (pointerId === undefined || pointerId === suppressedClick.pointerId)
     if (fromGesture) { suppressedClick = undefined; return }
@@ -210,7 +227,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   const move = (event: PointerEvent) => {
     if ((!snapshot && !pointer) || panPointers.has(event.pointerId)) return
     if (!pointer) {
-      if (ownsTarget(event)) { previewAt(client(event)); consume(event) }
+      if (ownsTarget(event)) { hover = client(event); previewAt(hover); consume(event) }
       return
     }
     if (event.pointerId !== pointer.pointerId) return
@@ -286,7 +303,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   keyboard.addEventListener('blur', blur)
   svg.addEventListener('pointerleave', leave)
   return {
-    arm, beginPalettePointer, presetClick, cancel,
+    arm, update, beginPalettePointer, presetClick, cancel,
     getAppearance: () => appearance,
     isActive: () => snapshot !== undefined || pointer !== undefined,
     isPointerActive: () => pointer !== undefined,

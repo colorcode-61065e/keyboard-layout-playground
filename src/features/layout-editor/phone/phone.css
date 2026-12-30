@@ -416,3 +416,5 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   .phone-delete-button:hover:not(:disabled) { background: var(--ij-color-danger-soft); }
   :is(.phone-add-sheet, .editor-add-card) .key-palette-preset:hover:not(:disabled):not([aria-pressed="true"]) { border-color: transparent; background: var(--ij-color-secondary-soft); }
 }
+/* The names of the sets are words, not sizes: on one line, in the font of the text. */
+:is(.phone-add-sheet, .editor-add-card) .key-set-card .key-set-name { font-family: inherit; white-space: nowrap; }

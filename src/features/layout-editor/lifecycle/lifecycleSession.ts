@@ -38,11 +38,9 @@ export function reserveLifecycleIds(layout: KeyboardLayout, ids: LifecycleIds,
   const groupIds: string[] = []
   const occupiedKeys = [...ids.issuedKeyIds, ...layout.keys.map(key => key.id)]
   const occupiedGroups = [...ids.issuedGroupIds, ...layout.groups.map(group => group.id)]
-  for (let index = 0; index < (count.keys ?? 0); index++) {
-    const id = nextEntityId(occupiedKeys, 'key')
-    keyIds.push(id)
-    occupiedKeys.push(id)
-  }
+  // The first ID is above every other, so the rest follow it without another search: a set can add hundreds.
+  const first = (count.keys ?? 0) > 0 ? BigInt(nextEntityId(occupiedKeys, 'key').slice('key-'.length)) : 0n
+  for (let index = 0; index < (count.keys ?? 0); index++) keyIds.push(`key-${first + BigInt(index)}`)
   for (let index = 0; index < (count.groups ?? 0); index++) {
     const id = nextEntityId(occupiedGroups, 'group')
     groupIds.push(id)

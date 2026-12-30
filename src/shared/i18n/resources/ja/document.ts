@@ -23,6 +23,7 @@ export const document = {
     documentImported: 'レイアウトを読み込みました・キー{{keys}}個・グループ{{groups}}個・タグ{{tags}}個',
     lifecycle: {
       keyAdded: 'キーを追加しました。',
+      keysAdded_other: 'キー{{count}}個を追加しました。',
       keysCopied_other: 'キー{{count}}個をコピーしました。',
       groupCopied_other: 'グループとキー{{count}}個をコピーしました。',
       keysDuplicated_other: 'キー{{count}}個を複製しました。',
