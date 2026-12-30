@@ -1,5 +1,5 @@
 export const canvas = {
-  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}', add: 'Add key',
+  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel |placement', place: 'Place {{preset}}', add: 'Add key',
     kind: { label: 'What to add', key: 'Key', set: 'Set' },
     sets: {
       instruction: 'Drag a set onto the canvas, or choose one and click / tap the canvas.',

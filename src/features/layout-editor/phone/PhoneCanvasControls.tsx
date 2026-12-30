@@ -1,6 +1,8 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Phrases } from '../../../shared/ui/Phrases'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
+import { wholeText } from '../../../shared/ui/wholeText'
 import { ZoomControl } from '../../../shared/ui/ZoomControl'
 import './phone.css'
 
@@ -73,7 +75,8 @@ export function PlacementBanner({ preset, text, cancel }: { preset?: string; tex
   const { t } = useTranslation()
   return <div className="phone-placement-banner phone-floating">
     <span role="status">{text ?? t('palette.place', { preset })}</span>
-    <button type="button" data-inspector-navigation="" data-lifecycle-intent="" onClick={cancel}>{t('palette.cancel')}</button>
+    <button type="button" aria-label={wholeText(t('palette.cancel'))} data-inspector-navigation="" data-lifecycle-intent=""
+      onClick={cancel}><Phrases text={t('palette.cancel')} /></button>
   </div>
 }
 

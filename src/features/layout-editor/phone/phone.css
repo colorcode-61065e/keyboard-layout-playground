@@ -227,6 +227,8 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   font: inherit;
   cursor: pointer;
 }
+/* On a phone Cancel is as wide whatever is placed: each of its two phrases (Phrases) fits on a line, both on one do not. */
+.editor-viewport-phone .phone-placement-banner button { flex: none; box-sizing: border-box; width: 96px; padding: 0 var(--ij-space-2); line-height: 1.3; word-break: keep-all; }
 .phone-placement-banner button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 
 /* Bottom left: canvas tools and zoom. */

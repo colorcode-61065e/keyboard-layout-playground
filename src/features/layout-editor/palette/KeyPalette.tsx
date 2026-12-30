@@ -11,6 +11,7 @@ import { KeySetPanel } from './KeySetPanel'
 import type { KeySetPaletteState } from './KeySetPanel'
 import type { PlacementItem } from './keySets'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
+import { wholeText } from '../../../shared/ui/wholeText'
 import './palette.css'
 import { revealPalettePreset } from './paletteFocus'
 import { useTranslation } from 'react-i18next'
@@ -62,7 +63,7 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
     <div className="key-palette-instruction">
       <p className="key-palette-help" role="status">{placementLabel ? t('palette.placement', { preset: placementLabel }) : t('palette.instruction')}</p>
       {cancelPlacement && placementLabel && <button type="button" className="palette-cancel" data-inspector-navigation data-lifecycle-intent
-        onClick={cancelPlacement}>{t('palette.cancel')}</button>}
+        onClick={cancelPlacement}>{wholeText(t('palette.cancel'))}</button>}
     </div>
     <div className="key-palette-presets" data-lifecycle-intent>
       {KEY_PALETTE_PRESETS.map(preset => <button type="button" className="key-palette-preset" key={preset.id}

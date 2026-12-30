@@ -1,5 +1,5 @@
 export const canvas = {
-  palette: { title: '追加するキー', instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。', placement: '{{preset}}を配置中・Escで取り消し', cancel: '配置をキャンセル', place: '{{preset}}を配置', add: 'キーを追加',
+  palette: { title: '追加するキー', instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。', placement: '{{preset}}を配置中・Escで取り消し', cancel: '配置を|キャンセル', place: '{{preset}}を配置', add: 'キーを追加',
     kind: { label: '追加するもの', key: 'キー', set: 'セット' },
     sets: {
       instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。',
