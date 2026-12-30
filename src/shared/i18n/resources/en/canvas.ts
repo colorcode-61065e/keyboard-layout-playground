@@ -1,9 +1,11 @@
 export const canvas = {
-  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}', add: 'Add key',
+  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel |placement', place: 'Place {{preset}}', add: 'Add key',
     kind: { label: 'What to add', key: 'Key', set: 'Set' },
     sets: {
       instruction: 'Drag a set onto the canvas, or choose one and click / tap the canvas.',
-      names: { blank: 'Blank' }, cards: { blank: 'Blank' }, blankSize: 'Blank {{columns}} × {{rows}}',
+      names: { blank: 'Blank', numpad: 'Numpad', alphas: 'Alphas', 'alphas-ortho': 'Alphas (ortho)', numbers: 'Numbers', 'function-row': 'Function row', 'bottom-row-625': 'Bottom row (6.25u spacebar)', 'bottom-row-7': 'Bottom row (7u spacebar)', 'modifiers-left': 'Modifiers (left)', 'modifiers-right': 'Modifiers (right)', arrows: 'Arrows', navigation: 'Navigation' },
+      cards: { blank: 'Blank', numpad: 'Numpad', alphas: 'Alphas', 'alphas-ortho': 'Alphas (ortho)', numbers: 'Numbers', 'function-row': 'Function row', 'bottom-row-625': 'Bottom row (6.25u)', 'bottom-row-7': 'Bottom row (7u)', 'modifiers-left': 'Mods (left)', 'modifiers-right': 'Mods (right)', arrows: 'Arrows', navigation: 'Navigation' },
+      chooseAnother: 'Choose another set', legends: 'Add legends', blankSize: 'Blank {{columns}} × {{rows}}',
       placing_one: 'Placing {{name}} ({{count}} key) · Esc to cancel', placing_other: 'Placing {{name}} ({{count}} keys) · Esc to cancel', settings: '{{name}} settings',
       columns: 'Cols', rows: 'Rows', fewerColumns: 'Fewer columns', moreColumns: 'More columns', fewerRows: 'Fewer rows', moreRows: 'More rows',
       pitch: 'Pitch', detail_one: '{{profile}} / {{mount}} / {{count}} key / {{width}} × {{height}}u ({{widthMm}} × {{heightMm}}mm)',

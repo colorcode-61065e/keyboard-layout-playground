@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { appI18n } from '../../../shared/i18n/i18n'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
@@ -9,6 +9,7 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import { SiteNavSlotsContext } from '../../../shared/ui/siteNavSlots'
 import { VIEWPORT_TOKENS } from '../../../core/viewport/tokens'
 import { EditorViewport, type PhoneChrome } from './EditorViewport'
+import { matrix } from './testSvg'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -41,6 +42,15 @@ async function mount(selection: SelectionState = { selectedKeyIds: [] }, options
   ], {} as ResizeObserver)))
 }
 const all = () => [...document.querySelectorAll<HTMLButtonElement>('button')]
+/**
+ * jsdom tells the window it lost the focus when an element takes it from the body, which a browser does not; the
+ * editor would end the placement. Call it before mount, so that this listener runs first.
+ */
+const ignoreFalseWindowBlur = () => {
+  const stop = (event: Event) => { if (!(event.target instanceof Node)) event.stopImmediatePropagation() }
+  window.addEventListener('blur', stop, true)
+  onTestFinished(() => window.removeEventListener('blur', stop, true))
+}
 const button = (name: string) => {
   const match = all().find(item => item.getAttribute('aria-label') === name || item.textContent === name)
   expect(match, name).toBeDefined()
@@ -207,6 +217,7 @@ describe('PC Playground layout', () => {
     const kind = (name: string) => [...card().querySelectorAll<HTMLElement>('.key-palette-kind button, .key-palette-kind [role="radio"], .key-palette-kind input')]
       .find(item => (item.closest('label') ?? item).textContent?.trim() === name)!
     const detail = () => card().querySelector('.key-set-detail')?.textContent
+    const blankPicture = () => card().querySelector('.key-set-card')!.querySelectorAll('.key-set-thumbnail rect')
     const openSets = async () => { await mount(); await click($('.editor-add-key-button')!); await click(kind('Set')) }
 
     it('opens on the keys, and shows the blank set with its settings and details', async () => {
@@ -215,11 +226,12 @@ describe('PC Playground layout', () => {
       expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
       expect(card().querySelector('.key-set-card')).toBeNull()
       await click(kind('Set'))
-      expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank'])
-      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(25)
+      expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank', 'Numpad', 'Alphas', 'Alphas (ortho)',
+        'Numbers', 'Function row', 'Bottom row (6.25u)', 'Bottom row (7u)', 'Mods (left)', 'Mods (right)', 'Arrows', 'Navigation'])
+      expect(blankPicture()).toHaveLength(25)
       expect(detail()).toBe('DSA / MX / 25 keys / 5 × 5u (95.3 × 95.3mm)')
       await click(button('Fewer columns'))
-      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(20)
+      expect(blankPicture()).toHaveLength(20)
       expect(detail()).toBe('DSA / MX / 20 keys / 4 × 5u (76.2 × 95.3mm)')
     })
 
@@ -236,12 +248,14 @@ describe('PC Playground layout', () => {
     })
 
     it('updates the banner while placing, cancels on a change of kind, and keeps the settings', async () => {
+      ignoreFalseWindowBlur()
       await openSets()
       await click(card().querySelector<HTMLElement>('.key-set-card')!)
-      expect(card().querySelector('.key-set-card')?.getAttribute('aria-pressed')).toBe('true')
       expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 5 (25 keys) · Esc to cancel')
       await click(button('Fewer rows'))
       expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 4 (20 keys)')
+      await click(button('Choose another set'))
+      expect(card().querySelector('.key-set-card')?.getAttribute('aria-pressed')).toBe('true')
       await click(kind('Key'))
       expect($('.phone-placement-banner')).toBeNull()
       await click($('.editor-add-key-button')!)
@@ -250,6 +264,125 @@ describe('PC Playground layout', () => {
       await click(kind('Set'))
       expect(detail()).toContain('20 keys / 5 × 4u')
     })
+  })
+
+  describe('the card while a set waits to be placed', () => {
+    const cards = () => host.querySelectorAll('.editor-add-card .key-set-card')
+    const banner = () => $('.phone-placement-banner')?.textContent
+    const openSets = async () => {
+      ignoreFalseWindowBlur()
+      await mount()
+      await click($('.editor-add-key-button')!)
+      await click([...host.querySelectorAll<HTMLElement>('.editor-add-card .key-palette-kind label')].find(item => item.textContent?.trim() === 'Set')!)
+    }
+    const pointer = (target: EventTarget, type: string, x: number, y: number) => act(async () => {
+      target.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, pointerType: 'mouse', isPrimary: true,
+        button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }))
+    })
+    /** Enough of an SVG canvas to place on: one u is 64px from its origin. */
+    const drawnCanvas = () => {
+      const svg = $<HTMLElement>('.editor-viewport-svg')!
+      const [x, y, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+      Object.defineProperty(svg, 'viewBox', { value: { baseVal: { x, y, width, height } } })
+      Object.assign(svg, { getScreenCTM: () => matrix(64, 0, 0, 64, 0, 0), createSVGPoint: () => ({ x: 0, y: 0,
+        matrixTransform(m: ReturnType<typeof matrix>) { return { x: m.a * this.x + m.e, y: m.d * this.y + m.f } } }),
+      setPointerCapture: () => undefined, hasPointerCapture: () => false, releasePointerCapture: () => undefined,
+      getBoundingClientRect: () => ({ left: 0, top: 0, right: 2000, bottom: 2000, width: 2000, height: 2000 }) })
+      document.elementFromPoint = () => svg
+      svg.focus()
+      return svg
+    }
+
+    it('folds to the name, the settings and the details, and opens again without ending the placement', async () => {
+      await openSets()
+      await click(button('Place Numpad'))
+      expect(cards()).toHaveLength(0)
+      expect($('.editor-add-card .key-palette-kind')).toBeNull()
+      expect($('.key-set-chosen h3')?.textContent).toBe('Numpad')
+      expect($('.key-set-detail')?.textContent).toContain('17 keys')
+      expect($('.key-set-legends')).not.toBeNull()
+      await click(button('Choose another set'))
+      expect(cards()).toHaveLength(12)
+      expect(banner()).toContain('Placing Numpad')
+      await click(button('Place Arrows'))
+      expect(cards()).toHaveLength(0)
+      expect(banner()).toContain('Placing Arrows')
+      // The same set again folds as well.
+      await click(button('Choose another set'))
+      await click(button('Place Arrows'))
+      expect(cards()).toHaveLength(0)
+      await click(button('Cancel placement'))
+      expect(cards()).toHaveLength(12)
+    })
+
+    it('keeps the keyboard inside: Enter on a card moves to the button, and Escape comes back to the card', async () => {
+      await openSets()
+      const numpad = button('Place Numpad')
+      act(() => numpad.focus())
+      await click(numpad)
+      expect(document.activeElement).toBe(button('Choose another set'))
+      await click(button('Choose another set'))
+      expect(document.activeElement).toBe(button('Place Numpad'))
+      await click(button('Place Numpad'))
+      expect(document.activeElement).toBe(button('Choose another set'))
+      await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })) })
+      expect(banner()).toBeUndefined()
+      expect(document.activeElement).toBe(button('Place Numpad'))
+    })
+
+    it('shows the cards again once the set is placed', async () => {
+      await openSets()
+      const svg = drawnCanvas()
+      await click(button('Place Arrows'))
+      await pointer(svg, 'pointerdown', 640, 640)
+      expect(cards()).toHaveLength(0)
+      await pointer(svg, 'pointerup', 640, 640)
+      expect(current.keys).toHaveLength(6)
+      expect(cards()).toHaveLength(12)
+    })
+
+    it('stays open while a card is dragged, and after it is dropped', async () => {
+      await openSets()
+      const svg = drawnCanvas()
+      const card = button('Place Arrows')
+      Object.assign(card, { setPointerCapture: () => undefined, hasPointerCapture: () => false, releasePointerCapture: () => undefined })
+      await pointer(card, 'pointerdown', 900, 900)
+      expect(cards()).toHaveLength(12)
+      await pointer(card, 'pointermove', 640, 640)
+      expect(banner()).toContain('Placing Arrows')
+      expect(cards()).toHaveLength(12)
+      expect(button('Place Arrows')).toBe(card)
+      await pointer(card, 'pointerup', 640, 640)
+      // The browser's click after the drag belongs to the drag.
+      await act(async () => { card.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+      expect(svg).toBe($('.editor-viewport-svg'))
+      expect(current.keys).toHaveLength(6)
+      expect(banner()).toBeUndefined()
+      expect(cards()).toHaveLength(12)
+    })
+  })
+
+  it('keeps the settings of the set chosen last, with one choice of legends for every set but the blank one', async () => {
+    await mount()
+    const card = $<HTMLElement>('.editor-add-card')!
+    await click($('.editor-add-key-button')!)
+    await click([...card.querySelectorAll<HTMLElement>('.key-palette-kind label')].find(item => item.textContent?.trim() === 'Set')!)
+    const legends = () => card.querySelector<HTMLInputElement>('.key-set-legends input')
+    const detail = () => card.querySelector('.key-set-detail')?.textContent
+    expect(legends()).toBeNull()
+    await click(button('Place Numpad'))
+    expect($('.phone-placement-banner')?.textContent).toContain('Placing Numpad (17 keys) · Esc to cancel')
+    expect(card.querySelector('.key-set-steppers')).toBeNull()
+    expect(legends()!.checked).toBe(true)
+    await click(legends()!)
+    // Escape on the canvas ends the placement; the numpad's settings stay.
+    await click(button('Cancel placement'))
+    expect(button('Place Numpad').getAttribute('aria-pressed')).toBe('false')
+    expect(button('Place Numpad').hasAttribute('data-current')).toBe(true)
+    expect(detail()).toBe('DSA / MX / 17 keys / 4 × 5u (76.2 × 95.3mm)')
+    await click(button('Place Arrows'))
+    expect(legends()!.checked).toBe(false)
+    expect(detail()).toContain('4 keys / 3 × 2u')
   })
 
   it('opens the add-key card by itself for a document with no keys', async () => {

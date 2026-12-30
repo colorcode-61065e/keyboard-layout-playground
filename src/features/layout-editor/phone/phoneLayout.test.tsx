@@ -766,7 +766,11 @@ describe('phone Playground layout', () => {
     expect(sheet.querySelector('.key-set-settings')).not.toBeNull()
     expect(sheet.querySelector('.key-set-detail')).toBeNull()
     click(sheet.querySelector('.key-set-card')!)
+    // The cards fold on the PC only.
+    expect(sheet.querySelectorAll('.key-set-card')).toHaveLength(12)
     expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 5 (25 keys)')
+    // Two phrases on two lines, and one name.
+    expect(button('Cancel placement').innerHTML).toBe('Cancel <wbr>placement')
     const svg = $('.editor-viewport-svg')!
     const [x, y, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number)
     Object.defineProperty(svg, 'viewBox', { value: { baseVal: { x, y, width, height } } })

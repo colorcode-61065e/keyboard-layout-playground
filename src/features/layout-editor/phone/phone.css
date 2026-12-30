@@ -227,6 +227,8 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
   font: inherit;
   cursor: pointer;
 }
+/* On a phone Cancel is as wide whatever is placed: each of its two phrases (Phrases) fits on a line, both on one do not. */
+.editor-viewport-phone .phone-placement-banner button { flex: none; box-sizing: border-box; width: 96px; padding: 0 var(--ij-space-2); line-height: 1.3; word-break: keep-all; }
 .phone-placement-banner button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 
 /* Bottom left: canvas tools and zoom. */
@@ -418,3 +420,21 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 }
 /* The names of the sets are words, not sizes: on one line, in the font of the text. */
 :is(.phone-add-sheet, .editor-add-card) .key-set-card .key-set-name { font-family: inherit; white-space: nowrap; }
+/* The card whose settings show, also when it is not being placed. */
+:is(.phone-add-sheet, .editor-add-card) .key-set-card[data-current]:not([aria-pressed="true"]) { border-color: var(--ij-color-border-strong); }
+.phone-add-sheet .key-set-list { display: flex; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -3px; padding: 3px; scrollbar-width: thin; touch-action: pan-x pinch-zoom; }
+.phone-add-sheet .key-set-card { flex: 0 0 120px; }
+/* Where three of those would just fit, wider ones keep the third cut off. */
+@media (min-width: 405px) { .phone-add-sheet .key-set-card { flex-basis: 140px; } }
+/* The columns and the rows side by side, in English too. */
+@media (max-width: 359px) {
+  .phone-add-sheet .key-set-stepper button { width: 40px; }
+  .phone-add-sheet .key-set-stepper output { width: 20px; }
+}
+/* On a low screen (320 x 568) half of it still holds the row of cards and every setting. The segments' touch area stays 44px high. */
+@media (max-height: 600px) {
+  .phone-add-sheet .key-set-card { min-height: 48px; gap: 0; padding-block: 0; }
+  .phone-add-sheet .key-palette[data-kind="set"] .choice-group-segment .choice { min-height: 36px; }
+  .phone-add-sheet .key-palette[data-kind="set"] .key-palette-kind { margin-bottom: var(--ij-space-1); }
+  .phone-add-sheet .key-set-settings { gap: var(--ij-space-1); margin-top: 0; padding-top: var(--ij-space-1); }
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import { createKeySet, DEFAULT_KEY_SET_SETTINGS } from '../palette/keySets'
 import { KEY_PALETTE_PRESETS } from '../palette/presets'
@@ -31,6 +31,8 @@ function setup() {
     press: (item: Parameters<typeof controller.beginPalettePointer>[0], x: number, y: number, pointerType = 'mouse') =>
       controller.beginPalettePointer(item, event('pointerdown', x, y, pointerType), card) }
 }
+
+afterEach(() => { vi.useRealTimers() })
 
 describe('placing a set', () => {
   it('keeps the pointer at the centre of the whole rectangle and commits the set once, at its top left', async () => {
@@ -100,5 +102,43 @@ describe('placing a set', () => {
     const { previewPosition } = h.controller.getAppearance()
     expect(previewPosition!.x).toBeCloseTo(-.8924, 9)
     expect(previewPosition!.y).toBeCloseTo((lifted.y - 240) / 64 - 2.5 * .8924, 9)
+  })
+})
+
+describe('a finger on a card, for a set as for a single key', () => {
+  const items = [['a set', blank(1, 1)], ['a key', KEY_PALETTE_PRESETS[0]]] as const
+
+  it.each(items)('scrolls sideways and places nothing: %s', async (_, item) => {
+    const h = setup()
+    h.press(item, 400, 600, 'touch')
+    h.pointer('pointermove', 340, 590, 'touch')
+    // Once it scrolls, going up does not turn it into a drag.
+    h.pointer('pointermove', 340, 240, 'touch')
+    expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
+    h.pointer('pointerup', 340, 240, 'touch')
+    await Promise.resolve()
+    expect(h.commit).not.toHaveBeenCalled()
+    expect(h.controller.isActive()).toBe(false)
+  })
+
+  it.each(items)('drags at once towards the canvas, and places where it is lifted: %s', async (_, item) => {
+    const h = setup()
+    h.press(item, 400, 600, 'touch')
+    h.pointer('pointermove', 402, 560, 'touch')
+    expect(h.controller.getAppearance().phase).toBe('drag')
+    h.pointer('pointermove', 400, 304, 'touch')
+    h.pointer('pointerup', 400, 304, 'touch')
+    await Promise.resolve()
+    expect(h.commit.mock.calls).toEqual([[item, { x: -.5, y: -.5 }]])
+  })
+
+  it.each(items)('starts nothing by resting, however long, and chooses the card when lifted there: %s', (_, item) => {
+    vi.useFakeTimers()
+    const h = setup()
+    h.press(item, 400, 600, 'touch')
+    vi.advanceTimersByTime(5000)
+    expect(h.controller.getAppearance()).toEqual({ phase: 'idle' })
+    h.pointer('pointerup', 402, 598, 'touch')
+    expect(h.controller.getAppearance()).toEqual({ phase: 'armed', preset: item })
   })
 })

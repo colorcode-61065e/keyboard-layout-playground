@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo
 import { createPortal } from 'react-dom'
 import { KeyPalette } from '../palette/KeyPalette'
 import { createKeySet, DEFAULT_KEY_SET_SETTINGS, isKeySet } from '../palette/keySets'
-import type { KeySetSettings } from '../palette/keySets'
+import type { KeySetId, KeySetSettings } from '../palette/keySets'
 import { keySetPlacing } from '../palette/keySetText'
 import type { KeySetPaletteState } from '../palette/KeySetPanel'
 import { useKeyPlacement } from '../placement/useKeyPlacement'
@@ -277,7 +277,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [keySetSettings, setKeySetSettings] = useState(DEFAULT_KEY_SET_SETTINGS)
   const placingItem = placement.appearance.preset
   const placingSet = placingItem && isKeySet(placingItem) ? placingItem : undefined
-  const keySets: KeySetPaletteState = { selectedId: placingSet?.id, settings: keySetSettings,
+  const [currentSetId, setCurrentSetId] = useState<KeySetId>('blank')
+  if (placingSet && placingSet.id !== currentSetId) setCurrentSetId(placingSet.id)
+  const keySets: KeySetPaletteState = { selectedId: placingSet?.id, currentId: currentSetId, settings: keySetSettings, phase: placingSet ? placement.appearance.phase : 'idle',
     onSettingsChange: (next: KeySetSettings) => {
       setKeySetSettings(next)
       if (placingSet) placement.updateItem(createKeySet(placingSet.id, next))

@@ -1,9 +1,11 @@
 export const canvas = {
-  palette: { title: '追加するキー', instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。', placement: '{{preset}}を配置中・Escで取り消し', cancel: '配置をキャンセル', place: '{{preset}}を配置', add: 'キーを追加',
+  palette: { title: '追加するキー', instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。', placement: '{{preset}}を配置中・Escで取り消し', cancel: '配置を|キャンセル', place: '{{preset}}を配置', add: 'キーを追加',
     kind: { label: '追加するもの', key: 'キー', set: 'セット' },
     sets: {
       instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。',
-      names: { blank: '無刻印' }, cards: { blank: '無刻印' }, blankSize: '無刻印 {{columns}} × {{rows}}',
+      names: { blank: '無刻印', numpad: 'テンキー', alphas: '英字', 'alphas-ortho': '英字（格子）', numbers: '数字', 'function-row': 'ファンクション', 'bottom-row-625': '下段（6.25uスペースキー）', 'bottom-row-7': '下段（7uスペースキー）', 'modifiers-left': '修飾キー（左）', 'modifiers-right': '修飾キー（右）', arrows: '矢印', navigation: 'ナビ' },
+      cards: { blank: '無刻印', numpad: 'テンキー', alphas: '英字', 'alphas-ortho': '英字（格子）', numbers: '数字', 'function-row': 'ファンクション', 'bottom-row-625': '下段（6.25u）', 'bottom-row-7': '下段（7u）', 'modifiers-left': '修飾（左）', 'modifiers-right': '修飾（右）', arrows: '矢印', navigation: 'ナビ' },
+      chooseAnother: '別のセットを選ぶ', legends: '印字を付ける', blankSize: '無刻印 {{columns}} × {{rows}}',
       placing_other: '{{name}}（キー{{count}}個）を配置中・Escで取り消し', settings: '{{name}}の設定',
       columns: '列', rows: '行', fewerColumns: '列を減らす', moreColumns: '列を増やす', fewerRows: '行を減らす', moreRows: '行を増やす',
       pitch: 'ピッチ', detail_other: '{{profile}}／{{mount}}／キー{{count}}個／{{width}} × {{height}}u（{{widthMm}} × {{heightMm}}mm）',

@@ -124,12 +124,18 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
   overscroll-behavior: contain;
   padding: 0 var(--ij-space-3) var(--ij-space-3);
 }
+/* The sets' names are longer than the keys' sizes. */
+.editor-add-card:has(.key-palette[data-kind="set"]) { width: 460px; }
+.editor-add-card:has(.key-palette[data-folded]) { width: 376px; }
 .editor-add-card[hidden] { display: none; }
 .editor-add-card .editor-card-header { padding: var(--ij-space-1) 0 0 var(--ij-space-2); }
 .editor-add-card .editor-card-header > button { margin-left: auto; }
 .editor-add-card .key-palette-instruction { padding: 0 var(--ij-space-2); }
 .editor-viewport-page .canvas-region { container-type: size; }
 .editor-viewport-page .editor-add-card { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3); }
+
+/* Placing a set: the card stays below the banner with Cancel, at the top of the canvas. */
+.editor-viewport-page .editor-add-card:has(.key-palette[data-below-banner]) { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3 - 76px); }
 
 /* The fine controls card under the switch: as wide as a phone's, not the whole canvas. */
 .editor-viewport-desk .hud-transform-phone .hud-fine-panel-phone { justify-self: center; width: min(440px, 100%); }

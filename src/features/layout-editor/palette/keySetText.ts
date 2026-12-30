@@ -4,7 +4,8 @@ import type { KeySet } from './keySets'
 
 /** The name while a set is placed; the blank one tells its columns and rows. */
 export function keySetName(set: KeySet, t: TFunction): string {
-  return t('palette.sets.blankSize', { columns: set.settings.columns, rows: set.settings.rows })
+  return set.id === 'blank' ? t('palette.sets.blankSize', { columns: set.settings.columns, rows: set.settings.rows })
+    : t(`palette.sets.names.${set.id}`)
 }
 
 export function keySetPlacing(set: KeySet, t: TFunction): string {
