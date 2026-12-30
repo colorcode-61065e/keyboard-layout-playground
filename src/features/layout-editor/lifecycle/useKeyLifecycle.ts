@@ -3,8 +3,9 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import type { Point } from '../../../core/model/geometry'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
-import type { KeyPalettePreset } from '../palette/presets'
-import { copyGroupPayload, copyKeysPayload, deleteKeys, prepareAddKey, prepareDuplicatePayload } from './lifecycleCommands'
+import { isKeySet } from '../palette/keySets'
+import type { PlacementItem } from '../palette/keySets'
+import { copyGroupPayload, copyKeysPayload, deleteKeys, prepareAddKey, prepareAddKeySet, prepareDuplicatePayload } from './lifecycleCommands'
 import type { PreparedLifecycleCommand } from './lifecycleCommands'
 import { acceptLifecycleIds, acceptPaste, createLifecycleSession, observeLifecycleIds, preparePaste,
   reserveLifecycleIds, resetLifecycleSession, setClipboardPayload } from './lifecycleSession'
@@ -114,9 +115,11 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     if (status === 'committed') setMessage({ code: 'lifecycle-keys-deleted', kind: 'status', values: { count: selected.length } })
     else if (status === 'rejected') setMessage({ code: 'lifecycle-delete-rejected', kind: 'alert' })
   }
-  const add = (preset: KeyPalettePreset, position: Point) => {
+  const add = (preset: PlacementItem, position: Point) => {
     if (editor.isInteractionActive()) return false
     discardDrafts()
+    if (isKeySet(preset)) return finish(prepareAddKeySet(editor.getLayout(), session.ids, preset, position),
+      'lifecycle-keys-added', 'lifecycle-add-rejected')
     return finish(prepareAddKey(editor.getLayout(), session.ids, { position,
       primary: preset.shape.primary, secondary: preset.shape.secondary, stepped: preset.shape.stepped }),
     'lifecycle-key-added', 'lifecycle-add-rejected')

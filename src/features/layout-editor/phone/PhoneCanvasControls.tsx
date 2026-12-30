@@ -68,11 +68,11 @@ function InlineZoom({ percent, disabled = false, zoomInDisabled, zoomOutDisabled
   </div>
 }
 
-/** "Place 1.50u" with its cancel button, at the top centre of the canvas so it never sits under a drag. */
-export function PlacementBanner({ preset, cancel }: { preset: string; cancel: () => void }) {
+/** "Place 1.50u", or `text` for a set, with its cancel button, at the top centre of the canvas so it never sits under a drag. */
+export function PlacementBanner({ preset, text, cancel }: { preset?: string; text?: string; cancel: () => void }) {
   const { t } = useTranslation()
   return <div className="phone-placement-banner phone-floating">
-    <span role="status">{t('palette.place', { preset })}</span>
+    <span role="status">{text ?? t('palette.place', { preset })}</span>
     <button type="button" data-inspector-navigation="" data-lifecycle-intent="" onClick={cancel}>{t('palette.cancel')}</button>
   </div>
 }

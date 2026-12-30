@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, RefObject } from 'react'
 import type { EditorSettings } from '../../../core/model/layout'
 import type { Point } from '../../../core/model/geometry'
-import type { KeyPalettePreset } from '../palette/presets'
+import type { PlacementItem } from '../palette/keySets'
 import { attachPlacementInteractions } from './interactions'
 import type { PlacementAppearance } from './interactions'
 import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
@@ -12,7 +12,7 @@ interface Options {
   readonly documentSession: object
   readonly getSettings: () => EditorSettings
   readonly isBlocked: () => boolean
-  readonly commit: (preset: KeyPalettePreset, position: Point) => boolean
+  readonly commit: (preset: PlacementItem, position: Point) => boolean
   readonly onCancel?: () => void
   readonly onOwnershipChange?: (owned: boolean) => void
   readonly viewport?: LiveViewportBridge
@@ -42,16 +42,17 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
     controller.current = current
     return () => { current.detach(); controller.current = undefined }
   }, [svgRef, documentSession])
-  const arm = useCallback((preset: KeyPalettePreset) => controller.current?.arm(preset), [])
-  const beginPalettePointer = useCallback((preset: KeyPalettePreset, event: PointerEvent<HTMLButtonElement>) => {
+  const arm = useCallback((preset: PlacementItem) => controller.current?.arm(preset), [])
+  const updateItem = useCallback((item: PlacementItem) => controller.current?.update(item), [])
+  const beginPalettePointer = useCallback((preset: PlacementItem, event: PointerEvent<HTMLButtonElement>) => {
     controller.current?.beginPalettePointer(preset, event.nativeEvent, event.currentTarget)
   }, [])
-  const handlePresetClick = useCallback((preset: KeyPalettePreset, event: MouseEvent<HTMLButtonElement>) => {
+  const handlePresetClick = useCallback((preset: PlacementItem, event: MouseEvent<HTMLButtonElement>) => {
     const native = event.nativeEvent
     controller.current?.presetClick(preset, event.detail, 'pointerId' in native ? Number(native.pointerId) : undefined)
   }, [])
   const cancel = useCallback(() => controller.current?.cancel(), [])
   const isActive = useCallback(() => controller.current?.isActive() ?? false, [])
   const isPointerActive = useCallback(() => controller.current?.isPointerActive() ?? false, [])
-  return { appearance, pointerActive, active: appearance.phase !== 'idle', isActive, isPointerActive, arm, beginPalettePointer, handlePresetClick, cancel }
+  return { appearance, pointerActive, active: appearance.phase !== 'idle', isActive, isPointerActive, arm, updateItem, beginPalettePointer, handlePresetClick, cancel }
 }

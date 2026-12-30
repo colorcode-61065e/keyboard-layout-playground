@@ -4,7 +4,7 @@ import type { DiagnosticValue } from '../../../core/diagnostic'
 export type UiMessageKind = 'status' | 'alert'
 export type UiMessageCode =
   | 'document-new' | 'document-template' | 'document-imported'
-  | 'lifecycle-key-added' | 'lifecycle-keys-copied' | 'lifecycle-group-copied'
+  | 'lifecycle-key-added' | 'lifecycle-keys-added' | 'lifecycle-keys-copied' | 'lifecycle-group-copied'
   | 'lifecycle-keys-duplicated' | 'lifecycle-group-duplicated' | 'lifecycle-keys-pasted'
   | 'lifecycle-keys-deleted' | 'lifecycle-selection-required' | 'lifecycle-clipboard-empty'
   | 'lifecycle-invalid-copy-bounds' | 'lifecycle-invalid-duplicate-offset' | 'lifecycle-invalid-paste-offset'
@@ -27,6 +27,7 @@ export const UI_MESSAGE_DEFINITIONS = {
   'document-template': { key: 'notification.documentTemplate', required: ['keys', 'groups', 'tags'] },
   'document-imported': { key: 'notification.documentImported', required: ['keys', 'groups', 'tags'] },
   'lifecycle-key-added': { key: 'notification.lifecycle.keyAdded' },
+  'lifecycle-keys-added': { key: 'notification.lifecycle.keysAdded', required: ['count'] },
   'lifecycle-keys-copied': { key: 'notification.lifecycle.keysCopied', required: ['count'] },
   'lifecycle-group-copied': { key: 'notification.lifecycle.groupCopied', required: ['count'] },
   'lifecycle-keys-duplicated': { key: 'notification.lifecycle.keysDuplicated', required: ['count'] },

@@ -37,6 +37,7 @@ export const document = {
     documentImported: 'Layout imported · {{keys}} keys · {{groups}} groups · {{tags}} tags',
     lifecycle: {
       keyAdded: 'Key added.',
+      keysAdded_one: '{{count}} key added.', keysAdded_other: '{{count}} keys added.',
       keysCopied_one: '{{count}} key copied.', keysCopied_other: '{{count}} keys copied.',
       groupCopied_one: 'Group and {{count}} key copied.', groupCopied_other: 'Group and {{count}} keys copied.',
       keysDuplicated_one: '{{count}} key duplicated.', keysDuplicated_other: '{{count}} keys duplicated.',

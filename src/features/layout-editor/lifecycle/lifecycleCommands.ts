@@ -4,6 +4,8 @@ import { createDefaultKey } from '../../../core/model/defaults'
 import type { DefaultKeyOptions } from '../../../core/model/defaults'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import type { Key, KeyboardLayout, KeyGroup, TomlRunHint } from '../../../core/model/layout'
+import type { Point } from '../../../core/model/geometry'
+import type { KeySet } from '../palette/keySets'
 import { reserveLifecycleIds } from './lifecycleSession'
 import type { LifecycleIds, LifecycleIdReservation } from './lifecycleSession'
 
@@ -66,6 +68,29 @@ export function prepareAddKey(layout: KeyboardLayout, ids: LifecycleIds,
   } }
 }
 
+/** Every key of a set in one operation, with its runs; no Group. */
+export function prepareAddKeySet(layout: KeyboardLayout, ids: LifecycleIds, set: KeySet, position: Point): PreparedLifecycleCommand {
+  const reservation = reserveLifecycleIds(layout, ids, { keys: set.keys.length })
+  const keys = set.keys.map((key, index): Key => ({ ...structuredClone(key), id: reservation.keyIds[index],
+    position: { x: position.x + key.position.x, y: position.y + key.position.y } }))
+  const hints = set.runs.map(run => ({ direction: run.direction, keyIds: reservation.keyIds.slice(run.start, run.start + run.length) }))
+  return { reservation, addedKeyIds: reservation.keyIds, operation: {
+    affectedKeyIds: reservation.keyIds,
+    update: current => appendKeys(current, keys, hints),
+  } }
+}
+
+/** Existing hints keep their order and contents; the new ones follow, by the final position of their first key. */
+function appendKeys(current: KeyboardLayout, added: readonly Key[], hints: readonly Omit<TomlRunHint, 'sourceOrder'>[]): KeyboardLayout {
+  const keys = [...current.keys, ...structuredClone(added)]
+  if (hints.length === 0) return { ...current, keys }
+  const firstOrder = Math.max(-1, ...(current.tomlRunHints ?? []).map(hint => hint.sourceOrder)) + 1
+  const place = new Map(keys.map((key, index) => [key.id, index]))
+  const appended = [...hints].sort((a, b) => place.get(a.keyIds[0])! - place.get(b.keyIds[0])!)
+    .map((hint, index): TomlRunHint => ({ ...structuredClone(hint), sourceOrder: firstOrder + index }))
+  return { ...current, keys, tomlRunHints: [...(current.tomlRunHints ?? []), ...appended] }
+}
+
 /** Duplicate and Paste share the exact snapshot, clone, ID mapping and translation path. */
 export function prepareDuplicatePayload(layout: KeyboardLayout, ids: LifecycleIds,
   payload: LifecyclePayload, copyNumber = 1): PreparedLifecycleCommand | undefined {
@@ -93,18 +118,9 @@ export function prepareDuplicatePayload(layout: KeyboardLayout, ids: LifecycleId
     ...(addedGroupId === undefined ? {} : { addedGroupId }), operation: {
       affectedKeyIds: reservation.keyIds,
       update: current => {
-        const appended = [...current.keys, ...structuredClone(keys)]
-        // Order copied candidates by their final model position, after existing source priorities.
-        // Existing hints retain their exact sourceOrder and contents.
-        const firstOrder = Math.max(-1, ...(current.tomlRunHints ?? []).map(hint => hint.sourceOrder)) + 1
-        const remapped = payload.runHints.map(hint => ({ ...structuredClone(hint),
-          keyIds: hint.keyIds.map(id => mapping.get(id)!) }))
-          .sort((a, b) => appended.findIndex(key => key.id === a.keyIds[0]) - appended.findIndex(key => key.id === b.keyIds[0]))
-          .map((hint, index) => ({ ...hint, sourceOrder: firstOrder + index }))
-        return { ...current, keys: appended,
-          ...(group === undefined ? {} : { groups: [...current.groups, structuredClone(group)] }),
-          ...(remapped.length === 0 ? {} : { tomlRunHints: [...(current.tomlRunHints ?? []), ...remapped] }),
-        }
+        const next = appendKeys(current, keys, payload.runHints.map(hint => ({ ...hint,
+          keyIds: hint.keyIds.map(id => mapping.get(id)!) })))
+        return group === undefined ? next : { ...next, groups: [...current.groups, structuredClone(group)] }
       },
     } }
 }

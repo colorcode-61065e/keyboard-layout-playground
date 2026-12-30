@@ -1,5 +1,5 @@
 import type { Point, RectSize, SecondaryRect } from './geometry'
-import type { Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, StandardKeycapProfile } from './layout'
+import type { Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, StandardKeycapProfile, SwitchMount } from './layout'
 
 export interface DefaultKeyOptions {
   readonly id: string
@@ -8,6 +8,7 @@ export interface DefaultKeyOptions {
   readonly secondary?: SecondaryRect
   readonly stepped?: boolean
   readonly profile?: StandardKeycapProfile | 'JEWEL'
+  readonly switchMount?: SwitchMount
 }
 
 export const NEW_KEY_LEGEND_DEFAULT_SIZE = 5
@@ -29,7 +30,7 @@ export function createDefaultKey(options: DefaultKeyOptions): Key {
     shape: { primary: { ...options.primary }, stepped: options.stepped ?? false,
       ...(options.secondary ? { secondary: { ...options.secondary } } : {}) },
     keycapStyle: profile === 'JEWEL' ? createDefaultJewelStyle() : { profile, color: '#F5F3ED' },
-    switchMount: small ? 'choc-v2' : 'mx', legend: { ...createEmptyLegend(), defaultSize: NEW_KEY_LEGEND_DEFAULT_SIZE }, tagIds: [],
+    switchMount: options.switchMount ?? (small ? 'choc-v2' : 'mx'), legend: { ...createEmptyLegend(), defaultSize: NEW_KEY_LEGEND_DEFAULT_SIZE }, tagIds: [],
   }
 }
 

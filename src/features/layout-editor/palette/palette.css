@@ -17,3 +17,36 @@
   .key-palette-preset { flex: 0 0 104px; }
   .key-palette-instruction { min-height: 48px; }
 }
+
+/* The switch between single keys and sets, and the sets: cards of the same look, then the settings of the chosen one. */
+.key-palette-kind { margin-bottom: var(--ij-space-3); }
+.key-palette-kind.choice-group-segment .choice { flex: 1 1 0; }
+.key-set-instruction { margin-bottom: var(--ij-space-3); padding: 0 var(--ij-space-2); }
+.key-set-picture { display: flex; align-items: center; justify-content: center; height: 28px; pointer-events: none; }
+.key-set-thumbnail { display: block; overflow: visible; }
+.key-set-thumbnail rect { fill: var(--ij-color-surface); stroke: var(--ij-color-text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.key-set-settings { display: grid; gap: var(--ij-space-2); margin-top: var(--ij-space-3); padding-top: var(--ij-space-3); border-top: 1px solid var(--ij-color-border); }
+.key-set-label { flex: none; font-size: 14px; font-weight: 500; }
+.key-set-steppers { display: flex; flex-wrap: wrap; gap: var(--ij-space-2) var(--ij-space-4); }
+.key-set-stepper { display: flex; align-items: center; gap: var(--ij-space-2); }
+.key-set-stepper-track { display: flex; align-items: center; border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); }
+.key-set-stepper button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--ij-radius-control); background: transparent; color: var(--ij-color-text); cursor: pointer; touch-action: manipulation; }
+.key-set-stepper button:is(:disabled, [aria-disabled="true"]) { opacity: .45; cursor: default; }
+.key-set-stepper button:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 0; }
+.key-set-stepper output { width: 28px; font-family: var(--ij-font-mono); font-size: 14px; font-weight: 500; text-align: center; }
+.key-set-pitch { display: flex; align-items: center; gap: var(--ij-space-3); }
+.key-set-pitch .choice-group { flex: 1 1 auto; }
+.key-set-pitch .choice-group-segment .choice { flex: 1 1 0; }
+.key-set-pitch .choice-name { font-family: var(--ij-font-mono); }
+.key-set-detail { margin: 0; color: var(--ij-color-text-muted); font-family: var(--ij-font-mono); font-size: 12px; line-height: 1.5; }
+@media (hover: hover) { .key-set-stepper button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--ij-color-secondary-soft); } }
+
+/* In the phone's sheet only the cards scroll; the settings stay at its bottom. On a screen too low for both, the whole body scrolls. */
+.floating-sheet-body:has(> .key-palette[data-kind="set"]) { display: flex; flex-direction: column; }
+.key-palette[data-variant="sheet"] { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.key-palette[data-variant="sheet"] > :not(.key-set-list) { flex: none; }
+.key-palette[data-variant="sheet"] .key-palette-kind { margin-bottom: var(--ij-space-2); }
+.key-palette[data-variant="sheet"] .key-set-list { flex: 1 1 0; min-height: 80px; overflow: auto; overscroll-behavior: contain; margin: 0 -3px; padding: 3px; }
+.key-palette[data-variant="sheet"] .key-set-settings { margin-top: var(--ij-space-1); padding-top: var(--ij-space-2); }
+.key-palette[data-variant="sheet"] .key-set-steppers { gap: var(--ij-space-2); justify-content: space-between; }
+.key-palette[data-variant="sheet"] .key-set-stepper { gap: var(--ij-space-1); }

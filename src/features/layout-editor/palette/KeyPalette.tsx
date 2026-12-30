@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
 import { createDefaultLayout } from '../../../core/model/defaults'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
@@ -7,6 +7,10 @@ import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
 import type { KeyPalettePreset } from './presets'
+import { KeySetPanel } from './KeySetPanel'
+import type { KeySetPaletteState } from './KeySetPanel'
+import type { PlacementItem } from './keySets'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import './palette.css'
 import { revealPalettePreset } from './paletteFocus'
 import { useTranslation } from 'react-i18next'
@@ -28,20 +32,37 @@ function PresetThumbnail({ preset, namespace, legendFont }: {
   </svg>
 }
 
-/** Shape-only palette. Size labels never become Legend or Formal metadata. */
+/**
+ * Shape-only palette, and the sets of keys when `sets` is given. Size labels never become Legend or Formal metadata.
+ * It opens on the keys: what was shown is not kept once it closes.
+ */
 export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
-  beginPalettePointer, handlePresetClick, placementLabel, cancelPlacement }: {
+  beginPalettePointer, handlePresetClick, placementLabel, cancelPlacement, sets, variant = 'card' }: {
+  sets?: KeySetPaletteState
+  /** `sheet`: the phone's, where the set cards scroll above their settings and the texts are left out. */
+  variant?: 'card' | 'sheet'
   placementLabel?: string
   cancelPlacement?: () => void
   selectedPresetId?: string
   disabled?: boolean
   legendFont?: LegendFontRenderSpec
-  beginPalettePointer: (preset: KeyPalettePreset, event: PointerEvent<HTMLButtonElement>) => void
-  handlePresetClick: (preset: KeyPalettePreset, event: MouseEvent<HTMLButtonElement>) => void
+  beginPalettePointer: (preset: PlacementItem, event: PointerEvent<HTMLButtonElement>) => void
+  handlePresetClick: (preset: PlacementItem, event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const { t } = useTranslation()
   const namespace = 'palette-' + useId()
+  const [kind, setKind] = useState<'key' | 'set'>('key')
+  const kindChoice = sets && <ChoiceGroup variant="segment" className="key-palette-kind" label={t('palette.kind.label')} hideLabel
+    value={kind} disabled={disabled} options={(['key', 'set'] as const).map(value => ({ value, label: t(`palette.kind.${value}`) }))}
+    onChange={value => { cancelPlacement?.(); setKind(value) }} />
+  if (sets && kind === 'set') return <section className="key-palette" data-kind="set" data-variant={variant} aria-label={t('palette.title')}>
+    {kindChoice}
+    {variant === 'card' && <p className="key-palette-help key-set-instruction">{t('palette.sets.instruction')}</p>}
+    <KeySetPanel state={sets} disabled={disabled} showDetail={variant === 'card'}
+      beginPalettePointer={beginPalettePointer} handlePresetClick={handlePresetClick} />
+  </section>
   return <section className="key-palette" aria-label={t('palette.title')}>
+    {kindChoice}
     <div className="key-palette-instruction">
       <p className="key-palette-help" role="status">{placementLabel ? t('palette.placement', { preset: placementLabel }) : t('palette.instruction')}</p>
       {cancelPlacement && placementLabel && <button type="button" className="palette-cancel" data-inspector-navigation data-lifecycle-intent

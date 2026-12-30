@@ -1,5 +1,14 @@
 export const canvas = {
-  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}', add: 'Add key' },
+  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel placement', place: 'Place {{preset}}', add: 'Add key',
+    kind: { label: 'What to add', key: 'Key', set: 'Set' },
+    sets: {
+      instruction: 'Drag a set onto the canvas, or choose one and click / tap the canvas.',
+      names: { blank: 'Blank' }, cards: { blank: 'Blank' }, blankSize: 'Blank {{columns}} × {{rows}}',
+      placing_one: 'Placing {{name}} ({{count}} key) · Esc to cancel', placing_other: 'Placing {{name}} ({{count}} keys) · Esc to cancel', settings: '{{name}} settings',
+      columns: 'Cols', rows: 'Rows', fewerColumns: 'Fewer columns', moreColumns: 'More columns', fewerRows: 'Fewer rows', moreRows: 'More rows',
+      pitch: 'Pitch', detail_one: '{{profile}} / {{mount}} / {{count}} key / {{width}} × {{height}}u ({{widthMm}} × {{heightMm}}mm)',
+      detail_other: '{{profile}} / {{mount}} / {{count}} keys / {{width}} × {{height}}u ({{widthMm}} × {{heightMm}}mm)',
+    } },
   lifecycle: { duplicate: 'Duplicate keys', copy: 'Copy keys', paste: 'Paste', delete: 'Delete keys', clipboard: 'Copied keys', clipboardEmpty: 'Empty', clipboardSummary: '{{kind}} · {{keys}} keys · {{pastes}} pastes', clipboardKeys: 'Keys', clipboardGroup: 'Group' },
   selectionMode: { controls: 'Selection mode', select: 'Select', pan: 'Move view', multiSelect: 'Multi-select', help: 'Turn off to move the selected keys.', hint: { select: 'Tap a key to select it, drag to move it. Drag over empty space to select an area.', multi: 'Tapping a key adds it to the selection. Tap it again to remove it.', pan: 'Drag with one finger to move the view. Pinch with two fingers to zoom.' }, toggleAria: 'Multi-select: {{state}}' },
   transform: {

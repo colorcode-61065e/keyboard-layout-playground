@@ -202,6 +202,56 @@ describe('PC Playground layout', () => {
     expect(document.activeElement).toBe(add)
   })
 
+  describe('sets in the add-key card', () => {
+    const card = () => $<HTMLElement>('.editor-add-card')!
+    const kind = (name: string) => [...card().querySelectorAll<HTMLElement>('.key-palette-kind button, .key-palette-kind [role="radio"], .key-palette-kind input')]
+      .find(item => (item.closest('label') ?? item).textContent?.trim() === name)!
+    const detail = () => card().querySelector('.key-set-detail')?.textContent
+    const openSets = async () => { await mount(); await click($('.editor-add-key-button')!); await click(kind('Set')) }
+
+    it('opens on the keys, and shows the blank set with its settings and details', async () => {
+      await mount()
+      await click($('.editor-add-key-button')!)
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
+      expect(card().querySelector('.key-set-card')).toBeNull()
+      await click(kind('Set'))
+      expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank'])
+      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(25)
+      expect(detail()).toBe('DSA / MX / 25 keys / 5 × 5u (95.3 × 95.3mm)')
+      await click(button('Fewer columns'))
+      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(20)
+      expect(detail()).toBe('DSA / MX / 20 keys / 4 × 5u (76.2 × 95.3mm)')
+    })
+
+    it('stops at 1 and at 20, without losing the focus', async () => {
+      await openSets()
+      const fewer = button('Fewer rows'), more = button('More rows')
+      for (let index = 0; index < 6; index++) await click(fewer)
+      expect(fewer.getAttribute('aria-disabled')).toBe('true')
+      expect(fewer.disabled).toBe(false)
+      expect(detail()).toContain('5 keys / 5 × 1u')
+      for (let index = 0; index < 22; index++) await click(more)
+      expect(more.getAttribute('aria-disabled')).toBe('true')
+      expect(detail()).toContain('100 keys / 5 × 20u')
+    })
+
+    it('updates the banner while placing, cancels on a change of kind, and keeps the settings', async () => {
+      await openSets()
+      await click(card().querySelector<HTMLElement>('.key-set-card')!)
+      expect(card().querySelector('.key-set-card')?.getAttribute('aria-pressed')).toBe('true')
+      expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 5 (25 keys) · Esc to cancel')
+      await click(button('Fewer rows'))
+      expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 4 (20 keys)')
+      await click(kind('Key'))
+      expect($('.phone-placement-banner')).toBeNull()
+      await click($('.editor-add-key-button')!)
+      await click($('.editor-add-key-button')!)
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
+      await click(kind('Set'))
+      expect(detail()).toContain('20 keys / 5 × 4u')
+    })
+  })
+
   it('opens the add-key card by itself for a document with no keys', async () => {
     await mount({ selectedKeyIds: [] }, { layout: createDefaultLayout({ name: 'Empty' }) })
     expect($('.editor-add-key-button')?.getAttribute('aria-expanded')).toBe('true')

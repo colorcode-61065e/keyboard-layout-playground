@@ -1,7 +1,8 @@
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
-import { almostEqual } from '../../../core/geometry/angle'
-import type { Key, KeyboardLayout, TomlRunDirection } from '../../../core/model/layout'
+import type { KeyboardLayout } from '../../../core/model/layout'
 import { KEY_PALETTE_PRESETS, KEY_PITCH_17MM } from '../palette/presets'
+import { straightRuns } from './straightRuns'
+import type { RunBlock } from './straightRuns'
 
 export type LayoutTemplateCategory = '1u' | '16mm' | '17mm'
 export const LAYOUT_TEMPLATE_CATEGORIES: readonly LayoutTemplateCategory[] = ['1u', '16mm', '17mm']
@@ -17,10 +18,8 @@ export interface LayoutTemplate {
 type KeySpec = string | readonly [label: string, width: number]
 const wide = (label: string, width: number): KeySpec => [label, width]
 
-interface TemplateRunBlock { keys: Key[]; direction: TomlRunDirection }
-
 /** Put lossless Run candidates before unavoidable standalone keys, as TOML v1 imports all Runs first. */
-function withRunBlocks(layout: KeyboardLayout, blocks: readonly TemplateRunBlock[]): KeyboardLayout {
+function withRunBlocks(layout: KeyboardLayout, blocks: readonly RunBlock[]): KeyboardLayout {
   const hinted = new Set(blocks.flatMap(block => block.keys.map(key => key.id)))
   layout.keys = [...blocks.flatMap(block => block.keys), ...layout.keys.filter(key => !hinted.has(key.id))]
   layout.tomlRunHints = blocks.map((block, sourceOrder) => ({
@@ -29,29 +28,8 @@ function withRunBlocks(layout: KeyboardLayout, blocks: readonly TemplateRunBlock
   return layout
 }
 
-/** Collect only directly adjacent, collinear 3+ Key spans from the existing fixture order. */
 function withStraightRuns(layout: KeyboardLayout): KeyboardLayout {
-  const blocks: TemplateRunBlock[] = []
-  for (let start = 0; start < layout.keys.length;) {
-    const lengths = (['row', 'column'] as const).map(direction => {
-      let end = start + 1
-      while (end < layout.keys.length) {
-        const previous = layout.keys[end - 1], next = layout.keys[end]
-        const adjacent = direction === 'row'
-          ? almostEqual(previous.position.y, next.position.y) && almostEqual(previous.position.x + previous.shape.primary.width, next.position.x)
-          : almostEqual(previous.position.x, next.position.x) && almostEqual(previous.position.y + previous.shape.primary.height, next.position.y)
-        if (!adjacent) break
-        end++
-      }
-      return { direction, length: end - start }
-    })
-    const best = lengths[0].length >= lengths[1].length ? lengths[0] : lengths[1]
-    if (best.length >= 3) {
-      blocks.push({ keys: layout.keys.slice(start, start + best.length), direction: best.direction })
-      start += best.length
-    } else start++
-  }
-  return withRunBlocks(layout, blocks)
+  return withRunBlocks(layout, straightRuns(layout.keys))
 }
 
 /** One consistent ANSI reference per size, not a claim that these categories have one canonical arrangement. */
@@ -156,7 +134,7 @@ function createMatrixLayout(kind: 'split' | 'ortho', pitch: number): KeyboardLay
     ;['Win', 'Space', 'Lower'].forEach((label, x) => add(label, 3 + x, 5.75))
     ;['Raise', 'Space', 'Alt'].forEach((label, x) => add(label, 8 + x, 5.75))
     const keys = layout.keys
-    const blocks: TemplateRunBlock[] = []
+    const blocks: RunBlock[] = []
     for (let column = 0; column < 6; column++) {
       blocks.push({ keys: Array.from({ length: 5 }, (_, row) => keys[row * 6 + column]), direction: 'column' })
     }

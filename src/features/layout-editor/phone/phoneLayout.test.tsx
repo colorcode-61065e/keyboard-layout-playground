@@ -753,6 +753,38 @@ describe('phone Playground layout', () => {
     expect(sheet.hidden).toBe(true)
   })
 
+  it('places a whole set with two taps: every key selected, in no group, and undone at once', async () => {
+    render()
+    // jsdom tells the window it lost the focus when an element takes it from the body, which a browser does not.
+    act(() => $<SVGSVGElement & HTMLElement>('.editor-viewport-svg')!.focus())
+    click(button('Add key'))
+    const sheet = $('.phone-add-sheet')!
+    const set = [...sheet.querySelectorAll<HTMLElement>('.key-palette-kind button, .key-palette-kind [role="radio"], .key-palette-kind input')]
+      .find(item => (item.closest('label') ?? item).textContent?.trim() === 'Set')!
+    click(set)
+    // The line with the size is for the PC.
+    expect(sheet.querySelector('.key-set-settings')).not.toBeNull()
+    expect(sheet.querySelector('.key-set-detail')).toBeNull()
+    click(sheet.querySelector('.key-set-card')!)
+    expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 5 (25 keys)')
+    const svg = $('.editor-viewport-svg')!
+    const [x, y, width, height] = svg.getAttribute('viewBox')!.split(' ').map(Number)
+    Object.defineProperty(svg, 'viewBox', { value: { baseVal: { x, y, width, height } } })
+    document.elementFromPoint = () => svg
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, right: 2000, bottom: 2000, width: 2000, height: 2000, x: 0, y: 0, toJSON: () => ({}) })
+    pointer(svg, 'pointerdown', { clientX: 640, clientY: 640 })
+    pointer(svg, 'pointerup', { clientX: 640, clientY: 640 })
+    await act(async () => { await Promise.resolve() })
+    expect(currentLayout.keys).toHaveLength(27)
+    expect(currentLayout.keys.slice(2).every(key => key.groupId === undefined)).toBe(true)
+    expect(currentLayout.keys[2].position).toEqual({ x: 7.5, y: 7.5 })
+    expect(currentLayout.groups).toEqual([])
+    expect(host.textContent).toContain('25 keys added.')
+    expect(detailSheet().querySelector('.phone-sheet-chip')?.textContent).toContain('25')
+    click(button('Undo'))
+    expect(currentLayout.keys.map(key => key.id)).toEqual(['a', 'b'])
+  })
+
   it('opens the detail sheet on Settings from More, without a selection', () => {
     render()
     click(button('More'))
