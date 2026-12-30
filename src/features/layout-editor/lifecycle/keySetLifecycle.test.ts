@@ -73,10 +73,10 @@ describe('adding a set', () => {
       })
   })
 
-  it('writes the runs only while no standalone key comes before them, as Paste does', () => {
+  it('writes the runs also when a standalone key comes before them', () => {
     const layout = createDefaultLayout({ name: 'Before' })
     layout.keys = [createDefaultKey({ id: 'key-1', position: { x: -9, y: 0 }, primary: { width: 1, height: 1 } })]
-    expect(exported(place(layout).next).text).not.toContain('[[run]]')
+    expect(exported(place(layout).next).text.match(/\[\[(run|key)\]\]/g)).toEqual([...Array(5).fill('[[run]]'), '[[key]]'])
   })
 })
 

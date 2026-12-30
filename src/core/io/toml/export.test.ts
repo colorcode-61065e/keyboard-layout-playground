@@ -19,11 +19,11 @@ function imported(text: string): KeyboardLayout {
   if (!result.ok) throw new Error(JSON.stringify(result.issues))
   return result.layout
 }
-function roundTrip(model: KeyboardLayout) {
+function roundTrip(model: KeyboardLayout, order = model.keys.map(k => k.id)) {
   const result = exportToml(model)
   if (!result.ok) throw new Error(JSON.stringify(result.issues))
   const after = imported(result.text)
-  expect(after.keys.map(k => k.id)).toEqual(model.keys.map(k => k.id))
+  expect(after.keys.map(k => k.id)).toEqual(order)
   const second = exportToml(after)
   expect(second.ok).toBe(true)
   if (second.ok) expect(second.text).toBe(result.text)
@@ -161,11 +161,42 @@ it('uses current geometry and falls back for stale hints with irregular offsets'
   const { text, after } = roundTrip(model)
   expect(text).not.toContain('[[run]]'); expect(after.keys).toEqual(model.keys)
 })
-it('does not promote later runs across an independent prefix', () => {
+it('writes a later run before an independent key, changing nothing but the order', () => {
   const model = layout([key('first', -5, 7), key('a'), key('b', 1), key('c', 2)])
   model.tomlRunHints = [{ keyIds: ['a', 'b', 'c'], direction: 'row', sourceOrder: 0 }]
-  const { text, after } = roundTrip(model)
-  expect(text).not.toContain('[[run]]'); expect(after.keys).toEqual(model.keys)
+  const before = structuredClone(model)
+  const { text, after } = roundTrip(model, ['a', 'b', 'c', 'first'])
+  expect(text.match(/\[\[(run|key)\]\]/g)).toEqual(['[[run]]', '[[key]]'])
+  expect(after.keys).toEqual([...model.keys.slice(1), model.keys[0]])
+  expect(model).toEqual(before)
+})
+it('stays exportable when rounding makes a run behind an independent key', () => {
+  // Not a run before rounding to six decimals, and one after it.
+  const model = layout([key('first', -5, 7), key('a'), key('b', 1.0000004), key('c', 2)])
+  const { text, after } = roundTrip(model, ['a', 'b', 'c', 'first'])
+  expect(text.match(/\[\[(run|key)\]\]/g)).toEqual(['[[run]]', '[[key]]'])
+  expect(after.keys[1].position).toEqual({ x: 1, y: 0 })
+})
+it('property: runs among independent keys, in any order, keep every key and canonical bytes', () => {
+  const block = fc.record({ x: fc.integer({ min: -40, max: 40 }), y: fc.integer({ min: -40, max: 40 }), length: fc.integer({ min: 1, max: 6 }),
+    pitch: fc.constantFrom(1, .84, .8924, 1.0000004, 1.05), column: fc.boolean(), angle: fc.constantFrom(0, 0, 0, 15, 33.3) })
+  fc.assert(fc.property(fc.array(block, { minLength: 1, maxLength: 7 }), fc.constantFrom('u' as const, 'mm' as const), (blocks, unit) => {
+    const model = layout(blocks.flatMap(({ x, y, length, pitch, column, angle }, b) => Array.from({ length }, (_, i) => {
+      const item = key(`${b}-${i}`, x / 4 + (column ? 0 : i * pitch), y / 4 + (column ? i * pitch : 0))
+      return angle === 0 ? item : { ...item, ...rotateKeyAroundPivot(item, { x: x / 4, y: y / 4 }, angle) }
+    })))
+    model.editor.measurementUnit = unit
+    const result = exportToml(model)
+    if (!result.ok) throw new Error(JSON.stringify(result.issues))
+    const after = imported(result.text), byId = new Map(after.keys.map(item => [item.id, item]))
+    expect(after.keys).toHaveLength(model.keys.length)
+    for (const item of model.keys) {
+      const same = byId.get(item.id)!
+      expect(Math.hypot(same.position.x - item.position.x, same.position.y - item.position.y)).toBeLessThan(2e-6)
+      expect({ ...same, position: 0, rotation: 0 }).toEqual({ ...item, position: 0, rotation: 0 })
+    }
+    expect(exportToml(after)).toEqual(result)
+  }), { numRuns: 150 })
 })
 it('preserves Secondary and mixed style branches in Run items', () => {
   const model = layout([key('a'), key('b', 1), key('c', 2)])

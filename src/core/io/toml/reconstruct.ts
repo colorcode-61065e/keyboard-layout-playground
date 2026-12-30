@@ -95,52 +95,84 @@ function sameAttribute(keys: readonly Key[], attribute: string): boolean {
   return keys.every(key => JSON.stringify(value(key)) === JSON.stringify(value(keys[0])))
 }
 
-/** Re-import verification is injected so reconstruction cannot bypass the canonical boundary. */
-export function reconstructRuns(layout: KeyboardLayout, accepts: (text: string, keys: readonly Key[], boundary: RunBoundary) => boolean): { runs: string[]; prefixLength: number } {
+type Accepts = (text: string, keys: readonly Key[], boundary: RunBoundary) => boolean
+
+/** The longest straight run from the first of these keys. A longer one never fits where a shorter one does not. */
+function reach(keys: readonly Key[], pitchUnit: MeasurementUnit): number {
+  let longest = 0
+  for (const direction of DIRECTIONS) {
+    let length = 3
+    while (length <= keys.length && fit(keys.slice(0, length), direction, false, pitchUnit)) length++
+    if (length > 3) longest = Math.max(longest, length - 1)
+  }
+  return longest
+}
+
+/** The run that starts at the first of these keys, inside its group before past it. */
+function detect(keys: readonly Key[], pitchUnit: MeasurementUnit, accepts: Accepts): { text: string; length: number } | undefined {
+  const longest = reach(keys, pitchUnit)
+  if (longest < 3) return undefined
+  const { groupId } = keys[0]
+  const outside = groupId === undefined ? 0 : keys.findIndex(key => key.groupId !== groupId)
+  for (const limit of [outside < 0 ? keys.length : outside, keys.length]) {
+    for (let length = Math.min(limit, longest); length >= 3; length--) {
+      const target = keys.slice(0, length)
+      for (const direction of DIRECTIONS) {
+        const candidate = fit(target, direction, false, pitchUnit)
+        const text = candidate && tryEncode(candidate)
+        if (candidate && text !== undefined && accepts(text, target, candidate)) return { text, length }
+      }
+    }
+  }
+  return undefined
+}
+
+/**
+ * The runs, and the keys in the order Import gives them back: every run first, by the place of its first key in the
+ * layout, then the keys in no run, in their own order. The layout itself keeps its order.
+ * Re-import verification is injected so reconstruction cannot bypass the canonical boundary.
+ */
+export function reconstructRuns(layout: KeyboardLayout, accepts: Accepts): { runs: string[]; keys: readonly Key[]; prefixLength: number } {
   const keys = layout.keys
-  const hints: { start: number; length: number; text: string }[] = []
+  const unit = layout.editor.measurementUnit
+  const found: { start: number; keys: readonly Key[]; text: string }[] = []
   for (const hint of [...(layout.tomlRunHints ?? [])].sort((a, b) => a.sourceOrder - b.sourceOrder)) {
     if (!DIRECTIONS.includes(hint.direction) || hint.keyIds.length < 3 || new Set(hint.keyIds).size !== hint.keyIds.length) continue
     const start = keys.findIndex(key => key.id === hint.keyIds[0])
     if (start < 0 || hint.keyIds.some((id, i) => keys[start + i]?.id !== id)) continue
-    if (hints.some(other => start < other.start + other.length && start + hint.keyIds.length > other.start)) continue
+    if (found.some(other => start < other.start + other.keys.length && start + hint.keyIds.length > other.start)) continue
     const target = keys.slice(start, start + hint.keyIds.length)
-    const candidate = fit(target, hint.direction, true, hint.pitchUnit ?? layout.editor.measurementUnit)
+    const candidate = fit(target, hint.direction, true, hint.pitchUnit ?? unit)
     if (!candidate) continue
     const text = tryEncode(candidate)
-    if (text !== undefined && accepts(text, target, candidate)) hints.push({ start, length: target.length, text })
+    if (text !== undefined && accepts(text, target, candidate)) found.push({ start, keys: target, text })
   }
-  const runs: string[] = []
-  let cursor = 0
-  while (cursor < keys.length) {
-    const hint = hints.find(candidate => candidate.start === cursor)
-    if (hint) {
-      runs.push(hint.text)
-      cursor += hint.length
-      continue
-    }
-    // Reserve valid later hints. Import puts all runs first, so stop at the first fallback.
-    const end = Math.min(keys.length, ...hints.filter(candidate => candidate.start > cursor).map(candidate => candidate.start))
-    let groupEnd = cursor
-    if (keys[cursor].groupId !== undefined) {
-      while (groupEnd < end && keys[groupEnd].groupId === keys[cursor].groupId) groupEnd++
-    }
-    let accepted: { text: string; length: number } | undefined
-    for (const limit of [groupEnd, end]) {
-      for (let length = limit - cursor; length >= 3 && !accepted; length--) {
-        const target = keys.slice(cursor, cursor + length)
-        for (const direction of DIRECTIONS) {
-          const candidate = fit(target, direction, false, layout.editor.measurementUnit)
-          if (!candidate) continue
-          const text = tryEncode(candidate)
-          if (text !== undefined && accepts(text, target, candidate)) { accepted = { text, length }; break }
-        }
+  // The stretches of keys between the hinted runs, then what is left of them, as neighbours: Import puts those keys next
+  // to each other, so a run they make only then has to be found now, or a second export would differ.
+  const place = new Map(keys.map((key, index) => [key, index]))
+  const hinted = new Set(found.flatMap(run => run.keys))
+  let stretches: Key[][] = [[]]
+  for (const key of keys) {
+    if (!hinted.has(key)) stretches[stretches.length - 1].push(key)
+    else if (stretches[stretches.length - 1].length > 0) stretches.push([])
+  }
+  let rest: Key[]
+  for (;;) {
+    rest = []
+    const before = found.length
+    for (const stretch of stretches) {
+      let cursor = 0
+      while (cursor < stretch.length) {
+        const run = detect(stretch.slice(cursor), unit, accepts)
+        if (!run) { rest.push(stretch[cursor++]); continue }
+        found.push({ start: place.get(stretch[cursor])!, keys: stretch.slice(cursor, cursor + run.length), text: run.text })
+        cursor += run.length
       }
-      if (accepted) break
     }
-    if (!accepted) break
-    runs.push(accepted.text)
-    cursor += accepted.length
+    if (found.length === before && stretches.length === 1) break
+    stretches = [rest]
   }
-  return { runs, prefixLength: cursor }
+  found.sort((a, b) => a.start - b.start)
+  const inRuns = found.flatMap(run => run.keys)
+  return { runs: found.map(run => run.text), keys: [...inRuns, ...rest], prefixLength: inRuns.length }
 }
