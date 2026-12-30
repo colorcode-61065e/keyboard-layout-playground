@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useEffect, useId, useMemo, useRef } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
@@ -7,11 +7,16 @@ import { BLANK_SET_MAX, BLANK_SET_MIN, createKeySet, KEY_SET_IDS, KEY_SET_PITCHE
 import type { KeySet, KeySetId, KeySetSettings, PlacementItem } from './keySets'
 import { keySetDetail, keySetName } from './keySetText'
 
-/** The set being placed, the settings kept while the page is open, and how to change them. */
+/** The sets' state, kept while the page is open. */
 export interface KeySetPaletteState {
+  /** The set being placed. */
   readonly selectedId?: KeySetId
+  /** The set chosen last, whose settings show. */
+  readonly currentId: KeySetId
   readonly settings: KeySetSettings
   readonly onSettingsChange: (settings: KeySetSettings) => void
+  /** Whether a finger is dragging a set, after a long press on its card. */
+  readonly isTouchDragging: () => boolean
 }
 
 const THUMBNAIL = { width: 72, height: 26, unit: 8 }
@@ -61,15 +66,25 @@ export function KeySetPanel({ state, disabled, showDetail, beginPalettePointer, 
   handlePresetClick: (item: PlacementItem, event: MouseEvent<HTMLButtonElement>) => void
 }) {
   const { t } = useTranslation()
-  const { settings, onSettingsChange, selectedId } = state
+  const { settings, onSettingsChange, selectedId, currentId, isTouchDragging } = state
+  const list = useRef<HTMLDivElement>(null)
+  // The cards scroll under a finger. After the long press that starts a drag, the scroll and the browser's own
+  // long-press menu must not take it over. React's touchmove is passive, and Chrome wants the listener there before the touch.
+  useEffect(() => {
+    const element = list.current!
+    const keep = (event: Event) => { if (isTouchDragging() && event.cancelable) event.preventDefault() }
+    element.addEventListener('touchmove', keep, { passive: false })
+    element.addEventListener('contextmenu', keep)
+    return () => { element.removeEventListener('touchmove', keep); element.removeEventListener('contextmenu', keep) }
+  }, [isTouchDragging])
   const sets = useMemo(() => KEY_SET_IDS.map((id): KeySet => createKeySet(id, settings)), [settings])
-  const current = sets.find(set => set.id === selectedId) ?? sets[0]
+  const current = sets.find(set => set.id === currentId)!
   return <>
-    <div className="key-set-list">
+    <div className="key-set-list" ref={list}>
       <div className="key-palette-presets" data-lifecycle-intent="">
         {sets.map(set => <button type="button" className="key-palette-preset key-set-card" key={set.id}
           data-inspector-navigation="" data-lifecycle-intent="" aria-label={t('palette.place', { preset: keySetName(set, t) })}
-          aria-pressed={selectedId === set.id} disabled={disabled}
+          aria-pressed={selectedId === set.id} data-current={set.id === currentId || undefined} disabled={disabled}
           onPointerDown={event => beginPalettePointer(set, event)} onClick={event => handlePresetClick(set, event)}>
           <span className="key-set-picture"><SetThumbnail id={set.id} settings={settings} /></span>
           <span className="key-set-name">{t(`palette.sets.cards.${set.id}`)}</span>
@@ -91,6 +106,8 @@ export function KeySetPanel({ state, disabled, showDetail, beginPalettePointer, 
           options={KEY_SET_PITCHES.map(pitch => ({ value: pitch, label: pitch }))}
           onChange={pitch => onSettingsChange({ ...settings, pitch })} />
       </div>
+      {current.id !== 'blank' && <label className="key-set-legends"><input type="checkbox" checked={settings.legends} disabled={disabled}
+        onChange={event => onSettingsChange({ ...settings, legends: event.currentTarget.checked })} />{t('palette.sets.legends')}</label>}
       {showDetail && <p className="key-set-detail">{keySetDetail(current, t)}</p>}
     </div>
   </>

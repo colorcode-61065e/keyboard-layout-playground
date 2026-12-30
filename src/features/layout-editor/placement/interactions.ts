@@ -8,7 +8,7 @@ import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
 import { createPlacementSnapshot, placementCandidate } from './placement'
 import type { PlacementCandidate, PlacementSnapshot } from './placement'
-import { liftedTouchClientPoint, touchPaletteIntent } from './touchPlacement'
+import { liftedTouchClientPoint, TOUCH_SET_HOLD_MS, touchPaletteIntent } from './touchPlacement'
 import type { TouchPaletteIntent } from './touchPlacement'
 import type { LiveViewportBridge } from '../viewport/edgeAutoPan'
 
@@ -34,6 +34,9 @@ interface PointerPlacement {
   dragged: boolean
   thresholdExceeded: boolean
   touchIntent: TouchPaletteIntent
+  /** A set's card pressed by a finger: it drags after a long press, since the cards scroll towards the canvas too. */
+  hold?: ReturnType<typeof setTimeout>
+  held?: boolean
 }
 interface SuppressedClick { readonly pointerId: number; readonly presetId: string }
 export interface PlacementInteractionOptions {
@@ -94,6 +97,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   }
   const clear = () => {
     const current = pointer
+    clearTimeout(current?.hold)
     pointer = undefined
     snapshot = undefined
     hover = undefined
@@ -149,12 +153,22 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   const discardTouchIntent = () => {
     const current = pointer
     if (!current) return
+    clearTimeout(current.hold)
     pointer = undefined
     suppressGestureClick(current)
     release(current)
     // Pending native scroll never replaced an already armed preset.
     showArmed()
     options.onCancel?.()
+  }
+  const startTouchDrag = (current: PointerPlacement) => {
+    current.touchIntent = 'drag'
+    current.dragged = true
+    generation++
+    snapshot = current.candidate
+    try { current.capture.setPointerCapture(current.pointerId) } catch { cancel(); return }
+    ;(current.capture as HTMLButtonElement).focus({ preventScroll: true })
+    previewAt(current.currentClient)
   }
   const beginPalettePointer = (preset: PlacementItem, event: PointerEvent, button: HTMLButtonElement) => {
     if (event.button !== 0 || event.isPrimary === false || pointer || options.isBlocked()) return
@@ -171,6 +185,14 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
       // preventDefault while the user's direction is still undecided.
       button.focus({ preventScroll: true })
       showArmed()
+      if (isKeySet(preset)) {
+        const current = pointer
+        current.hold = setTimeout(() => {
+          if (pointer !== current || options.isBlocked()) return
+          current.held = true
+          startTouchDrag(current)
+        }, TOUCH_SET_HOLD_MS)
+      }
       return
     }
     generation++
@@ -212,17 +234,16 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
   }
   const updatePaletteIntent = (event: PointerEvent) => {
     const current = pointer
-    if (!current || current.origin !== 'palette' || current.dragged) return
+    if (!current || current.origin !== 'palette' || (current.dragged && !current.held)) return
     current.thresholdExceeded ||= hasReachedMoveThreshold(current.startClient, client(event), current.pointerType)
     if (current.pointerType !== 'touch') { current.dragged = current.thresholdExceeded; return }
-    if (current.touchIntent === 'scroll') return
+    if (current.held || current.touchIntent === 'scroll') return
+    if (isKeySet(current.candidate.preset)) {
+      if (current.thresholdExceeded) { clearTimeout(current.hold); current.touchIntent = 'scroll' }
+      return
+    }
     current.touchIntent = touchPaletteIntent(current.startClient, client(event), current.canvasDirection)
-    if (current.touchIntent !== 'drag') return
-    current.dragged = true
-    generation++
-    snapshot = current.candidate
-    try { current.capture.setPointerCapture(current.pointerId) } catch { cancel(); return }
-    ;(current.capture as HTMLButtonElement).focus({ preventScroll: true })
+    if (current.touchIntent === 'drag') startTouchDrag(current)
   }
   const move = (event: PointerEvent) => {
     if ((!snapshot && !pointer) || panPointers.has(event.pointerId)) return
@@ -245,6 +266,9 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     updatePaletteIntent(event)
     if (!pointer) return
     const current = pointer
+    clearTimeout(current.hold)
+    // Held and lifted where it was: a slow tap.
+    if (current.held && !current.thresholdExceeded) current.dragged = false
     if (current.origin === 'palette' && current.pointerType === 'touch' && !current.dragged) {
       if (current.thresholdExceeded) { discardTouchIntent(); return }
       generation++
@@ -307,6 +331,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     getAppearance: () => appearance,
     isActive: () => snapshot !== undefined || pointer !== undefined,
     isPointerActive: () => pointer !== undefined,
+    isTouchDragging: () => pointer?.held === true,
     detach: () => {
       detached = true
       cancel()

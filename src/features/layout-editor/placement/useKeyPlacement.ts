@@ -54,5 +54,6 @@ export function useKeyPlacement({ svgRef, documentSession, getSettings, isBlocke
   const cancel = useCallback(() => controller.current?.cancel(), [])
   const isActive = useCallback(() => controller.current?.isActive() ?? false, [])
   const isPointerActive = useCallback(() => controller.current?.isPointerActive() ?? false, [])
-  return { appearance, pointerActive, active: appearance.phase !== 'idle', isActive, isPointerActive, arm, updateItem, beginPalettePointer, handlePresetClick, cancel }
+  const isTouchDragging = useCallback(() => controller.current?.isTouchDragging() ?? false, [])
+  return { appearance, pointerActive, active: appearance.phase !== 'idle', isActive, isPointerActive, isTouchDragging, arm, updateItem, beginPalettePointer, handlePresetClick, cancel }
 }

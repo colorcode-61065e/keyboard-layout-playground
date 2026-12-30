@@ -40,6 +40,8 @@
 .key-set-pitch .choice-name { font-family: var(--ij-font-mono); }
 .key-set-detail { margin: 0; color: var(--ij-color-text-muted); font-family: var(--ij-font-mono); font-size: 12px; line-height: 1.5; }
 @media (hover: hover) { .key-set-stepper button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--ij-color-secondary-soft); } }
+.key-set-legends { display: flex; align-items: center; gap: var(--ij-space-2); width: fit-content; min-height: 44px; font-size: 14px; cursor: pointer; }
+.key-set-legends input { width: 20px; height: 20px; margin: 0; accent-color: var(--ij-color-accent); }
 
 /* In the phone's sheet only the cards scroll; the settings stay at its bottom. On a screen too low for both, the whole body scrolls. */
 .floating-sheet-body:has(> .key-palette[data-kind="set"]) { display: flex; flex-direction: column; }

@@ -11,7 +11,7 @@ import { createPlacementSnapshot, placementCandidate } from '../placement/placem
 import { prepareAddKeySet } from './lifecycleCommands'
 import { createLifecycleSession } from './lifecycleSession'
 
-const settings = { pitch: '1u', columns: 5, rows: 5 } as const
+const settings = { pitch: '1u', columns: 5, rows: 5, legends: true } as const
 const place = (layout: KeyboardLayout, set = createKeySet('blank', settings), at = { x: .37, y: -2.11 }) => {
   const prepared = prepareAddKeySet(layout, createLifecycleSession(layout).ids, set, at)
   return { prepared, next: prepared.operation.update(layout) }
@@ -92,7 +92,7 @@ describe('snapping the rectangle around a set', () => {
   })
   it.each(KEY_SET_IDS)('%s at 17mm always stops by its top left', id => {
     for (const columns of [1, 5, 20]) {
-      const set = createKeySet(id, { pitch: '17mm', columns, rows: columns })
+      const set = createKeySet(id, { ...settings, pitch: '17mm', columns, rows: columns })
       for (let index = 0; index < 401; index++) {
         const candidate = placementCandidate(createPlacementSnapshot(set, editor), { x: index * .0137 - 2, y: 1 - index * .0091 })!
         expect(candidate.snappedCorner).toEqual(candidate.position)

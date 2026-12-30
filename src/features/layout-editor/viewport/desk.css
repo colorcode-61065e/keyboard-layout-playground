@@ -124,6 +124,8 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
   overscroll-behavior: contain;
   padding: 0 var(--ij-space-3) var(--ij-space-3);
 }
+/* The sets' names are longer than the keys' sizes. */
+.editor-add-card:has(.key-palette[data-kind="set"]) { width: 460px; }
 .editor-add-card[hidden] { display: none; }
 .editor-add-card .editor-card-header { padding: var(--ij-space-1) 0 0 var(--ij-space-2); }
 .editor-add-card .editor-card-header > button { margin-left: auto; }

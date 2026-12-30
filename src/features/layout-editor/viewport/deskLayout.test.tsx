@@ -207,6 +207,7 @@ describe('PC Playground layout', () => {
     const kind = (name: string) => [...card().querySelectorAll<HTMLElement>('.key-palette-kind button, .key-palette-kind [role="radio"], .key-palette-kind input')]
       .find(item => (item.closest('label') ?? item).textContent?.trim() === name)!
     const detail = () => card().querySelector('.key-set-detail')?.textContent
+    const blankPicture = () => card().querySelector('.key-set-card')!.querySelectorAll('.key-set-thumbnail rect')
     const openSets = async () => { await mount(); await click($('.editor-add-key-button')!); await click(kind('Set')) }
 
     it('opens on the keys, and shows the blank set with its settings and details', async () => {
@@ -215,11 +216,12 @@ describe('PC Playground layout', () => {
       expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
       expect(card().querySelector('.key-set-card')).toBeNull()
       await click(kind('Set'))
-      expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank'])
-      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(25)
+      expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank', 'Numpad', 'Alphas', 'Alphas (ortho)',
+        'Numbers', 'Function row', 'Bottom row (6.25u)', 'Bottom row (7u)', 'Mods (left)', 'Mods (right)', 'Arrows', 'Navigation'])
+      expect(blankPicture()).toHaveLength(25)
       expect(detail()).toBe('DSA / MX / 25 keys / 5 × 5u (95.3 × 95.3mm)')
       await click(button('Fewer columns'))
-      expect(card().querySelectorAll('.key-set-thumbnail rect')).toHaveLength(20)
+      expect(blankPicture()).toHaveLength(20)
       expect(detail()).toBe('DSA / MX / 20 keys / 4 × 5u (76.2 × 95.3mm)')
     })
 
@@ -250,6 +252,29 @@ describe('PC Playground layout', () => {
       await click(kind('Set'))
       expect(detail()).toContain('20 keys / 5 × 4u')
     })
+  })
+
+  it('keeps the settings of the set chosen last, with one choice of legends for every set but the blank one', async () => {
+    await mount()
+    const card = $<HTMLElement>('.editor-add-card')!
+    await click($('.editor-add-key-button')!)
+    await click([...card.querySelectorAll<HTMLElement>('.key-palette-kind label')].find(item => item.textContent?.trim() === 'Set')!)
+    const legends = () => card.querySelector<HTMLInputElement>('.key-set-legends input')
+    const detail = () => card.querySelector('.key-set-detail')?.textContent
+    expect(legends()).toBeNull()
+    await click(button('Place Numpad'))
+    expect($('.phone-placement-banner')?.textContent).toContain('Placing Numpad (17 keys) · Esc to cancel')
+    expect(card.querySelector('.key-set-steppers')).toBeNull()
+    expect(legends()!.checked).toBe(true)
+    await click(legends()!)
+    // Escape on the canvas ends the placement; the numpad's settings stay.
+    await click(button('Cancel placement'))
+    expect(button('Place Numpad').getAttribute('aria-pressed')).toBe('false')
+    expect(button('Place Numpad').hasAttribute('data-current')).toBe(true)
+    expect(detail()).toBe('DSA / MX / 17 keys / 4 × 5u (76.2 × 95.3mm)')
+    await click(button('Place Arrows'))
+    expect(legends()!.checked).toBe(false)
+    expect(detail()).toContain('4 keys / 3 × 2u')
   })
 
   it('opens the add-key card by itself for a document with no keys', async () => {

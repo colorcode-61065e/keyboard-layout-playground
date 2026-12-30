@@ -418,3 +418,15 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 }
 /* The names of the sets are words, not sizes: on one line, in the font of the text. */
 :is(.phone-add-sheet, .editor-add-card) .key-set-card .key-set-name { font-family: inherit; white-space: nowrap; }
+/* The card whose settings show, also when it is not being placed. A finger scrolls the cards, and drags one after a long press. */
+:is(.phone-add-sheet, .editor-add-card) .key-set-list .key-palette-presets { touch-action: pan-y pinch-zoom; }
+:is(.phone-add-sheet, .editor-add-card) .key-set-card { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; }
+:is(.phone-add-sheet, .editor-add-card) .key-set-card[data-current]:not([aria-pressed="true"]) { border-color: var(--ij-color-border-strong); }
+.phone-add-sheet .key-set-card { padding-inline: 0; }
+.phone-add-sheet .key-set-card .key-set-name { font-size: 11px; letter-spacing: -.02em; }
+/* Three columns where the longest name does not fit in a quarter: in English, and on the narrowest phones. */
+.phone-add-sheet:lang(en) .key-set-list .key-palette-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 359px) {
+  .phone-add-sheet .key-set-list .key-palette-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .phone-add-sheet:lang(en) .key-set-card .key-set-name { font-size: 10px; }
+}
