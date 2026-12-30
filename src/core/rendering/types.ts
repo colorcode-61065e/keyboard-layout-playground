@@ -297,9 +297,27 @@ export interface LayoutRenderOptions {
   /** Static artwork option. The Formal legend data is never changed. */
   showLegends?: boolean
 }
+/** A shape with a lit and a shaded edge, as SVG paths in u. */
+export interface CaseLevelVisual {
+  outer: string
+  outerColor: string
+  inner: string
+  /** The lit edge is `inner` moved by `offset`. */
+  litColor: string
+  offset: Point
+  fill: string
+}
+export interface CaseVisual {
+  /** Of the outermost edge: nothing of the case is drawn outside it. */
+  bounds: Bounds
+  body: CaseLevelVisual
+  plate: CaseLevelVisual
+}
 export interface LayoutVisualModel {
   keys: KeyVisualModel[]
   groups: GroupVisual[]
+  /** Only in exported images. */
+  cases?: CaseVisual[]
   background: ResolvedColor
   showBackground: boolean
 }

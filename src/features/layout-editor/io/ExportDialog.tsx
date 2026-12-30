@@ -5,8 +5,8 @@ import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createInitialImageExportSettings, DEFAULT_PNG_DPI, imageUsesLegendFont,
-  formatImagePixels, IMAGE_ASPECT_RATIOS, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
-import type { ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
+  formatImagePixels, IMAGE_ASPECT_RATIOS, imageCaseColor, INITIAL_IMAGE_CASE, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
+import type { ImageCaseSettings, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { createClipboardWriter, downloadExportBlob, downloadExportText } from './browserIo'
@@ -15,6 +15,7 @@ import type { ExportFormat, ExportSnapshot, ExportState, OutputFormat } from './
 import { createImageExportSession } from './imageExportSession'
 import type { ImageExportRequest, ImageExportState, ImageProductFormat } from './imageExportSession'
 import { issueCounts } from './importSession'
+import { ImageCaseFields } from './ImageCaseFields'
 import { IssueList } from './IssueList'
 import { generateSvgImage } from './svgImageExport'
 import { generatePngImage } from './pngImageExport'
@@ -108,6 +109,14 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
   const [basename, setBasename] = useState(() => initialExportBasename(initialSnapshot.layout.metadata.name))
   const [operationStatus, setOperationStatus] = useState<UiMessageDescriptor>()
   const [copying, setCopying] = useState(false)
+
+  // A tag that is gone is no longer chosen, not even once it is back.
+  const layoutTags = getSnapshot().layout.tags
+  const frame = imageSettings.case ?? INITIAL_IMAGE_CASE
+  if (frame.tagIds.some(tagId => !layoutTags.some(tag => tag.id === tagId)) || frame.range === 'tags' && layoutTags.length === 0) {
+    setImageSettings({ ...imageSettings, case: { ...frame, range: layoutTags.length === 0 ? 'auto' : frame.range,
+      tagIds: frame.tagIds.filter(tagId => layoutTags.some(tag => tag.id === tagId)) } })
+  }
 
   const imageRequest = (imageFormat: ImageProductFormat, settings = imageSettings): ImageExportRequest => ({
     format: imageFormat,
@@ -219,6 +228,7 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     imageController.invalidate()
     setOperationStatus(undefined)
   }
+  const updateCase = (next: ImageCaseSettings) => updateImageSettings({ ...imageSettings, case: next })
   const candidate = isTextFormat(format) ? textState.candidate : undefined
   const imageCandidate = imageState.candidate
   const counts = issueCounts(candidate?.issues ?? [])
@@ -304,6 +314,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
     aria-describedby={id + '-scope'} onCancel={dismiss} onClose={dismiss}
     onCompositionStart={() => { composing.current = true }} onCompositionEnd={() => { composing.current = false }}
     onKeyDownCapture={event => {
+      // The colour picker is a dialog of its own in front of this one, and only in React's tree inside it.
+      if (!event.currentTarget.contains(event.target as Node)) return
       event.stopPropagation()
       if (event.key === 'Tab' && !event.nativeEvent.isComposing) {
         const elements = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]'))
@@ -371,6 +383,9 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
             <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showLegends}
               onChange={event => updateImageSettings({ ...imageSettings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
+            <label className="image-export-checkbox"><input type="checkbox" checked={frame.show}
+              onChange={event => updateCase({ ...frame, show: event.target.checked })} /> {t('imageExport.showCase')}</label>
+            {frame.show && <ImageCaseFields settings={frame} tags={layoutTags} color={imageCaseColor(getSnapshot().layout, imageSettings)} onChange={updateCase} />}
             <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showTitleInImage}
               onChange={event => updateImageSettings({ ...imageSettings, showTitleInImage: event.target.checked })} /> {t('imageExport.showTitle')}</label>
             {imageSettings.showTitleInImage

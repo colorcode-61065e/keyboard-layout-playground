@@ -157,12 +157,14 @@ function transformedElementBounds(element: SVGGraphicsElement, root: SVGGraphics
   return finiteBounds(result) ? result : undefined
 }
 
-function measureArtwork(svg: SVGSVGElement, formalBounds: Bounds): { readonly bounds: Bounds; readonly drawn: readonly Bounds[] } {
-  let result = formalBounds
+/** `knownBounds` holds the keys and the cases; the cases are not measured: their shape says where they end, exactly and in every browser. */
+function measureArtwork(svg: SVGSVGElement, knownBounds: Bounds): { readonly bounds: Bounds; readonly drawn: readonly Bounds[] } {
+  let result = knownBounds
   const drawn: Bounds[] = []
   const artwork = svg.querySelector<SVGGElement>('[data-export-artwork]')
   if (!artwork) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork could not be measured.')])
-  const elements = artwork.querySelectorAll<SVGGraphicsElement>('path, rect, circle, ellipse, text, tspan')
+  const elements = Array.from(artwork.querySelectorAll<SVGGraphicsElement>('path, rect, circle, ellipse, text, tspan'))
+    .filter(element => !element.closest('[data-layer="cases"]'))
   if (elements.length === 0) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork contains no measurable graphics.')])
   for (const element of elements) {
     let measured: Bounds | null | undefined
@@ -307,7 +309,7 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
   const metadataFont = options.metadataFont ?? legendFont
   if (options.pngDpi !== undefined) {
-    const preliminary = computePngRasterBounds(prepared.formalBounds, settings.padding, options.pngDpi, settings.aspectRatio)
+    const preliminary = computePngRasterBounds(prepared.knownBounds, settings.padding, options.pngDpi, settings.aspectRatio)
     if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution', 'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
     if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([issue('image.png_size_limit',
       `PNG dimensions ${preliminary.width} × ${preliminary.height}px exceed the product limit before font measurement.`,
@@ -330,7 +332,7 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
     checkAbort(options.signal)
     const measurementSvg = host.querySelector('svg')
     if (!measurementSvg) throw new ImageExportFailure([issue('image.measurement_failed', 'The measurement SVG was not created.')])
-    const measured = measureArtwork(measurementSvg, prepared.formalBounds)
+    const measured = measureArtwork(measurementSvg, prepared.knownBounds)
     let artworkBounds = measured.bounds
     if (options.additionalArtworkBounds) artworkBounds = unionBounds(artworkBounds, options.additionalArtworkBounds)
     const metadataLayout = computeMetadataLayout(measurementSvg, artworkBounds, prepared)
