@@ -62,9 +62,10 @@ function boundsToMm({ minX, minY, maxX, maxY }: Bounds, margin = 0): Bounds {
   return { minX: uToMm(minX) - margin, minY: uToMm(minY) - margin, maxX: uToMm(maxX) + margin, maxY: uToMm(maxY) + margin }
 }
 
-/** The image settings as a print uses them: padding only for a background, and the name goes under the artwork, not into it. */
+/** The image settings as a print uses them: padding only for a background, no aspect ratio, and the name goes under the artwork, not into it. */
 export function printImageSettings(settings: ImageExportSettings): ImageExportSettings {
-  return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false }
+  return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false,
+    aspectRatio: 'auto' }
 }
 
 /** `settings.background` 'transparent' leaves the paper white; 'document' colours the artwork's rectangle and 1u around it. */

@@ -5,7 +5,7 @@ import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createInitialImageExportSettings, DEFAULT_PNG_DPI, imageUsesLegendFont,
-  formatImagePixels, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
+  formatImagePixels, IMAGE_ASPECT_RATIOS, metadataTextForImage, PNG_DPIS } from '../../../core/rendering/imageExport'
 import type { ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -359,6 +359,10 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             }} /></label>
           <p className="image-export-help">{t('imageExport.paddingHelp')}</p>
           {!paddingValid && <p role="alert" className="inspector-field-error">{t('imageExport.invalidDraft')}</p>}
+          <ChoiceGroup variant="segment" label={t('imageExport.aspectRatio')} value={imageSettings.aspectRatio ?? 'auto'}
+            options={IMAGE_ASPECT_RATIOS.map(value => ({ value, label: value === 'auto' ? t('imageExport.aspectRatioAuto') : value }))}
+            onChange={aspectRatio => updateImageSettings({ ...imageSettings, aspectRatio })} />
+          {(imageSettings.aspectRatio ?? 'auto') !== 'auto' && <p className="image-export-help">{t('imageExport.aspectRatioHelp')}</p>}
           <ChoiceGroup variant="segment" label={t('imageExport.background')} value={imageSettings.background}
             options={[{ value: 'document', label: t('imageExport.backgroundDocument') }, { value: 'transparent', label: t('imageExport.backgroundTransparent') }]}
             onChange={background => updateImageSettings({ ...imageSettings, background })} />

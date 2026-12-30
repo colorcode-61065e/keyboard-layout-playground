@@ -89,7 +89,7 @@ export function createImageExportSession(session: object, isCurrent: () => boole
   const output = (revision: number, request: ImageExportRequest, candidateGeneration?: number) => {
     const candidate = state.candidate
     const requestRenderMethodIdentity = request.format === 'png'
-      ? (candidate?.fontIdentity === '' ? 'none'
+      ? (candidate?.renderMethodIdentity === 'none' ? 'none'
         : request.fontPreset.id === 'neo-retro' ? 'canvas-legend' : 'embedded-svg')
       : 'svg-text'
     if (!current() || state.phase !== 'result' || !candidate || candidate.generation !== generation

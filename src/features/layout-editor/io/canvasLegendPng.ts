@@ -1,6 +1,6 @@
 import type { Bounds } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { pngDimensionsWithinProductLimit, pngPixelsPerU, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+import { IMAGE_METADATA_SYSTEM_FONT, pngDimensionsWithinProductLimit, pngPixelsPerU, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
 import type { KeyVisualModel, LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
@@ -184,7 +184,8 @@ export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: 
   const legendBounds = measureCanvasLegendBounds(prepared.visual, pixelsPerU, metrics)
   checkAbort(options.signal)
   const base = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { pngDpi: dpi,
-    signal: options.signal, omitLegendsInFinal: true, additionalArtworkBounds: legendBounds })
+    signal: options.signal, omitLegendsInFinal: true, additionalArtworkBounds: legendBounds,
+    metadataFont: IMAGE_METADATA_SYSTEM_FONT })
   const createImage = options.createImage ?? (() => new Image())
   const createObjectUrl = options.createObjectUrl ?? URL.createObjectURL
   const revokeObjectUrl = options.revokeObjectUrl ?? URL.revokeObjectURL

@@ -2,9 +2,18 @@ import { computeSelectionBounds } from '../geometry/selection'
 import type { Bounds } from '../geometry/rect'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
+import { contrastRatio, resolveRenderColor } from './color'
 import { computeLayoutVisual } from './layoutVisual'
+import { DEFAULT_RENDER_TOKENS } from './tokens'
 import type { LayoutVisualModel, LegendFontRenderSpec } from './types'
 import type { DiagnosticMetadata } from '../diagnostic'
+
+/** Width : height of the image. 'auto' is as large as what is drawn and the padding. */
+export const IMAGE_ASPECT_RATIOS = ['auto', '1:1', '4:3', '16:9'] as const
+export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number]
+const ASPECT_RATIO_PARTS: Record<Exclude<ImageAspectRatio, 'auto'>, { readonly width: number; readonly height: number }> = {
+  '1:1': { width: 1, height: 1 }, '4:3': { width: 4, height: 3 }, '16:9': { width: 16, height: 9 },
+}
 
 export interface ImageExportSettings {
   readonly padding: number
@@ -14,6 +23,8 @@ export interface ImageExportSettings {
   readonly groupOpacity: number
   readonly showTitleInImage: boolean
   readonly showAuthorInImage: boolean
+  /** Left out, it is 'auto'. */
+  readonly aspectRatio?: ImageAspectRatio
 }
 
 export type ImageExportIssueCode =
@@ -59,6 +70,8 @@ export interface PreparedImageExport {
   readonly hasGroupText: boolean
   readonly titleText?: string
   readonly authorText?: string
+  /** The colour of the layout name and the author, readable on the background. */
+  readonly metadataColor: string
   readonly hasMetadataText: boolean
   readonly hasText: boolean
   readonly issues: readonly ImageExportIssue[]
@@ -86,14 +99,20 @@ export const PNG_MAX_LONG_EDGE = 8192
 export const PNG_MAX_PIXELS = 16_000_000
 export const IMAGE_METADATA_TOKENS = Object.freeze({
   titleFontSize: 0.32,
-  authorFontSize: 0.16,
-  fontFamily: 'Helvetica, Arial, sans-serif',
-  fontWeight: 400,
-  fontStyle: 'normal' as const,
+  authorFontSize: 0.2,
   color: '#333333',
+  lightColor: '#F2F2F2',
+  /** Below it, neither colour above is used, but black or white. */
+  minimumContrast: 4.5,
   lineHeight: 1.2,
+  /** Room above the first baseline and below the last, in em: every Legend Font keeps Ä, g and kana within it. */
+  ascent: .96,
+  descent: .32,
   artworkGap: 0.25,
 })
+/** The layout name and the author in a PNG whose Legend Font must not be embedded (Neo Retro). */
+export const IMAGE_METADATA_SYSTEM_FONT: LegendFontRenderSpec = Object.freeze({
+  fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' })
 export const IMAGE_AUTHOR_PREFIX = 'Designed by '
 
 export interface ImageOutputBounds {
@@ -105,29 +124,37 @@ export interface ImageOutputBounds {
 
 export function createInitialImageExportSettings(layout: KeyboardLayout): ImageExportSettings {
   return { padding: DEFAULT_IMAGE_PADDING_U, background: 'document', showGroups: layout.editor.showGroups,
-    showLegends: true, groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false }
+    showLegends: true, groupOpacity: layout.editor.groupOpacity, showTitleInImage: false, showAuthorInImage: false, aspectRatio: 'auto' }
 }
 
 export function imageSettingsIdentity(settings: ImageExportSettings): string {
   return [settings.padding, settings.background, settings.showGroups ? 1 : 0,
     settings.showLegends ? 1 : 0, settings.groupOpacity, settings.showTitleInImage ? 1 : 0,
-    settings.showAuthorInImage ? 1 : 0].join('|')
+    settings.showAuthorInImage ? 1 : 0,
+    ...(settings.aspectRatio && settings.aspectRatio !== 'auto' ? [settings.aspectRatio] : [])].join('|')
 }
 
 export function legendFontIdentity(font: LegendFontRenderSpec): string {
   return [font.fontFamily, font.fontWeight, font.fontStyle, font.verticalOffsetEm ?? 0].join('|')
 }
 
-export function imageUsesLegendFont(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
+function showsKeyLegends(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
   return settings.showLegends && layout.keys.some(key => Object.values(key.legend.text)
     .some(text => text !== undefined && text.split('\n').some(line => line !== '')))
+}
+
+/** Whether key legends, the layout name or the author are drawn: all three use the Legend Font. */
+export function imageUsesLegendFont(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
+  return showsKeyLegends(layout, settings) || metadataTextForImage(layout.metadata.name, settings.showTitleInImage) !== undefined
+    || metadataTextForImage(layout.metadata.author, settings.showAuthorInImage) !== undefined
 }
 
 export type PngLegendRenderMethod = 'none' | 'embedded-svg' | 'canvas-legend'
 export function pngLegendRenderMethod(layout: KeyboardLayout, settings: ImageExportSettings,
   presetId: string): PngLegendRenderMethod {
-  if (!imageUsesLegendFont(layout, settings)) return 'none'
-  return presetId === 'neo-retro' ? 'canvas-legend' : 'embedded-svg'
+  // Neo Retro draws key legends only; the layout name and the author are in IMAGE_METADATA_SYSTEM_FONT then.
+  if (presetId === 'neo-retro') return showsKeyLegends(layout, settings) ? 'canvas-legend' : 'none'
+  return imageUsesLegendFont(layout, settings) ? 'embedded-svg' : 'none'
 }
 
 const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/
@@ -175,6 +202,14 @@ export function authorTextForImage(value: string | undefined, enabled: boolean):
   return raw === undefined ? undefined : IMAGE_AUTHOR_PREFIX + raw
 }
 
+/** The usual dark grey, or a light one on a dark background; black or white on a middle tone where neither can be read well. */
+export function metadataTextColor(settings: ImageExportSettings, backgroundColor: string): string {
+  const { color, lightColor, minimumContrast } = IMAGE_METADATA_TOKENS
+  if (settings.background === 'transparent') return color
+  const readable = [color, lightColor].find(candidate => contrastRatio(candidate, backgroundColor) >= minimumContrast)
+  return readable ?? (contrastRatio('#000000', backgroundColor) >= contrastRatio('#FFFFFF', backgroundColor) ? '#000000' : '#FFFFFF')
+}
+
 /** Display line splitting never mutates the Formal metadata string. */
 export function imageTextLines(value: string): readonly string[] {
   return value.split(/\r\n|\r|\n/)
@@ -204,7 +239,9 @@ export function prepareImageExport(layout: KeyboardLayout, settings: ImageExport
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
   const hasMetadataText = titleText !== undefined || authorText !== undefined
   return { layout, settings, legendFont, visual, formalBounds, hasLegendText, hasGroupText,
-    titleText, authorText, hasMetadataText, hasText: hasLegendText || hasGroupText || hasMetadataText, issues }
+    titleText, authorText, hasMetadataText,
+    metadataColor: metadataTextColor(settings, resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value),
+    hasText: hasLegendText || hasGroupText || hasMetadataText, issues }
 }
 
 export function unionBounds(first: Bounds, second: Bounds): Bounds {
@@ -237,14 +274,51 @@ function gridSpan(min: number, max: number): number {
   return Math.round((max - min) * IMAGE_EDGE_GRID_PER_U)
 }
 
+/** Edges in whole grid steps, moved apart to the smallest exact ratio that holds them; what is added is the same on both sides. */
+function fitGridToAspectRatio(grid: Bounds, aspectRatio: ImageAspectRatio): Bounds {
+  if (aspectRatio === 'auto') return grid
+  const ratio = ASPECT_RATIO_PARTS[aspectRatio]
+  const parts = Math.max(Math.ceil((grid.maxX - grid.minX) / ratio.width), Math.ceil((grid.maxY - grid.minY) / ratio.height))
+  const minX = grid.minX - Math.floor((parts * ratio.width - (grid.maxX - grid.minX)) / 2)
+  const minY = grid.minY - Math.floor((parts * ratio.height - (grid.maxY - grid.minY)) / 2)
+  return { minX, minY, maxX: minX + parts * ratio.width, maxY: minY + parts * ratio.height }
+}
+
+interface BlockSize { readonly width: number; readonly height: number }
+
+/**
+ * With an aspect ratio the layout name is in the top left corner of the image and the author in the bottom right
+ * one, `padding` away from its edges. Gives what the image has to hold, without the padding, so that neither
+ * touches the artwork nor the other: the artwork itself when the ratio leaves them enough room, else a larger
+ * area around the same centre.
+ */
+export function contentBoundsForCorners(artwork: Bounds, padding: number, aspectRatio: Exclude<ImageAspectRatio, 'auto'>,
+  title?: BlockSize, author?: BlockSize): Bounds {
+  const ratio = ASPECT_RATIO_PARTS[aspectRatio].width / ASPECT_RATIO_PARTS[aspectRatio].height
+  const gap = IMAGE_METADATA_TOKENS.artworkGap
+  const width = artwork.maxX - artwork.minX, height = artwork.maxY - artwork.minY
+  // Everything is a lower limit for the height of the image; its width follows from the ratio.
+  let imageHeight = Math.max(height + 2 * padding, (width + 2 * padding) / ratio)
+  for (const block of [title, author]) if (block) {
+    const above = height + 2 * (padding + block.height + gap)
+    const beside = (width + 2 * (padding + block.width + gap)) / ratio
+    imageHeight = Math.max(imageHeight, block.height + 2 * padding, (block.width + 2 * padding) / ratio, Math.min(above, beside))
+  }
+  if (title && author) imageHeight = Math.max(imageHeight, Math.min(title.height + author.height + gap + 2 * padding,
+    (title.width + author.width + gap + 2 * padding) / ratio))
+  const growX = Math.max(0, (imageHeight * ratio - 2 * padding - width) / 2)
+  const growY = Math.max(0, (imageHeight - 2 * padding - height) / 2)
+  return { minX: artwork.minX - growX, minY: artwork.minY - growY, maxX: artwork.maxX + growX, maxY: artwork.maxY + growY }
+}
+
 /** `pixelsPerU` is only the size the image is given; the edges do not depend on it. */
 export function finalizeImageBounds(artworkBounds: Bounds, padding: number,
-  pixelsPerU = SVG_PIXELS_PER_U): ImageOutputBounds | undefined {
+  pixelsPerU = SVG_PIXELS_PER_U, aspectRatio: ImageAspectRatio = 'auto'): ImageOutputBounds | undefined {
   const values = [artworkBounds.minX, artworkBounds.minY, artworkBounds.maxX, artworkBounds.maxY, padding]
   if (values.some(value => !Number.isFinite(value)) || padding < 0
     || artworkBounds.maxX <= artworkBounds.minX || artworkBounds.maxY <= artworkBounds.minY) return undefined
-  const grid = { minX: gridFloor(artworkBounds.minX - padding), minY: gridFloor(artworkBounds.minY - padding),
-    maxX: gridCeil(artworkBounds.maxX + padding), maxY: gridCeil(artworkBounds.maxY + padding) }
+  const grid = fitGridToAspectRatio({ minX: gridFloor(artworkBounds.minX - padding), minY: gridFloor(artworkBounds.minY - padding),
+    maxX: gridCeil(artworkBounds.maxX + padding), maxY: gridCeil(artworkBounds.maxY + padding) }, aspectRatio)
   const viewBox = { minX: grid.minX / IMAGE_EDGE_GRID_PER_U, minY: grid.minY / IMAGE_EDGE_GRID_PER_U,
     maxX: grid.maxX / IMAGE_EDGE_GRID_PER_U, maxY: grid.maxY / IMAGE_EDGE_GRID_PER_U }
   // Integer grid steps times px/u, divided once: an exact size such as 4 u gives exactly 512.
@@ -254,18 +328,26 @@ export function finalizeImageBounds(artworkBounds: Bounds, padding: number,
   return { artwork: artworkBounds, viewBox, width, height }
 }
 
-/** Pixel dimensions expand only the right/bottom edge; geometry and the common px/u scale stay unchanged. */
+/**
+ * Pixel dimensions expand only the right/bottom edge; geometry and the common px/u scale stay unchanged.
+ * With an aspect ratio they are the next larger whole pixels of exactly that ratio, up to 16 px more, so the image
+ * grows on both sides; the left and top edges stay on the grid.
+ */
 export function computePngRasterBounds(artworkBounds: Bounds, padding: number,
-  dpi: PngDpi): ImageOutputBounds | undefined {
+  dpi: PngDpi, aspectRatio: ImageAspectRatio = 'auto'): ImageOutputBounds | undefined {
   if (!PNG_DPIS.includes(dpi)) return undefined
   const pixelsPerU = pngPixelsPerU(dpi)
-  const base = finalizeImageBounds(artworkBounds, padding)
+  const base = finalizeImageBounds(artworkBounds, padding, SVG_PIXELS_PER_U, aspectRatio)
   if (!base) return undefined
-  const width = Math.ceil(gridSpan(base.viewBox.minX, base.viewBox.maxX) * pixelsPerU / IMAGE_EDGE_GRID_PER_U)
-  const height = Math.ceil(gridSpan(base.viewBox.minY, base.viewBox.maxY) * pixelsPerU / IMAGE_EDGE_GRID_PER_U)
+  const step = aspectRatio === 'auto' ? { width: 1, height: 1 } : ASPECT_RATIO_PARTS[aspectRatio]
+  const width = Math.ceil(gridSpan(base.viewBox.minX, base.viewBox.maxX) / step.width * pixelsPerU / IMAGE_EDGE_GRID_PER_U) * step.width
+  const height = Math.ceil(gridSpan(base.viewBox.minY, base.viewBox.maxY) / step.height * pixelsPerU / IMAGE_EDGE_GRID_PER_U) * step.height
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) return undefined
-  const viewBox = { ...base.viewBox, maxX: base.viewBox.minX + width / pixelsPerU,
-    maxY: base.viewBox.minY + height / pixelsPerU }
+  // Half of what the whole pixels add goes to the left and the top, rounded towards the artwork so that the other half still covers it.
+  const start = (min: number, max: number, pixels: number) => aspectRatio === 'auto' ? min
+    : gridCeil(min - (pixels / pixelsPerU - (max - min)) / 2) / IMAGE_EDGE_GRID_PER_U
+  const minX = start(base.viewBox.minX, base.viewBox.maxX, width), minY = start(base.viewBox.minY, base.viewBox.maxY, height)
+  const viewBox = { minX, minY, maxX: minX + width / pixelsPerU, maxY: minY + height / pixelsPerU }
   if (![viewBox.maxX, viewBox.maxY].every(Number.isFinite)) return undefined
   return { artwork: artworkBounds, viewBox, width, height }
 }

@@ -253,6 +253,31 @@ describe('Legend Font files embedded in a PNG', () => {
     fetchSpy.mockRestore()
   })
 
+  it.each([true, false])('embeds the font of the layout name and the author, Neutral for what the preset lacks (key legends shown: %s)', async showLegends => {
+    const layout = fixture(showLegends ? 'A' : '')
+    layout.metadata.name = 'かな ♡'
+    layout.metadata.author = 'kiyu'
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2font').buffer }) as Response)
+    let style = ''
+    await generatePngImage(layout, { ...createInitialImageExportSettings(layout), showTitleInImage: true, showAuthorInImage: true, showLegends },
+      resolveLegendFontPreset('electric'), 150, { generateSvg: async (_layout, _settings, _font, options) => { style = options?.embeddedStyle ?? ''; throw new Error('stop') } }).catch(() => undefined)
+    const ranges = [...style.matchAll(/unicode-range:([^;]+);/g)].map(match => parseUnicodeRange(match[1]))
+    // Every character of "Designed by kiyu" and of the name is in one of the files.
+    for (const character of 'Designed by kiyuかな♡') expect(ranges.some(range => rangesHave(range, character.codePointAt(0)!)), character).toBe(true)
+    expect(ranges).toHaveLength(3)
+    fetchSpy.mockRestore()
+  })
+
+  it('checks the size limit for the image with its aspect ratio', () => {
+    const layout = fixture()
+    layout.keys[0].shape.primary.width = 30
+    const settings = createInitialImageExportSettings(layout), neutral = resolveLegendFontPreset('neutral')
+    expect(() => preflightPngImage(layout, settings, neutral, 300)).not.toThrow()
+    expect(() => preflightPngImage(layout, { ...settings, aspectRatio: '1:1' }, neutral, 300))
+      .toThrow(expect.objectContaining({ issues: [expect.objectContaining({ code: 'image.png_size_limit' })] }))
+  })
+
   it('fetches and inlines just those files, each with its unicode-range', async () => {
     const layout = fixture('Esc')
     const fetched: string[] = []
