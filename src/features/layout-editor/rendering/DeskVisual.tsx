@@ -1,7 +1,8 @@
 import type { Bounds } from '../../../core/geometry/rect'
 import { mixColor } from '../../../core/rendering/color'
-import { computeWoodGrain, DESK_COLORS_HEX, DESK_SHADOWS, DESK_TOKENS, shadowLayers } from '../../../core/rendering/deskScene'
+import { computeWoodGrain, DESK_COLORS_HEX, DESK_LIGHT, DESK_SHADOWS, DESK_TOKENS, matStitching, shadowLayers, SOFT_FADE } from '../../../core/rendering/deskScene'
 import type { DeskScene, ShadowSpec } from '../../../core/rendering/deskScene'
+import type { CaseVisual } from '../../../core/rendering/types'
 
 const at = (value: number) => Math.round(value * 1e4) / 1e4
 const box = ({ minX, minY, maxX, maxY }: Bounds, inset = 0) => ({ x: at(minX + inset), y: at(minY + inset), width: at(maxX - minX - 2 * inset), height: at(maxY - minY - 2 * inset) })
@@ -14,30 +15,67 @@ function Shadow({ spec, shapeId, name }: { spec: ShadowSpec; shapeId: string; na
   </g>
 }
 
-/** The desk to the edges of the image, and the mat on it. */
+/**
+ * Daylight over the whole image, from beyond its upper left corner: bright near it, dark towards the lower right. The
+ * desk and the mat share its place, and differ in how much of it they show. No fade ends inside the image at an edge.
+ */
+function Daylight({ id, area, light, shade }: { id: string; area: Bounds; light: number; shade: number }) {
+  const width = area.maxX - area.minX, height = area.maxY - area.minY, reach = Math.hypot(width, height)
+  const stops = (color: string, strength: number) => SOFT_FADE.map(([offset, left]) => <stop key={offset} offset={offset} stopColor={color} stopOpacity={at(strength * left)} />)
+  return <>
+    <radialGradient id={id + '-light'} gradientUnits="userSpaceOnUse" cx={at(area.minX + width * .12)} cy={at(area.minY - height * .05)} r={at(reach * .8)}>{stops('#FFFFFF', light)}</radialGradient>
+    <radialGradient id={id + '-shade'} gradientUnits="userSpaceOnUse" cx={at(area.maxX + width * .1)} cy={at(area.maxY + height * .15)} r={at(reach * .95)}>{stops('#000000', shade)}</radialGradient>
+  </>
+}
+
+/** The desk to the edges of the image. */
 export function DeskGround({ scene, area, namespace }: { scene: DeskScene; area: Bounds; namespace: string }) {
-  const { mat, color, matColor, matEdgeColor } = scene, { matRadius, matEdge } = DESK_TOKENS
-  const light = namespace + '-desk-light', shape = namespace + '-desk-mat'
+  const { color } = scene, id = namespace + '-desk'
   const grain = color === 'wood' ? computeWoodGrain(area, scene.center) : undefined
-  const strength = color === 'white' ? .05 : .09
   return <g data-layer="desk">
-    <defs>
-      <linearGradient id={light} x1={0} y1={0} x2={1} y2={1}><stop offset={0} stopColor="#FFFFFF" stopOpacity={color === 'black' ? .07 : .12} />
-        <stop offset={.5} stopColor="#808080" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={strength} /></linearGradient>
-      <rect id={shape} {...box(mat)} rx={at(matRadius)} />
-    </defs>
+    <defs><Daylight id={id} area={area} {...DESK_LIGHT[color]} /></defs>
     <rect data-desk={color} {...box(area)} fill={DESK_COLORS_HEX[color]} />
-    {grain && <g data-desk-grain="">
-      {grain.boards.map(board => <rect key={board.y} x={at(area.minX)} y={board.y} width={at(area.maxX - area.minX)} height={board.height} fill={board.color} />)}
-      <g fill="none">{grain.lines.map((line, index) => <path key={index} d={line.d} stroke={line.color} strokeWidth={line.width} strokeOpacity={line.opacity} />)}</g>
-      {grain.seams.map(y => <g key={y}><rect x={at(area.minX)} y={at(y - .025)} width={at(area.maxX - area.minX)} height={.05} fill="#5E3E22" fillOpacity={.5} />
-        <rect x={at(area.minX)} y={at(y + .025)} width={at(area.maxX - area.minX)} height={.035} fill="#FFF1D8" fillOpacity={.35} /></g>)}
-    </g>}
-    <rect {...box(area)} fill={`url(#${light})`} />
-    <Shadow name="mat" spec={DESK_SHADOWS.mat} shapeId={shape} />
-    <rect data-desk-mat="" {...box(mat)} rx={at(matRadius)} fill={matEdgeColor} />
-    <rect {...box(mat, matEdge)} rx={at(matRadius - matEdge)} fill={matColor} />
+    {grain && <g data-desk-grain="" fill="none">{grain.lines.map((line, index) => <path key={index} d={line.d} stroke={line.color} strokeWidth={line.width} strokeOpacity={line.opacity} />)}</g>}
+    <rect {...box(area)} fill={`url(#${id}-shade)`} /><rect {...box(area)} fill={`url(#${id}-light)`} />
   </g>
+}
+
+/** Below a name on the desk; `textId` is that of the text, which has no colour of its own. */
+export function DeskNameShadow({ textId }: { textId: string }) {
+  return <Shadow name="name" spec={DESK_SHADOWS.name} shapeId={textId} />
+}
+
+export function DeskMat({ scene, area, namespace }: { scene: DeskScene; area: Bounds; namespace: string }) {
+  const { mat, matColor, matEdgeColor, stitchColor } = scene, { matRadius, matEdge, stitchWidth } = DESK_TOKENS
+  const id = namespace + '-desk-mat', stitching = matStitching(mat), surface = { ...box(mat, matEdge), rx: at(matRadius - matEdge) }
+  const bevel = .05
+  return <g data-layer="mat">
+    <defs>
+      <Daylight id={id} area={area} {...DESK_LIGHT.mat} />
+      <linearGradient id={id + '-bevel'} x1={0} y1={0} x2={1} y2={1}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.4} />
+        <stop offset={.5} stopColor="#808080" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.28} /></linearGradient>
+      <rect id={id} {...box(mat)} rx={at(matRadius)} />
+      <path id={id + '-seam'} d={stitching.d} />
+    </defs>
+    <Shadow name="mat" spec={DESK_SHADOWS.mat} shapeId={id} />
+    <rect data-desk-mat="" {...box(mat)} rx={at(matRadius)} fill={matEdgeColor} />
+    <rect {...surface} fill={matColor} /><rect {...surface} fill={`url(#${id}-shade)`} /><rect {...surface} fill={`url(#${id}-light)`} />
+    <rect {...box(mat, matEdge + bevel / 2)} rx={at(matRadius - matEdge - bevel / 2)} fill="none" stroke={`url(#${id}-bevel)`} strokeWidth={bevel} />
+    <g data-desk-stitching="" fill="none" strokeWidth={at(stitchWidth)} strokeLinecap="round" strokeDasharray={`${stitching.dash} ${stitching.gap}`}>
+      <use href={`#${id}-seam`} stroke="#000000" strokeOpacity={.3} transform="translate(.014 .02)" />
+      <use href={`#${id}-seam`} stroke={stitchColor} />
+    </g>
+  </g>
+}
+
+/** Softly brighter at the upper left of each case, over its rim and its plate. */
+export function CaseLight({ cases, namespace }: { cases: readonly CaseVisual[]; namespace: string }) {
+  return <g data-layer="case-light">{cases.map((item, index) => {
+    const id = `${namespace}-desk-case-light-${index}`
+    return <g key={index}><linearGradient id={id} x1={0} y1={0} x2={1} y2={1}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.34} /><stop offset={.45} stopColor="#FFFFFF" stopOpacity={.06} />
+      <stop offset={.55} stopColor="#000000" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.12} /></linearGradient>
+    <path d={item.body.inner} fill={`url(#${id})`} /></g>
+  })}</g>
 }
 
 export function KeyboardShadow({ scene, namespace }: { scene: DeskScene; namespace: string }) {
@@ -66,8 +104,8 @@ export function DeskMouse({ mouse, namespace }: { mouse: NonNullable<DeskScene['
     <defs>
       <path id={shape} d={outline(0)} />
       <linearGradient id={surface} x1={.1} y1={0} x2={.9} y2={1}><stop offset={0} stopColor={mixColor(color, '#FFFFFF', .22)} />
-        <stop offset={.5} stopColor={color} /><stop offset={1} stopColor={mixColor(color, '#000000', .16)} /></linearGradient>
-      <radialGradient id={shine} cx={.36} cy={.62} r={.42}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.28} /><stop offset={1} stopColor="#FFFFFF" stopOpacity={0} /></radialGradient>
+        <stop offset={.5} stopColor={color} /><stop offset={1} stopColor={mixColor(color, '#000000', .2)} /></linearGradient>
+      <radialGradient id={shine} cx={.3} cy={.3} r={.62}>{SOFT_FADE.map(([offset, left]) => <stop key={offset} offset={offset} stopColor="#FFFFFF" stopOpacity={at(.42 * left)} />)}</radialGradient>
     </defs>
     <Shadow name="mouse" spec={DESK_SHADOWS.mouse} shapeId={shape} />
     <use href={'#' + shape} fill={mixColor(color, '#000000', .3)} />

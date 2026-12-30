@@ -46,7 +46,7 @@ export interface ImageDeskSettings {
   /** Its own: the one of a plain image stays as it was. */
   readonly aspectRatio: (typeof DESK_ASPECT_RATIOS)[number]
 }
-export const INITIAL_IMAGE_DESK: ImageDeskSettings = Object.freeze({ show: false, color: 'wood', mat: '800x400', mouse: true, aspectRatio: '16:9' })
+export const INITIAL_IMAGE_DESK: ImageDeskSettings = Object.freeze({ show: false, color: 'wood', mat: '600x300', mouse: true, aspectRatio: '16:9' })
 
 export interface ImageExportSettings {
   readonly padding: number
@@ -319,17 +319,18 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   const visual = cases.length ? { ...plainVisual, cases } : plainVisual
   const knownBounds = cases.reduce((bounds, item) => unionBounds(bounds, item.bounds), formalBounds)
   const matColor = resolveRenderColor(layout.appearance.backgroundColor, DEFAULT_RENDER_TOKENS.colors.background).value
-  const inCase = (tagIds: readonly string[]) => settings.case?.range === 'auto' || tagIds.some(id => settings.case?.tagIds.includes(id))
-  const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, settings: settings.desk, keys: plainVisual.keys, cases,
-    looseKeyIds: new Set(layout.keys.filter(key => !cases.length || !inCase(key.tagIds)).map(key => key.id)), keyboard: knownBounds, matColor }) : undefined
-  const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))
-  const hasGroupText = visual.groups.some(group => group.label !== undefined && group.label.text !== '')
   const titleText = metadataTextForImage(layout.metadata.name, settings.showTitleInImage)
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
+  const inCase = (tagIds: readonly string[]) => settings.case?.range === 'auto' || tagIds.some(id => settings.case?.tagIds.includes(id))
+  const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, settings: settings.desk, keys: plainVisual.keys, cases,
+    looseKeyIds: new Set(layout.keys.filter(key => !cases.length || !inCase(key.tagIds)).map(key => key.id)), keyboard: knownBounds, matColor,
+    titleLines: titleText === undefined ? 0 : imageTextLines(titleText).length, authorLines: authorText === undefined ? 0 : imageTextLines(authorText).length }) : undefined
+  const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))
+  const hasGroupText = visual.groups.some(group => group.label !== undefined && group.label.text !== '')
   const hasMetadataText = titleText !== undefined || authorText !== undefined
   return { layout, settings, legendFont, visual, formalBounds, knownBounds, ...(desk ? { desk } : {}), hasLegendText, hasGroupText,
     titleText, authorText, hasMetadataText,
-    metadataColor: metadataTextColor(settings, matColor),
+    metadataColor: desk?.nameColor ?? metadataTextColor(settings, matColor),
     hasText: hasLegendText || hasGroupText || hasMetadataText, issues }
 }
 

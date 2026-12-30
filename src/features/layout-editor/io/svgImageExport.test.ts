@@ -256,10 +256,10 @@ describe('image export measurement', () => {
     layout.metadata.author = 'Author'
     const font = legendFontExternalRenderSpec(resolveLegendFontPreset('neutral'))
     const settings: ImageExportSettings = { ...createInitialImageExportSettings(layout), padding: 7, background: 'transparent', showTitleInImage: true, showAuthorInImage: true,
-      case: { show: true, range: 'auto', tagIds: [] }, desk: { show: true, color: 'wood', mat: '800x400', mouse: true, aspectRatio: '16:9' } }
+      case: { show: true, range: 'auto', tagIds: [] }, desk: { show: true, color: 'wood', mat: '600x300', mouse: true, aspectRatio: '16:9' } }
     const result = await generateSvgImage(layout, settings, font)
-    const places = ['data-desk="wood"', 'data-desk-shadow="mat"', 'data-desk-mat', 'data-export-metadata="title"', 'data-export-metadata="author"',
-      'data-desk-shadow="keyboard"', 'data-layer="cases"', 'data-layer="bodies"', 'data-layer="legends"', 'data-desk-shadow="mouse"'].map(mark => result.svgText.indexOf(mark))
+    const places = ['data-desk="wood"', 'data-desk-shadow="name"', 'data-export-metadata="title"', 'data-export-metadata="author"', 'data-desk-shadow="mat"', 'data-desk-mat',
+      'data-desk-stitching', 'data-desk-shadow="keyboard"', 'data-layer="cases"', 'data-layer="case-light"', 'data-layer="bodies"', 'data-layer="legends"', 'data-desk-shadow="mouse"'].map(mark => result.svgText.indexOf(mark))
     expect(places.every(place => place > 0)).toBe(true)
     expect(places).toEqual(places.toSorted((a, b) => a - b))
     expect(result.svgText).not.toMatch(/<(filter|pattern|image|script|foreignObject)/)
@@ -269,7 +269,7 @@ describe('image export measurement', () => {
     pick = legendText({ x: -50, y: -50, width: 100, height: 100 })
     expect((await generateSvgImage(layout, settings, font)).bounds.viewBox).toEqual(result.bounds.viewBox)
     pick = () => undefined
-    expect(await generateSvgImage(layout, { ...settings, desk: { ...settings.desk!, mat: '600x300' } }, font, { pngWidth: 2560 }))
+    expect(await generateSvgImage(layout, { ...settings, desk: { ...settings.desk!, mat: '800x400' } }, font, { pngWidth: 2560 }))
       .toMatchObject({ bounds: { width: 2560, height: 1440 } })
   })
 

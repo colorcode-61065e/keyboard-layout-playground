@@ -4,9 +4,9 @@ import { createDefaultKey, createDefaultLayout } from '../model/defaults'
 import type { KeyboardLayout } from '../model/layout'
 import { LAYOUT_TEMPLATES } from '../../features/layout-editor/templates/layoutTemplates'
 import * as caseVisual from './caseVisual'
-import { contrastRatio } from './color'
+import { contrastRatio, mixColor } from './color'
 import * as deskScene from './deskScene'
-import { computeWoodGrain, DESK_SHADOWS, deskMatSize, placeDeskName, shadowLayers } from './deskScene'
+import { computeWoodGrain, DESK_COLORS_HEX, DESK_LIGHT, DESK_SHADOWS, DESK_TOKENS, deskMatSize, matStitching, placeDeskName, shadowLayers } from './deskScene'
 import { computeDeskPngBounds, createInitialImageExportSettings, DESK_ASPECT_RATIOS, DESK_MATS, DESK_PNG_WIDTHS, finalizeImageBounds, imageSettingsIdentity,
   INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, pngDimensionsWithinProductLimit, preliminaryPngBounds, prepareImageExport, SVG_PIXELS_PER_U } from './imageExport'
 import type { ImageDeskSettings, ImageExportSettings } from './imageExport'
@@ -29,6 +29,39 @@ const wide = (keyWidth: number, keyHeight = 1) => ({ ...createDefaultLayout({ na
   keys: [createDefaultKey({ id: 'wide', position: { x: 0, y: 0 }, primary: { width: keyWidth, height: keyHeight } })] })
 
 describe('the desk mat', () => {
+  it('is 600 x 300 mm at first', () => { expect(INITIAL_IMAGE_DESK.mat).toBe('600x300') })
+  it.each(DESK_MATS)('of %s mm has a seam 4 mm inside its edge that closes on a whole stitch', mat => {
+    const { scene } = prepare(template('ansi-60'), { mat })
+    const { d, length, dash, gap, count } = matStitching(scene.mat)
+    // Walk along the path: straight sides and quarter circles.
+    const start = d.match(/^M([-\d.]+) ([-\d.]+)/)!.slice(1).map(Number)
+    let [x, y] = start, walked = 0
+    const seen = { minX: x, minY: y, maxX: x, maxY: y }
+    for (const [, command, args] of d.slice(1).matchAll(/([HVA])([^HVAZ]+)/g)) {
+      const n = args.split(' ').map(Number), [toX, toY] = command === 'H' ? [n[0], y] : command === 'V' ? [x, n[0]] : n.slice(-2)
+      if (command === 'A') { expect(Math.abs(toX - x)).toBeCloseTo(n[0], 3); expect(Math.abs(toY - y)).toBeCloseTo(n[0], 3) }
+      walked += command === 'A' ? Math.PI / 2 * n[0] : Math.hypot(toX - x, toY - y); [x, y] = [toX, toY]
+      seen.minX = Math.min(seen.minX, x); seen.minY = Math.min(seen.minY, y); seen.maxX = Math.max(seen.maxX, x); seen.maxY = Math.max(seen.maxY, y)
+    }
+    expect([x, y]).toEqual(start)
+    const inset = 4 / 19.05
+    expect([seen.minX - scene.mat.minX, seen.minY - scene.mat.minY, scene.mat.maxX - seen.maxX, scene.mat.maxY - seen.maxY]).toEqual(Array(4).fill(expect.closeTo(inset, 4)))
+    expect(walked).toBeCloseTo(length, 3)
+    expect(Number.isInteger(count)).toBe(true)
+    // What is left over at the end is far below a pixel.
+    expect(Math.abs(count * (dash + gap) - walked)).toBeLessThan(.001)
+    expect((dash + DESK_TOKENS.stitchWidth) * 19.05).toBeCloseTo(3, 1)
+    expect((gap - DESK_TOKENS.stitchWidth) * 19.05).toBeCloseTo(1.5, 1)
+  })
+  it('has a seam that shows on every colour, and does not shout', () => {
+    for (const background of ['#FFFFFF', '#F1F0EC', '#E8E8E8', '#D3B188', '#808080', '#3E5C76', '#3A3B40', '#1F1F22', '#000000']) {
+      const layout = template('ansi-60')
+      layout.appearance.backgroundColor = background
+      const { stitchColor } = prepare(layout).scene
+      expect(contrastRatio(stitchColor, background)).toBeGreaterThanOrEqual(1.4)
+      expect(contrastRatio(stitchColor, background)).toBeLessThan(2.6)
+    }
+  })
   it.each([['600x300', 31.496, 15.748], ['800x300', 41.995, 15.748], ['800x400', 41.995, 20.997], ['900x400', 47.244, 20.997]] as const)('is %s mm at the scale of the keys', (mat, w, h) => {
     const size = deskMatSize({ mat })
     expect(size.width).toBeCloseTo(w, 3)
@@ -67,6 +100,18 @@ describe('what lies on the mat', () => {
     expect(middle(mouse).y).toBeCloseTo(middle(both.keyboard).y, 9)
     expect([width(mouse), height(mouse)]).toEqual([expect.closeTo(60 / 19.05, 9), expect.closeTo(110 / 19.05, 9)])
   })
+  it('moves the mouse closer where the mat would not show beside them', () => {
+    const gap = (layout: KeyboardLayout, mat: ImageDeskSettings['mat'] = '600x300') => { const { scene } = prepare(layout, { mat }); return { scene, gap: scene.mouse!.bounds.minX - scene.keyboard.maxX } }
+    expect(gap(template('ansi-60')).gap).toBeCloseTo(3, 9)
+    const full = gap(template('ansi-full'))
+    expect(full.gap).toBeLessThan(3)
+    expect(full.gap).toBeGreaterThanOrEqual(1.5)
+    expect([full.scene.keyboard.minX - full.scene.mat.minX, full.scene.mat.maxX - full.scene.mouse!.bounds.maxX]).toEqual([expect.closeTo(1, 9), expect.closeTo(1, 9)])
+    expect(full.scene.overflows).toBe(false)
+    expect(gap(template('ansi-full'), '800x400').gap).toBeCloseTo(3, 9)
+    const wider = gap(wide(28))
+    expect([wider.gap, wider.scene.overflows]).toEqual([expect.closeTo(1.5, 9), true])
+  })
   it('takes the case for the keyboard, or the keys without one, and both halves of a split one', () => {
     const framed = prepare(template('split-65-1u'), { mouse: false }).scene, bare = prepare(template('split-65-1u'), { mouse: false }, noCase).scene
     expect(width(framed.keyboard)).toBeCloseTo(width(bare.keyboard) + .6, 9)
@@ -93,7 +138,7 @@ describe('what lies on the mat', () => {
 })
 
 describe('a keyboard larger than the mat', () => {
-  it.each([[wide(34), true], [wide(3, 18), true], [wide(20), false], [wide(25), true]])('is noticed (%#)', (layout, overflows) => {
+  it.each([[wide(34), true], [wide(3, 18), true], [wide(26), false], [wide(27), true]])('is noticed (%#)', (layout, overflows) => {
     expect(prepare(layout, { mat: '600x300' }).scene.overflows).toBe(overflows)
   })
   it('stays whole in the image, with 2 u of the desk beyond it, and the PNG as large as chosen', () => {
@@ -131,53 +176,86 @@ describe('the size of a PNG with a desk', () => {
   })
 })
 
-describe('the names on the mat', () => {
-  const title = { width: 6, height: .41 }, author = { width: 3, height: .26 }
-  it.each(['ansi-60', 'ansi-full'])('stay on it and clear of the keyboard %s and the mouse', id => {
-    for (const mat of DESK_MATS) for (const mouse of [true, false]) {
-      const { scene } = prepare(template(id), { mat, mouse })
-      const things = [scene.keyboard, ...(scene.mouse ? [scene.mouse.bounds] : [])]
-      for (const [role, size] of [['title', title], ['author', author]] as const) {
-        const { bounds, scale } = placeDeskName(role, size, scene.mat, things)
-        expect(scale).toBe(1)
-        expect(inside(bounds, scene.mat)).toBe(true)
-        for (const item of things) expect(apart(bounds, item)).toBe(true)
+describe('the names on the desk', () => {
+  const named = (id: string, name: string, author: string, desk: Partial<ImageDeskSettings> = {}) => {
+    const layout = template(id)
+    layout.metadata.name = name; layout.metadata.author = author
+    return prepare(layout, desk, { showTitleInImage: true, showAuthorInImage: true })
+  }
+  // As high as the lines are drawn; the width would be measured.
+  const size = (lines: number, fontSize: number, wide = 8) => ({ width: wide, height: (1.28 + (lines - 1) * 1.2) * fontSize })
+  const image = (scene: deskScene.DeskScene, ratio: ImageDeskSettings['aspectRatio'] = '16:9') => finalizeImageBounds(scene.image, 0, SVG_PIXELS_PER_U, ratio)!.viewBox
+
+  it('are larger than in a plain image, and lie above and below the mat, in line with its ends', () => {
+    for (const mat of DESK_MATS) for (const ratio of DESK_ASPECT_RATIOS) for (const lines of [1, 2, 5]) {
+      const { scene } = named('ansi-60', Array(lines).fill('n').join('\n'), Array(lines).fill('a').join('\n'), { mat })
+      expect([scene.titleFontSize, scene.authorFontSize]).toEqual([.9, .5])
+      const all = image(scene, ratio)
+      const title = placeDeskName('title', size(lines, .9), scene, all).bounds, author = placeDeskName('author', size(lines, .5), scene, all).bounds
+      expect(title.minX).toBeCloseTo(scene.mat.minX, 9)
+      expect(author.maxX).toBeCloseTo(scene.mat.maxX, 9)
+      // In the middle of the strip, off the mat and off the edge.
+      expect(title.minY - all.minY).toBeCloseTo(scene.mat.minY - title.maxY, 9)
+      expect(author.minY - scene.mat.maxY).toBeCloseTo(all.maxY - author.maxY, 9)
+      for (const bounds of [title, author]) {
+        expect([inside(bounds, all), apart(bounds, scene.mat)]).toEqual([true, true])
+        expect(Math.min(bounds.minY - all.minY, all.maxY - bounds.maxY)).toBeGreaterThanOrEqual(.4 - 1e-3)
       }
-      expect(placeDeskName('title', title, scene.mat, things).bounds).toMatchObject({ minX: scene.mat.minX + 1, minY: scene.mat.minY + 1 })
     }
   })
-  it('move out of the way of a keyboard nearly as high as the mat', () => {
-    const { scene } = prepare(wide(26, 13), { mat: '600x300', mouse: false })
-    expect(scene.overflows).toBe(false)
-    const { bounds } = placeDeskName('title', title, scene.mat, [scene.keyboard])
-    expect(bounds.minY).not.toBe(scene.mat.minY + 1)
-    expect([inside(bounds, scene.mat), apart(bounds, scene.keyboard)]).toEqual([true, true])
+  it('make the desk larger only when they need it, and not while they are hidden', () => {
+    const plain = prepare(template('ansi-60')).scene, one = named('ansi-60', 'n', 'a').scene, three = named('ansi-60', 'n\nn\nn', 'a').scene
+    expect(one.image).toEqual(plain.image)
+    expect(height(three.image)).toBeGreaterThan(height(plain.image) + 2)
+    expect(middle(three.image).y).toBeCloseTo(middle(three.mat).y, 9)
+    const layout = template('ansi-60')
+    layout.metadata.name = 'n\nn\nn'
+    expect(prepare(layout).scene.image).toEqual(plain.image)
   })
   it('are drawn smaller when they are longer than the mat', () => {
-    const mat = { minX: 0, minY: 0, maxX: 30, maxY: 15 }
-    const { bounds, scale } = placeDeskName('author', { width: 56, height: .4 }, mat, [])
-    expect(scale).toBe(.5)
-    expect(bounds).toMatchObject({ minX: 1, maxX: 29, maxY: 14 })
+    const { scene } = named('ansi-60', 'n', 'a')
+    for (const role of ['title', 'author'] as const) {
+      const { bounds, scale } = placeDeskName(role, size(1, .9, 2 * width(scene.mat)), scene, image(scene))
+      expect(scale).toBeCloseTo(.5, 9)
+      expect([bounds.minX, bounds.maxX]).toEqual([expect.closeTo(scene.mat.minX, 9), expect.closeTo(scene.mat.maxX, 9)])
+    }
   })
-  it('have a colour that reads on the mat, also when the plain image was transparent', () => {
-    const layout = template('ansi-60')
-    const color = (background: string) => { layout.appearance.backgroundColor = background; return prepare(layout, {}, { background: 'transparent' }).prepared.metadataColor }
-    expect([color('#E8E8E8'), color('#202028')]).toEqual(['#333333', '#F2F2F2'])
+  it.each(['wood', 'white', 'black'] as const)('read on the %s desk, where the light is brightest and darkest', color => {
+    const { prepared } = prepare(template('ansi-60'), { color }, { background: 'transparent' })
+    const { light, shade } = DESK_LIGHT[color], desk = DESK_COLORS_HEX[color]
+    for (const place of [desk, mixColor(desk, '#FFFFFF', light), mixColor(desk, '#000000', shade)]) expect(contrastRatio(prepared.metadataColor, place)).toBeGreaterThanOrEqual(4.5)
   })
 })
 
 describe('the wood and the shadows', () => {
-  it('draws the same wood every time, and the same line at the same place in a larger image', () => {
-    const area = { minX: -20, minY: -10, maxX: 20, maxY: 10 }, center = { x: 1, y: 2 }
-    const small = computeWoodGrain(area, center), large = computeWoodGrain({ minX: -44, minY: -10, maxX: 44, maxY: 10 }, center)
-    expect(computeWoodGrain(area, center)).toEqual(small)
-    expect(large.boards).toEqual(small.boards)
-    // Every point of the small image is one of the large image, too.
-    small.lines.forEach((line, index) => {
-      const points = (d: string) => new Set(d.match(/-?[\d.]+ -?[\d.]+(?=[MSC]|$)/g))
-      const all = points(large.lines[index].d)
-      expect([...points(line.d)].filter(point => !all.has(point))).toEqual([])
-    })
+  it('draws the same wood every time, and the same line at the same place in an image of another size or shape', () => {
+    const center = { x: 1, y: 2 }, around = (x: number, y: number) => ({ minX: center.x - x, minY: center.y - y, maxX: center.x + x, maxY: center.y + y })
+    const small = computeWoodGrain(around(18, 10), center)
+    expect(computeWoodGrain(around(18, 10), center)).toEqual(small)
+    // Every point of the small image is one of the larger ones, too.
+    const points = (d: string) => new Set(d.match(/-?[\d.]+ -?[\d.]+(?=[MSC]|$)/g))
+    for (const area of [around(44, 10), around(18, 18), around(30, 30)]) {
+      const large = computeWoodGrain(area, center)
+      expect(large.lines).toHaveLength(small.lines.length)
+      small.lines.forEach((line, index) => {
+        const all = points(large.lines[index].d)
+        expect([...points(line.d)].filter(point => !all.has(point))).toEqual([])
+      })
+    }
+  })
+  it('is one piece: no line is straight, as a seam between boards would be', () => {
+    const wood = computeWoodGrain({ minX: -18, minY: -18, maxX: 18, maxY: 18 }, { x: 0, y: 0 })
+    expect(Object.keys(wood)).toEqual(['lines'])
+    for (const { d } of wood.lines) for (const line of d.split('M').slice(1)) {
+      const heights = [...line.matchAll(/ (-?[\d.]+)(?=[SCM ]|$)/g)].map(match => match[1])
+      if (heights.length > 4) expect(new Set(heights).size).toBeGreaterThan(1)
+    }
+  })
+  it('gives a longer shadow to what is higher, all in one direction', () => {
+    const { mat, keyboard, mouse, keys } = DESK_SHADOWS
+    const long = ({ offset }: deskScene.ShadowSpec) => Math.hypot(offset.x, offset.y)
+    expect([mat, keys, keyboard, mouse].map(long)).toEqual([mat, keys, keyboard, mouse].map(long).toSorted((a, b) => a - b))
+    for (const { offset } of [mat, keyboard, mouse, keys]) expect(offset.y / offset.x).toBeCloseTo(1.26, 1)
   })
   it('makes a shadow fade out and add up to its strength', () => {
     for (const spec of Object.values(DESK_SHADOWS)) {
@@ -196,7 +274,7 @@ describe('the desk in the image settings', () => {
   it('changes the identity with everything that is drawn, and not while it is off', () => {
     const identity = (desk: Partial<ImageDeskSettings>) => imageSettingsIdentity({ ...initial, desk: { ...INITIAL_IMAGE_DESK, ...desk } })
     expect(identity({ color: 'black', mat: '900x400' })).toBe('0.5|document|1|1|0.25|0|0')
-    const all = [{ show: false }, { show: true }, ...[{ color: 'white' }, { mat: '600x300' }, { mouse: false }, { aspectRatio: '1:1' }].map(item => ({ show: true, ...item }))] as Partial<ImageDeskSettings>[]
+    const all = [{ show: false }, { show: true }, ...[{ color: 'white' }, { mat: '800x400' }, { mouse: false }, { aspectRatio: '1:1' }].map(item => ({ show: true, ...item }))] as Partial<ImageDeskSettings>[]
     expect(new Set(all.map(identity)).size).toBe(all.length)
   })
   it('says so when its code is not loaded', () => {

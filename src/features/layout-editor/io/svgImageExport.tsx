@@ -59,12 +59,12 @@ function rootStyle(width: number, height: number): React.CSSProperties {
     overflow: 'visible', opacity: 0, pointerEvents: 'none' }
 }
 
-function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0 }: {
-  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number
+function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0, id }: {
+  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color?: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number; id?: string
 }) {
   // On the alphabetic baseline: where "central" is depends on the font, and on how the browser reads it.
   const { ascent, lineHeight } = IMAGE_METADATA_TOKENS
-  return <text data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
+  return <text id={id} data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
     fontSize={fontSize} fontFamily={font.fontFamily} fontWeight={font.fontWeight}
     fontStyle={font.fontStyle} xmlSpace="preserve"
     style={{ whiteSpace: 'pre', fontSynthesis: 'none' }}>
@@ -89,19 +89,19 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
   const measurement = bounds ? undefined : measurementImageBounds(prepared.formalBounds)
   // Without them, the texts are measured at the origin.
   const place = (block?: ExportMetadataBlock) => block && `translate(${block.x} ${block.y})${block.scale === undefined ? '' : ` scale(${block.scale})`}`
-  const names = <>
-    {prepared.titleText && (metadataLayout?.title
-      ? <g transform={place(metadataLayout.title)}><MetadataText role="title"
-        text={prepared.titleText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.titleFontSize} textAnchor="start" /></g>
-      : <MetadataText role="title" text={prepared.titleText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.titleFontSize} textAnchor="start" />)}
-    {prepared.authorText && (metadataLayout?.author
-      ? <g transform={place(metadataLayout.author)}><MetadataText role="author"
-        text={prepared.authorText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.authorFontSize} textAnchor="end" /></g>
-      : <MetadataText role="author" text={prepared.authorText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.authorFontSize} textAnchor="end" />)}
-  </>
   // Known from its own numbers, the desk is left out of the measurement.
   const scene = bounds && prepared.desk
   const Desk = scene && deskVisual
+  const { titleFontSize, authorFontSize } = prepared.desk ?? IMAGE_METADATA_TOKENS
+  const name = (role: 'title' | 'author', text: string | undefined, block?: ExportMetadataBlock) => {
+    if (!text) return null
+    const id = `${resourceNamespace}-desk-${role}`
+    // On the desk its shadow is the same text again, in black: so the colour is not the text's own.
+    const drawn = <MetadataText role={role} text={text} font={font} color={Desk ? undefined : color} id={Desk ? id : undefined}
+      fontSize={role === 'title' ? titleFontSize : authorFontSize} textAnchor={role === 'title' ? 'start' : 'end'} />
+    return block ? <g transform={place(block)}>{Desk ? <><Desk.DeskNameShadow textId={id} /><g fill={color}>{drawn}</g></> : drawn}</g> : drawn
+  }
+  const names = <>{name('title', prepared.titleText, metadataLayout?.title)}{name('author', prepared.authorText, metadataLayout?.author)}</>
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
     {...(bounds ? { width: bounds.width, height: bounds.height, viewBox: imageViewBoxAttribute(box!) }
       : { width: measurement!.width, height: measurement!.height, viewBox: measurement!.viewBox })}
@@ -111,8 +111,9 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
       x={box!.minX} y={box!.minY} width={box!.maxX - box!.minX} height={box!.maxY - box!.minY}
       fill={prepared.visual.background.value} />}
     {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} />{names}
-      <Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
-    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace} /></g>
+      <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
+    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
+      onCases={Desk && prepared.visual.cases ? <Desk.CaseLight cases={prepared.visual.cases} namespace={resourceNamespace} /> : undefined} /></g>
     {!Desk && names}
     {Desk && scene.mouse && <Desk.DeskMouse mouse={scene.mouse} namespace={resourceNamespace} />}
   </svg>
@@ -217,30 +218,27 @@ function measureMetadataProbe(svg: SVGSVGElement, role: 'title' | 'author', font
 
 function computeMetadataLayout(svg: SVGSVGElement, artwork: Bounds,
   prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>, deskScene: LoadedImageParts['deskScene']): ExportMetadataLayout {
-  const titleLocal = prepared.titleText ? measureMetadataProbe(svg, 'title', IMAGE_METADATA_TOKENS.titleFontSize) : undefined
-  const authorLocal = prepared.authorText ? measureMetadataProbe(svg, 'author', IMAGE_METADATA_TOKENS.authorFontSize) : undefined
+  const { titleFontSize, authorFontSize } = prepared.desk ?? IMAGE_METADATA_TOKENS
+  const titleLocal = prepared.titleText ? measureMetadataProbe(svg, 'title', titleFontSize) : undefined
+  const authorLocal = prepared.authorText ? measureMetadataProbe(svg, 'author', authorFontSize) : undefined
   if (prepared.titleText && !titleLocal || prepared.authorText && !authorLocal) {
     throw new ImageExportFailure([issue('image.measurement_failed', 'Image metadata text could not be measured safely.', 'metadata')])
   }
   const place = (text: string, local: Bounds, x: number, y: number, fontSize: number, textAnchor: 'start' | 'end'): ExportMetadataBlock =>
     ({ text, lines: imageTextLines(text), x, y, fontSize, textAnchor, localBounds: local, bounds: shiftedBounds(local, x, y) })
   const titleBlock = (left: number, top: number) => titleLocal && prepared.titleText
-    ? place(prepared.titleText, titleLocal, left - titleLocal.minX, top - titleLocal.minY, IMAGE_METADATA_TOKENS.titleFontSize, 'start') : undefined
+    ? place(prepared.titleText, titleLocal, left - titleLocal.minX, top - titleLocal.minY, titleFontSize, 'start') : undefined
   const authorBlock = (right: number, bottom: number) => authorLocal && prepared.authorText
-    ? place(prepared.authorText, authorLocal, right - authorLocal.maxX, bottom - authorLocal.maxY, IMAGE_METADATA_TOKENS.authorFontSize, 'end') : undefined
+    ? place(prepared.authorText, authorLocal, right - authorLocal.maxX, bottom - authorLocal.maxY, authorFontSize, 'end') : undefined
   const { desk } = prepared
   if (desk && deskScene) {
-    const obstacles = [artwork, ...(desk.mouse ? [desk.mouse.bounds] : [])]
-    const onMat = (role: 'title' | 'author', text: string | undefined, local: Bounds | undefined): ExportMetadataBlock | undefined => {
+    const onDesk = (role: 'title' | 'author', text: string | undefined, local: Bounds | undefined, image: Bounds): ExportMetadataBlock | undefined => {
       if (!text || !local) return undefined
-      const { bounds, scale } = deskScene.placeDeskName(role, sizeOf(local), desk.mat, obstacles)
-      obstacles.push(bounds)
+      const { bounds, scale } = deskScene.placeDeskName(role, sizeOf(local), desk, image)
       return { ...place(text, local, bounds.minX - local.minX * scale, bounds.minY - local.minY * scale,
-        role === 'title' ? IMAGE_METADATA_TOKENS.titleFontSize : IMAGE_METADATA_TOKENS.authorFontSize, role === 'title' ? 'start' : 'end'),
-      bounds, ...(scale < 1 ? { scale } : {}) }
+        role === 'title' ? titleFontSize : authorFontSize, role === 'title' ? 'start' : 'end'), bounds, ...(scale < 1 ? { scale } : {}) }
     }
-    const title = onMat('title', prepared.titleText, titleLocal), author = onMat('author', prepared.authorText, authorLocal)
-    return { bounds: desk.image, blocks: () => ({ title, author }) }
+    return { bounds: desk.image, blocks: image => ({ title: onDesk('title', prepared.titleText, titleLocal, image), author: onDesk('author', prepared.authorText, authorLocal, image) }) }
   }
   const { aspectRatio = 'auto', padding } = prepared.settings
   if (aspectRatio !== 'auto') {
