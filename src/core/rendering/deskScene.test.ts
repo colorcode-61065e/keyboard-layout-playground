@@ -191,21 +191,24 @@ describe('the names on the desk', () => {
       const { scene } = named('ansi-60', Array(lines).fill('n').join('\n'), Array(lines).fill('a').join('\n'), { mat })
       expect([scene.titleFontSize, scene.authorFontSize]).toEqual([.9, .5])
       const all = image(scene, ratio)
-      const title = placeDeskName('title', size(lines, .9), scene, all).bounds, author = placeDeskName('author', size(lines, .5), scene, all).bounds
+      const title = placeDeskName('title', size(lines, .9), scene).bounds, author = placeDeskName('author', size(lines, .5), scene).bounds
       expect(title.minX).toBeCloseTo(scene.mat.minX, 9)
       expect(author.maxX).toBeCloseTo(scene.mat.maxX, 9)
-      // In the middle of the strip, off the mat and off the edge.
-      expect(title.minY - all.minY).toBeCloseTo(scene.mat.minY - title.maxY, 9)
-      expect(author.minY - scene.mat.maxY).toBeCloseTo(all.maxY - author.maxY, 9)
+      // As close to the mat in every shape of image.
+      expect(scene.mat.minY - title.maxY).toBeCloseTo(.6, 9)
+      expect(author.minY - scene.mat.maxY).toBeCloseTo(.6, 9)
       for (const bounds of [title, author]) {
         expect([inside(bounds, all), apart(bounds, scene.mat)]).toEqual([true, true])
-        expect(Math.min(bounds.minY - all.minY, all.maxY - bounds.maxY)).toBeGreaterThanOrEqual(.4 - 1e-3)
+        expect(Math.min(bounds.minY - all.minY, all.maxY - bounds.maxY)).toBeGreaterThanOrEqual(.5 - 1e-3)
       }
     }
   })
   it('make the desk larger only when they need it, and not while they are hidden', () => {
-    const plain = prepare(template('ansi-60')).scene, one = named('ansi-60', 'n', 'a').scene, three = named('ansi-60', 'n\nn\nn', 'a').scene
-    expect(one.image).toEqual(plain.image)
+    const plain = prepare(template('ansi-60')).scene, one = named('ansi-60', 'n', 'a').scene, author = named('ansi-60', '', 'a').scene, three = named('ansi-60', 'n\nn\nn', 'a').scene
+    expect(author.image).toEqual(plain.image)
+    // .6 u from the mat, the line, and .5 u to the edge: a little more than the 2 u of the desk without a name.
+    expect(one.mat.minY - one.image.minY).toBeCloseTo(.6 + 1.28 * .9 + .5, 9)
+    expect(width(one.image)).toBe(width(plain.image))
     expect(height(three.image)).toBeGreaterThan(height(plain.image) + 2)
     expect(middle(three.image).y).toBeCloseTo(middle(three.mat).y, 9)
     const layout = template('ansi-60')
@@ -215,7 +218,7 @@ describe('the names on the desk', () => {
   it('are drawn smaller when they are longer than the mat', () => {
     const { scene } = named('ansi-60', 'n', 'a')
     for (const role of ['title', 'author'] as const) {
-      const { bounds, scale } = placeDeskName(role, size(1, .9, 2 * width(scene.mat)), scene, image(scene))
+      const { bounds, scale } = placeDeskName(role, size(1, .9, 2 * width(scene.mat)), scene)
       expect(scale).toBeCloseTo(.5, 9)
       expect([bounds.minX, bounds.maxX]).toEqual([expect.closeTo(scene.mat.minX, 9), expect.closeTo(scene.mat.maxX, 9)])
     }

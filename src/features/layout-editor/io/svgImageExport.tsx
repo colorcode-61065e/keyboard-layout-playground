@@ -232,13 +232,14 @@ function computeMetadataLayout(svg: SVGSVGElement, artwork: Bounds,
     ? place(prepared.authorText, authorLocal, right - authorLocal.maxX, bottom - authorLocal.maxY, authorFontSize, 'end') : undefined
   const { desk } = prepared
   if (desk && deskScene) {
-    const onDesk = (role: 'title' | 'author', text: string | undefined, local: Bounds | undefined, image: Bounds): ExportMetadataBlock | undefined => {
+    const onDesk = (role: 'title' | 'author', text: string | undefined, local: Bounds | undefined): ExportMetadataBlock | undefined => {
       if (!text || !local) return undefined
-      const { bounds, scale } = deskScene.placeDeskName(role, sizeOf(local), desk, image)
+      const { bounds, scale } = deskScene.placeDeskName(role, sizeOf(local), desk)
       return { ...place(text, local, bounds.minX - local.minX * scale, bounds.minY - local.minY * scale,
         role === 'title' ? titleFontSize : authorFontSize, role === 'title' ? 'start' : 'end'), bounds, ...(scale < 1 ? { scale } : {}) }
     }
-    return { bounds: desk.image, blocks: image => ({ title: onDesk('title', prepared.titleText, titleLocal, image), author: onDesk('author', prepared.authorText, authorLocal, image) }) }
+    const title = onDesk('title', prepared.titleText, titleLocal), author = onDesk('author', prepared.authorText, authorLocal)
+    return { bounds: desk.image, blocks: () => ({ title, author }) }
   }
   const { aspectRatio = 'auto', padding } = prepared.settings
   if (aspectRatio !== 'auto') {

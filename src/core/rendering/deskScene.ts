@@ -29,8 +29,10 @@ export const DESK_TOKENS = Object.freeze({
   /** The layout name lies above the mat and the author below it. */
   titleFontSize: .9,
   authorFontSize: .5,
-  /** At least this far from the mat and from the edge of the image. */
-  nameRoom: .4,
+  /** From the mat to a name, whatever the shape of the image. */
+  nameGap: .6,
+  /** At least this far from a name to the edge of the image. */
+  nameRoom: .5,
 })
 
 export const DESK_COLORS_HEX: Record<DeskColor, string> = { wood: '#D3B188', white: '#F1F0EC', black: '#3A3B40' }
@@ -137,7 +139,7 @@ export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, k
   titleLines: number
   authorLines: number
 }): DeskScene {
-  const { margin, mouseWidth, mouseLength, mouseGap, mouseGapLeast, matSide, nameRoom, titleFontSize, authorFontSize } = DESK_TOKENS
+  const { margin, mouseWidth, mouseLength, mouseGap, mouseGapLeast, matSide, nameGap, nameRoom, titleFontSize, authorFontSize } = DESK_TOKENS
   const size = deskMatSize(settings), middleY = (keyboard.minY + keyboard.maxY) / 2
   const gap = Math.min(mouseGap, Math.max(mouseGapLeast, size.width - 2 * matSide - mouseWidth - (keyboard.maxX - keyboard.minX)))
   const mouse = settings.mouse ? around({ x: keyboard.maxX + gap + mouseWidth / 2, y: middleY }, mouseWidth, mouseLength) : undefined
@@ -151,7 +153,7 @@ export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, k
   // As far on both sides, so that the mat stays in the middle.
   const names = Math.max(nameHeight(titleLines, titleFontSize), nameHeight(authorLines, authorFontSize))
   const reachX = Math.max(center.x - all.minX, all.maxX - center.x) + margin
-  const reachY = Math.max(center.y - all.minY, all.maxY - center.y) + Math.max(margin, names ? names + 2 * nameRoom : 0)
+  const reachY = Math.max(center.y - all.minY, all.maxY - center.y) + Math.max(margin, names ? nameGap + names + nameRoom : 0)
   const desk = DESK_COLORS_HEX[settings.color]
   const keyColor = mostCommonKeyColor(keys)
   const shades = (color: string) => [.18, .24, .3, .36].flatMap(amount => [mixColor(color, '#000000', amount), mixColor(color, '#FFFFFF', amount)])
@@ -169,16 +171,15 @@ export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, k
 }
 
 /**
- * Where the layout name ('title') or the author goes: on the desk, in the middle between the mat and the edge of the
- * image, the name above from the left end of the mat, the author below to its right end. One longer than the mat is
- * drawn smaller by `scale`.
+ * Where the layout name ('title') or the author goes: on the desk close to the mat, the name above from the left end of
+ * the mat, the author below to its right end. One longer than the mat is drawn smaller by `scale`.
  */
 export function placeDeskName(role: 'title' | 'author', size: { readonly width: number; readonly height: number },
-  { mat, things }: Pick<DeskScene, 'mat' | 'things'>, image: Bounds): { readonly bounds: Bounds; readonly scale: number } {
+  { mat, things }: Pick<DeskScene, 'mat' | 'things'>): { readonly bounds: Bounds; readonly scale: number } {
   const scale = Math.min(1, (mat.maxX - mat.minX) / size.width)
   const width = size.width * scale, height = size.height * scale
   const minX = role === 'title' ? mat.minX : mat.maxX - width
-  const minY = (role === 'title' ? image.minY + things.minY : things.maxY + image.maxY) / 2 - height / 2
+  const minY = role === 'title' ? things.minY - DESK_TOKENS.nameGap - height : things.maxY + DESK_TOKENS.nameGap
   return { bounds: { minX, minY, maxX: minX + width, maxY: minY + height }, scale }
 }
 
