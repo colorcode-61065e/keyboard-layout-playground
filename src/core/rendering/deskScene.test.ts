@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { Bounds } from '../geometry/rect'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
@@ -6,8 +8,8 @@ import { LAYOUT_TEMPLATES } from '../../features/layout-editor/templates/layoutT
 import * as caseVisual from './caseVisual'
 import { contrastRatio, mixColor } from './color'
 import * as deskScene from './deskScene'
-import { computeWoodGrain, DESK_COLORS_HEX, DESK_LIGHT, DESK_SHADOWS, DESK_TOKENS, deskMatSize, matStitching, placeDeskName, shadowLayers } from './deskScene'
-import { computeDeskPngBounds, createInitialImageExportSettings, DESK_ASPECT_RATIOS, DESK_MATS, DESK_PNG_WIDTHS, finalizeImageBounds, imageSettingsIdentity,
+import { DESK_COLORS_HEX, DESK_SHADOWS, DESK_SURFACE, DESK_TOKENS, deskMatSize, matDaylightShare, matStitching, placeDeskName, shadowReach } from './deskScene'
+import { computeDeskPngBounds, createInitialImageExportSettings, DESK_ASPECT_RATIOS, DESK_COLORS, DESK_MATS, DESK_PNG_WIDTHS, finalizeImageBounds, imageSettingsIdentity,
   INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, pngDimensionsWithinProductLimit, preliminaryPngBounds, prepareImageExport, SVG_PIXELS_PER_U } from './imageExport'
 import type { ImageDeskSettings, ImageExportSettings } from './imageExport'
 
@@ -58,8 +60,10 @@ describe('the desk mat', () => {
       const layout = template('ansi-60')
       layout.appearance.backgroundColor = background
       const { stitchColor } = prepare(layout).scene
-      expect(contrastRatio(stitchColor, background)).toBeGreaterThanOrEqual(1.4)
-      expect(contrastRatio(stitchColor, background)).toBeLessThan(2.6)
+      // The leather hides a thread on a dark mat that is only a little lighter.
+      const [least, most] = ['#3E5C76', '#3A3B40', '#1F1F22', '#000000'].includes(background) ? [3, 4.5] : [1.4, 2.6]
+      expect(contrastRatio(stitchColor, background)).toBeGreaterThanOrEqual(least)
+      expect(contrastRatio(stitchColor, background)).toBeLessThan(most)
     }
   })
   it.each([['600x300', 31.496, 15.748], ['800x300', 41.995, 15.748], ['800x400', 41.995, 20.997], ['900x400', 47.244, 20.997]] as const)('is %s mm at the scale of the keys', (mat, w, h) => {
@@ -78,7 +82,7 @@ describe('the desk mat', () => {
       for (const room of [scene.mat.minX - viewBox.minX, scene.mat.minY - viewBox.minY, viewBox.maxX - scene.mat.maxX, viewBox.maxY - scene.mat.maxY]) expect(room).toBeGreaterThanOrEqual(2 - 1e-4)
     }
   })
-  it.each(['wood', 'white', 'black'] as const)('can be told from the %s desk, whatever its colour', color => {
+  it.each(DESK_COLORS)('can be told from the %s desk, whatever its colour', color => {
     for (const background of ['#F1F0EC', '#1F1F22', '#D3B188', '#FFFFFF', '#000000', '#808080', '#E8E8E8']) {
       const layout = template('ansi-60')
       layout.appearance.backgroundColor = background
@@ -223,51 +227,96 @@ describe('the names on the desk', () => {
       expect([bounds.minX, bounds.maxX]).toEqual([expect.closeTo(scene.mat.minX, 9), expect.closeTo(scene.mat.maxX, 9)])
     }
   })
-  it.each(['wood', 'white', 'black'] as const)('read on the %s desk, where the light is brightest and darkest', color => {
-    const { prepared } = prepare(template('ansi-60'), { color }, { background: 'transparent' })
-    const { light, shade } = DESK_LIGHT[color], desk = DESK_COLORS_HEX[color]
-    for (const place of [desk, mixColor(desk, '#FFFFFF', light), mixColor(desk, '#000000', shade)]) expect(contrastRatio(prepared.metadataColor, place)).toBeGreaterThanOrEqual(4.5)
+  it('are white on the dark wood', () => { expect(prepare(template('ansi-60'), { color: 'dark-wood' }).prepared.metadataColor).toBe('#FFFFFF') })
+
+  interface Tones { readonly sha256: string; readonly columns: number; readonly rows: number; readonly colors?: string[]; readonly opacity?: number[] }
+  const tones = JSON.parse(readFileSync('scripts/desk-images/tones.json', 'utf8')) as Record<string, Tones>
+  it('are checked against the pictures that are there', () => {
+    for (const [file, { sha256 }] of Object.entries(tones)) {
+      expect([file, createHash('sha256').update(readFileSync('src/shared/desk-images/' + file)).digest('hex')]).toEqual([file, sha256])
+    }
+  })
+  it.each(DESK_COLORS)('read on the %s desk, on the worst tenth of what is below them', color => {
+    for (const ratio of DESK_ASPECT_RATIOS) for (const mat of DESK_MATS) {
+      const { scene, prepared } = (() => {
+        const layout = template('ansi-60')
+        layout.metadata.name = 'n'; layout.metadata.author = 'a'
+        return prepare(layout, { color, mat, aspectRatio: ratio }, { showTitleInImage: true, showAuthorInImage: true })
+      })()
+      const all = image(scene, ratio), wood = tones[`${color.split('-').reverse().join('-')}-${ratio === '1:1' ? '1x1' : '4x3'}.jpg`]
+      // Where a place of the image is in a picture that fills it, cut at the top and the bottom or at the sides.
+      const part = ({ columns, rows }: Tones, own: number, x: number, y: number) => {
+        const shape = width(all) / height(all), across = Math.min(1, shape / own), down = Math.min(1, own / shape)
+        const u = .5 + ((x - all.minX) / width(all) - .5) * across, v = .5 + ((y - all.minY) / height(all) - .5) * down
+        return Math.floor(v * rows) * columns + Math.floor(u * columns)
+      }
+      // A name of six wide characters has the 4.5 of WCAG. One that goes on into the light in the middle of the dark wood has a little less; at .9 u it is large text, which needs 3.
+      for (const [{ bounds }, least] of [[placeDeskName('title', size(1, .9, 5.5), scene), 4.5], [placeDeskName('title', size(1, .9, 16), scene), 4.2], [placeDeskName('author', size(1, .5, 5.5), scene), 4.5]] as const) {
+        const contrasts: number[] = []
+        for (let x = bounds.minX; x <= bounds.maxX; x += .25) for (let y = bounds.minY; y <= bounds.maxY; y += .25) {
+          const desks = wood ? wood.colors![part(wood, ratio === '1:1' ? 1 : 4 / 3, x, y)].split(' ') : [DESK_COLORS_HEX[color]]
+          const strength = (file: string) => tones[file].opacity![part(tones[file], 16 / 9, x, y)] * DESK_SURFACE.daylight[color]
+          const lit = (desk: string) => mixColor(mixColor(desk, '#000000', strength('daylight-dark.webp')), '#FFFFFF', strength('daylight-bright.webp'))
+          contrasts.push(...desks.map(desk => contrastRatio(prepared.metadataColor, lit(desk))))
+        }
+        expect([color, ratio, mat, contrasts.toSorted((a, b) => a - b)[Math.floor(contrasts.length / 10)]]).toEqual([color, ratio, mat, expect.toSatisfy((value: number) => value >= least)])
+      }
+    }
   })
 })
 
-describe('the wood and the shadows', () => {
-  it('draws the same wood every time, and the same line at the same place in an image of another size or shape', () => {
-    const center = { x: 1, y: 2 }, around = (x: number, y: number) => ({ minX: center.x - x, minY: center.y - y, maxX: center.x + x, maxY: center.y + y })
-    const small = computeWoodGrain(around(18, 10), center)
-    expect(computeWoodGrain(around(18, 10), center)).toEqual(small)
-    // Every point of the small image is one of the larger ones, too.
-    const points = (d: string) => new Set(d.match(/-?[\d.]+ -?[\d.]+(?=[MSC]|$)/g))
-    for (const area of [around(44, 10), around(18, 18), around(30, 30)]) {
-      const large = computeWoodGrain(area, center)
-      expect(large.lines).toHaveLength(small.lines.length)
-      small.lines.forEach((line, index) => {
-        const all = points(large.lines[index].d)
-        expect([...points(line.d)].filter(point => !all.has(point))).toEqual([])
-      })
-    }
-  })
-  it('is one piece: no line is straight, as a seam between boards would be', () => {
-    const wood = computeWoodGrain({ minX: -18, minY: -18, maxX: 18, maxY: 18 }, { x: 0, y: 0 })
-    expect(Object.keys(wood)).toEqual(['lines'])
-    for (const { d } of wood.lines) for (const line of d.split('M').slice(1)) {
-      const heights = [...line.matchAll(/ (-?[\d.]+)(?=[SCM ]|$)/g)].map(match => match[1])
-      if (heights.length > 4) expect(new Set(heights).size).toBeGreaterThan(1)
+describe('the shadows and the light', () => {
+  const wideOnes = () => { const { mat, keys, keyboard, mouse } = DESK_SHADOWS; return [mat[0], keys[0], keyboard[0], mouse[0]] }
+  it('gives everything a wide shadow and a narrow one where it touches', () => {
+    expect(Object.keys(DESK_SHADOWS).toSorted()).toEqual(['keyboard', 'keys', 'keysInCase', 'mat', 'mouse'])
+    for (const [thrown, touching] of Object.values(DESK_SHADOWS)) {
+      expect(thrown.blur).toBeGreaterThan(2 * touching.blur)
+      expect(Math.hypot(thrown.offset.x, thrown.offset.y)).toBeGreaterThan(2 * Math.hypot(touching.offset.x, touching.offset.y))
     }
   })
   it('gives a longer shadow to what is higher, all in one direction', () => {
-    const { mat, keyboard, mouse, keys } = DESK_SHADOWS
     const long = ({ offset }: deskScene.ShadowSpec) => Math.hypot(offset.x, offset.y)
-    expect([mat, keys, keyboard, mouse].map(long)).toEqual([mat, keys, keyboard, mouse].map(long).toSorted((a, b) => a - b))
-    for (const { offset } of [mat, keyboard, mouse, keys]) expect(offset.y / offset.x).toBeCloseTo(1.26, 1)
+    expect(wideOnes().map(long)).toEqual(wideOnes().map(long).toSorted((a, b) => a - b))
+    for (const { offset } of wideOnes()) expect(offset.y / offset.x).toBeCloseTo(1.28, 1)
   })
-  it('makes a shadow fade out and add up to its strength', () => {
-    for (const spec of Object.values(DESK_SHADOWS)) {
-      const layers = shadowLayers(spec)
-      expect(layers.map(layer => layer.growth)).toEqual(layers.map(layer => layer.growth).toSorted((a, b) => b - a))
-      expect(1 - layers.reduce((light, layer) => light * (1 - layer.opacity), 1)).toBeCloseTo(spec.opacity, 2)
-      expect(layers[0].offset.x).toBeGreaterThan(0)
-      expect(layers[0].offset.y).toBeGreaterThan(0)
-    }
+  it('knows how far a shadow reaches: past its offset and three times its blur', () => {
+    for (const spec of Object.values(DESK_SHADOWS).flat()) expect(shadowReach(spec)).toBeGreaterThanOrEqual(Math.max(spec.offset.x, spec.offset.y) + 3 * spec.blur)
+  })
+  it('shows less light on a darker mat, and all of it on a light one', () => {
+    expect(['#F1F0EC', '#E8E8E8', '#D8D8D4'].map(matDaylightShare)).toEqual([1, 1, 1])
+    const dark = ['#8A8A8A', '#3E5C76', '#26364F', '#000000'].map(matDaylightShare)
+    expect(dark).toEqual(dark.toSorted((a, b) => b - a))
+    expect([dark[0] < 1, dark[3]]).toEqual([true, .4])
+  })
+})
+
+describe('the keys on the desk', () => {
+  it('differ a little in lightness, by their place alone', () => {
+    const levels = (layout: KeyboardLayout) => prepare(layout).scene.keyTops.map(top => top.level)
+    const first = levels(template('ansi-full'))
+    expect(levels(template('ansi-full'))).toEqual(first)
+    expect(new Set(first).size).toBeGreaterThan(5)
+    for (const level of first) { expect(Math.abs(level)).toBeLessThanOrEqual(1); expect(Number.isInteger(level * 4)).toBe(true) }
+    // The colour, the legend and the other keys do not matter.
+    const changed = template('ansi-full')
+    changed.keys = changed.keys.slice(10)
+    for (const key of changed.keys) { if (key.keycapStyle.profile !== 'JEWEL') key.keycapStyle.color = '#303034'; key.legend.text = {} }
+    expect(levels(changed)).toEqual(first.slice(10))
+  })
+  it('have their tops where they are drawn, turned with the key', () => {
+    const layout = { ...wide(2), keys: [{ ...wide(2).keys[0], rotation: 90 }] }
+    const { scene } = prepare(layout), numbers = scene.keyTops[0].d.match(/[-\d.]+ [-\d.]+(?=[LQAZ]|$)/g)!.map(pair => pair.split(' ').map(Number))
+    const xs = numbers.map(pair => pair[0]), ys = numbers.map(pair => pair[1]), { minX, maxX, minY, maxY } = prepare(layout, {}, noCase).scene.keyboard
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(Math.max(...xs) - Math.min(...xs))
+    expect([Math.min(...xs) >= minX, Math.max(...xs) <= maxX, Math.min(...ys) >= minY, Math.max(...ys) <= maxY]).toEqual([true, true, true, true])
+  })
+  it('have no grain when they are jewels', () => {
+    const layout = template('ansi-60')
+    for (const key of layout.keys.slice(0, 5)) key.keycapStyle = { profile: 'JEWEL', baseColor: '#123456', stoneColor: '#FF0000' }
+    const { scene } = prepare(layout)
+    expect(scene.allKeyShape.match(/M/g)).toHaveLength(layout.keys.length)
+    expect(scene.plainKeyShape.match(/M/g)).toHaveLength(layout.keys.length - 5)
+    expect(scene.keyTops).toHaveLength(layout.keys.length)
   })
 })
 
@@ -277,9 +326,10 @@ describe('the desk in the image settings', () => {
   it('changes the identity with everything that is drawn, and not while it is off', () => {
     const identity = (desk: Partial<ImageDeskSettings>) => imageSettingsIdentity({ ...initial, desk: { ...INITIAL_IMAGE_DESK, ...desk } })
     expect(identity({ color: 'black', mat: '900x400' })).toBe('0.5|document|1|1|0.25|0|0')
-    const all = [{ show: false }, { show: true }, ...[{ color: 'white' }, { mat: '800x400' }, { mouse: false }, { aspectRatio: '1:1' }].map(item => ({ show: true, ...item }))] as Partial<ImageDeskSettings>[]
+    const all = [{ show: false }, { show: true }, ...[{ color: 'dark-wood' }, { color: 'white' }, { mat: '800x400' }, { mouse: false }, { aspectRatio: '1:1' }].map(item => ({ show: true, ...item }))] as Partial<ImageDeskSettings>[]
     expect(new Set(all.map(identity)).size).toBe(all.length)
   })
+  it('starts with the light wood, of four desks', () => { expect([INITIAL_IMAGE_DESK.color, DESK_COLORS]).toEqual(['light-wood', ['light-wood', 'dark-wood', 'white', 'black']]) })
   it('says so when its code is not loaded', () => {
     expect(() => prepareImageExport(layout, { ...initial, desk: { ...INITIAL_IMAGE_DESK, show: true } }, FONT)).toThrow('not loaded')
   })

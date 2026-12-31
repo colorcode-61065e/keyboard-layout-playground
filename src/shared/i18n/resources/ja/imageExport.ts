@@ -7,7 +7,7 @@ export const imageExport = {
     scenePlain: 'シンプル',
     sceneDesk: 'デスク',
     deskColor: 'デスクの色',
-    deskColors: { wood: '木目', white: '白', black: '黒' },
+    deskColors: { 'light-wood': '木目（明るい）', 'dark-wood': '木目（暗い）', white: '白', black: '黒' },
     deskMat: 'デスクマットの大きさ（mm）',
     deskMatHelp: 'デスクマットは、レイアウトの背景色で描きます。背景色は「設定 → 表示」で変更できます。',
     deskMouse: 'マウスを置く',

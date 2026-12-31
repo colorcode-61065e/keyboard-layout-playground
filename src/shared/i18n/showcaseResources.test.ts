@@ -78,7 +78,7 @@ describe('the development pages\' texts', () => {
     expect(reached).not.toContain('src/App.tsx')
     // Loaded only for an image with a case or a desk (io/imageExportParts.ts).
     for (const path of ['src/core/rendering/caseVisual.ts', 'src/core/rendering/roundedOutline.ts', 'src/core/geometry/convexGap.ts',
-      'src/core/rendering/deskScene.ts', 'src/features/layout-editor/rendering/DeskVisual.tsx']) {
+      'src/core/rendering/deskScene.ts', 'src/features/layout-editor/rendering/DeskVisual.tsx', 'src/features/layout-editor/io/deskPictures.ts']) {
       expect(existsSync(path)).toBe(true)
       expect(reached).not.toContain(path)
     }

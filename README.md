@@ -109,3 +109,4 @@ npm run build
 
 - ソースコード: [MIT License](LICENSE)
 - 同梱フォント(`public/fonts/`、`assets/fonts-source/`): 各フォントのライセンスに従います。出典と利用条件は各フォルダの `SOURCE.txt` とライセンスファイルを参照してください。
+- 画像書き出しの「デスク」の画像(`src/shared/desk-images/`): 木目・革・光は、作者が Google の Gemini アプリで生成した AI 画像を加工したものです。SynthID(目に見えない電子透かし)が入っている可能性があります。細かい粒は画像生成を使わず、スクリプトで作りました。どの画像をどう加工したかは [`assets/desk-images-source/SOURCE.txt`](assets/desk-images-source/SOURCE.txt) を参照してください。

@@ -11,10 +11,10 @@ export function ImageDeskFields({ settings, overflows, onChange }: {
 }) {
   const { t } = useTranslation()
   return <>
-    <ChoiceGroup variant="segment" label={t('imageExport.deskColor')} value={settings.color}
+    <ChoiceGroup variant="segment" className="image-desk-four" label={t('imageExport.deskColor')} value={settings.color}
       options={DESK_COLORS.map(value => ({ value, label: t(`imageExport.deskColors.${value}`) }))}
       onChange={color => onChange({ ...settings, color })} />
-    <ChoiceGroup variant="segment" className="image-desk-mat" label={t('imageExport.deskMat')} value={settings.mat}
+    <ChoiceGroup variant="segment" className="image-desk-four" label={t('imageExport.deskMat')} value={settings.mat}
       options={DESK_MATS.map(value => { const [width, depth] = value.split('x'); return { value, label: `${width} × ${depth}`, ariaLabel: `${width} × ${depth} mm` } })}
       onChange={mat => onChange({ ...settings, mat })} />
     <p className="image-export-help">{t('imageExport.deskMatHelp')}</p>

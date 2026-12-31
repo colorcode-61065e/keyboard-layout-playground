@@ -26,7 +26,7 @@ export interface ImageCaseSettings extends CaseSelection {
 }
 export const INITIAL_IMAGE_CASE: ImageCaseSettings = Object.freeze({ show: false, range: 'auto', tagIds: Object.freeze([]) })
 
-export const DESK_COLORS = ['wood', 'white', 'black'] as const
+export const DESK_COLORS = ['light-wood', 'dark-wood', 'white', 'black'] as const
 export type DeskColor = (typeof DESK_COLORS)[number]
 /** Width x depth of the desk mat in mm. */
 export const DESK_MATS = ['600x300', '800x300', '800x400', '900x400'] as const
@@ -46,7 +46,7 @@ export interface ImageDeskSettings {
   /** Its own: the one of a plain image stays as it was. */
   readonly aspectRatio: (typeof DESK_ASPECT_RATIOS)[number]
 }
-export const INITIAL_IMAGE_DESK: ImageDeskSettings = Object.freeze({ show: false, color: 'wood', mat: '600x300', mouse: true, aspectRatio: '16:9' })
+export const INITIAL_IMAGE_DESK: ImageDeskSettings = Object.freeze({ show: false, color: 'light-wood', mat: '600x300', mouse: true, aspectRatio: '16:9' })
 
 export interface ImageExportSettings {
   readonly padding: number

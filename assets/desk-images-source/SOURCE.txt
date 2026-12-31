@@ -1,0 +1,47 @@
+デスクの画像（画像書き出しの「デスク」で使う画像）の出どころ
+
+これらは AI で生成した画像です。実物を撮ったものではありません。
+
+■ 元の画像
+作った人: このリポジトリの作者
+作った道具: Google の Gemini アプリ（画像生成）
+作った時期: 2026-12
+- wood-light.jpg     明るい木目（オーク）
+- wood-dark-4x3.jpg  暗い木目（ウォールナット）。横長の画像用
+- wood-dark-1x1.jpg  暗い木目（ウォールナット）。正方形の画像用
+- leather.jpg        革
+- daylight.jpg       窓からの光と影
+
+元の画像はリポジトリに入れていません（.gitignore）。作者が保管しています。
+SHA-256:
+  9bfebfa40519783cce002b3359a2e3ba41fc77dcffa252f8966f68bf3a19c914  wood-light.jpg     2336 x 1752
+  3130cb351be22a568005de0eac176e40d40a021b965d8fcefa86c0622be00235  wood-dark-4x3.jpg  2336 x 1752
+  4fbdabdbb81ad3c6269b598c954c13df27e26caa7980288d9626e9bda6972d25  wood-dark-1x1.jpg  2048 x 2048
+  14db2f9bb57ae8ece811b391e41098388b6e1b032136884e0804bde719407da3  leather.jpg        2576 x 1449
+  c574200379c2c989ca51d60447b711342f6f47230f1d0f084509a50fa63d0607  daylight.jpg       2576 x 1449
+
+■ AI で生成した印
+- Google は、Gemini で生成した画像に SynthID（目に見えない電子透かし）を入れると説明しています。
+  元の画像にも、加工した後の画像にも、残っている可能性があります。確かめてはいません。
+- 木目の 3 枚には、生成元を示す情報（C2PA）と Exif が付いています。
+  加工で画像を描き直すため、配信する画像には付きません。その代わりに、ここへ記録しています。
+
+■ 配信する画像（src/shared/desk-images/）と加工
+scripts/desk-images/make.mjs が作ります。
+元の画像をこのフォルダーに置いて npm run desk-images を実行すると、同じ加工をやり直せます。
+npm run desk-images -- --check は、リポジトリの画像と同じものができるかどうかだけを調べます。
+ブラウザー（Chrome）で描くので、Chrome の版が違うとバイトが変わることがあります（今の画像は 159.0.8154.113）。
+
+- wood-light-4x3.jpg, wood-light-1x1.jpg  （元: wood-light.jpg）
+  縦横比に合わせて中央を切り抜き、幅 2048 画素までに縮小。
+  元の画像で暗い右下を少し明るくし、350 kB 以下の JPEG にした。
+- wood-dark-4x3.jpg, wood-dark-1x1.jpg  （元: 同じ名前の画像）
+  上と同じ。明るさは変えていない。
+- leather-bright.webp, leather-dark.webp  （元: leather.jpg）
+  色と大きな明暗のむらを除き、細かい凹凸の明るい側と暗い側に分けた。
+  端どうしを混ぜて、並べても継ぎ目が出ないようにした。
+- daylight-bright.webp, daylight-dark.webp  （元: daylight.jpg）
+  幅 640 画素に縮小して少しぼかし、平均より明るい側と暗い側に分けた。
+- grain.webp  （元の画像なし）
+  キー、ケース、マウスの表面の細かい粒。上の画像とは別に、Claude Code が書いた手順で作った。
+  決まった種の乱数を並べ、少しぼかしてから大きなむらを除いたもので、画像生成は使っていない。
