@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { TINY_PNG } from '../../../core/rendering/fixtures/tinyPng'
 import { withPngPixelsPerMetre } from '../../../core/rendering/pngDensity'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { measureCanvasLegendBounds, paintCanvasLegends } from './canvasLegendProbe'
@@ -81,6 +81,18 @@ describe('Canvas Legend adapter', () => {
     expect(mock.value.fontKerning).toBe('normal')
     expect(mock.value.direction).toBe('ltr')
     expect(mock.value.textBaseline).toBe('alphabetic')
+  })
+
+  it('paints group names in the font of the legends, below them and on the baseline of the SVG', () => {
+    const layout = createDefaultLayout({ name: '' })
+    const key = createDefaultKey({ id: 'k', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })
+    key.groupId = 'g'; key.legend.text.center = 'A'
+    layout.keys = [key]; layout.groups = [createDefaultGroup('g', 'Fn')]; layout.editor.showGroups = true
+    const { value, calls } = context()
+    paintCanvasLegends(value, computeLayoutVisual(layout, { legendFont: legendFontRenderSpec(neoRetro) }), { minX: -1, minY: -1, maxX: 2, maxY: 2 }, 100)
+    const texts = calls.filter(call => call[0] === 'fillText')
+    expect(texts.map(call => call[1])).toEqual(['Fn', 'A'])
+    expect(texts[0].slice(2)).toEqual([expect.closeTo(100, 9), expect.closeTo((1 - .32 + .05 + .8 * neoRetro.ascentEm * .26) * 100, 9)])
   })
 
   it('requires a confirmed loaded Neo face, does not cache failure, and produces a decoded product PNG on retry', async () => {

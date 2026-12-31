@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import type { PngDpi } from '../../../core/rendering/imageExport'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { legendFontSliceSet, parseUnicodeRange, rangesHave } from '../../../shared/legend-fonts/slices'
 import { canvasToPngBlob, generatePngImage, pngLegendFontFiles, preflightPngImage } from './pngImageExport'
 import { ImageExportFailure } from './svgImageExport'
+import type { generateSvgImage } from './svgImageExport'
 import { TINY_PNG } from '../../../core/rendering/fixtures/tinyPng'
 
 // Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
@@ -96,6 +97,33 @@ describe('PNG product browser boundary', () => {
     const metadataOnly = { ...settings, showTitleInImage: true }
     expect(preflightPngImage(layout, metadataOnly, neoRetro, 150))
       .toMatchObject({ usesLegendFont: false, renderMethod: 'none' })
+  })
+
+  it.each(LEGEND_FONT_PRESETS)('$id: draws a group name in its font without any legend', preset => {
+    const layout = fixture('')
+    layout.groups = [createDefaultGroup('g', '修飾 ♡')]
+    layout.keys[0].groupId = 'g'
+    const settings = { ...createInitialImageExportSettings(layout), showGroups: true }
+    for (const showLegends of [true, false]) {
+      const shown = preflightPngImage(layout, { ...settings, showLegends }, preset, 150)
+      expect(shown).toMatchObject({ usesLegendFont: true, renderMethod: preset.id === 'neo-retro' ? 'canvas-legend' : 'embedded-svg' })
+      expect(shown.legendText).toContain('修飾 ♡')
+    }
+    expect(preflightPngImage(layout, { ...settings, showGroups: false }, preset, 150)).toMatchObject({ usesLegendFont: false, renderMethod: 'none' })
+  })
+
+  it('embeds the font of a group name, and Neutral for what it lacks, without any legend', async () => {
+    const layout = fixture('')
+    layout.groups = [createDefaultGroup('g', 'Fn ♡')]
+    layout.keys[0].groupId = 'g'
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('wOF2').buffer }) as Response)
+    const generateSvg = vi.fn<typeof generateSvgImage>(async () => { throw new Error('far enough') })
+    const electric = resolveLegendFontPreset('electric')
+    await expect(generatePngImage(layout, { ...createInitialImageExportSettings(layout), showGroups: true, showLegends: false }, electric, 150, { generateSvg })).rejects.toThrow('far enough')
+    const rules = generateSvg.mock.calls[0][3]!.embeddedStyle!.split('\n').map(rule => parseUnicodeRange(rule.match(/unicode-range:([^;]+);/)![1]))
+    expect(rules.some(ranges => rangesHave(ranges, 0x46) && !rangesHave(ranges, 0x2661))).toBe(true)
+    expect(rules).toContainEqual([[0x2661, 0x2661]])
+    fetchSpy.mockRestore()
   })
 
   it('routes visible Neo Retro legends through the shared Canvas product generator without fetching font binary', async () => {

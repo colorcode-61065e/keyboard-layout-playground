@@ -21,9 +21,10 @@ export function GroupVisual({ visual, layer, textPixels }: {
 }
 
 function GroupLabel({ label, textPixels }: { label: NonNullable<GroupVisualModel['label']>; textPixels?: TextPixels }) {
+  // Without ligatures: that of fi and of fl is empty in Pixel, and "Modifiers" lost two letters.
   return <text data-group-name="" x={label.x} y={label.y + hangingBaselineShift(label.fontMetrics, label.fontSize, textPixels)}
     fill={label.color} fontSize={label.fontSize} fontFamily={label.fontFamily}
     fontWeight={label.fontWeight} fontStyle={label.fontStyle}
     textAnchor={label.textAnchor}
-    xmlSpace="preserve" style={{ whiteSpace: 'pre' }}>{label.text}</text>
+    xmlSpace="preserve" style={{ whiteSpace: 'pre', fontVariantLigatures: 'none' }}>{label.text}</text>
 }

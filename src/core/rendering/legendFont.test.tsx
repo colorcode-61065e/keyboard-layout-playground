@@ -18,15 +18,20 @@ describe('resolved Legend font rendering', () => {
   it.each(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'neo-retro', 'electric'])('%s changes only Legend font, including themed Legends', id => {
     const font = legendFontRenderSpec(resolveLegendFontPreset(id))
     const visual = computeLayoutVisual(layout, { legendFont: font })
-    expect(visual.groups).toEqual(legacy.groups)
-    expect(visual.groups[0].label?.fontFamily).toBe('Helvetica, Arial, sans-serif')
+    // Of a group, the font changes only its name.
+    visual.groups.forEach((group, i) => {
+      const before = legacy.groups[i]
+      expect({ ...group, label: undefined }).toEqual({ ...before, label: undefined })
+      expect(group.label).toMatchObject({ text: before.label!.text, x: before.label!.x, color: before.label!.color, fontFamily: font.fontFamily,
+        fontWeight: font.fontWeight, fontStyle: font.fontStyle, fontMetrics: { ascentEm: font.ascentEm, descentEm: font.descentEm } })
+    })
     visual.keys.forEach((key, i) => {
       expect(key.body).toEqual(legacy.keys[i].body)
       key.legends.forEach((legend, j) => {
-        const { verticalOffsetEm = 0, ascentEm, descentEm, ...attributes } = font
+        const { verticalOffsetEm = 0, ascentEm, descentEm, fontFamily, fontWeight, fontStyle } = font
         const before = legacy.keys[i].legends[j]
         const shift = before.fontSize * verticalOffsetEm
-        expect(legend).toEqual({ ...before, ...attributes, fontMetrics: { ascentEm, descentEm }, blockTop: before.blockTop + shift,
+        expect(legend).toEqual({ ...before, fontFamily, fontWeight, fontStyle, fontMetrics: { ascentEm, descentEm }, blockTop: before.blockTop + shift,
           lines: before.lines.map(line => ({ ...line, centerY: expect.closeTo(line.centerY + shift, 12) })) })
         if (layout.keys[i].groupId) expect(legend.color).toEqual(visual.groups[0].keyTheme.textColor)
       })

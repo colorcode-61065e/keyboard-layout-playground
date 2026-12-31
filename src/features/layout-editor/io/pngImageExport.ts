@@ -1,8 +1,7 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { IMAGE_METADATA_SYSTEM_FONT, imageTextLines, pngDimensionsWithinProductLimit,
+import { IMAGE_METADATA_SYSTEM_FONT, imageTextLines, legendFontText, pngDimensionsWithinProductLimit,
   pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportParts, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
-import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { codepointsOf, formatUnicodeRange, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
@@ -78,12 +77,6 @@ function base64(buffer: ArrayBuffer): string {
     value += String.fromCharCode(...bytes.subarray(start, Math.min(start + chunk, bytes.length)))
   }
   return btoa(value)
-}
-
-/** The text drawn in the Legend Font: key legends and group names. */
-export function legendFontText(visual: LayoutVisualModel): string {
-  return [...visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))),
-    ...visual.groups.map(group => group.label?.text ?? '')].join('\n')
 }
 
 /**

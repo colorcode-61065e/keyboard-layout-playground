@@ -2,9 +2,16 @@ import { computeSelectionBounds } from '../geometry/selection'
 import type { KeyboardLayout } from '../model/layout'
 import { mixColor, resolveRenderColor } from './color'
 import { resolveGroupTextColor } from './groupTextColor'
+import { estimateTextWidthEm } from './textWidth'
 import type { GroupVisual, LayoutRenderOptions, RenderTokens } from './types'
 
 type GroupRenderOptions = Pick<LayoutRenderOptions, 'showGroups' | 'groupOpacity'>
+
+/** As large as the name fits between the insets, by its estimated width. A name too long even for the smallest size sticks out. */
+function labelFontSize(name: string, width: number, { group, legend }: RenderTokens): number {
+  const fitting = (width - group.labelInsetX * 2) / estimateTextWidthEm(name, legend.widths)
+  return Math.max(group.labelMinFontSize, Math.min(group.labelFontSize, fitting))
+}
 
 /** Computes visual-only Group decoration from current Formal World Geometry. */
 export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens,
@@ -28,6 +35,7 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
       width: formalBounds.maxX - formalBounds.minX + spec.paddingX * 2,
       height: formalBounds.maxY - formalBounds.minY + spec.paddingTop + spec.paddingBottom,
       radius: spec.cornerRadius }
+    const fontSize = labelFontSize(group.name, bounds.width, tokens)
     return [{ groupId: group.id, bounds,
       fill: surfaceColor,
       stroke: color, strokeWidth: spec.strokeWidth, strokeOpacity: spec.strokeOpacity,
@@ -43,8 +51,10 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
         },
       },
       ...(group.name === '' ? {} : { label: { text: group.name,
-        x: x + spec.labelInsetX, y: y + spec.labelInsetY,
-        fontSize: spec.labelFontSize, fontMetrics: { ascentEm: tokens.legend.ascentEm, descentEm: tokens.legend.descentEm },
+        x: x + spec.labelInsetX,
+        // A smaller name stays in the middle of the band. The correction of the preset is that of its legends.
+        y: y + spec.labelInsetY + (spec.labelFontSize - fontSize) / 2 + fontSize * (tokens.legend.verticalOffsetEm ?? 0),
+        fontSize, fontMetrics: { ascentEm: tokens.legend.ascentEm, descentEm: tokens.legend.descentEm },
         color: textColor.value,
         fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight,
         fontStyle: tokens.legend.fontStyle, textAnchor: 'start' as const } }) }]

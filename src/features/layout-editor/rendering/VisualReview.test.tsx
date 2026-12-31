@@ -16,9 +16,9 @@ it('fixes the Phase 8A Final Baseline independently from current production toke
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.outerOutline).toBe(true)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.stepped).toEqual(DEFAULT_RENDER_TOKENS.stepped)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.group).toEqual({
-    paddingX: .10, paddingTop: .26, paddingBottom: .10, cornerRadius: .08,
-    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .06, labelInsetY: .05,
-    labelFontSize: .18,
+    paddingX: .10, paddingTop: .32, paddingBottom: .10, cornerRadius: .08,
+    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .10, labelInsetY: .05,
+    labelFontSize: .26, labelMinFontSize: .18,
   })
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.group).not.toBe(DEFAULT_RENDER_TOKENS.group)
   expect(SHOWCASE_BASELINE_RENDER_TOKENS.jewel.gloss).toEqual(DEFAULT_RENDER_TOKENS.jewel.gloss)

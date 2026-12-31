@@ -1,4 +1,5 @@
 import type { LegendFontRenderSpec } from '../../core/rendering/types'
+import { LEGEND_FONT_WIDTHS } from './widths'
 
 export type LegendFontPresetId = 'neutral' | 'modern' | 'kawaii' | 'gothic' | 'starlight' | 'pixel' | 'neo-retro' | 'electric'
 export const DEFAULT_LEGEND_FONT_PRESET: LegendFontPresetId = 'neutral'
@@ -132,13 +133,13 @@ export function legendFontRenderSpec(preset: LegendFontPreset): LegendFontRender
   return { fontFamily: [preset.cssFamily, ...preset.fallbackFamilies]
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm,
-    ascentEm: preset.ascentEm, descentEm: preset.descentEm }
+    ascentEm: preset.ascentEm, descentEm: preset.descentEm, widths: LEGEND_FONT_WIDTHS[preset.id] }
 }
 export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
   return { fontFamily: [preset.externalFamily, ...preset.externalFallbackFamilies]
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
     fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm,
-    ascentEm: preset.ascentEm, descentEm: preset.descentEm }
+    ascentEm: preset.ascentEm, descentEm: preset.descentEm, widths: LEGEND_FONT_WIDTHS[preset.id] }
 }
 // The rule of Neo Retro, the one preset not sliced; the other presets' rules are added when
 // they are used (slices.ts). Definitions do not fetch fonts. The browser requests only faces used by rendered text.

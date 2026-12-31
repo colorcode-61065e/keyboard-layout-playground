@@ -3,7 +3,7 @@
 import { Blob as NodeBlob } from 'node:buffer'
 import { inflateSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { PrintLayout } from '../../../core/print/pageLayout'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -108,6 +108,24 @@ describe('preparing the artwork of a print', () => {
   it('refuses legends that would need Canvas Legend, and prints the rest', async () => {
     await expect(prepare(fixture(), {}, neoRetro).result).rejects.toMatchObject(code('image.font_unsupported_png'))
     await expect(prepare(fixture(), { showLegends: false }, neoRetro).result).resolves.toBeDefined()
+  })
+
+  it('embeds the font of group names without any legend; one that must not be embedded gives way to the system\'s', async () => {
+    const layout = fixture()
+    layout.groups = [createDefaultGroup('g', '修飾')]
+    layout.keys[0].groupId = 'g'
+    const pixel = resolveLegendFontPreset('pixel')
+    const shown = prepare(layout, { showGroups: true, showLegends: false }, pixel)
+    await shown.result
+    expect(shown.fontCss).toHaveBeenCalledWith(pixel, expect.stringContaining('修飾'), expect.anything(), undefined)
+    expect(shown.generateSvg.mock.calls[0][2].fontFamily).toContain(pixel.cssFamily)
+    const system = prepare(layout, { showGroups: true, showLegends: false }, neoRetro)
+    await system.result
+    expect(system.fontCss).not.toHaveBeenCalled()
+    expect(system.generateSvg.mock.calls[0][2].fontFamily).toBe('Helvetica, Arial, sans-serif')
+    const hidden = prepare(layout, { showGroups: false, showLegends: false }, pixel)
+    await hidden.result
+    expect(hidden.fontCss).not.toHaveBeenCalled()
   })
 
   it('stops before doing anything when already cancelled', async () => {

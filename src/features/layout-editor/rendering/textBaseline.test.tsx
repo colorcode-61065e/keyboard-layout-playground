@@ -69,15 +69,17 @@ describe('legends and group names are placed by their own numbers, not by the br
     // Size 1, the default 5 and size 9: the smallest and the largest are centred on the same rule.
     expect(sized.legends.map(legend => legend.fontSize * 27)).toEqual([4, 8, 12].map(size => expect.closeTo(size, 9)))
   })
-  it('hangs the group name from the inset of its frame, in the font of names whatever the preset', () => {
-    const drawn = LEGEND_FONT_PRESETS.map(preset => {
+  it('hangs the group name from the inset of its frame, by the numbers of its preset', () => {
+    for (const preset of LEGEND_FONT_PRESETS) {
       const visual = computeLayoutVisual(fixture(), { legendFont: legendFontRenderSpec(preset) }), group = visual.groups[0]
       const svg = renderToStaticMarkup(<LayoutArtwork visual={visual} resourceNamespace="name" />)
       const y = Number(svg.match(/<text[^>]* y="([^"]+)"[^>]*>右手 ♡<\/text>/)![1])
-      expect(y).toBeCloseTo(group.bounds.y + .05 + .8 * (1854 / 2048) * .18, 12)
-      return y
-    })
-    expect(new Set(drawn).size).toBe(1)
+      const { y: top, fontSize } = group.label!
+      expect(fontSize, preset.id).toBe(.26)
+      // Pixel sits higher, as its legends do.
+      expect(top).toBeCloseTo(group.bounds.y + .05 + preset.verticalOffsetEm * .26, 12)
+      expect(y).toBeCloseTo(top + .8 * preset.ascentEm * .26, 12)
+    }
   })
   it('puts them on the pixels of the image, where the scale is given', () => {
     const visual = computeLayoutVisual(fixture(), { legendFont: legendFontRenderSpec(LEGEND_FONT_PRESETS[0]) })
