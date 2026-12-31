@@ -61,20 +61,45 @@ function transformPoint(x: number, y: number, key: KeyVisualModel) {
   return { x: key.position.x + x * cosine - y * sine, y: key.position.y + x * sine + y * cosine }
 }
 
+/**
+ * `text` in the parts a canvas has to draw one by one so that no ligature joins them (see LITERAL_TEXT): a canvas has
+ * no setting for that. Cut where fonts join letters; the other pairs keep their kerning. A zero width non-joiner in
+ * the text would do in Chromium and Firefox, but WebKit then draws the letter before it in another font.
+ */
+export function ligatureFreeRuns(text: string): string[] {
+  return text.replace(/[ft](?=[a-z])|T(?=h)/g, '$&\n').split('\n')
+}
+
+/** The runs of a line and where they start, and the ink of the whole, all in pixels from the anchor. Sets textAlign. */
+function layLine(context: CanvasRenderingContext2D, text: string, anchor: CanvasTextAlign) {
+  const parts = ligatureFreeRuns(text), whole = parts.length === 1
+  context.textAlign = whole ? anchor : 'left'
+  const metrics = parts.map(part => context.measureText(part))
+  const width = whole ? 0 : metrics.reduce((sum, item) => sum + item.width, 0)
+  let x = anchor === 'center' ? -width / 2 : anchor === 'end' ? -width : 0
+  const runs = parts.map((part, index) => {
+    const run = { text: part, x }
+    x += metrics[index].width
+    return run
+  })
+  return { runs,
+    left: Math.max(...metrics.map((item, index) => item.actualBoundingBoxLeft - runs[index].x)),
+    right: Math.max(...metrics.map((item, index) => item.actualBoundingBoxRight + runs[index].x)),
+    ascent: Math.max(...metrics.map(item => item.actualBoundingBoxAscent)),
+    descent: Math.max(...metrics.map(item => item.actualBoundingBoxDescent)) }
+}
+
 function lineInkBounds(context: CanvasRenderingContext2D, text: string, x: number, centerY: number,
   anchor: CanvasTextAlign, pixelsPerU: number): Bounds | undefined {
   if (text === '') return undefined
-  context.textAlign = anchor
   context.textBaseline = 'alphabetic'
-  const metrics = context.measureText(text)
-  const values = [metrics.actualBoundingBoxLeft, metrics.actualBoundingBoxRight,
-    metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent]
-  if (!values.every(Number.isFinite)) throw failure('image.measurement_failed', 'Canvas text ink metrics are unavailable.')
-  const ascent = metrics.actualBoundingBoxAscent / pixelsPerU
-  const descent = metrics.actualBoundingBoxDescent / pixelsPerU
+  const ink = layLine(context, text, anchor)
+  if (![ink.left, ink.right, ink.ascent, ink.descent].every(Number.isFinite)) throw failure('image.measurement_failed', 'Canvas text ink metrics are unavailable.')
+  const ascent = ink.ascent / pixelsPerU
+  const descent = ink.descent / pixelsPerU
   const baseline = centerY + (ascent - descent) / 2
-  return { minX: x - metrics.actualBoundingBoxLeft / pixelsPerU, minY: baseline - ascent,
-    maxX: x + metrics.actualBoundingBoxRight / pixelsPerU, maxY: baseline + descent }
+  return { minX: x - ink.left / pixelsPerU, minY: baseline - ascent,
+    maxX: x + ink.right / pixelsPerU, maxY: baseline + descent }
 }
 
 export function measureCanvasLegendBounds(visual: LayoutVisualModel, pixelsPerU: number,
@@ -107,10 +132,9 @@ export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: La
     context.font = fontCss(label.fontSize * pixelsPerU, label.fontFamily, label.fontWeight, label.fontStyle)
     context.fontKerning = 'normal'
     context.direction = 'ltr'
-    context.textAlign = canvasAlign(label.textAnchor)
     context.textBaseline = 'alphabetic'
-    context.fillText(label.text, (label.x - bounds.minX) * pixelsPerU,
-      (label.y - bounds.minY + hangingBaselineShift(label.fontMetrics, label.fontSize)) * pixelsPerU)
+    for (const run of layLine(context, label.text, canvasAlign(label.textAnchor)).runs) context.fillText(run.text,
+      (label.x - bounds.minX) * pixelsPerU + run.x, (label.y - bounds.minY + hangingBaselineShift(label.fontMetrics, label.fontSize)) * pixelsPerU)
     context.restore()
   }
   for (const key of visual.keys) for (const legend of key.legends) {
@@ -121,19 +145,16 @@ export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: La
     context.font = fontCss(legend.fontSize * pixelsPerU, legend.fontFamily, legend.fontWeight, legend.fontStyle)
     context.fontKerning = 'normal'
     context.direction = 'ltr'
-    context.textAlign = canvasAlign(legend.textAnchor)
     context.textBaseline = 'alphabetic'
     for (const line of legend.lines) {
       if (line.text === '') continue
-      const metrics = context.measureText(line.text)
-      const ascent = metrics.actualBoundingBoxAscent
-      const descent = metrics.actualBoundingBoxDescent
+      const { runs, ascent, descent } = layLine(context, line.text, canvasAlign(legend.textAnchor))
       if (![ascent, descent].every(Number.isFinite)) {
         context.restore()
         throw failure('image.measurement_failed', 'Canvas text baseline metrics are unavailable.')
       }
       const baseline = line.centerY * pixelsPerU + (ascent - descent) / 2
-      context.fillText(line.text, legend.x * pixelsPerU, baseline)
+      for (const run of runs) context.fillText(run.text, legend.x * pixelsPerU + run.x, baseline)
     }
     context.restore()
   }

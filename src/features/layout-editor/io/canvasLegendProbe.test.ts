@@ -6,7 +6,7 @@ import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../..
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { LEGEND_FONT_PRESETS, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { measureCanvasLegendBounds, paintCanvasLegends } from './canvasLegendProbe'
-import { generateCanvasLegendPng } from './canvasLegendPng'
+import { generateCanvasLegendPng, ligatureFreeRuns } from './canvasLegendPng'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 
 // Neo Retro's definition, which stays while the Playground does not offer it (NEO_RETRO_ENABLED):
@@ -93,6 +93,26 @@ describe('Canvas Legend adapter', () => {
     const texts = calls.filter(call => call[0] === 'fillText')
     expect(texts.map(call => call[1])).toEqual(['Fn', 'A'])
     expect(texts[0].slice(2)).toEqual([expect.closeTo(100, 9), expect.closeTo((1 - .32 + .05 + .8 * neoRetro.ascentEm * .26) * 100, 9)])
+  })
+
+  it('draws the letters fonts join one by one, side by side and around the same anchor', () => {
+    expect(['Office', 'shuffle', 'fi', 'The otter', 'Shift', 'FF', 'Tab', '漢字'].map(text => ligatureFreeRuns(text).join('|')))
+      .toEqual(['Of|f|ice', 'shuf|f|le', 'f|i', 'T|he ot|t|er', 'Shif|t', 'FF', 'Tab', '漢字'])
+    const layout = createDefaultLayout({ name: '' })
+    const key = createDefaultKey({ id: 'k', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })
+    key.groupId = 'g'; key.legend.text.center = 'Office'
+    layout.keys = [key]; layout.groups = [createDefaultGroup('g', 'fl')]; layout.editor.showGroups = true
+    const visual = computeLayoutVisual(layout, { legendFont: legendFontRenderSpec(neoRetro) })
+    const { value, calls } = context()
+    paintCanvasLegends(value, visual, { minX: 0, minY: 0, maxX: 1, maxY: 1 }, 100)
+    const texts = calls.filter(call => call[0] === 'fillText'), middle = visual.keys[0].legends[0].x * 100, start = visual.groups[0].label!.x * 100
+    // Every character is 8 px wide here: "fl" from its start, "Office" from 24 px left of the middle.
+    expect(texts.map(call => [call[1], call[2]])).toEqual([['f', expect.closeTo(start, 9)], ['l', expect.closeTo(start + 8, 9)],
+      ['Of', expect.closeTo(middle - 24, 9)], ['f', expect.closeTo(middle - 8, 9)], ['ice', expect.closeTo(middle, 9)]])
+    expect(new Set(texts.slice(2).map(call => call[3])).size).toBe(1)
+    // The ink of this context reaches from 1 px before a run to 1 px before its end.
+    const ink = measureCanvasLegendBounds(visual, 100, value)!
+    expect([ink.minX * 100, ink.maxX * 100]).toEqual([expect.closeTo(middle - 25, 9), expect.closeTo(middle + 23, 9)])
   })
 
   it('requires a confirmed loaded Neo face, does not cache failure, and produces a decoded product PNG on retry', async () => {

@@ -48,3 +48,38 @@ describe('the slices shape text as the whole font does', () => {
     expect(readme).toMatch(/Language systems: in \d+ of the files/)
   })
 })
+
+/** The glyphs of `text`, set as LITERAL_TEXT is (font-variant-ligatures: none) or with the font's ligatures. */
+function glyphs(font: Font, text: string, ligatures: boolean) {
+  const buffer = new hb.Buffer()
+  buffer.addText(text)
+  buffer.guessSegmentProperties()
+  hb.shape(font, buffer, ligatures ? undefined : ['liga', 'clig', 'dlig', 'hlig', 'calt'].map(tag => hb.Feature.fromString(tag + '=0')!))
+  return buffer.getGlyphInfosAndPositions().map(glyph => ({ empty: font.glyphToPath(glyph.codepoint) === '', width: glyph.xAdvance! }))
+}
+
+describe('no letter is lost in the files the app loads', () => {
+  const JOINED = ['ff', 'fi', 'fl', 'ffi', 'ffl', 'Office', 'shuffle', 'Modifiers']
+
+  it.each(['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric'] as const)('%s: each character has its own glyph without ligatures', async id => {
+    const { files } = legendFontFilesFor((await legendFontSliceSet(id))!, codepointsOf(JOINED.join('')))
+    expect(files).toHaveLength(1)
+    const latin = await openFont((files[0].url.startsWith('/fonts/') ? 'public' : '.') + files[0].url.replace(/\?.*$/, ''))
+    const single = (character: string) => glyphs(latin, character, false)[0].width
+    for (const text of JOINED) {
+      const drawn = glyphs(latin, text, false)
+      expect(drawn.map(glyph => glyph.empty), text).toEqual(Array.from(text, () => false))
+      // As wide as its characters (widths.ts), but for the kerning: 5.2 % for fi in Starlight.
+      const width = Array.from(text).reduce((sum, character) => sum + single(character), 0)
+      expect(Math.abs(drawn.reduce((sum, glyph) => sum + glyph.width, 0) / width - 1), text).toBeLessThan(.08)
+    }
+  })
+
+  it('Pixel needs that: the ligatures of the font itself are empty, not only those of the slices', async () => {
+    const latin = legendFontFilesFor((await legendFontSliceSet('pixel'))!, codepointsOf('fil')).files[0]
+    for (const path of ['fonts-src/legend/bestten-crt-700.woff2', 'public' + latin.url]) {
+      const font = await openFont(path)
+      for (const text of ['ff', 'fi', 'fl', 'ffi', 'ffl']) expect(glyphs(font, text, true), text).toEqual([{ empty: true, width: 500 }])
+    }
+  })
+})
