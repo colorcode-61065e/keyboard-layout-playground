@@ -1,3 +1,4 @@
+import type { FontVerticalMetrics } from './textBaseline'
 import type { Bounds } from '../geometry/rect'
 import type { Point } from '../model/geometry'
 import type { LegendPosition, StandardKeycapProfile } from '../model/layout'
@@ -117,7 +118,7 @@ export interface RenderTokens {
   stepped: SteppedVisualSpec
   group: GroupVisualSpec
   colors: { standard: string; jewelBase: string; jewelStone: string; legend: string; background: string; group: string; tag: string }
-  legend: { verticalOffsetEm?: number; padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
+  legend: FontVerticalMetrics & { verticalOffsetEm?: number; padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
   // Provisional visual tuning only; never persisted.
   surface: { baseShadowAmount: number; jewelTopLighten: number; stoneFocusX: number; stoneFocusY: number; stoneMidStop: number;
     stoneGradientRadius: number }
@@ -151,7 +152,9 @@ export interface LegendLayout {
   fontSize: number
   textAnchor: 'start' | 'middle' | 'end'
   color: ResolvedColor
+  /** The middle of each line; its baseline is computed when it is drawn (textBaseline.ts). */
   lines: { text: string; centerY: number }[]
+  fontMetrics: FontVerticalMetrics
   fontFamily: string
   fontWeight: number
   fontStyle: 'normal'
@@ -260,14 +263,15 @@ export interface GroupVisual {
   label?: {
     text: string
     x: number
+    /** The text hangs from here; its baseline is computed when it is drawn (textBaseline.ts). */
     y: number
     fontSize: number
+    fontMetrics: FontVerticalMetrics
     color: string
     fontFamily: string
     fontWeight: number
     fontStyle: 'normal'
     textAnchor: 'start'
-    dominantBaseline: 'hanging'
   }
 }
 export interface GroupKeyTheme {
@@ -281,7 +285,7 @@ export interface GroupKeyTheme {
     specularColor: string
   }
 }
-export interface LegendFontRenderSpec {
+export interface LegendFontRenderSpec extends FontVerticalMetrics {
   /** Visual-only Key Local Y correction, proportional to the rendered font size. */
   verticalOffsetEm?: number
   fontFamily: string

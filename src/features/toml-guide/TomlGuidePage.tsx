@@ -4,6 +4,7 @@ import { importToml } from '../../core/io/toml/import'
 import { computeSelectionBounds } from '../../core/geometry/selection'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
+import { screenTextPixels } from '../layout-editor/rendering/textPixels'
 import { feedbackFormUrl } from '../../shared/feedbackForm'
 import { tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { TOML_GUIDE_EXAMPLES, TOML_GUIDE_FRAGMENTS, type TomlGuideExample, type TomlGuideExampleId,
@@ -114,7 +115,7 @@ function LayoutPreview({ toml, marks, instance, className, align = 'center' }: {
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}>
       {editor.showGrid && <GridLayer spacing={editor.gridSpacing} pixelsPerU={pixelsPerU} viewBox={viewBox}
         background={PREVIEW_CANVAS} patternId={'toml-guide-grid-' + instance} />}
-      <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} />
+      <LayoutArtwork visual={visual} resourceNamespace={'toml-guide-' + instance} textPixels={screenTextPixels(pixelsPerU)} />
       {marks.unrotated?.map(([x, y, width, height]) => <rect key={`${x},${y}`} className="toml-guide-unrotated"
         x={x} y={y} width={width} height={height} rx={.06} />)}
       {marks.pivots?.map(([x, y]) => <circle key={`${x},${y}`} className="toml-guide-pivot" cx={x} cy={y} r={.09} />)}

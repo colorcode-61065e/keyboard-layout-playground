@@ -1,4 +1,4 @@
-import type { ProfileVisualSpec, RenderTokens } from './types'
+import type { LegendFontRenderSpec, ProfileVisualSpec, RenderTokens } from './types'
 
 function profile(capInset: number, topInset: number, outerRadius: number, topRadius: number,
   surface: ProfileVisualSpec['surface'],
@@ -6,6 +6,9 @@ function profile(capInset: number, topInset: number, outerRadius: number, topRad
   return { capInset, topInsetX: topInset, topInsetY: topInset, outerRadius, topRadius, surface,
     surfaceRelief, rowMode, topShiftY: 0 }
 }
+/** The font of legends without a preset, of group names and of other texts that take no preset. The metrics are those of Arial. */
+export const DEFAULT_LEGEND_FONT: LegendFontRenderSpec = Object.freeze({ fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
+  ascentEm: 1854 / 2048, descentEm: 434 / 2048 })
 export const DEFAULT_RENDER_TOKENS = {
   baseOutline: { width: .015, color: '#000000', opacity: .28 },
   lighting: { direction: { x: -1, y: -1 } },
@@ -45,7 +48,7 @@ export const DEFAULT_RENDER_TOKENS = {
     labelFontSize: .18 },
   colors: { standard: '#F5F3ED', jewelBase: '#303034', jewelStone: '#8A63A8', legend: '#000000',
     background: '#E8E8E8', group: '#C9B5DD', tag: '#FFFFFF' },
-  legend: { padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1, fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' },
+  legend: { ...DEFAULT_LEGEND_FONT, padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1 },
   surface: { baseShadowAmount: .08, jewelTopLighten: .025, stoneFocusX: .30, stoneFocusY: .25, stoneMidStop: .55,
     stoneGradientRadius: 1 },
 } satisfies RenderTokens

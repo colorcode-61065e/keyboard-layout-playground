@@ -5,22 +5,26 @@ import type { Key } from '../../../core/model/layout'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { screenTextPixels } from '../rendering/textPixels'
 
 /** A single key, or the keys of a set around `position`: moving a set only moves its drawing, however many keys it has. */
-export function PlacementPreview({ previewKey, setKeys, position, resourceNamespace, legendFont }: {
+export function PlacementPreview({ previewKey, setKeys, position, resourceNamespace, legendFont, pixelsPerU }: {
   previewKey?: Key
   setKeys?: readonly Key[]
   position?: Point
   resourceNamespace: string
   legendFont?: LegendFontRenderSpec
+  /** CSS pixels to 1u. */
+  pixelsPerU?: number
 }) {
   const artwork = useMemo(() => {
     const keys = setKeys ?? (previewKey && [previewKey])
     if (!keys) return undefined
     const layout = createDefaultLayout({ name: 'Placement preview' })
     layout.keys = [...keys]
-    return <LayoutArtwork visual={computeLayoutVisual(layout, { legendFont })} resourceNamespace={resourceNamespace} />
-  }, [previewKey, setKeys, legendFont, resourceNamespace])
+    return <LayoutArtwork visual={computeLayoutVisual(layout, { legendFont })} resourceNamespace={resourceNamespace}
+      textPixels={pixelsPerU === undefined ? undefined : screenTextPixels(pixelsPerU)} />
+  }, [previewKey, setKeys, legendFont, resourceNamespace, pixelsPerU])
   if (!artwork || (setKeys && !position)) return null
   return <g data-layer="placement-preview" pointerEvents="none" opacity={.7} aria-hidden="true"
     transform={setKeys && position ? `translate(${position.x} ${position.y})` : undefined}>

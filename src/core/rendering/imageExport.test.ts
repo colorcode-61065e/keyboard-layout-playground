@@ -6,7 +6,7 @@ import { DEFAULT_PNG_DPI, PNG_DPIS, pngPixelsPerMetre, pngPixelsPerU, authorText
   IMAGE_METADATA_TOKENS, imageSettingsIdentity, imageTextLines, imageViewBoxAttribute, measurementImageBounds,
   metadataTextForImage, pngDimensionsWithinProductLimit, prepareImageExport } from './imageExport'
 
-const font = { fontFamily: '"Noto Sans JP", sans-serif', fontWeight: 400, fontStyle: 'normal' as const }
+const font = { fontFamily: '"Noto Sans JP", sans-serif', fontWeight: 400, fontStyle: 'normal' as const, ascentEm: 1.16, descentEm: .288 }
 function fixture() {
   const layout = createDefaultLayout({ name: 'Image' })
   const key = createDefaultKey({ id: 'key-1', position: { x: -2, y: 1 }, primary: { width: 1, height: 2 },

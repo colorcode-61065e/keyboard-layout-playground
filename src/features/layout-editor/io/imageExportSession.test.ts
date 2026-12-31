@@ -13,7 +13,7 @@ const neoRetro = LEGEND_FONT_PRESETS.find(font => font.id === 'neo-retro')!
 
 const settings: ImageExportSettings = { padding: .5, background: 'document', showGroups: true, showLegends: true,
   groupOpacity: .25, showTitleInImage: false, showAuthorInImage: false }
-const font: LegendFontRenderSpec = { fontFamily: 'Font A, sans-serif', fontWeight: 400, fontStyle: 'normal' }
+const font: LegendFontRenderSpec = { fontFamily: 'Font A, sans-serif', fontWeight: 400, fontStyle: 'normal', ascentEm: .905, descentEm: .212 }
 const request = (overrides: Partial<ImageExportRequest> = {}): ImageExportRequest => ({ format: 'svg', settings, font,
   fontPreset: resolveLegendFontPreset('neutral'), ...overrides })
 function snapshot(revision = 1) {

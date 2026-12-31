@@ -7,6 +7,7 @@ import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { useDrawnTextPixels } from '../rendering/useDrawnTextPixels'
 import { LAYOUT_TEMPLATES, LAYOUT_TEMPLATE_CATEGORIES, type LayoutTemplateCategory } from './layoutTemplates'
 import './templates.css'
 
@@ -14,9 +15,11 @@ function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLa
   const visual = useMemo(() => computeLayoutVisual(layout, { legendFont }), [layout, legendFont])
   const bounds = useMemo(() => computeSelectionBounds(layout.keys)!, [layout])
   const padding = .4
-  return <svg className="layout-template-preview" aria-hidden="true" focusable="false"
-    viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${bounds.maxX - bounds.minX + padding * 2} ${bounds.maxY - bounds.minY + padding * 2}`}>
-    <LayoutArtwork visual={visual} resourceNamespace={namespace} />
+  const width = bounds.maxX - bounds.minX + padding * 2, height = bounds.maxY - bounds.minY + padding * 2
+  const { svg, textPixels } = useDrawnTextPixels(width, height)
+  return <svg ref={svg} className="layout-template-preview" aria-hidden="true" focusable="false"
+    viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${width} ${height}`}>
+    <LayoutArtwork visual={visual} resourceNamespace={namespace} textPixels={textPixels} />
   </svg>
 }
 

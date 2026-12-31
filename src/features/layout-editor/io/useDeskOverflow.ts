@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportSettings } from '../../../core/rendering/imageExport'
+import { DEFAULT_LEGEND_FONT } from '../../../core/rendering/tokens'
 import { loadImageParts } from './imageExportParts'
 
-/** No text is measured for it. */
-const NO_FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal' } as const
 
 /** Whether the keyboard or the mouse reaches past the desk mat. False until it is known, and without a desk. */
 export function useDeskOverflow(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
@@ -16,7 +15,7 @@ export function useDeskOverflow(layout: KeyboardLayout, settings: ImageExportSet
     let live = true
     loadImageParts(settings).then(parts => {
       if (!live) return
-      const prepared = prepareImageExport(layout, { ...settings, showLegends: false }, NO_FONT, parts)
+      const prepared = prepareImageExport(layout, { ...settings, showLegends: false }, DEFAULT_LEGEND_FONT, parts)
       setOverflows('visual' in prepared && prepared.desk?.overflows === true)
       // Making the image says that the code did not load.
     }, () => {})

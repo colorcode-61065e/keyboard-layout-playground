@@ -11,7 +11,7 @@ import { computeDeskPngBounds, createInitialImageExportSettings, DESK_ASPECT_RAT
   INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, pngDimensionsWithinProductLimit, preliminaryPngBounds, prepareImageExport, SVG_PIXELS_PER_U } from './imageExport'
 import type { ImageDeskSettings, ImageExportSettings } from './imageExport'
 
-const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal' } as const
+const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal', ascentEm: .905, descentEm: .212 } as const
 const template = (id: string) => LAYOUT_TEMPLATES.find(item => item.id === id)!.createLayout()
 const prepare = (layout: KeyboardLayout, desk: Partial<ImageDeskSettings> = {}, more: Partial<ImageExportSettings> = {}) => {
   const prepared = prepareImageExport(layout, { ...createInitialImageExportSettings(layout), case: { ...INITIAL_IMAGE_CASE, show: true },

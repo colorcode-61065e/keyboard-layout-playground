@@ -4,12 +4,14 @@ import { createRoot, type Root } from 'react-dom/client'
 import type { Bounds } from '../../../core/geometry/rect'
 import { computeDeskPngBounds, computePngRasterBounds, contentBoundsForCorners, finalizeImageBounds, pngDimensionsWithinProductLimit,
   IMAGE_METADATA_TOKENS, imageTextLines, imageViewBoxAttribute, measurementImageBounds, PNG_MAX_LONG_EDGE,
-  PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+  PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport, SVG_PIXELS_PER_U, unionBounds } from '../../../core/rendering/imageExport'
 import type { DeskPngWidth, ImageExportIssue, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import type { TextPixels } from '../../../core/rendering/textBaseline'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { imageTextPixels } from '../rendering/textPixels'
 import { ImageExportFailure } from './imageExportFailure'
 import { loadImageParts } from './imageExportParts'
 import type { LoadedImageParts } from './imageExportParts'
@@ -26,6 +28,9 @@ export interface SvgImageExportResult {
   readonly hasText: boolean
   readonly issues: readonly ImageExportIssue[]
 }
+
+/** A saved SVG is the same from every browser, and is drawn at any size: its texts are on whole pixels at its own. */
+const SAVED_SVG_TEXT_PIXELS: TextPixels = { pixelsPerU: SVG_PIXELS_PER_U, gecko: false }
 
 let measurementGeneration = 0
 
@@ -72,7 +77,7 @@ function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y 
   </text>
 }
 
-function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual, deskVisual }: {
+function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual, deskVisual, textPixels }: {
   prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>
   metadataFont: LegendFontRenderSpec
   resourceNamespace: string
@@ -81,6 +86,8 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
   metadataLayout?: ExportMetadataBlocks
   finalVisual?: LayoutVisualModel
   deskVisual?: LoadedImageParts['deskVisual']
+  /** What the final SVG is drawn on; it is measured at the scale of a saved one. */
+  textPixels?: TextPixels
 }) {
   const box = bounds?.viewBox
   const color = prepared.metadataColor
@@ -113,6 +120,7 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
     {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} />{names}
       <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
     <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
+      textPixels={bounds ? textPixels : imageTextPixels(SVG_PIXELS_PER_U)}
       onCases={Desk && prepared.visual.cases ? <Desk.CaseLight cases={prepared.visual.cases} namespace={resourceNamespace} /> : undefined} /></g>
     {!Desk && names}
     {Desk && scene.mouse && <Desk.DeskMouse mouse={scene.mouse} namespace={resourceNamespace} />}
@@ -379,7 +387,9 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
       : prepared.visual
     flushSync(() => root.render(<ExportSvg prepared={prepared} metadataFont={metadataFont} resourceNamespace="image-export-v1"
       bounds={bounds} embeddedStyle={options.embeddedStyle} metadataLayout={metadataLayout.blocks(bounds.viewBox)} finalVisual={finalVisual}
-      deskVisual={parts.deskVisual} />))
+      deskVisual={parts.deskVisual}
+      textPixels={size === undefined && options.pixelsPerU === undefined ? SAVED_SVG_TEXT_PIXELS
+        : imageTextPixels(bounds.width / (bounds.viewBox.maxX - bounds.viewBox.minX))} />))
     const finalSvg = host.querySelector('svg')
     if (!finalSvg) throw new ImageExportFailure([issue('image.serialize_failed', 'The final SVG was not created.')])
     const svgText = serialize(finalSvg)

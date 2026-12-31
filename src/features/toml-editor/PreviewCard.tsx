@@ -5,6 +5,7 @@ import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import type { KeyboardLayout } from '../../core/model/layout'
 import { spacingInU } from '../../core/io/toml/measurement'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
+import { screenTextPixels } from '../layout-editor/rendering/textPixels'
 import { GridLayer } from '../layout-editor/viewport/GridLayer'
 import { StudioIcon } from '../../shared/ui/StudioIcon'
 import { ZoomControl } from '../../shared/ui/ZoomControl'
@@ -47,7 +48,8 @@ export function PreviewCard({ id, headingId, layout, stale, status, statusText, 
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`} preserveAspectRatio="xMidYMid meet">
       {showGrid && <GridLayer spacing={gridSpacing} pixelsPerU={pixelsPerU}
         viewBox={viewBox} background={PREVIEW_BACKGROUND} patternId="toml-editor-grid" />}
-      {keys !== undefined && <g className="toml-editor-keys"><LayoutArtwork visual={keys.visual} resourceNamespace="toml-editor" /></g>}
+      {keys !== undefined && <g className="toml-editor-keys"><LayoutArtwork visual={keys.visual} resourceNamespace="toml-editor"
+        textPixels={screenTextPixels(pixelsPerU)} /></g>}
     </svg>
     <header className="toml-editor-preview-header">
       <h2 id={headingId} className="toml-editor-card-title">{t('tomlEditor.previewLabel')}</h2>

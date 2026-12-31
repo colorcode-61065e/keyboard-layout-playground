@@ -14,7 +14,7 @@ import { computeLayoutVisual } from './layoutVisual'
 import { computeRoundedOutlines, outlineContains } from './roundedOutline'
 
 const AUTO: CaseSelection = { range: 'auto', tagIds: [] }
-const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal' } as const
+const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal', ascentEm: .905, descentEm: .212 } as const
 let count = 0
 const key = (x: number, y: number, { width = 1, height = 1, rotation = 0, tagIds = [], color }: {
   width?: number; height?: number; rotation?: number; tagIds?: string[]; color?: string } = {}): Key => {

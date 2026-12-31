@@ -41,6 +41,7 @@ export function computeLegendLayout(legend: KeyLegend, primaryTop: Bounds, prima
     return [{ position, x, blockTop, blockHeight, fontSize, textAnchor: (['start', 'middle', 'end'] as const)[column],
       color: visualColor ?? resolveLegendColor(legend, position, tokens.colors.legend),
       lines: lines.map((text, i) => ({ text, centerY: blockTop + (i + .5) * lineHeight })),
+      fontMetrics: { ascentEm: tokens.legend.ascentEm, descentEm: tokens.legend.descentEm },
       fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight, fontStyle: tokens.legend.fontStyle }]
   })
 }
