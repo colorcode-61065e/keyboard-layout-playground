@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "fonts:slice": "node scripts/legend-fonts/slice.mjs",
-    "fonts:neo-retro": "node scripts/legend-fonts/neo-retro.mjs"
+    "fonts:neo-retro": "node scripts/legend-fonts/neo-retro.mjs",
+    "desk-images": "node scripts/desk-images/make.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",

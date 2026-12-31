@@ -4,3 +4,4 @@
  */
 export * as deskScene from '../../../core/rendering/deskScene'
 export * as deskVisual from '../rendering/DeskVisual'
+export * as deskPictures from './deskPictures'

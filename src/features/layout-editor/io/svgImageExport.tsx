@@ -13,7 +13,8 @@ import type { TextPixels } from '../../../core/rendering/textBaseline'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { imageTextPixels } from '../rendering/textPixels'
 import { ImageExportFailure } from './imageExportFailure'
-import { loadImageParts } from './imageExportParts'
+import type { DeskPictures } from './deskPictures'
+import { loadDeskPictures, loadImageParts } from './imageExportParts'
 import type { LoadedImageParts } from './imageExportParts'
 
 export { ImageExportFailure } from './imageExportFailure'
@@ -64,12 +65,12 @@ function rootStyle(width: number, height: number): React.CSSProperties {
     overflow: 'visible', opacity: 0, pointerEvents: 'none' }
 }
 
-function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0, id }: {
-  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color?: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number; id?: string
+function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0 }: {
+  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number
 }) {
   // On the alphabetic baseline: where "central" is depends on the font, and on how the browser reads it.
   const { ascent, lineHeight } = IMAGE_METADATA_TOKENS
-  return <text id={id} data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
+  return <text data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
     fontSize={fontSize} fontFamily={font.fontFamily} fontWeight={font.fontWeight}
     fontStyle={font.fontStyle} xmlSpace="preserve"
     style={{ whiteSpace: 'pre', fontSynthesis: 'none' }}>
@@ -77,7 +78,7 @@ function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y 
   </text>
 }
 
-function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual, deskVisual, textPixels }: {
+function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual, deskVisual, pictures, textPixels }: {
   prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>
   metadataFont: LegendFontRenderSpec
   resourceNamespace: string
@@ -86,6 +87,7 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
   metadataLayout?: ExportMetadataBlocks
   finalVisual?: LayoutVisualModel
   deskVisual?: LoadedImageParts['deskVisual']
+  pictures?: DeskPictures
   /** What the final SVG is drawn on; it is measured at the scale of a saved one. */
   textPixels?: TextPixels
 }) {
@@ -98,15 +100,13 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
   const place = (block?: ExportMetadataBlock) => block && `translate(${block.x} ${block.y})${block.scale === undefined ? '' : ` scale(${block.scale})`}`
   // Known from its own numbers, the desk is left out of the measurement.
   const scene = bounds && prepared.desk
-  const Desk = scene && deskVisual
+  const Desk = scene && pictures && deskVisual
   const { titleFontSize, authorFontSize } = prepared.desk ?? IMAGE_METADATA_TOKENS
   const name = (role: 'title' | 'author', text: string | undefined, block?: ExportMetadataBlock) => {
     if (!text) return null
-    const id = `${resourceNamespace}-desk-${role}`
-    // On the desk its shadow is the same text again, in black: so the colour is not the text's own.
-    const drawn = <MetadataText role={role} text={text} font={font} color={Desk ? undefined : color} id={Desk ? id : undefined}
+    const drawn = <MetadataText role={role} text={text} font={font} color={color}
       fontSize={role === 'title' ? titleFontSize : authorFontSize} textAnchor={role === 'title' ? 'start' : 'end'} />
-    return block ? <g transform={place(block)}>{Desk ? <><Desk.DeskNameShadow textId={id} /><g fill={color}>{drawn}</g></> : drawn}</g> : drawn
+    return block ? <g transform={place(block)}>{drawn}</g> : drawn
   }
   const names = <>{name('title', prepared.titleText, metadataLayout?.title)}{name('author', prepared.authorText, metadataLayout?.author)}</>
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
@@ -117,13 +117,17 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
     {bounds && !Desk && prepared.settings.background === 'document' && <rect data-export-background=""
       x={box!.minX} y={box!.minY} width={box!.maxX - box!.minX} height={box!.maxY - box!.minY}
       fill={prepared.visual.background.value} />}
-    {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} />{names}
-      <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
+    {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} />
+      <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
     <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
       textPixels={bounds ? textPixels : imageTextPixels(SVG_PIXELS_PER_U)}
-      onCases={Desk && prepared.visual.cases ? <Desk.CaseLight cases={prepared.visual.cases} namespace={resourceNamespace} /> : undefined} /></g>
-    {!Desk && names}
-    {Desk && scene.mouse && <Desk.DeskMouse mouse={scene.mouse} namespace={resourceNamespace} />}
+      onCases={Desk && <Desk.CaseSurface scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
+      belowKeys={Desk && <Desk.KeyShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
+      onKeys={Desk && <Desk.KeySurface scene={scene} namespace={resourceNamespace} />} /></g>
+    {Desk && <>{scene.mouse && <Desk.DeskMouse mouse={scene.mouse} matColor={scene.matColor} namespace={resourceNamespace} />}
+      <Desk.Daylight scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} /></>}
+    {/* Above the light of a desk, which leaves them as they are. */}
+    {names}
   </svg>
 }
 
@@ -340,6 +344,8 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
   checkAbort(options.signal)
   const prepared = prepareImageExport(structuredClone(layout), settings, legendFont, parts)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
+  const pictures = prepared.desk && await loadDeskPictures(prepared.desk.color, prepared.settings.desk!.aspectRatio, parts, options.signal)
+  checkAbort(options.signal)
   const metadataFont = options.metadataFont ?? legendFont
   const { padding, aspectRatio } = prepared.settings
   const size: PngSize | undefined = options.pngWidth === undefined ? options.pngDpi : { width: options.pngWidth }
@@ -387,7 +393,7 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
       : prepared.visual
     flushSync(() => root.render(<ExportSvg prepared={prepared} metadataFont={metadataFont} resourceNamespace="image-export-v1"
       bounds={bounds} embeddedStyle={options.embeddedStyle} metadataLayout={metadataLayout.blocks(bounds.viewBox)} finalVisual={finalVisual}
-      deskVisual={parts.deskVisual}
+      deskVisual={parts.deskVisual} pictures={pictures}
       textPixels={size === undefined && options.pixelsPerU === undefined ? SAVED_SVG_TEXT_PIXELS
         : imageTextPixels(bounds.width / (bounds.viewBox.maxX - bounds.viewBox.minX))} />))
     const finalSvg = host.querySelector('svg')

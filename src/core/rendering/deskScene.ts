@@ -7,7 +7,7 @@ import { colorThatStandsOut, mostCommonKeyColor } from './caseColor'
 import { contrastRatio, mixColor } from './color'
 import { IMAGE_METADATA_TOKENS } from './imageExport'
 import type { DeskColor, ImageDeskSettings } from './imageExport'
-import type { CaseVisual, KeyVisualModel } from './types'
+import type { CaseVisual, KeySilhouette, KeyVisualModel, StandardTopVisual } from './types'
 
 /** In u, unless it says otherwise. */
 export const DESK_TOKENS = Object.freeze({
@@ -35,49 +35,42 @@ export const DESK_TOKENS = Object.freeze({
   nameRoom: .5,
 })
 
-export const DESK_COLORS_HEX: Record<DeskColor, string> = { wood: '#D3B188', white: '#F1F0EC', black: '#3A3B40' }
-export const DESK_NAME_COLORS: Record<DeskColor, string> = { wood: '#33200F', white: '#333333', black: '#F2F2F2' }
+/** For the wood, the average colour of its picture: it is below the picture, and gives the shadows on it their colour. */
+export const DESK_COLORS_HEX: Record<DeskColor, string> = { 'light-wood': '#D3AA7D', 'dark-wood': '#5E3C2B', white: '#F1F0EC', black: '#3A3B40' }
+export const DESK_NAME_COLORS: Record<DeskColor, string> = { 'light-wood': '#33200F', 'dark-wood': '#FFFFFF', white: '#333333', black: '#F2F2F2' }
 
-/**
- * How strongly the daylight from a window at the upper left shows: white there, black at the lower right. On the mat it
- * is weak, so that it keeps the colour of the layout's background.
- */
-export const DESK_LIGHT = Object.freeze({
-  wood: { light: .2, shade: .2 }, white: { light: .5, shade: .13 }, black: { light: .2, shade: .28 }, mat: { light: .07, shade: .06 },
-}) satisfies Record<DeskColor | 'mat', { readonly light: number; readonly shade: number }>
+/** How strongly the pictures show. */
+export const DESK_SURFACE = Object.freeze({
+  leather: .22,
+  /** The daylight from the upper left, over the whole image. White light shows more on a dark desk. */
+  daylight: { 'light-wood': .18, 'dark-wood': .14, white: .18, black: .14 },
+  grain: { keys: .06, case: .1, mouse: .08 },
+}) satisfies { readonly daylight: Record<DeskColor, number>; readonly [part: string]: unknown }
+/** How much lighter or darker a key can be than the others, and how much from its upper left to its lower right. */
+export const DESK_KEY_TONE = Object.freeze({ vary: .02, slope: .03 })
+
 /** Fades without an edge: how much is left at each part of the way. */
 export const SOFT_FADE = [[0, 1], [.2, .9], [.4, .65], [.6, .35], [.8, .1], [1, 0]] as const
 
+/** In u. `blur` is the standard deviation. */
+export interface ShadowSpec { readonly offset: Point; readonly blur: number; readonly opacity: number }
 /**
- * Darkest at the shape and gone `spread` away from where `offset` moves it to: to the lower right, as the light comes
- * from the upper left, like on the keys. The higher a thing is, the longer its shadow.
+ * Two blurred shadows for each thing: a wide one that it throws, and a narrow one where it touches. They go to the lower
+ * right, as the light comes from the upper left, like on the keys. The higher a thing is, the longer its shadow.
  */
-export interface ShadowSpec { readonly offset: Point; readonly spread: number; readonly opacity: number }
 export const DESK_SHADOWS = Object.freeze({
-  mat: { offset: { x: .16, y: .2 }, spread: .3, opacity: .34 },
-  keyboard: { offset: { x: .62, y: .78 }, spread: .82, opacity: .34 },
-  /** Keys without a case lie flat: a short shadow for each. */
-  keys: { offset: { x: .26, y: .33 }, spread: .4, opacity: .34 },
-  mouse: { offset: { x: .78, y: .98 }, spread: 1, opacity: .34 },
-  /** Of the names, as if they floated a little above the desk. */
-  name: { offset: { x: .07, y: .09 }, spread: .1, opacity: .3 },
-}) satisfies Record<string, ShadowSpec>
-
-/**
- * A soft edge without a filter: the same shape drawn several times, each a little smaller and less far away, and all of
- * them faint. `growth` is how far a layer reaches past the shape. Largest first.
- */
-export function shadowLayers({ offset, spread, opacity }: ShadowSpec): { readonly offset: Point; readonly growth: number; readonly opacity: number }[] {
-  // Close enough together that no step shows, however long the shadow is.
-  const layers = Math.min(32, Math.max(8, Math.ceil(spread * 32)))
-  // What all layers down to this one add up to: faint for most of the way, dark at the foot.
-  const total = (index: number) => opacity * ((index + 1) / layers) ** 2.2
-  return Array.from({ length: layers }, (_, index) => {
-    const share = 1 - (index + .5) / layers
-    return { offset: { x: round(offset.x * share), y: round(offset.y * share) }, growth: round(spread * share),
-      opacity: round(1 - (1 - total(index)) / (1 - (index ? total(index - 1) : 0)), 4) }
-  })
-}
+  mat: [{ offset: { x: .1, y: .13 }, blur: .14, opacity: .34 }, { offset: { x: .025, y: .035 }, blur: .035, opacity: .4 }],
+  keyboard: [{ offset: { x: .44, y: .56 }, blur: .36, opacity: .38 }, { offset: { x: .07, y: .09 }, blur: .08, opacity: .42 }],
+  /** Keys without a case lie flat on the mat. */
+  keys: [{ offset: { x: .17, y: .22 }, blur: .15, opacity: .36 }, { offset: { x: .045, y: .06 }, blur: .045, opacity: .36 }],
+  mouse: [{ offset: { x: .54, y: .68 }, blur: .46, opacity: .4 }, { offset: { x: .08, y: .1 }, blur: .09, opacity: .42 }],
+  /** Of all the keys together, in their case. */
+  keysInCase: [{ offset: { x: .07, y: .09 }, blur: .06, opacity: .4 }, { offset: { x: .015, y: .02 }, blur: .02, opacity: .24 }],
+}) satisfies Record<string, readonly ShadowSpec[]>
+/** A shadow keeps a little of the colour of what it falls on. */
+export const shadowColorOn = (color: string) => mixColor(color, '#000000', .84)
+/** How far a shadow reaches past its shape: beyond three times the blur nothing of it is left. */
+export const shadowReach = ({ offset, blur }: ShadowSpec) => 3 * blur + Math.max(offset.x, offset.y)
 
 const round = (value: number, digits = 3) => Math.round(value * 10 ** digits) / 10 ** digits
 
@@ -96,9 +89,13 @@ export interface DeskScene {
   /** The case, or the keys where there is none; the halves of a split keyboard together. */
   readonly keyboard: Bounds
   readonly mouse?: { readonly bounds: Bounds; readonly color: string }
-  /** What casts the shadow of the keyboard, as path data. */
+  /** What casts the shadows, as path data: the cases, and the keys without one. */
   readonly caseShape: string
   readonly keyShape: string
+  /** Every key, for the shadow in the case; and those that are not jewels, for the grain. */
+  readonly allKeyShape: string
+  readonly plainKeyShape: string
+  readonly keyTops: readonly KeyTop[]
   /** What the image has to hold. It follows from the mat, the keyboard and the number of lines of the names, not from measured text. */
   readonly image: Bounds
   /** The mat and all that lies on it. The names keep off it. */
@@ -120,11 +117,48 @@ const nameHeight = (lines: number, fontSize: number) => {
   return lines ? (ascent + (lines - 1) * lineHeight + descent) * fontSize : 0
 }
 
-/** A little lighter than the mat; darker on one that is nearly white. */
+/** A little lighter than the mat; darker on one that is nearly white. On a dark one the leather hides a thread that is not much lighter. */
 function stitchColor(matColor: string): string {
-  const lighter = [.22, .3, .4, .5, .6].map(amount => mixColor(matColor, '#FFFFFF', amount)), darker = [.2, .26, .32].map(amount => mixColor(matColor, '#000000', amount))
-  return [...lighter, ...darker].find(color => contrastRatio(color, matColor) >= 1.45) ?? darker[2]
+  const pick = (paint: string, amounts: readonly number[], least: number) => amounts.map(amount => mixColor(matColor, paint, amount)).find(color => contrastRatio(color, matColor) >= least)
+  const dark = contrastRatio(matColor, '#000000') <= 4.6
+  return (dark ? pick('#FFFFFF', [.3, .4, .5, .6, .7], 3) : undefined) ?? pick('#FFFFFF', [.22, .3, .4, .5, .6], 1.45) ?? pick('#000000', [.2, .26, .32], 1.45) ?? mixColor(matColor, '#000000', .32)
 }
+
+/** White light shows more on a dark mat: how much of it is left there. */
+export function matDaylightShare(matColor: string): number {
+  const luminance = contrastRatio(matColor, '#000000') * .05 - .05
+  return luminance >= .5 ? 1 : round(.4 + .6 * Math.sqrt(luminance / .5), 2)
+}
+
+export interface KeyTop {
+  /** The top of the key where it really is, as path data. */
+  readonly d: string
+  /** -1 to 1 in steps of a quarter: how much lighter or darker than the others. It follows from the place of the key, so it is always the same. */
+  readonly level: number
+}
+
+function keyTop({ position, rotation, body }: KeyVisualModel): KeyTop {
+  const turn = rotation * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn)
+  const at = (x: number, y: number) => `${round(position.x + x * cos - y * sin)} ${round(position.y + x * sin + y * cos)}`
+  const silhouette = (shape: KeySilhouette) => shape.roundedContours.map(corners => corners.map(({ entry, corner, exit }, index) =>
+    `${index ? 'L' : 'M'}${at(entry.x, entry.y)}Q${at(corner.x, corner.y)} ${at(exit.x, exit.y)}`).join('') + 'Z').join('')
+  const outline = (top: StandardTopVisual) => {
+    if (top.kind === 'silhouette') return silhouette(top.silhouette)
+    const { radius } = top, arc = (x: number, y: number) => `A${round(radius)} ${round(radius)} 0 0 1 ${at(x, y)}`
+    if (top.kind === 'circle') { const { x, y } = top.center; return `M${at(x - radius, y)}${arc(x + radius, y)}${arc(x - radius, y)}Z` }
+    const { minX, minY, maxX, maxY } = top.bounds
+    return `M${at(minX + radius, minY)}L${at(maxX - radius, minY)}${arc(maxX, minY + radius)}L${at(maxX, maxY - radius)}${arc(maxX - radius, maxY)}`
+      + `L${at(minX + radius, maxY)}${arc(minX, maxY - radius)}L${at(minX, minY + radius)}${arc(minX + radius, minY)}Z`
+  }
+  return { d: body.kind === 'jewel' ? silhouette(body.top) : outline(body.relief?.kind === 'raised' ? body.relief.faceShape : body.top),
+    level: Math.round((hash(Math.round(position.x * 100), Math.round(position.y * 100)) * 2 - 1) * 4) / 4 }
+}
+
+/** The outlines of the keys as they lie, as path data. */
+const outlines = (keys: KeyboardLayout['keys']) => keys.flatMap(key => {
+  const points = keyWorldVertices(key).map(p => `${round(p.x)} ${round(p.y)}`)
+  return Array.from({ length: points.length / 4 }, (_, index) => `M${points.slice(index * 4, index * 4 + 4).join('L')}Z`)
+}).join('')
 
 export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, keyboard, matColor, titleLines, authorLines }: {
   layout: KeyboardLayout
@@ -163,10 +197,8 @@ export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, k
       ?? edges.reduce((best, color) => contrastRatio(color, desk) > contrastRatio(best, desk) ? color : best),
     ...(mouse ? { mouse: { bounds: mouse, color: colorThatStandsOut([keyColor, ...shades(keyColor)], matColor) } } : {}),
     caseShape: cases.map(item => item.body.outer).join(' '),
-    keyShape: layout.keys.filter(key => looseKeyIds.has(key.id)).flatMap(key => {
-      const points = keyWorldVertices(key).map(p => `${round(p.x)} ${round(p.y)}`)
-      return Array.from({ length: points.length / 4 }, (_, index) => `M ${points.slice(index * 4, index * 4 + 4).join(' L ')} Z`)
-    }).join(' '),
+    keyShape: outlines(layout.keys.filter(key => looseKeyIds.has(key.id))), allKeyShape: outlines(layout.keys),
+    plainKeyShape: outlines(layout.keys.filter(key => key.keycapStyle.profile !== 'JEWEL')), keyTops: keys.map(keyTop),
     image: around(center, 2 * reachX, 2 * reachY) }
 }
 
@@ -198,73 +230,9 @@ export function matStitching(mat: Bounds): { readonly d: string; readonly length
     d: `M${n(left + r)} ${n(top)}H${n(right - r)}${arc(right, top + r)}V${n(bottom - r)}${arc(right - r, bottom)}H${n(left + r)}${arc(left, bottom - r)}V${n(top + r)}${arc(left + r, top)}Z` }
 }
 
-/** 0 to 1, always the same for the same numbers. */
-function hash(...values: number[]): number {
+/** 0 to 1, always the same for the same place. */
+function hash(x: number, y: number): number {
   let h = 0x9E3779B9
-  for (const value of values) { h = Math.imul(h ^ value, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16 }
+  for (const value of [x, y, 77]) { h = Math.imul(h ^ value, 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16 }
   return (h >>> 0) / 0x100000000
-}
-/** Smooth between whole numbers of x; -1 to 1. */
-function wave(x: number, seed: number): number {
-  const from = Math.floor(x), t = x - from, ease = t * t * (3 - 2 * t)
-  return (hash(from, seed) * (1 - ease) + hash(from + 1, seed) * ease) * 2 - 1
-}
-
-/** Smooth over the plane between whole numbers; -1 to 1. */
-function drift(x: number, y: number, seed: number): number {
-  const from = Math.floor(y), t = y - from, ease = t * t * (3 - 2 * t)
-  return wave(x, seed + from * 7919) * (1 - ease) + wave(x, seed + (from + 1) * 7919) * ease
-}
-
-export interface WoodGrain {
-  /** Lines of one width and colour share a path. */
-  readonly lines: readonly { readonly d: string; readonly width: number; readonly color: string; readonly opacity: number }[]
-}
-const ROW = .17
-const STEP = 6
-/** The broad ones make the wood lighter and darker here and there: three lines on top of each other, for a soft edge. */
-const GRAIN_STYLES = [
-  { widths: [.02], color: '#7A5230', opacity: .22 }, { widths: [.032], color: '#8A6038', opacity: .2 }, { widths: [.05], color: '#8F6840', opacity: .14 },
-  { widths: [.03], color: '#F3DFC0', opacity: .26 }, { widths: [.24, .13], color: '#94703F', opacity: .05, whole: true },
-  { widths: [1.5, 1.05, .6], color: '#7A5230', opacity: .022, whole: true }, { widths: [1.7, 1.2, .7], color: '#F6E4C6', opacity: .04, whole: true },
-] as const
-/** Of every hundred rows, how many are up to this style; the rest stay empty. */
-const GRAIN_SHARES = [22, 42, 54, 66, 78, 85, 92]
-
-/**
- * One piece of wood with the grain across, from edge to edge. Every line is worked out from its place relative to
- * `center`, so the same spot looks the same however large the image is. Ends beyond the area are not cut.
- */
-export function computeWoodGrain(area: Bounds, center: Point): WoodGrain {
-  const paths = GRAIN_STYLES.map(() => '')
-  const firstCell = Math.floor((area.minX - center.x) / STEP), lastCell = Math.ceil((area.maxX - center.x) / STEP) + 1
-  // Lines beyond the area can bend into it.
-  const firstRow = Math.floor((area.minY - center.y - 2.5) / ROW), lastRow = Math.ceil((area.maxY - center.y + 2.5) / ROW)
-  for (let row = firstRow; row <= lastRow; row++) {
-    // Closer together in some places than in others, and never in even steps.
-    const base = row * ROW + wave(row / 9, 11) * .5 + (hash(row, 3) - .5) * ROW * .9
-    const pick = hash(row, 4) * 100, style = GRAIN_SHARES.findIndex(share => pick < share)
-    if (style < 0) continue
-    // Each line has its own places to end, not all of them in one column.
-    const left = center.x + (hash(row, 5) - 1) * STEP
-    const at = (whole: number) => {
-      const x = whole * STEP + left - center.x
-      // Neighbours bend together.
-      return base + drift(x / 17, base / 6.5, 21) * .95 + drift(x / 8, base / 3.2, 22) * .2
-    }
-    const slope = (cell: number) => (at(cell + 1) - at(cell - 1)) / 2
-    let open = false
-    for (let cell = firstCell; cell < lastCell; cell++) {
-      if (!('whole' in GRAIN_STYLES[style]) && wave(cell / 3.1, row * 17 + 9) < -.35) { open = false; continue }
-      const y = (value: number) => round(center.y + value, 2)
-      if (!open) {
-        paths[style] += `M${round(left + cell * STEP, 2)} ${y(at(cell))}C${round(left + (cell + 1 / 3) * STEP, 2)} ${y(at(cell) + slope(cell) / 3)} `
-        open = true
-      } else paths[style] += 'S'
-      paths[style] += `${round(left + (cell + 2 / 3) * STEP, 2)} ${y(at(cell + 1) - slope(cell + 1) / 3)} ${round(left + (cell + 1) * STEP, 2)} ${y(at(cell + 1))}`
-    }
-  }
-  // The broad ones first, below the fine lines.
-  return { lines: GRAIN_STYLES.flatMap(({ widths, color, opacity }, index) => paths[index] ? widths.map(width => ({ width, color, opacity, d: paths[index] })) : [])
-    .sort((a, b) => b.width - a.width) }
 }

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
-import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
-import type { ImageExportSettings } from '../../../core/rendering/imageExport'
+import { DESK_SHADOWS, shadowReach } from '../../../core/rendering/deskScene'
+import { createInitialImageExportSettings, INITIAL_IMAGE_DESK } from '../../../core/rendering/imageExport'
+import type { ImageDeskSettings, ImageExportSettings } from '../../../core/rendering/imageExport'
 import { legendFontExternalRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { generateSvgImage } from './svgImageExport'
 
@@ -248,29 +250,126 @@ describe('image export measurement', () => {
     expect(again.svgText).toBe(framed.svgText)
   })
 
-  it('draws a desk from its own numbers, in its order and without filters, patterns or images', async () => {
-    pick = () => undefined
-    ;(window.SVGElement.prototype as unknown as Record<string, unknown>).getComputedTextLength = () => 1
-    const layout = layoutWithLegend(MARK)
-    layout.metadata.name = 'Name'
-    layout.metadata.author = 'Author'
+  describe('with a desk', () => {
     const font = legendFontExternalRenderSpec(resolveLegendFontPreset('neutral'))
-    const settings: ImageExportSettings = { ...createInitialImageExportSettings(layout), padding: 7, background: 'transparent', showTitleInImage: true, showAuthorInImage: true,
-      case: { show: true, range: 'auto', tagIds: [] }, desk: { show: true, color: 'wood', mat: '600x300', mouse: true, aspectRatio: '16:9' } }
-    const result = await generateSvgImage(layout, settings, font)
-    const places = ['data-desk="wood"', 'data-desk-shadow="name"', 'data-export-metadata="title"', 'data-export-metadata="author"', 'data-desk-shadow="mat"', 'data-desk-mat',
-      'data-desk-stitching', 'data-desk-shadow="keyboard"', 'data-layer="cases"', 'data-layer="case-light"', 'data-layer="bodies"', 'data-layer="legends"', 'data-desk-shadow="mouse"'].map(mark => result.svgText.indexOf(mark))
-    expect(places.every(place => place > 0)).toBe(true)
-    expect(places).toEqual(places.toSorted((a, b) => a - b))
-    expect(result.svgText).not.toMatch(/<(filter|pattern|image|script|foreignObject)/)
-    expect(result.svgText).not.toContain('data-export-background')
-    expect((await generateSvgImage(layout, settings, font)).svgText).toBe(result.svgText)
-    // Measured far larger than it is, a legend moves the edges of a plain image only.
-    pick = legendText({ x: -50, y: -50, width: 100, height: 100 })
-    expect((await generateSvgImage(layout, settings, font)).bounds.viewBox).toEqual(result.bounds.viewBox)
-    pick = () => undefined
-    expect(await generateSvgImage(layout, { ...settings, desk: { ...settings.desk!, mat: '800x400' } }, font, { pngWidth: 2560 }))
-      .toMatchObject({ bounds: { width: 2560, height: 1440 } })
+    beforeEach(() => {
+      pick = () => undefined
+      ;(window.SVGElement.prototype as unknown as Record<string, unknown>).getComputedTextLength = () => 1
+      vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('.' + url)))
+    })
+    const named = (change: (layout: ReturnType<typeof layoutWithLegend>) => void = () => {}) => {
+      const layout = layoutWithLegend(MARK)
+      layout.metadata.name = 'Name'; layout.metadata.author = 'Author'
+      change(layout)
+      return layout
+    }
+    const settingsOf = (layout: ReturnType<typeof layoutWithLegend>, desk: Partial<ImageDeskSettings> = {}, more: Partial<ImageExportSettings> = {}): ImageExportSettings => ({
+      ...createInitialImageExportSettings(layout), padding: 7, background: 'transparent', showTitleInImage: true, showAuthorInImage: true,
+      case: { show: true, range: 'auto', tagIds: [] }, desk: { ...INITIAL_IMAGE_DESK, show: true, ...desk }, ...more })
+    const draw = async (layout = named(), desk: Partial<ImageDeskSettings> = {}, more: Partial<ImageExportSettings> = {}) => {
+      const result = await generateSvgImage(layout, settingsOf(layout, desk, more), font)
+      // As HTML: jsdom writes the namespace of the root twice, which is no XML.
+      return { ...result, svg: new DOMParser().parseFromString(result.svgText, 'text/html').querySelector('svg')! }
+    }
+    const order = (text: string, marks: string[]) => {
+      const places = marks.map(mark => text.indexOf(mark))
+      expect([marks.filter((_, index) => places[index] < 0), places]).toEqual([[], places.toSorted((a, b) => a - b)])
+    }
+
+    it('draws it from its own numbers and in its order, the names above the light', async () => {
+      const layout = named(), { svgText, bounds } = await draw(layout)
+      order(svgText, ['data-desk="light-wood"', 'data-desk-wood', 'data-desk-shadow="mat"', 'data-desk-mat=', 'data-desk-leather', 'data-desk-stitching', 'data-desk-shadow="keyboard"', 'data-layer="cases"',
+        'data-layer="case-surface"', 'data-desk-rim', 'data-desk-shadow="keysInCase"', 'data-layer="bodies"', 'data-desk-key-tones', 'data-layer="legends"', 'data-desk-shadow="mouse"',
+        'data-layer="daylight"', 'data-export-metadata="title"', 'data-export-metadata="author"'])
+      expect(svgText).not.toContain('data-export-background')
+      expect((await draw(layout)).svgText).toBe(svgText)
+      // Measured far larger than it is, a legend moves the edges of a plain image only.
+      pick = legendText({ x: -50, y: -50, width: 100, height: 100 })
+      expect((await draw(layout)).bounds.viewBox).toEqual(bounds.viewBox)
+      pick = () => undefined
+      expect(await generateSvgImage(layout, settingsOf(layout, { mat: '800x400' }), font, { pngWidth: 2560 })).toMatchObject({ bounds: { width: 2560, height: 1440 } })
+    })
+    it.each([['light-wood', 6], ['dark-wood', 6], ['white', 5], ['black', 5]] as const)('has no other filter than a blur and no other picture than its own (%s)', async (color, pictures) => {
+      const { svg, svgText } = await draw(named(), { color })
+      expect(svgText).not.toMatch(/<(pattern|script|foreignObject|feImage|feTurbulence|mask|style|a)[ >]/)
+      const filters = [...svg.querySelectorAll('filter')]
+      expect(filters.length).toBeGreaterThan(0)
+      for (const filter of filters) expect([...filter.children].map(child => child.tagName)).toEqual(['feGaussianBlur'])
+      const known = new Set(readdirSync('src/shared/desk-images').filter(file => /\.(jpg|webp)$/.test(file)).map(file =>
+        `data:image/${file.endsWith('jpg') ? 'jpeg' : 'webp'};base64,${readFileSync('src/shared/desk-images/' + file).toString('base64')}`))
+      const drawn = [...svg.querySelectorAll('image')].map(image => image.getAttribute('href')!)
+      expect(drawn.filter(href => !known.has(href)).map(href => href.slice(0, 40))).toEqual([])
+      // Each is in the image once, however often it is used.
+      expect([drawn.length, new Set(drawn).size]).toEqual([pictures, pictures])
+      for (const element of svg.querySelectorAll('*')) for (const { name, value } of element.attributes) {
+        if (/href$/.test(name) && element.tagName !== 'image') expect(value).toMatch(/^#/)
+        for (const [, target] of value.matchAll(/url\(([^)]*)\)/g)) expect(svg.querySelector(target.replace(/["']/g, ''))).not.toBeNull()
+      }
+    })
+    it('refers only to what is in the image, and gives no id twice', async () => {
+      for (const more of [{}, { case: { show: false, range: 'auto', tagIds: [] } }] as const) for (const background of ['#E8E8E8', '#26364F']) {
+        const { svg } = await draw(named(layout => { layout.appearance.backgroundColor = background }), {}, more)
+        const known = [...svg.querySelectorAll('[id]')].map(element => element.id)
+        expect(new Set(known).size).toBe(known.length)
+        for (const use of svg.querySelectorAll('use')) expect(known).toContain(use.getAttribute('href')!.slice(1))
+      }
+    })
+    it('blurs two shadows for each thing, none of them cut by its filter', async () => {
+      const framed = (await draw()).svg, bare = (await draw(named(), {}, { case: { show: false, range: 'auto', tagIds: [] } })).svg
+      const names = (svg: Element) => [...svg.querySelectorAll('[data-desk-shadow]')].map(element => element.getAttribute('data-desk-shadow'))
+      expect([names(framed), names(bare)]).toEqual([['mat', 'keyboard', 'keysInCase', 'mouse'], ['mat', 'keys', 'mouse']])
+      for (const shadow of [...framed.querySelectorAll('[data-desk-shadow]'), ...bare.querySelectorAll('[data-desk-shadow]')]) {
+        const specs = DESK_SHADOWS[shadow.getAttribute('data-desk-shadow') as keyof typeof DESK_SHADOWS], filters = [...shadow.querySelectorAll('filter')]
+        expect(filters.map(filter => Number(filter.firstElementChild!.getAttribute('stdDeviation')))).toEqual(specs.map(spec => spec.blur))
+        const wide = filters.map(filter => ['x', 'y', 'width', 'height'].map(name => Number(filter.getAttribute(name))))
+        // One box around the shape: what the two filters leave around it differs by what they need.
+        const shape = wide.map(([x, y, w, h], index) => { const room = shadowReach(specs[index]); return [x + room, y + room, w - 2 * room, h - 2 * room].map(value => Math.round(value * 1e3) / 1e3 + 0) })
+        expect(shape[0]).toEqual(shape[1])
+        expect(Math.min(shape[0][2], shape[0][3])).toBeGreaterThan(0)
+      }
+    })
+    it('lays the shadow of the keys over the plates of the groups, with and without a case', async () => {
+      const layout = named(item => { item.groups.push({ id: 'g', name: 'Group', color: '#C9B5DD' }); item.keys[0].groupId = 'g' })
+      for (const [show, shadow] of [[true, 'keysInCase'], [false, 'keys']] as const) {
+        const { svgText } = await draw(layout, {}, { showGroups: true, case: { show, range: 'auto', tagIds: [] } })
+        order(svgText, ['data-group-background', `data-desk-shadow="${shadow}"`, 'data-layer="bodies"', 'data-layer="groups"'])
+      }
+    })
+    it.each([['600x300', 2, 2], ['800x300', 3, 2], ['800x400', 3, 3], ['900x400', 3, 3]] as const)('lays the leather on a mat of %s mm side by side, never mirrored, and cuts it to the mat', async (mat, columns, rows) => {
+      const { svg } = await draw(named(), { mat }), leather = svg.querySelector('[data-desk-leather]')!, tiles = [...leather.querySelectorAll(':scope > g > use')]
+      const edge = svg.querySelector('[data-desk-mat]')!, [left, top] = ['x', 'y'].map(name => Number(edge.getAttribute(name))), wide = 300 / 19.05, high = wide * 9 / 16
+      expect(tiles.map(tile => [Number(tile.getAttribute('x')), Number(tile.getAttribute('y'))])).toEqual(Array.from({ length: columns * rows }, (_, index) =>
+        [expect.closeTo(left + index % columns * wide, 3), expect.closeTo(top + Math.floor(index / columns) * high, 3)]))
+      expect(tiles.some(tile => tile.hasAttribute('transform'))).toBe(false)
+      const clip = svg.querySelector(/#[^)]+/.exec(leather.getAttribute('clip-path')!)![0])!.firstElementChild!
+      expect(Number(clip.getAttribute('width'))).toBeCloseTo(Number(edge.getAttribute('width')) - .07, 3)
+      expect(Number(clip.getAttribute('rx'))).toBeGreaterThan(0)
+      expect(columns * wide).toBeGreaterThanOrEqual(Number(edge.getAttribute('width')) - 1e-3)
+      expect(rows * high).toBeGreaterThanOrEqual(Number(edge.getAttribute('height')) - 1e-3)
+    })
+    it('lays one light over a light mat, and a weaker one on a dark mat', async () => {
+      const withMat = async (background: string) => (await draw(named(layout => { layout.appearance.backgroundColor = background }))).svg
+      const light = await withMat('#E8E8E8'), dark = await withMat('#26364F')
+      expect([light.querySelector('[data-desk-mat-light]'), light.querySelector('[data-layer="daylight"]')!.getAttribute('opacity')]).toEqual([null, '0.18'])
+      const strength = (selector: string) => Number(dark.querySelector(selector + ' use[opacity]')!.getAttribute('opacity'))
+      expect(strength('[data-layer="daylight"]')).toBe(.18)
+      expect(strength('[data-desk-mat-light]')).toBeLessThan(.12)
+      // What lies on the mat has the full light: the case and the mouse are in the part that is left to it.
+      expect([...dark.querySelectorAll('[data-layer="daylight"] > clipPath > use')].map(use => use.getAttribute('href'))).toEqual(['#image-export-v1-desk-cases', '#image-export-v1-desk-mouse'])
+    })
+    it('draws the names once, without a shadow', async () => {
+      const { svg } = await draw(named(), { color: 'dark-wood' }), names = [...svg.querySelectorAll('[data-export-metadata]')]
+      expect(names.map(name => [name.getAttribute('fill'), name.id, name.parentElement!.children.length])).toEqual([['#FFFFFF', '', 1], ['#FFFFFF', '', 1]])
+    })
+    it('fails as a failed load when a picture does not come, and works again afterwards', async () => {
+      const failures = [async () => { throw new TypeError('Failed to fetch') }, async () => new Response('', { status: 404 }), async () => new Response('<!doctype html>')]
+      for (const failure of failures) {
+        vi.stubGlobal('fetch', failure)
+        await expect(draw()).rejects.toMatchObject({ issues: [{ severity: 'error', code: 'image.code_load_failed' }] })
+      }
+      vi.stubGlobal('fetch', async (url: string) => new Response(readFileSync('.' + url)))
+      expect((await draw()).svgText).toContain('data-desk-wood')
+    })
   })
 
   it('writes the final svg size and viewBox without float noise', async () => {

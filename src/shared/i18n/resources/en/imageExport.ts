@@ -7,7 +7,7 @@ export const imageExport = {
     scenePlain: 'Simple',
     sceneDesk: 'Desk',
     deskColor: 'Desk color',
-    deskColors: { wood: 'Wood', white: 'White', black: 'Black' },
+    deskColors: { 'light-wood': 'Light wood', 'dark-wood': 'Dark wood', white: 'White', black: 'Black' },
     deskMat: 'Desk mat size (mm)',
     deskMatHelp: 'The desk mat has the background color of the layout. You can change it under Settings → Display.',
     deskMouse: 'Add a mouse',

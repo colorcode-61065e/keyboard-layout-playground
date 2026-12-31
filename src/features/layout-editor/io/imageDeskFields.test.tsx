@@ -59,7 +59,7 @@ describe('The desk in the image settings', () => {
     for (const label of ['デスクの色', 'デスクマットの大きさ', 'マウスを置く', '縦横比']) expect(text()).toContain(label)
     expect(padding()).toBeNull()
     expect([radio('transparent'), radio('auto')?.closest('.image-case-fields') === null]).toEqual([null, false])
-    expect([radio('wood').checked, radio('600x300').checked, radio('16:9').checked, checkbox('マウスを置く').checked]).toEqual([true, true, true, true])
+    expect([radio('light-wood').checked, radio('600x300').checked, radio('16:9').checked, checkbox('マウスを置く').checked]).toEqual([true, true, true, true])
   })
   it('turns the case on, which can be turned off again and stays on afterwards', async () => {
     await open('svg')
@@ -95,7 +95,7 @@ describe('The desk in the image settings', () => {
   it('makes an image old with every setting', async () => {
     await open('png')
     await choose('desk')
-    for (const value of ['white', '900x400', '4:3', '2560']) {
+    for (const value of ['dark-wood', '900x400', '4:3', '2560']) {
       await make()
       expect(download().disabled).toBe(false)
       await choose(value)
