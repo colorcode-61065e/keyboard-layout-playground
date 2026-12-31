@@ -20,7 +20,7 @@ it('preserves the Phase 8A Final Baseline representative Artwork SVG structure',
 })
 it('preserves the Phase 8A Final Baseline Group-themed SVG structure', () => {
   expect(hash(render(Object.values(createGroupShowcaseCases()), 'phase-8a-final-groups')))
-    .toMatchInlineSnapshot(`"22567cdb18d7b7d8de9eff15dc9387a62c24d47d69c9e8c23690405b4ddb6d45"`)
+    .toMatchInlineSnapshot(`"7b9d4ee2fe5dbcdc58fecccbd0c21812271f9376a76ecccbfa5efce3da1958f4"`)
 })
 it('keeps the Final Baseline token graph independent from production defaults', () => {
   expect(PHASE_8A_FINAL_BASELINE_RENDER_TOKENS).toEqual(DEFAULT_RENDER_TOKENS)

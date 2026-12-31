@@ -2,7 +2,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import type { Bounds } from '../../../core/geometry/rect'
-import { computeDeskPngBounds, computePngRasterBounds, contentBoundsForCorners, finalizeImageBounds, pngDimensionsWithinProductLimit,
+import { computeDeskPngBounds, computePngRasterBounds, contentBoundsForCorners, finalizeImageBounds, legendFontText, pngDimensionsWithinProductLimit,
   IMAGE_METADATA_TOKENS, imageTextLines, imageViewBoxAttribute, measurementImageBounds, PNG_MAX_LONG_EDGE,
   PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport, SVG_PIXELS_PER_U, unionBounds } from '../../../core/rendering/imageExport'
 import type { DeskPngWidth, ImageExportIssue, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
@@ -196,6 +196,10 @@ function measureArtwork(svg: SVGSVGElement, knownBounds: Bounds): { readonly bou
     try { measured = transformedElementBounds(element, artwork) } catch { measured = undefined }
     if (measured === undefined) throw new ImageExportFailure([issue('image.measurement_failed', 'An artwork element could not be measured safely.')])
     if (measured === null) continue
+    // A name can reach past the sides of its frame. Above and below, only the box of its font does, by an amount that
+    // depends on the font and the browser: the image would be larger for nothing that is drawn.
+    const frame = element.matches('[data-group-name]') && element.parentElement?.querySelector<SVGGraphicsElement>('[data-group-stroke]')?.getBBox()
+    if (frame) measured = { ...measured, minY: Math.max(measured.minY, frame.y), maxY: Math.min(measured.maxY, frame.y + frame.height) }
     drawn.push(measured)
     result = unionBounds(result, measured)
   }
@@ -283,13 +287,9 @@ async function waitForFonts(prepared: Extract<ReturnType<typeof prepareImageExpo
   signal?: AbortSignal, failureCode: ImageExportIssue['code'] = 'image.font_load_failed') {
   if (!prepared.hasText || typeof document.fonts?.load !== 'function') return
   const requests: Promise<FontFace[]>[] = []
-  if (prepared.hasLegendText) {
-    const text = prepared.visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))).join('')
+  if (prepared.hasLegendText || prepared.hasGroupText) {
+    const text = legendFontText(prepared.visual)
     requests.push(document.fonts.load(`${prepared.legendFont.fontStyle} ${prepared.legendFont.fontWeight} 16px ${prepared.legendFont.fontFamily}`, text))
-  }
-  if (prepared.hasGroupText) {
-    const text = prepared.visual.groups.map(group => group.label?.text ?? '').join('')
-    requests.push(document.fonts.load('normal 400 16px Helvetica, Arial, sans-serif', text))
   }
   if (prepared.hasMetadataText) {
     const text = [prepared.titleText, prepared.authorText].filter((value): value is string => value !== undefined).join('')
@@ -335,7 +335,9 @@ async function decodePreview(blob: Blob, signal?: AbortSignal): Promise<string> 
 export async function generateSvgImage(layout: KeyboardLayout, settings: ImageExportSettings,
   legendFont: LegendFontRenderSpec, options: { readonly embeddedStyle?: string; readonly fontTimeoutMs?: number;
     readonly pngDpi?: PngDpi; readonly pngWidth?: DeskPngWidth; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
-    readonly fontLoadFailureCode?: ImageExportIssue['code']; readonly omitLegendsInFinal?: boolean;
+    readonly fontLoadFailureCode?: ImageExportIssue['code'];
+    /** Leaves the key legends and the group names out, after measuring them, for the caller to draw. */
+    readonly omitLegendsInFinal?: boolean;
     readonly additionalArtworkBounds?: Bounds;
     /** The font of the layout name and the author, when it is not the Legend Font. */
     readonly metadataFont?: LegendFontRenderSpec } = {}): Promise<SvgImageExportResult> {
@@ -389,7 +391,8 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
           maxLongEdge: PNG_MAX_LONG_EDGE, maxPixels: PNG_MAX_PIXELS })])
     }
     const finalVisual = options.omitLegendsInFinal
-      ? { ...prepared.visual, keys: prepared.visual.keys.map(key => ({ ...key, legends: [] })) }
+      ? { ...prepared.visual, keys: prepared.visual.keys.map(key => ({ ...key, legends: [] })),
+        groups: prepared.visual.groups.map(group => ({ ...group, label: undefined })) }
       : prepared.visual
     flushSync(() => root.render(<ExportSvg prepared={prepared} metadataFont={metadataFont} resourceNamespace="image-export-v1"
       bounds={bounds} embeddedStyle={options.embeddedStyle} metadataLayout={metadataLayout.blocks(bounds.viewBox)} finalVisual={finalVisual}

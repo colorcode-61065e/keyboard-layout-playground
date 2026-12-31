@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { ImageExportSettings } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { createImageExportSession } from './imageExportSession'
@@ -70,6 +70,20 @@ describe('image export async candidate lifetime', () => {
     expect(controller.output(6, request({ format: 'png', settings: hidden, dpi: 150,
       font: { ...font, fontFamily: 'Font B, sans-serif' }, fontPreset: resolveLegendFontPreset('neutral') }))?.blob)
       .toBe(state!.candidate!.blob)
+  })
+
+  it.each(['svg', 'png'] as const)('does not give out a %s whose group name is in another font, without any legend', async format => {
+    let state: ImageExportState | undefined
+    const controller = createImageExportSession({}, () => true, value => { state = value }, async () => result('blob:group'), vi.fn())
+    const { layout } = snapshot()
+    layout.groups = [createDefaultGroup('g', 'Fn')]
+    layout.keys[0].groupId = 'g'
+    const made = request({ format, settings: { ...settings, showLegends: false }, ...(format === 'png' ? { dpi: 150 as const } : {}) })
+    controller.generate({ layout, revision: 1 }, made); await Promise.resolve(); await Promise.resolve()
+    expect(state?.phase).toBe('result')
+    expect(controller.output(1, made)).toBeDefined()
+    expect(controller.output(1, { ...made, font: { ...font, fontFamily: 'Font B' }, fontPreset: resolveLegendFontPreset('pixel') })).toBeUndefined()
+    expect(controller.output(1, { ...made, settings: { ...made.settings, showGroups: false } })).toBeUndefined()
   })
 
   it('releases candidates on invalidation and close and ignores completion after close', async () => {

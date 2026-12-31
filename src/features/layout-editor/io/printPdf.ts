@@ -11,12 +11,12 @@ import type { PrintLayout, PrintLayoutInput, PrintLayoutResult } from '../../../
 import { printPageMarks } from '../../../core/print/pageMarks'
 import { writePdf } from '../../../core/print/pdfDocument'
 import type { PdfImage, PdfPage } from '../../../core/print/pdfDocument'
-import { finalizeImageBounds, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
+import { finalizeImageBounds, IMAGE_METADATA_SYSTEM_FONT, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, legendFontText, pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings } from '../../../core/rendering/imageExport'
 import { uToMm } from '../../../core/units/measurement'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { embeddedFontCss, legendFontText } from './pngImageExport'
+import { embeddedFontCss } from './pngImageExport'
 import { loadLayoutNameFont, paintLayoutName } from './printLayoutName'
 import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 
@@ -75,13 +75,14 @@ export async function preparePrintArtwork(layout: KeyboardLayout, imageSettings:
   const { signal, timeoutMs = 10000 } = options
   checkAbort(signal)
   const settings = printImageSettings(imageSettings)
-  const font = legendFontRenderSpec(preset)
+  // A font that must not be embedded is refused below for legends; group names alone are then in the system's.
+  const font = preset.canEmbedInSvg ? legendFontRenderSpec(preset) : IMAGE_METADATA_SYSTEM_FONT
   const prepared = prepareImageExport(structuredClone(layout), settings, font)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
   if (prepared.hasLegendText && (pngLegendRenderMethod(layout, settings, preset.id) === 'canvas-legend' || !preset.canEmbedInSvg)) {
     throw failure('image.font_unsupported_png', 'The selected Legend Font cannot be used in a PDF. Choose another font or hide legends.', 'font')
   }
-  const embeddedStyle = prepared.hasLegendText
+  const embeddedStyle = preset.canEmbedInSvg && (prepared.hasLegendText || prepared.hasGroupText)
     ? await (options.fontCss ?? embeddedFontCss)(preset, legendFontText(prepared.visual), timeoutMs, signal) : undefined
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs, signal,
     pixelsPerU: PIXELS_PER_U, fontLoadFailureCode: 'image.font_decode_failed' })

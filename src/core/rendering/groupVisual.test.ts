@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { computeSelectionBounds } from '../geometry/selection'
 import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../model/defaults'
 import { LEGEND_POSITIONS } from '../model/layout'
@@ -8,6 +8,9 @@ import { computeLayoutVisual } from './layoutVisual'
 import { mixColor } from './color'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
 import { validateKeyboardLayout } from '../validation/layout'
+import { LEGEND_FONT_PRESETS, legendFontRenderSpec } from '../../shared/legend-fonts/registry'
+import type { LegendFontPreset } from '../../shared/legend-fonts/registry'
+import { estimateTextWidthEm } from './textWidth'
 
 function fixture(): KeyboardLayout {
   const layout = createDefaultLayout({ name: 'groups' })
@@ -21,16 +24,16 @@ function fixture(): KeyboardLayout {
 
 it('centralizes the final Group visual tokens', () => {
   expect(DEFAULT_RENDER_TOKENS.group).toEqual({
-    paddingX: .10, paddingTop: .26, paddingBottom: .10, cornerRadius: .08,
-    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .06, labelInsetY: .05,
-    labelFontSize: .18,
+    paddingX: .10, paddingTop: .32, paddingBottom: .10, cornerRadius: .08,
+    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .10, labelInsetY: .05,
+    labelFontSize: .26, labelMinFontSize: .18,
   })
 })
 
 it('builds a one-Key padded World AABB and complete label visual', () => {
   const visual = computeGroupVisuals(fixture(), DEFAULT_RENDER_TOKENS)[0]
   expect(visual).toEqual({
-    groupId: 'g', bounds: { x: 1.9, y: 2.74, width: 1.2, height: 1.36, radius: .08 },
+    groupId: 'g', bounds: { x: 1.9, y: 2.68, width: 1.2, height: expect.closeTo(1.42, 12), radius: .08 },
     fill: '#F2EDF7', stroke: '#C9B5DD', strokeWidth: .015, strokeOpacity: .65,
     keyTheme: {
       surfaceColor: { value: '#F2EDF7', usedFallback: false },
@@ -39,7 +42,7 @@ it('builds a one-Key padded World AABB and complete label visual', () => {
         stoneColor: { value: '#E6DCEF', usedFallback: false }, rimColor: '#E0D4EB',
         glossColor: '#E9E1F1', specularColor: '#F2EDF7' },
     },
-    label: { text: 'Main', x: 1.96, y: 2.79, fontSize: .18, color: '#4A1084',
+    label: { text: 'Main', x: 2, y: expect.closeTo(2.73, 12), fontSize: .26, color: '#4A1084',
       fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
       textAnchor: 'start', fontMetrics: { ascentEm: 1854 / 2048, descentEm: 434 / 2048 } },
   })
@@ -68,9 +71,9 @@ it.each([
   const formal = computeSelectionBounds(layout.keys)!
   const visual = computeGroupVisuals(layout, DEFAULT_RENDER_TOKENS)[0]
   expect(visual.bounds.x).toBeCloseTo(formal.minX - .10)
-  expect(visual.bounds.y).toBeCloseTo(formal.minY - .26)
+  expect(visual.bounds.y).toBeCloseTo(formal.minY - .32)
   expect(visual.bounds.width).toBeCloseTo(formal.maxX - formal.minX + .20)
-  expect(visual.bounds.height).toBeCloseTo(formal.maxY - formal.minY + .36)
+  expect(visual.bounds.height).toBeCloseTo(formal.maxY - formal.minY + .42)
   expect(visual.bounds.radius).toBe(.08)
   expect(layout).toEqual(before)
 })
@@ -263,4 +266,48 @@ it('themes the complete JEWEL palette while preserving geometry and restores For
   expect(computeLayoutVisual(layout).keys[0].legends[0].color)
     .toEqual({ value: '#841010', usedFallback: false })
   expect(layout).toEqual(before)
+})
+
+describe('the size of a group name', () => {
+  const named = (name: string, mutate: (layout: KeyboardLayout) => void = () => {}, preset?: LegendFontPreset) => {
+    const layout = fixture(); layout.groups[0].name = name; mutate(layout)
+    const font = preset && legendFontRenderSpec(preset)
+    const group = computeLayoutVisual(layout, { legendFont: font }).groups[0]
+    return { group, label: group.label!, room: group.bounds.width - 2 * DEFAULT_RENDER_TOKENS.group.labelInsetX, em: estimateTextWidthEm(name, font?.widths) }
+  }
+  const wide = (width: number) => (layout: KeyboardLayout) => { layout.keys[0] = { ...layout.keys[0], shape: { primary: { width, height: 1 }, stepped: false } } }
+
+  it.each(LEGEND_FONT_PRESETS)('$id: stays at .26u where the name fits, shrinks to fit, and never below .18u', preset => {
+    expect(named('Fn', undefined, preset).label.fontSize).toBe(.26)
+    let last = .26
+    const sizes = Array.from({ length: 30 }, (_, index) => {
+      const { label, room, em } = named('修'.repeat(index + 1), undefined, preset)
+      expect(label.fontSize).toBeLessThanOrEqual(last)
+      if (label.fontSize < .26 && label.fontSize > .18) expect(label.fontSize * em).toBeCloseTo(room, 12)
+      if (label.fontSize === .26) expect(.26 * em).toBeLessThanOrEqual(room)
+      if (label.fontSize === .18) expect(.18 * em).toBeGreaterThanOrEqual(room)
+      return last = label.fontSize
+    })
+    expect(sizes.at(-1)).toBe(.18)
+    expect(sizes.some(size => size > .18 && size < .26)).toBe(true)
+  })
+
+  it('goes by the width of the frame, also of a wide and of a rotated key', () => {
+    const name = 'Arrows and right modifiers'
+    expect(named(name).label.fontSize).toBe(.18)
+    expect(named(name, wide(6)).label.fontSize).toBe(.26)
+    const between = named(name, wide(2.5))
+    expect(between.label.fontSize).toBeCloseTo(between.room / between.em, 12)
+    // Turned by 45 degrees, a key of 1u is 1.41u wide.
+    const turned = named('Modifiers', layout => { layout.keys[0] = { ...layout.keys[0], rotation: 45 } })
+    expect(turned.room).toBeCloseTo(Math.SQRT2, 12)
+    expect(turned.label.fontSize).toBe(.26)
+    expect(named('Modifiers').label.fontSize).toBeLessThan(.26)
+  })
+
+  it('keeps a smaller name in the middle of the band', () => {
+    const { label, group } = named('Arrows and right modifiers')
+    expect(label.y - group.bounds.y).toBeCloseTo(.05 + (.26 - .18) / 2, 12)
+    expect(label.x - group.bounds.x).toBeCloseTo(.10, 12)
+  })
 })

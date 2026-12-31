@@ -203,17 +203,28 @@ function showsKeyLegends(layout: KeyboardLayout, settings: ImageExportSettings):
     .some(text => text !== undefined && text.split('\n').some(line => line !== '')))
 }
 
-/** Whether key legends, the layout name or the author are drawn: all three use the Legend Font. */
+function showsGroupNames(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
+  return settings.showGroups && layout.groups.some(group => group.name !== '' && layout.keys.some(key => key.groupId === group.id))
+}
+
+/** Whether key legends, group names, the layout name or the author are drawn: all of them use the Legend Font. */
 export function imageUsesLegendFont(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
-  return showsKeyLegends(layout, settings) || metadataTextForImage(layout.metadata.name, settings.showTitleInImage) !== undefined
+  return showsKeyLegends(layout, settings) || showsGroupNames(layout, settings)
+    || metadataTextForImage(layout.metadata.name, settings.showTitleInImage) !== undefined
     || metadataTextForImage(layout.metadata.author, settings.showAuthorInImage) !== undefined
+}
+
+/** The text drawn in the Legend Font: key legends and group names. */
+export function legendFontText(visual: LayoutVisualModel): string {
+  return [...visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))),
+    ...visual.groups.map(group => group.label?.text ?? '')].join('\n')
 }
 
 export type PngLegendRenderMethod = 'none' | 'embedded-svg' | 'canvas-legend'
 export function pngLegendRenderMethod(layout: KeyboardLayout, settings: ImageExportSettings,
   presetId: string): PngLegendRenderMethod {
-  // Neo Retro draws key legends only; the layout name and the author are in IMAGE_METADATA_SYSTEM_FONT then.
-  if (presetId === 'neo-retro') return showsKeyLegends(layout, settings) ? 'canvas-legend' : 'none'
+  // Neo Retro draws key legends and group names; the layout name and the author are in IMAGE_METADATA_SYSTEM_FONT then.
+  if (presetId === 'neo-retro') return showsKeyLegends(layout, settings) || showsGroupNames(layout, settings) ? 'canvas-legend' : 'none'
   return imageUsesLegendFont(layout, settings) ? 'embedded-svg' : 'none'
 }
 

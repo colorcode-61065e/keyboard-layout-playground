@@ -46,6 +46,8 @@ it('renders rounded rect and label entirely from Pure values', () => {
   expect(Number(label[1])).toBeCloseTo(.55 + .8 * .9 * .24, 12)
   expect(svg).not.toContain('dominant-baseline')
   expect(svg).toContain('Custom name')
+  // Pixel draws the ligatures fi and fl empty.
+  expect(svg).toContain('font-variant-ligatures:none')
   expect(visual).toEqual(before)
 })
 

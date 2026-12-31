@@ -7,11 +7,11 @@ import type { LayoutRenderOptions, LayoutVisualModel } from './types'
 
 export function computeLayoutVisual(layout: KeyboardLayout, options: LayoutRenderOptions = {}): LayoutVisualModel {
   const tokens = options.tokens ?? DEFAULT_RENDER_TOKENS
-  const keyTokens = options.legendFont ? { ...tokens, legend: { ...tokens.legend, ...options.legendFont } } : tokens
-  const groups = computeGroupVisuals(layout, tokens, options)
+  const textTokens = options.legendFont ? { ...tokens, legend: { ...tokens.legend, ...options.legendFont } } : tokens
+  const groups = computeGroupVisuals(layout, textTokens, options)
   const themes = new Map(groups.map(group => [group.groupId, group.keyTheme]))
   return { keys: layout.keys.map(key => {
-    const visual = computeKeyVisual(key, keyTokens,
+    const visual = computeKeyVisual(key, textTokens,
       key.groupId === undefined ? undefined : themes.get(key.groupId))
     return options.showLegends === false ? { ...visual, legends: [] } : visual
   }),

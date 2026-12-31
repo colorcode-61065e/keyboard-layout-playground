@@ -1,4 +1,5 @@
 import type { FontVerticalMetrics } from './textBaseline'
+import type { FontWidths } from './textWidth'
 import type { Bounds } from '../geometry/rect'
 import type { Point } from '../model/geometry'
 import type { LegendPosition, StandardKeycapProfile } from '../model/layout'
@@ -102,6 +103,8 @@ export interface GroupVisualSpec {
   labelInsetX: number
   labelInsetY: number
   labelFontSize: number
+  /** A name too long for its group is drawn smaller, down to this. */
+  labelMinFontSize: number
 }
 export interface RenderTokens {
   baseOutline: OutlineSpec
@@ -118,7 +121,7 @@ export interface RenderTokens {
   stepped: SteppedVisualSpec
   group: GroupVisualSpec
   colors: { standard: string; jewelBase: string; jewelStone: string; legend: string; background: string; group: string; tag: string }
-  legend: FontVerticalMetrics & { verticalOffsetEm?: number; padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
+  legend: FontVerticalMetrics & { verticalOffsetEm?: number; widths?: FontWidths; padding: number; frontHorizontalPadding: number; frontPadding: number; lineHeight: number; fontFamily: string; fontWeight: number; fontStyle: 'normal' }
   // Provisional visual tuning only; never persisted.
   surface: { baseShadowAmount: number; jewelTopLighten: number; stoneFocusX: number; stoneFocusY: number; stoneMidStop: number;
     stoneGradientRadius: number }
@@ -288,6 +291,8 @@ export interface GroupKeyTheme {
 export interface LegendFontRenderSpec extends FontVerticalMetrics {
   /** Visual-only Key Local Y correction, proportional to the rendered font size. */
   verticalOffsetEm?: number
+  /** Left out, those of Arial. */
+  widths?: FontWidths
   fontFamily: string
   fontWeight: number
   fontStyle: 'normal'

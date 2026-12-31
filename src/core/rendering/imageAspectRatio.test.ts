@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
-import { createDefaultKey, createDefaultLayout } from '../model/defaults'
+import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../model/defaults'
 import { computePngRasterBounds, contentBoundsForCorners, createInitialImageExportSettings, finalizeImageBounds, IMAGE_METADATA_TOKENS,
   imageSettingsIdentity, imageUsesLegendFont, metadataTextColor, PNG_DPIS, pngPixelsPerU } from './imageExport'
 import { contrastRatio } from './color'
@@ -102,4 +102,18 @@ it('needs the Legend Font for a layout name or an author alone, not for blank on
   layout.metadata.author = 'kiyu'
   expect(imageUsesLegendFont(layout, settings)).toBe(true)
   expect(imageUsesLegendFont(layout, { ...settings, showAuthorInImage: false })).toBe(false)
+})
+
+it('needs the Legend Font for the name of a group that is drawn', () => {
+  const layout = createDefaultLayout({ name: '' })
+  layout.keys = [createDefaultKey({ id: 'k', position: { x: 0, y: 0 }, primary: { width: 1, height: 1 } })]
+  layout.groups = [createDefaultGroup('g', 'Fn')]
+  const settings = { ...createInitialImageExportSettings(layout), showGroups: true, showLegends: false }
+  // Without a key the group is not drawn.
+  expect(imageUsesLegendFont(layout, settings)).toBe(false)
+  layout.keys[0].groupId = 'g'
+  expect(imageUsesLegendFont(layout, settings)).toBe(true)
+  expect(imageUsesLegendFont(layout, { ...settings, showGroups: false })).toBe(false)
+  layout.groups[0].name = ''
+  expect(imageUsesLegendFont(layout, settings)).toBe(false)
 })

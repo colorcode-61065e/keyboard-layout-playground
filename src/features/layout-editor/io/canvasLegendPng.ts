@@ -1,7 +1,8 @@
 import type { Bounds } from '../../../core/geometry/rect'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { IMAGE_METADATA_SYSTEM_FONT, pngDimensionsWithinProductLimit, pngPixelsPerU, preliminaryPngBounds, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+import { IMAGE_METADATA_SYSTEM_FONT, legendFontText, pngDimensionsWithinProductLimit, pngPixelsPerU, preliminaryPngBounds, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
+import { hangingBaselineShift } from '../../../core/rendering/textBaseline'
 import type { KeyVisualModel, LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
@@ -98,6 +99,20 @@ export function measureCanvasLegendBounds(visual: LayoutVisualModel, pixelsPerU:
 
 export function paintCanvasLegends(context: CanvasRenderingContext2D, visual: LayoutVisualModel,
   bounds: Bounds, pixelsPerU: number) {
+  // The names of the groups are below the legends, as in the SVG.
+  for (const { label } of visual.groups) {
+    if (!label) continue
+    context.save()
+    context.fillStyle = label.color
+    context.font = fontCss(label.fontSize * pixelsPerU, label.fontFamily, label.fontWeight, label.fontStyle)
+    context.fontKerning = 'normal'
+    context.direction = 'ltr'
+    context.textAlign = canvasAlign(label.textAnchor)
+    context.textBaseline = 'alphabetic'
+    context.fillText(label.text, (label.x - bounds.minX) * pixelsPerU,
+      (label.y - bounds.minY + hangingBaselineShift(label.fontMetrics, label.fontSize)) * pixelsPerU)
+    context.restore()
+  }
   for (const key of visual.keys) for (const legend of key.legends) {
     context.save()
     context.translate((key.position.x - bounds.minX) * pixelsPerU, (key.position.y - bounds.minY) * pixelsPerU)
@@ -130,7 +145,7 @@ async function loadCanvasFace(preset: LegendFontPreset, visual: LayoutVisualMode
   if (!fontSet || typeof fontSet.load !== 'function') {
     throw failure('image.font_load_failed', 'CSS Font Loading API is unavailable.', 'font')
   }
-  const text = visual.keys.flatMap(key => key.legends.flatMap(legend => legend.lines.map(line => line.text))).join('')
+  const text = legendFontText(visual)
   // Load only the CSS-connected target face. The Canvas font retains its fallback stack below.
   const descriptor = fontCss(32, `"${preset.cssFamily}"`, preset.fontWeight, preset.fontStyle)
   let faces: FontFace[]
@@ -177,7 +192,7 @@ export async function generateCanvasLegendPng(layout: KeyboardLayout, settings: 
   const preliminary = preliminaryPngBounds(prepared, size)
   if (!preliminary) throw failure('image.invalid_resolution', 'PNG resolution or preliminary dimensions are invalid.', 'resolution')
   const pixelsPerU = dpi === undefined ? preliminary.width / (preliminary.viewBox.maxX - preliminary.viewBox.minX) : pngPixelsPerU(dpi)
-  if (!prepared.hasLegendText) throw failure('image.serialize_failed', 'Canvas Legend PNG requires visible key legend text.')
+  if (!prepared.hasLegendText && !prepared.hasGroupText) throw failure('image.serialize_failed', 'Canvas Legend PNG requires visible key legends or group names.')
   const loadedFace = await loadCanvasFace(preset, prepared.visual, timeoutMs,
     options.fontSet ?? document.fonts, options.signal)
   const createCanvas = options.createCanvas ?? (() => document.createElement('canvas'))

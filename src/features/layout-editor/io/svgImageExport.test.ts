@@ -103,6 +103,20 @@ describe('image export measurement', () => {
     expect(result.bounds.artwork).toEqual(await plainBounds())
   })
 
+  it('counts a group name past the sides of its frame, but not the box of its font above and below the frame', async () => {
+    const layout = layoutWithLegend(MARK)
+    layout.groups.push({ id: 'g', name: 'Group', color: '#C9B5DD' })
+    layout.keys[0].groupId = 'g'
+    const boundsWith = async (box: Box) => {
+      pick = element => element.matches('[data-group-name]') ? box : undefined
+      return (await generateSvgImage(layout, createInitialImageExportSettings(layout),
+        legendFontExternalRenderSpec(resolveLegendFontPreset('neutral')))).bounds.artwork
+    }
+    const inside = await boundsWith(UNIT)
+    expect(await boundsWith({ x: 0, y: -3, width: 1, height: 9 })).toEqual(inside)
+    expect(await boundsWith({ x: 0, y: -3, width: 5, height: 9 })).toEqual({ ...inside, maxX: 5 })
+  })
+
   it('keeps a stroked element with no height inside the bounds, stroke included', async () => {
     let strokeWidth = Number.NaN
     let target: Element | undefined

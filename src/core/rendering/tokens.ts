@@ -6,7 +6,7 @@ function profile(capInset: number, topInset: number, outerRadius: number, topRad
   return { capInset, topInsetX: topInset, topInsetY: topInset, outerRadius, topRadius, surface,
     surfaceRelief, rowMode, topShiftY: 0 }
 }
-/** The font of legends without a preset, of group names and of other texts that take no preset. The metrics are those of Arial. */
+/** The font of legends and group names without a preset, and of other texts that take no preset. The metrics are those of Arial. */
 export const DEFAULT_LEGEND_FONT: LegendFontRenderSpec = Object.freeze({ fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
   ascentEm: 1854 / 2048, descentEm: 434 / 2048 })
 export const DEFAULT_RENDER_TOKENS = {
@@ -43,9 +43,9 @@ export const DEFAULT_RENDER_TOKENS = {
     highlightStrength: .12, highlightWidth: .010 },
   lckConcavity: { shadowStrength: .14, highlightStrength: .12, innerStrengthRatio: .45, spread: .50 },
   stepped: { depthX: .010, depthY: .020, wallShadowStrength: .14 },
-  group: { paddingX: .10, paddingTop: .26, paddingBottom: .10, cornerRadius: .08,
-    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .06, labelInsetY: .05,
-    labelFontSize: .18 },
+  group: { paddingX: .10, paddingTop: .32, paddingBottom: .10, cornerRadius: .08,
+    strokeWidth: .015, strokeOpacity: .65, labelInsetX: .10, labelInsetY: .05,
+    labelFontSize: .26, labelMinFontSize: .18 },
   colors: { standard: '#F5F3ED', jewelBase: '#303034', jewelStone: '#8A63A8', legend: '#000000',
     background: '#E8E8E8', group: '#C9B5DD', tag: '#FFFFFF' },
   legend: { ...DEFAULT_LEGEND_FONT, padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1 },
