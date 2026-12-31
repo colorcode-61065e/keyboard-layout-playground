@@ -46,9 +46,16 @@ it('renders rounded rect and label entirely from Pure values', () => {
   expect(Number(label[1])).toBeCloseTo(.55 + .8 * .9 * .24, 12)
   expect(svg).not.toContain('dominant-baseline')
   expect(svg).toContain('Custom name')
-  // Pixel draws the ligatures fi and fl empty.
-  expect(svg).toContain('font-variant-ligatures:none')
+  expect(svg).toMatch(/<text data-group-name=""[^>]+font-variant="none"[^>]+font-variant-ligatures:none/)
   expect(visual).toEqual(before)
+})
+
+it('sets every text without ligatures, some of which are empty in Pixel', () => {
+  const svg = renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(cases.horizontal.layout)} resourceNamespace="literal" />)
+  const texts = svg.match(/<text [^>]+>/g)!
+  expect(texts.some(text => text.includes('data-legend-position'))).toBe(true)
+  expect(texts.some(text => text.includes('data-group-name'))).toBe(true)
+  for (const text of texts) expect(text).toMatch(/ font-variant="none" .*font-variant-ligatures:none/)
 })
 
 it('uses the Pure-resolved Group Text Color for both name and member Legends', () => {

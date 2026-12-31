@@ -231,6 +231,8 @@ describe('image export measurement', () => {
       for (const { text } of [title, author]) {
         expect([text.getAttribute('font-family'), text.getAttribute('font-weight'), text.getAttribute('fill')])
           .toEqual(['"にくまるフォント", "Noto Sans JP", sans-serif', '800', color])
+        // Both ways of saying it, for programs that read only one of them.
+        expect([text.getAttribute('font-variant'), text.getAttribute('style')]).toEqual(['none', expect.stringMatching(/font-variant-ligatures: ?none/)])
       }
     }
   })

@@ -11,6 +11,7 @@ import type { LayoutVisualModel } from '../../../core/rendering/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { TextPixels } from '../../../core/rendering/textBaseline'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { LITERAL_TEXT } from '../rendering/literalText'
 import { imageTextPixels } from '../rendering/textPixels'
 import { ImageExportFailure } from './imageExportFailure'
 import type { DeskPictures } from './deskPictures'
@@ -72,8 +73,8 @@ function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y 
   const { ascent, lineHeight } = IMAGE_METADATA_TOKENS
   return <text data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
     fontSize={fontSize} fontFamily={font.fontFamily} fontWeight={font.fontWeight}
-    fontStyle={font.fontStyle} xmlSpace="preserve"
-    style={{ whiteSpace: 'pre', fontSynthesis: 'none' }}>
+    fontStyle={font.fontStyle} {...LITERAL_TEXT}
+    style={{ ...LITERAL_TEXT.style, fontSynthesis: 'none' }}>
     {imageTextLines(text).map((line, index) => <tspan key={index} x={x} y={y + (ascent + index * lineHeight) * fontSize}>{line}</tspan>)}
   </text>
 }
