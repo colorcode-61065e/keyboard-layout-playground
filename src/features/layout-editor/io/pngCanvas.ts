@@ -21,10 +21,10 @@ function encodeCanvas(canvas: HTMLCanvasElement): Promise<Blob> {
   })
 }
 
-/** The canvas as a PNG file that states `dpi`, the resolution the canvas was drawn at. */
-export async function canvasToPngBlob(canvas: HTMLCanvasElement, dpi: PngDpi): Promise<Blob> {
+/** The canvas as a PNG file that states `dpi`, the resolution the canvas was drawn at, or none. */
+export async function canvasToPngBlob(canvas: HTMLCanvasElement, dpi: PngDpi | undefined): Promise<Blob> {
   const encoded = await encodeCanvas(canvas)
-  const png = withPngPixelsPerMetre(new Uint8Array(await encoded.arrayBuffer()), pngPixelsPerMetre(dpi))
+  const png = withPngPixelsPerMetre(new Uint8Array(await encoded.arrayBuffer()), dpi && pngPixelsPerMetre(dpi))
   if (!png) throw new ImageExportFailure([issue('Canvas returned data that is not a complete PNG.')])
   return new Blob([png], { type: 'image/png' })
 }

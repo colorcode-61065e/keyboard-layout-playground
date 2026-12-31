@@ -137,6 +137,7 @@ export const issue = {
       imagePngSizeLimit: 'The PNG size {{width}} × {{height}} px is over the limit (longest side {{maxLongEdge}} px, {{maxPixels}} pixels in all). Choose a lower resolution or SVG.',
       imageMeasurementFailed: 'The image could not be made.',
       imageInvalidBounds: 'The measured image bounds or output dimensions are invalid.',
+      imageCodeLoadFailed: 'What makes the image could not be loaded. The connection may have dropped, or the site may have been updated. Try again. If that does not help, save your layout as KLP TOML, then reload the page.',
       imageSerializeFailed: 'The image could not be made.',
       imageDecodeFailed: 'The image could not be made.',
     },

@@ -11,7 +11,7 @@ import type { PrintLayout, PrintLayoutInput, PrintLayoutResult } from '../../../
 import { printPageMarks } from '../../../core/print/pageMarks'
 import { writePdf } from '../../../core/print/pdfDocument'
 import type { PdfImage, PdfPage } from '../../../core/print/pdfDocument'
-import { finalizeImageBounds, INITIAL_IMAGE_CASE, pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
+import { finalizeImageBounds, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, pngLegendRenderMethod, prepareImageExport } from '../../../core/rendering/imageExport'
 import type { ImageExportIssue, ImageExportSettings } from '../../../core/rendering/imageExport'
 import { uToMm } from '../../../core/units/measurement'
 import { legendFontRenderSpec } from '../../../shared/legend-fonts/registry'
@@ -65,7 +65,7 @@ function boundsToMm({ minX, minY, maxX, maxY }: Bounds, margin = 0): Bounds {
 /** The image settings as a print uses them: padding only for a background, no aspect ratio, and the name goes under the artwork, not into it. */
 export function printImageSettings(settings: ImageExportSettings): ImageExportSettings {
   return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false,
-    aspectRatio: 'auto', case: INITIAL_IMAGE_CASE }
+    aspectRatio: 'auto', case: INITIAL_IMAGE_CASE, desk: INITIAL_IMAGE_DESK }
 }
 
 /** `settings.background` 'transparent' leaves the paper white; 'document' colours the artwork's rectangle and 1u around it. */

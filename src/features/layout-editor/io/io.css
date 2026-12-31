@@ -91,6 +91,8 @@
 .image-case-fields { display: grid; gap: 8px; min-width: 0; margin: 0 0 12px 37px; }
 .image-case-fields .image-export-help { margin: 0; }
 .image-case-fields .inspector-color-field { margin-top: 0; }
+/* Two in a row where four sizes do not fit. */
+@media (max-width: 600px) { .document-dialog .image-desk-mat .choice-options { display: grid; grid-template-columns: 1fr 1fr; } }
 .image-case-tag-name { min-width: 0; overflow-wrap: anywhere; }
 .image-case-fields .entity-dot { flex: 0 0 auto; }
 .image-case-color-reset { justify-self: start; }

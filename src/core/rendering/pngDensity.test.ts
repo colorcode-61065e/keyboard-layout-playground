@@ -33,3 +33,8 @@ it('gives nothing for bytes that are not a PNG, or one cut before its image data
   expect(withPngPixelsPerMetre(new TextEncoder().encode('not a PNG file at all'), 5906)).toBeUndefined()
   for (const length of [8, 20, IHDR_END, IHDR_END + 6]) expect(withPngPixelsPerMetre(TINY_PNG.subarray(0, length), 5906)).toBeUndefined()
 })
+
+it('states no resolution when none is given, not even the one an encoder wrote', () => {
+  const stated = withPngPixelsPerMetre(TINY_PNG, 5906)!
+  expect(types(withPngPixelsPerMetre(stated, undefined)!)).toEqual(['IHDR', 'IDAT', 'IEND'])
+})

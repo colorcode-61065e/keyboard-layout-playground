@@ -145,6 +145,7 @@ export const IMAGE_ISSUE_DESCRIPTORS = {
   'image.png_size_limit': { key: 'issue.known.imagePngSizeLimit', required: ['width', 'height', 'maxLongEdge', 'maxPixels'] },
   'image.measurement_failed': { key: 'issue.known.imageMeasurementFailed' },
   'image.invalid_bounds': { key: 'issue.known.imageInvalidBounds' },
+  'image.code_load_failed': { key: 'issue.known.imageCodeLoadFailed' },
   'image.serialize_failed': { key: 'issue.known.imageSerializeFailed' },
   'image.decode_failed': { key: 'issue.known.imageDecodeFailed' },
 } as const satisfies Record<Exclude<ImageExportIssueCode, 'image.font_unsupported_png'>, IssueDescriptor> &

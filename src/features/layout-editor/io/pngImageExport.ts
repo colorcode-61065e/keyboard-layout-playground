@@ -1,12 +1,13 @@
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { computePngRasterBounds, IMAGE_METADATA_SYSTEM_FONT, imageTextLines, pngDimensionsWithinProductLimit,
-  pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, prepareImageExport } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
+import { IMAGE_METADATA_SYSTEM_FONT, imageTextLines, pngDimensionsWithinProductLimit,
+  pngLegendRenderMethod, PNG_MAX_LONG_EDGE, PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport } from '../../../core/rendering/imageExport'
+import type { ImageExportIssue, ImageExportParts, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import { legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { codepointsOf, formatUnicodeRange, legendFontFaceCss, legendFontFilesFor, legendFontSliceSet } from '../../../shared/legend-fonts/slices'
 import type { LegendFontSliceFile } from '../../../shared/legend-fonts/slices'
+import { loadImageParts } from './imageExportParts'
 import { generateSvgImage, ImageExportFailure } from './svgImageExport'
 import type { SvgImageExportResult } from './svgImageExport'
 import { generateCanvasLegendPng } from './canvasLegendPng'
@@ -15,7 +16,8 @@ import { canvasToPngBlob } from './pngCanvas'
 export { canvasToPngBlob } from './pngCanvas'
 
 export interface PngImageExportResult extends Omit<SvgImageExportResult, 'svgText'> {
-  readonly dpi: PngDpi
+  /** Not with a desk, whose PNG states no resolution. */
+  readonly dpi?: PngDpi
   readonly mimeType: 'image/png'
 }
 
@@ -130,11 +132,11 @@ export async function embeddedFontCss(preset: LegendFontPreset, text: string, ti
 }
 
 export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportSettings, preset: LegendFontPreset,
-  dpi: PngDpi) {
+  size: PngSize, parts?: ImageExportParts) {
   const font = legendFontRenderSpec(preset)
-  const prepared = prepareImageExport(structuredClone(layout), settings, font)
+  const prepared = prepareImageExport(structuredClone(layout), settings, font, parts)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
-  const preliminary = computePngRasterBounds(prepared.knownBounds, settings.padding, dpi, settings.aspectRatio)
+  const preliminary = preliminaryPngBounds(prepared, size)
   if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution',
     'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
   if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([
@@ -151,7 +153,7 @@ export function preflightPngImage(layout: KeyboardLayout, settings: ImageExportS
 }
 
 export async function generatePngImage(layout: KeyboardLayout, settings: ImageExportSettings,
-  preset: LegendFontPreset, dpi: PngDpi,
+  preset: LegendFontPreset, size: PngSize,
   options: { readonly timeoutMs?: number; readonly signal?: AbortSignal;
     readonly generateSvg?: typeof generateSvgImage; readonly createImage?: () => HTMLImageElement;
     readonly createCanvas?: () => HTMLCanvasElement; readonly createObjectUrl?: (blob: Blob) => string;
@@ -159,9 +161,11 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
     readonly generateCanvasLegend?: typeof generateCanvasLegendPng } = {}): Promise<PngImageExportResult> {
   checkAbort(options.signal)
   const timeoutMs = options.timeoutMs ?? 10000
-  const { font, usesLegendFont, renderMethod, legendText } = preflightPngImage(layout, settings, preset, dpi)
+  const dpi = typeof size === 'number' ? size : undefined
+  const { font, usesLegendFont, renderMethod, legendText } = preflightPngImage(layout, settings, preset, size, await loadImageParts(settings))
+  checkAbort(options.signal)
   if (renderMethod === 'canvas-legend') {
-    return (options.generateCanvasLegend ?? generateCanvasLegendPng)(layout, settings, preset, dpi, {
+    return (options.generateCanvasLegend ?? generateCanvasLegendPng)(layout, settings, preset, size, {
       timeoutMs, signal: options.signal, generateSvg: options.generateSvg, createImage: options.createImage,
       createCanvas: options.createCanvas, createObjectUrl: options.createObjectUrl, revokeObjectUrl: options.revokeObjectUrl,
     })
@@ -170,7 +174,7 @@ export async function generatePngImage(layout: KeyboardLayout, settings: ImageEx
   if (usesLegendFont) embeddedStyle = await embeddedFontCss(preset, legendText, timeoutMs, options.signal)
   checkAbort(options.signal)
   const svg = await (options.generateSvg ?? generateSvgImage)(layout, settings, font, { embeddedStyle, fontTimeoutMs: timeoutMs,
-    pngDpi: dpi, signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed',
+    ...(typeof size === 'number' ? { pngDpi: size } : { pngWidth: size.width }), signal: options.signal, fontLoadFailureCode: 'image.font_decode_failed',
     ...(preset.canEmbedInSvg ? {} : { metadataFont: IMAGE_METADATA_SYSTEM_FONT }) })
   let pngUrl: string | undefined
   try {

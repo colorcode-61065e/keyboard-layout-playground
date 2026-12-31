@@ -29,9 +29,9 @@ function physChunk(pixelsPerMetre: number): Uint8Array {
 /**
  * The same PNG saying how many pixels make a metre, so that it is placed and printed at its real size.
  * The pHYs chunk goes right after IHDR, in place of any the encoder wrote; every other byte stays.
- * Undefined when the bytes are not a PNG with its header and image data.
+ * Without `pixelsPerMetre` the file says nothing about it. Undefined when the bytes are not a PNG with its header and image data.
  */
-export function withPngPixelsPerMetre(png: Uint8Array, pixelsPerMetre: number): Uint8Array<ArrayBuffer> | undefined {
+export function withPngPixelsPerMetre(png: Uint8Array, pixelsPerMetre: number | undefined): Uint8Array<ArrayBuffer> | undefined {
   if (SIGNATURE.some((byte, index) => png[index] !== byte)) return undefined
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength)
   const parts: Uint8Array[] = [png.subarray(0, SIGNATURE.length)]
@@ -45,7 +45,7 @@ export function withPngPixelsPerMetre(png: Uint8Array, pixelsPerMetre: number): 
     // pHYs is only allowed before the image data: from there on the file is copied as it is.
     if (type === 'IDAT') break
     if (type !== 'pHYs') parts.push(png.subarray(offset, end))
-    if (first) parts.push(physChunk(pixelsPerMetre))
+    if (first && pixelsPerMetre !== undefined) parts.push(physChunk(pixelsPerMetre))
     offset = end
   }
   parts.push(png.subarray(offset))

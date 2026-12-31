@@ -1,13 +1,12 @@
-import type { Bounds } from '../geometry/rect'
 import { convexGap, convexHull, insideConvex } from '../geometry/convexGap'
 import { keyWorldVertices } from '../geometry/selection'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
 import type { Point } from '../model/geometry'
 import type { KeyboardLayout } from '../model/layout'
-import { contrastRatio, mixColor } from './color'
+import { mixColor } from './color'
 import { computeRoundedOutlines, outlinePath } from './roundedOutline'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
-import type { CaseVisual, KeyVisualModel } from './types'
+import type { CaseVisual } from './types'
 
 /** In u, unless it says otherwise. */
 export const CASE_TOKENS = Object.freeze({
@@ -28,12 +27,6 @@ export const CASE_TOKENS = Object.freeze({
   reach: 1,
   /** Width of the lit and the shaded edge. */
   edge: .025,
-  /** How far the colour of the keys is mixed with black; the later ones where it would melt into the background. */
-  darken: [.18, .24, .3, .36] as const,
-  /** How far it is mixed with white instead, on a background as dark as itself. */
-  lighten: [.12, .18, .24, .32] as const,
-  /** The least contrast between the case and the background (WCAG ratio). */
-  minimumContrast: 1.3,
   plateDarken: .14,
   highlight: .35,
   shade: .3,
@@ -221,28 +214,6 @@ export function caseShapes(layout: Pick<KeyboardLayout, 'keys' | 'tags'>, select
   })
 }
 
-/** The colour most keys are drawn in, of the first key on a tie. A JEWEL key counts with its base. */
-export function mostCommonKeyColor(keys: readonly KeyVisualModel[]): string {
-  const counts = new Map<string, number>()
-  for (const { body } of keys) {
-    const color = (body.kind === 'jewel' ? body.baseColor : body.topColor).value.toUpperCase()
-    counts.set(color, (counts.get(color) ?? 0) + 1)
-  }
-  let best: string = DEFAULT_RENDER_TOKENS.colors.standard, most = 0
-  for (const [color, count] of counts) if (count > most) { best = color; most = count }
-  return best
-}
-
-/** A little darker than the keys. Where that looks like the background: darker still, or lighter on a dark one. */
-export function automaticCaseColor(keys: readonly KeyVisualModel[], background?: string): string {
-  const key = mostCommonKeyColor(keys)
-  const { darken, lighten, minimumContrast } = CASE_TOKENS
-  const candidates = [...darken.map(amount => mixColor(key, '#000000', amount)), ...lighten.map(amount => mixColor(key, '#FFFFFF', amount))]
-  if (background === undefined) return candidates[0]
-  return candidates.find(color => contrastRatio(color, background) >= minimumContrast)
-    ?? candidates.reduce((best, color) => contrastRatio(color, background) > contrastRatio(best, background) ? color : best)
-}
-
 export function computeCaseVisuals(layout: Pick<KeyboardLayout, 'keys' | 'tags'>, selection: CaseSelection, color: string): CaseVisual[] {
   const { bezel, plateMargin, reach, edge, plateDarken, highlight, shade } = CASE_TOKENS
   const plate = mixColor(color, '#000000', plateDarken)
@@ -258,10 +229,4 @@ export function computeCaseVisuals(layout: Pick<KeyboardLayout, 'keys' | 'tags'>
     return { bounds: outer.bounds, body: level(outlinePath(outer), outlinePath(face), color, 1),
       plate: level(outlinePath(hollow), outlinePath(floor), plate, -1) }
   })
-}
-
-export function caseBounds(cases: readonly CaseVisual[]): Bounds | undefined {
-  if (!cases.length) return undefined
-  return { minX: Math.min(...cases.map(item => item.bounds.minX)), minY: Math.min(...cases.map(item => item.bounds.minY)),
-    maxX: Math.max(...cases.map(item => item.bounds.maxX)), maxY: Math.max(...cases.map(item => item.bounds.maxY)) }
 }

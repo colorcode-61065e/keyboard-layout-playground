@@ -70,6 +70,7 @@ describe('image export measurement', () => {
     const proto = window.SVGElement.prototype as unknown as Record<string, unknown>
     delete proto.getBBox
     delete proto.getCTM
+    delete proto.getComputedTextLength
     delete (window.HTMLImageElement.prototype as unknown as Record<string, unknown>).decode
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -245,6 +246,31 @@ describe('image export measurement', () => {
     expect(framed.svgText).not.toMatch(/<(filter|pattern|image|script|foreignObject)/)
     const again = await generateSvgImage(layout, { ...settings, case: { show: true, range: 'auto', tagIds: [] } }, font)
     expect(again.svgText).toBe(framed.svgText)
+  })
+
+  it('draws a desk from its own numbers, in its order and without filters, patterns or images', async () => {
+    pick = () => undefined
+    ;(window.SVGElement.prototype as unknown as Record<string, unknown>).getComputedTextLength = () => 1
+    const layout = layoutWithLegend(MARK)
+    layout.metadata.name = 'Name'
+    layout.metadata.author = 'Author'
+    const font = legendFontExternalRenderSpec(resolveLegendFontPreset('neutral'))
+    const settings: ImageExportSettings = { ...createInitialImageExportSettings(layout), padding: 7, background: 'transparent', showTitleInImage: true, showAuthorInImage: true,
+      case: { show: true, range: 'auto', tagIds: [] }, desk: { show: true, color: 'wood', mat: '600x300', mouse: true, aspectRatio: '16:9' } }
+    const result = await generateSvgImage(layout, settings, font)
+    const places = ['data-desk="wood"', 'data-desk-shadow="name"', 'data-export-metadata="title"', 'data-export-metadata="author"', 'data-desk-shadow="mat"', 'data-desk-mat',
+      'data-desk-stitching', 'data-desk-shadow="keyboard"', 'data-layer="cases"', 'data-layer="case-light"', 'data-layer="bodies"', 'data-layer="legends"', 'data-desk-shadow="mouse"'].map(mark => result.svgText.indexOf(mark))
+    expect(places.every(place => place > 0)).toBe(true)
+    expect(places).toEqual(places.toSorted((a, b) => a - b))
+    expect(result.svgText).not.toMatch(/<(filter|pattern|image|script|foreignObject)/)
+    expect(result.svgText).not.toContain('data-export-background')
+    expect((await generateSvgImage(layout, settings, font)).svgText).toBe(result.svgText)
+    // Measured far larger than it is, a legend moves the edges of a plain image only.
+    pick = legendText({ x: -50, y: -50, width: 100, height: 100 })
+    expect((await generateSvgImage(layout, settings, font)).bounds.viewBox).toEqual(result.bounds.viewBox)
+    pick = () => undefined
+    expect(await generateSvgImage(layout, { ...settings, desk: { ...settings.desk!, mat: '800x400' } }, font, { pngWidth: 2560 }))
+      .toMatchObject({ bounds: { width: 2560, height: 1440 } })
   })
 
   it('writes the final svg size and viewBox without float noise', async () => {

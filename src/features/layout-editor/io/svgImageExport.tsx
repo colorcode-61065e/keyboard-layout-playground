@@ -2,14 +2,19 @@
 import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import type { Bounds } from '../../../core/geometry/rect'
-import { computePngRasterBounds, contentBoundsForCorners, finalizeImageBounds, pngDimensionsWithinProductLimit,
+import { computeDeskPngBounds, computePngRasterBounds, contentBoundsForCorners, finalizeImageBounds, pngDimensionsWithinProductLimit,
   IMAGE_METADATA_TOKENS, imageTextLines, imageViewBoxAttribute, measurementImageBounds, PNG_MAX_LONG_EDGE,
-  PNG_MAX_PIXELS, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
-import type { ImageExportIssue, ImageExportSettings, PngDpi } from '../../../core/rendering/imageExport'
+  PNG_MAX_PIXELS, preliminaryPngBounds, prepareImageExport, unionBounds } from '../../../core/rendering/imageExport'
+import type { DeskPngWidth, ImageExportIssue, ImageExportSettings, PngDpi, PngSize } from '../../../core/rendering/imageExport'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import type { LayoutVisualModel } from '../../../core/rendering/types'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { ImageExportFailure } from './imageExportFailure'
+import { loadImageParts } from './imageExportParts'
+import type { LoadedImageParts } from './imageExportParts'
+
+export { ImageExportFailure } from './imageExportFailure'
 
 export interface SvgImageExportResult {
   readonly blob: Blob
@@ -20,15 +25,6 @@ export interface SvgImageExportResult {
   readonly drawnBounds?: readonly Bounds[]
   readonly hasText: boolean
   readonly issues: readonly ImageExportIssue[]
-}
-
-export class ImageExportFailure extends Error {
-  readonly issues: readonly ImageExportIssue[]
-  constructor(issues: readonly ImageExportIssue[]) {
-    super(issues[0]?.message ?? 'Image export failed.')
-    this.name = 'ImageExportFailure'
-    this.issues = issues
-  }
 }
 
 let measurementGeneration = 0
@@ -42,6 +38,8 @@ export interface ExportMetadataBlock {
   readonly textAnchor: 'start' | 'end'
   readonly localBounds: Bounds
   readonly bounds: Bounds
+  /** Below 1 where the text is longer than the desk mat. */
+  readonly scale?: number
 }
 
 export interface ExportMetadataBlocks {
@@ -61,12 +59,12 @@ function rootStyle(width: number, height: number): React.CSSProperties {
     overflow: 'visible', opacity: 0, pointerEvents: 'none' }
 }
 
-function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0 }: {
-  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number
+function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y = 0, id }: {
+  role: 'title' | 'author'; text: string; font: LegendFontRenderSpec; color?: string; fontSize: number; textAnchor: 'start' | 'end'; x?: number; y?: number; id?: string
 }) {
   // On the alphabetic baseline: where "central" is depends on the font, and on how the browser reads it.
   const { ascent, lineHeight } = IMAGE_METADATA_TOKENS
-  return <text data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
+  return <text id={id} data-export-metadata={role} x={x} textAnchor={textAnchor} fill={color}
     fontSize={fontSize} fontFamily={font.fontFamily} fontWeight={font.fontWeight}
     fontStyle={font.fontStyle} xmlSpace="preserve"
     style={{ whiteSpace: 'pre', fontSynthesis: 'none' }}>
@@ -74,7 +72,7 @@ function MetadataText({ role, text, font, color, fontSize, textAnchor, x = 0, y 
   </text>
 }
 
-function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual }: {
+function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, embeddedStyle, metadataLayout, finalVisual, deskVisual }: {
   prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>
   metadataFont: LegendFontRenderSpec
   resourceNamespace: string
@@ -82,29 +80,42 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
   embeddedStyle?: string
   metadataLayout?: ExportMetadataBlocks
   finalVisual?: LayoutVisualModel
+  deskVisual?: LoadedImageParts['deskVisual']
 }) {
   const box = bounds?.viewBox
   const color = prepared.metadataColor
   // Without final bounds this is the measurement SVG: the same px/u as the export, so text
   // is laid out at the size it is drawn (see measurementImageBounds).
   const measurement = bounds ? undefined : measurementImageBounds(prepared.formalBounds)
+  // Without them, the texts are measured at the origin.
+  const place = (block?: ExportMetadataBlock) => block && `translate(${block.x} ${block.y})${block.scale === undefined ? '' : ` scale(${block.scale})`}`
+  // Known from its own numbers, the desk is left out of the measurement.
+  const scene = bounds && prepared.desk
+  const Desk = scene && deskVisual
+  const { titleFontSize, authorFontSize } = prepared.desk ?? IMAGE_METADATA_TOKENS
+  const name = (role: 'title' | 'author', text: string | undefined, block?: ExportMetadataBlock) => {
+    if (!text) return null
+    const id = `${resourceNamespace}-desk-${role}`
+    // On the desk its shadow is the same text again, in black: so the colour is not the text's own.
+    const drawn = <MetadataText role={role} text={text} font={font} color={Desk ? undefined : color} id={Desk ? id : undefined}
+      fontSize={role === 'title' ? titleFontSize : authorFontSize} textAnchor={role === 'title' ? 'start' : 'end'} />
+    return block ? <g transform={place(block)}>{Desk ? <><Desk.DeskNameShadow textId={id} /><g fill={color}>{drawn}</g></> : drawn}</g> : drawn
+  }
+  const names = <>{name('title', prepared.titleText, metadataLayout?.title)}{name('author', prepared.authorText, metadataLayout?.author)}</>
   return <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"
     {...(bounds ? { width: bounds.width, height: bounds.height, viewBox: imageViewBoxAttribute(box!) }
       : { width: measurement!.width, height: measurement!.height, viewBox: measurement!.viewBox })}
     style={measurement ? rootStyle(measurement.width, measurement.height) : undefined}>
     {embeddedStyle && <style>{embeddedStyle}</style>}
-    {bounds && prepared.settings.background === 'document' && <rect data-export-background=""
+    {bounds && !Desk && prepared.settings.background === 'document' && <rect data-export-background=""
       x={box!.minX} y={box!.minY} width={box!.maxX - box!.minX} height={box!.maxY - box!.minY}
       fill={prepared.visual.background.value} />}
-    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace} /></g>
-    {prepared.titleText && (metadataLayout?.title
-      ? <g transform={`translate(${metadataLayout.title.x} ${metadataLayout.title.y})`}><MetadataText role="title"
-        text={prepared.titleText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.titleFontSize} textAnchor="start" /></g>
-      : <MetadataText role="title" text={prepared.titleText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.titleFontSize} textAnchor="start" />)}
-    {prepared.authorText && (metadataLayout?.author
-      ? <g transform={`translate(${metadataLayout.author.x} ${metadataLayout.author.y})`}><MetadataText role="author"
-        text={prepared.authorText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.authorFontSize} textAnchor="end" /></g>
-      : <MetadataText role="author" text={prepared.authorText} font={font} color={color} fontSize={IMAGE_METADATA_TOKENS.authorFontSize} textAnchor="end" />)}
+    {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} />{names}
+      <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
+    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
+      onCases={Desk && prepared.visual.cases ? <Desk.CaseLight cases={prepared.visual.cases} namespace={resourceNamespace} /> : undefined} /></g>
+    {!Desk && names}
+    {Desk && scene.mouse && <Desk.DeskMouse mouse={scene.mouse} namespace={resourceNamespace} />}
   </svg>
 }
 
@@ -206,18 +217,30 @@ function measureMetadataProbe(svg: SVGSVGElement, role: 'title' | 'author', font
 }
 
 function computeMetadataLayout(svg: SVGSVGElement, artwork: Bounds,
-  prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>): ExportMetadataLayout {
-  const titleLocal = prepared.titleText ? measureMetadataProbe(svg, 'title', IMAGE_METADATA_TOKENS.titleFontSize) : undefined
-  const authorLocal = prepared.authorText ? measureMetadataProbe(svg, 'author', IMAGE_METADATA_TOKENS.authorFontSize) : undefined
+  prepared: Extract<ReturnType<typeof prepareImageExport>, { visual: unknown }>, deskScene: LoadedImageParts['deskScene']): ExportMetadataLayout {
+  const { titleFontSize, authorFontSize } = prepared.desk ?? IMAGE_METADATA_TOKENS
+  const titleLocal = prepared.titleText ? measureMetadataProbe(svg, 'title', titleFontSize) : undefined
+  const authorLocal = prepared.authorText ? measureMetadataProbe(svg, 'author', authorFontSize) : undefined
   if (prepared.titleText && !titleLocal || prepared.authorText && !authorLocal) {
     throw new ImageExportFailure([issue('image.measurement_failed', 'Image metadata text could not be measured safely.', 'metadata')])
   }
   const place = (text: string, local: Bounds, x: number, y: number, fontSize: number, textAnchor: 'start' | 'end'): ExportMetadataBlock =>
     ({ text, lines: imageTextLines(text), x, y, fontSize, textAnchor, localBounds: local, bounds: shiftedBounds(local, x, y) })
   const titleBlock = (left: number, top: number) => titleLocal && prepared.titleText
-    ? place(prepared.titleText, titleLocal, left - titleLocal.minX, top - titleLocal.minY, IMAGE_METADATA_TOKENS.titleFontSize, 'start') : undefined
+    ? place(prepared.titleText, titleLocal, left - titleLocal.minX, top - titleLocal.minY, titleFontSize, 'start') : undefined
   const authorBlock = (right: number, bottom: number) => authorLocal && prepared.authorText
-    ? place(prepared.authorText, authorLocal, right - authorLocal.maxX, bottom - authorLocal.maxY, IMAGE_METADATA_TOKENS.authorFontSize, 'end') : undefined
+    ? place(prepared.authorText, authorLocal, right - authorLocal.maxX, bottom - authorLocal.maxY, authorFontSize, 'end') : undefined
+  const { desk } = prepared
+  if (desk && deskScene) {
+    const onDesk = (role: 'title' | 'author', text: string | undefined, local: Bounds | undefined): ExportMetadataBlock | undefined => {
+      if (!text || !local) return undefined
+      const { bounds, scale } = deskScene.placeDeskName(role, sizeOf(local), desk)
+      return { ...place(text, local, bounds.minX - local.minX * scale, bounds.minY - local.minY * scale,
+        role === 'title' ? titleFontSize : authorFontSize, role === 'title' ? 'start' : 'end'), bounds, ...(scale < 1 ? { scale } : {}) }
+    }
+    const title = onDesk('title', prepared.titleText, titleLocal), author = onDesk('author', prepared.authorText, authorLocal)
+    return { bounds: desk.image, blocks: () => ({ title, author }) }
+  }
   const { aspectRatio = 'auto', padding } = prepared.settings
   if (aspectRatio !== 'auto') {
     return { bounds: contentBoundsForCorners(artwork, padding, aspectRatio, titleLocal && sizeOf(titleLocal), authorLocal && sizeOf(authorLocal)),
@@ -299,17 +322,21 @@ async function decodePreview(blob: Blob, signal?: AbortSignal): Promise<string> 
 
 export async function generateSvgImage(layout: KeyboardLayout, settings: ImageExportSettings,
   legendFont: LegendFontRenderSpec, options: { readonly embeddedStyle?: string; readonly fontTimeoutMs?: number;
-    readonly pngDpi?: PngDpi; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
+    readonly pngDpi?: PngDpi; readonly pngWidth?: DeskPngWidth; readonly pixelsPerU?: number; readonly signal?: AbortSignal;
     readonly fontLoadFailureCode?: ImageExportIssue['code']; readonly omitLegendsInFinal?: boolean;
     readonly additionalArtworkBounds?: Bounds;
     /** The font of the layout name and the author, when it is not the Legend Font. */
     readonly metadataFont?: LegendFontRenderSpec } = {}): Promise<SvgImageExportResult> {
   checkAbort(options.signal)
-  const prepared = prepareImageExport(structuredClone(layout), settings, legendFont)
+  const parts = await loadImageParts(settings)
+  checkAbort(options.signal)
+  const prepared = prepareImageExport(structuredClone(layout), settings, legendFont, parts)
   if (!('visual' in prepared)) throw new ImageExportFailure(prepared.issues)
   const metadataFont = options.metadataFont ?? legendFont
-  if (options.pngDpi !== undefined) {
-    const preliminary = computePngRasterBounds(prepared.knownBounds, settings.padding, options.pngDpi, settings.aspectRatio)
+  const { padding, aspectRatio } = prepared.settings
+  const size: PngSize | undefined = options.pngWidth === undefined ? options.pngDpi : { width: options.pngWidth }
+  if (size !== undefined) {
+    const preliminary = preliminaryPngBounds(prepared, size)
     if (!preliminary) throw new ImageExportFailure([issue('image.invalid_resolution', 'PNG resolution or preliminary dimensions are invalid.', 'resolution')])
     if (!pngDimensionsWithinProductLimit(preliminary.width, preliminary.height)) throw new ImageExportFailure([issue('image.png_size_limit',
       `PNG dimensions ${preliminary.width} × ${preliminary.height}px exceed the product limit before font measurement.`,
@@ -335,13 +362,13 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
     const measured = measureArtwork(measurementSvg, prepared.knownBounds)
     let artworkBounds = measured.bounds
     if (options.additionalArtworkBounds) artworkBounds = unionBounds(artworkBounds, options.additionalArtworkBounds)
-    const metadataLayout = computeMetadataLayout(measurementSvg, artworkBounds, prepared)
+    const metadataLayout = computeMetadataLayout(measurementSvg, artworkBounds, prepared, parts.deskScene)
     artworkBounds = metadataLayout.bounds
-    const bounds = options.pngDpi === undefined
-      ? finalizeImageBounds(artworkBounds, settings.padding, options.pixelsPerU, settings.aspectRatio)
-      : computePngRasterBounds(artworkBounds, settings.padding, options.pngDpi, settings.aspectRatio)
+    const bounds = size === undefined ? finalizeImageBounds(artworkBounds, padding, options.pixelsPerU, aspectRatio)
+      : typeof size === 'number' ? computePngRasterBounds(artworkBounds, padding, size, aspectRatio)
+        : computeDeskPngBounds(artworkBounds, size.width, settings.desk!.aspectRatio)
     if (!bounds) throw new ImageExportFailure([issue('image.invalid_bounds', 'The measured image bounds or output dimensions are invalid.')])
-    if (options.pngDpi !== undefined && !pngDimensionsWithinProductLimit(bounds.width, bounds.height)) {
+    if (size !== undefined && !pngDimensionsWithinProductLimit(bounds.width, bounds.height)) {
       throw new ImageExportFailure([issue('image.png_size_limit',
         `PNG dimensions ${bounds.width} × ${bounds.height}px exceed the product limit.`,
         'dimensions', { width: bounds.width, height: bounds.height,
@@ -351,7 +378,8 @@ export async function generateSvgImage(layout: KeyboardLayout, settings: ImageEx
       ? { ...prepared.visual, keys: prepared.visual.keys.map(key => ({ ...key, legends: [] })) }
       : prepared.visual
     flushSync(() => root.render(<ExportSvg prepared={prepared} metadataFont={metadataFont} resourceNamespace="image-export-v1"
-      bounds={bounds} embeddedStyle={options.embeddedStyle} metadataLayout={metadataLayout.blocks(bounds.viewBox)} finalVisual={finalVisual} />))
+      bounds={bounds} embeddedStyle={options.embeddedStyle} metadataLayout={metadataLayout.blocks(bounds.viewBox)} finalVisual={finalVisual}
+      deskVisual={parts.deskVisual} />))
     const finalSvg = host.querySelector('svg')
     if (!finalSvg) throw new ImageExportFailure([issue('image.serialize_failed', 'The final SVG was not created.')])
     const svgText = serialize(finalSvg)
