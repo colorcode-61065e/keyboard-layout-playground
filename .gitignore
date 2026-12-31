@@ -28,9 +28,6 @@ dist-ssr
 /assets/fonts-source/kaisotai-next-up-b/
 /public/fonts/legend/kaisotai-next-up-b-600.woff2
 
-# Originals of the pictures of the desk: too heavy, and only `npm run desk-images` needs them. SOURCE.txt there says what they are.
-/assets/desk-images-source/*.jpg
-
 # Private working documents: kept locally, never published.
 /docs/
 /AGENTS.md

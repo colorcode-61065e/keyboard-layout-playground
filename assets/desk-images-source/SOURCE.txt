@@ -12,7 +12,7 @@
 - leather.jpg        革
 - daylight.jpg       窓からの光と影
 
-元の画像はリポジトリに入れていません（.gitignore）。作者が保管しています。
+元の画像は、受け取ったファイルのまま、このフォルダーに入れています。
 SHA-256:
   9bfebfa40519783cce002b3359a2e3ba41fc77dcffa252f8966f68bf3a19c914  wood-light.jpg     2336 x 1752
   3130cb351be22a568005de0eac176e40d40a021b965d8fcefa86c0622be00235  wood-dark-4x3.jpg  2336 x 1752
@@ -21,14 +21,16 @@ SHA-256:
   c574200379c2c989ca51d60447b711342f6f47230f1d0f084509a50fa63d0607  daylight.jpg       2576 x 1449
 
 ■ AI で生成した印
-- Google は、Gemini で生成した画像に SynthID（目に見えない電子透かし）を入れると説明しています。
-  元の画像にも、加工した後の画像にも、残っている可能性があります。確かめてはいません。
 - 木目の 3 枚には、生成元を示す情報（C2PA）と Exif が付いています。
-  加工で画像を描き直すため、配信する画像には付きません。その代わりに、ここへ記録しています。
+  C2PA には、Google の生成 AI で作ったこと（Created by Google Generative AI.）と、
+  SynthID（目に見えない電子透かし）を入れたこと（Added imperceptible SynthId watermark.）が記録されています。
+- 革と光の 2 枚には、C2PA も Exif も付いていません。SynthID が入っているかどうかの記録はありません。
+- 加工で画像を描き直すため、配信する画像に C2PA と Exif は付きません。その代わりに、ここへ記録しています。
+  SynthID の透かしが加工の後も残っているかどうかは、確かめていません。
 
 ■ 配信する画像（src/shared/desk-images/）と加工
 scripts/desk-images/make.mjs が作ります。
-元の画像をこのフォルダーに置いて npm run desk-images を実行すると、同じ加工をやり直せます。
+npm run desk-images を実行すると、このフォルダーの元の画像から、同じ加工をやり直せます。
 npm run desk-images -- --check は、リポジトリの画像と同じものができるかどうかだけを調べます。
 ブラウザー（Chrome）で描くので、Chrome の版が違うとバイトが変わることがあります（今の画像は 159.0.8154.113）。
 
