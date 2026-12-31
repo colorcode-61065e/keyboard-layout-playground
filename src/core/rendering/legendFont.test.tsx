@@ -23,10 +23,10 @@ describe('resolved Legend font rendering', () => {
     visual.keys.forEach((key, i) => {
       expect(key.body).toEqual(legacy.keys[i].body)
       key.legends.forEach((legend, j) => {
-        const { verticalOffsetEm = 0, ...attributes } = font
+        const { verticalOffsetEm = 0, ascentEm, descentEm, ...attributes } = font
         const before = legacy.keys[i].legends[j]
         const shift = before.fontSize * verticalOffsetEm
-        expect(legend).toEqual({ ...before, ...attributes, blockTop: before.blockTop + shift,
+        expect(legend).toEqual({ ...before, ...attributes, fontMetrics: { ascentEm, descentEm }, blockTop: before.blockTop + shift,
           lines: before.lines.map(line => ({ ...line, centerY: expect.closeTo(line.centerY + shift, 12) })) })
         if (layout.keys[i].groupId) expect(legend.color).toEqual(visual.groups[0].keyTheme.textColor)
       })

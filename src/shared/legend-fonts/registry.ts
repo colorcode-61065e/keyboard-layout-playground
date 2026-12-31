@@ -13,6 +13,13 @@ export interface LegendFontPreset {
   readonly fontWeight: 400 | 600 | 700 | 800
   readonly fontStyle: 'normal'
   readonly verticalOffsetEm: number
+  /**
+   * How far the font reaches above and below its baseline, from the font file, as browsers read it (on Windows): the win
+   * values of its OS/2 table, or the typo values where the font asks for them (Starlight). Every slice has the values of
+   * the whole font. They place every legend of the preset (textBaseline.ts), with the characters Neutral stands in for.
+   */
+  readonly ascentEm: number
+  readonly descentEm: number
   readonly fallbackFamilies: readonly string[]
   readonly externalFallbackFamilies: readonly string[]
   /** The single font file of Neo Retro, the one preset kept whole; null for a sliced preset (see slices.ts) and unconfigured Neo Retro. */
@@ -84,11 +91,12 @@ const neoRetroDeployment = resolveNeoRetroFontDeployment({
 const SLICED: readonly LegendFontPresetId[] = ['neutral', 'modern', 'kawaii', 'gothic', 'starlight', 'pixel', 'electric']
 
 function preset(id: LegendFontPresetId, label: string, fontName: string, cssFamily: string,
-  asset: string, fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1',
+  asset: string, [unitsPerEm, ascent, descent]: readonly [number, number, number], fontWeight: 400 | 600 | 700 | 800 = 400, license: LegendFontPreset['license'] = 'OFL-1.1',
   verticalOffsetEm = 0, deployment?: NeoRetroFontDeployment): LegendFontPreset {
   const sliced = SLICED.includes(id)
   const licenseFile = asset + (license === 'OFL-1.1' ? '-OFL.txt' : '-SOURCE.txt')
   return Object.freeze({ id, label, fontName, cssFamily, externalFamily: fontName, fontWeight, fontStyle: 'normal', verticalOffsetEm,
+    ascentEm: ascent / unitsPerEm, descentEm: descent / unitsPerEm,
     fallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : [noto, 'sans-serif']),
     externalFallbackFamilies: Object.freeze(id === 'neutral' ? ['sans-serif'] : ['Noto Sans JP', 'sans-serif']),
     assetUrl: deployment ? deployment.assetUrl : sliced ? null : base + asset + '-' + fontWeight + '.woff2',
@@ -105,14 +113,14 @@ function preset(id: LegendFontPresetId, label: string, fontName: string, cssFami
 // Permission flags describe the audited upstream terms; transformations/exports are not implemented here.
 // Retain notices and follow each SOURCE/license when distributing future modified fonts.
 export const LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze([
-  preset('neutral', 'Neutral', 'Noto Sans JP', noto, 'noto-sans-jp'),
-  preset('modern', 'Modern', 'M PLUS 1p', 'Legend M PLUS 1p', 'm-plus-1p'),
-  preset('kawaii', 'Kawaii', 'にくまるフォント', 'Legend Nikumaru', 'nikumaru-font', 800, 'MPLUS'),
-  preset('gothic', 'Gothic', '黒薔薇シンデレラ', 'Legend Kurobara Cinderella', 'kurobara-cinderella', 400, 'MODI-MPLUS'),
-  preset('starlight', 'Starlight', '白光明朝', 'Legend Hakkou Mincho', 'hakkou-mincho', 600),
-  preset('pixel', 'Pixel', 'BestTen CRT', 'Legend BestTen CRT', 'bestten-crt', 700, 'MPLUS', -.10),
-  preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', 600, 'MOJI-WAKU-TERMS', 0, neoRetroDeployment),
-  preset('electric', 'Electric', '851ゴチカクット', 'Legend 851 Gochikakutto', '851-gochikakutto', 400, '851-TERMS'),
+  preset('neutral', 'Neutral', 'Noto Sans JP', noto, 'noto-sans-jp', [1000, 1160, 288]),
+  preset('modern', 'Modern', 'M PLUS 1p', 'Legend M PLUS 1p', 'm-plus-1p', [1000, 1075, 320]),
+  preset('kawaii', 'Kawaii', 'にくまるフォント', 'Legend Nikumaru', 'nikumaru-font', [1000, 860, 220], 800, 'MPLUS'),
+  preset('gothic', 'Gothic', '黒薔薇シンデレラ', 'Legend Kurobara Cinderella', 'kurobara-cinderella', [1024, 1075, 320], 400, 'MODI-MPLUS'),
+  preset('starlight', 'Starlight', '白光明朝', 'Legend Hakkou Mincho', 'hakkou-mincho', [1000, 880, 120], 600),
+  preset('pixel', 'Pixel', 'BestTen CRT', 'Legend BestTen CRT', 'bestten-crt', [1000, 1080, 120], 700, 'MPLUS', -.10),
+  preset('neo-retro', 'Neo Retro', '廻想体 ネクスト ユーピー（B）', 'Legend Kaisotai Next UP B', 'kaisotai-next-up-b', [1000, 1000, 320], 600, 'MOJI-WAKU-TERMS', 0, neoRetroDeployment),
+  preset('electric', 'Electric', '851ゴチカクット', 'Legend 851 Gochikakutto', '851-gochikakutto', [1024, 800, 200], 400, '851-TERMS'),
 ])
 /** The presets a person can choose here: those available in this build (Neo Retro only when offered). */
 export const SELECTABLE_LEGEND_FONT_PRESETS: readonly LegendFontPreset[] = Object.freeze(LEGEND_FONT_PRESETS.filter(font => font.isAvailable))
@@ -123,12 +131,14 @@ export function resolveLegendFontPreset(value: unknown): LegendFontPreset {
 export function legendFontRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
   return { fontFamily: [preset.cssFamily, ...preset.fallbackFamilies]
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
-    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
+    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm,
+    ascentEm: preset.ascentEm, descentEm: preset.descentEm }
 }
 export function legendFontExternalRenderSpec(preset: LegendFontPreset): LegendFontRenderSpec {
   return { fontFamily: [preset.externalFamily, ...preset.externalFallbackFamilies]
     .map(name => name === 'sans-serif' ? name : '"' + name + '"').join(', '),
-    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm }
+    fontWeight: preset.fontWeight, fontStyle: preset.fontStyle, verticalOffsetEm: preset.verticalOffsetEm,
+    ascentEm: preset.ascentEm, descentEm: preset.descentEm }
 }
 // The rule of Neo Retro, the one preset not sliced; the other presets' rules are added when
 // they are used (slices.ts). Definitions do not fetch fonts. The browser requests only faces used by rendered text.

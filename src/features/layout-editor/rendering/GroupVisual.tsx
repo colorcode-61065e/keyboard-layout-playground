@@ -1,8 +1,11 @@
+import { hangingBaselineShift } from '../../../core/rendering/textBaseline'
+import type { TextPixels } from '../../../core/rendering/textBaseline'
 import type { GroupVisual as GroupVisualModel } from '../../../core/rendering/types'
 
-export function GroupVisual({ visual, layer }: {
+export function GroupVisual({ visual, layer, textPixels }: {
   visual: GroupVisualModel
   layer: 'background' | 'foreground'
+  textPixels?: TextPixels
 }) {
   const { bounds } = visual
   if (layer === 'background') return <g data-group-id={visual.groupId}>
@@ -13,14 +16,14 @@ export function GroupVisual({ visual, layer }: {
     <rect data-group-stroke="" x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height}
       rx={bounds.radius} ry={bounds.radius} fill="none" stroke={visual.stroke}
       strokeWidth={visual.strokeWidth} strokeOpacity={visual.strokeOpacity} />
-    {visual.label && <GroupLabel label={visual.label} />}
+    {visual.label && <GroupLabel label={visual.label} textPixels={textPixels} />}
   </g>
 }
 
-function GroupLabel({ label }: { label: NonNullable<GroupVisualModel['label']> }) {
-  return <text data-group-name="" x={label.x} y={label.y}
+function GroupLabel({ label, textPixels }: { label: NonNullable<GroupVisualModel['label']>; textPixels?: TextPixels }) {
+  return <text data-group-name="" x={label.x} y={label.y + hangingBaselineShift(label.fontMetrics, label.fontSize, textPixels)}
     fill={label.color} fontSize={label.fontSize} fontFamily={label.fontFamily}
     fontWeight={label.fontWeight} fontStyle={label.fontStyle}
-    textAnchor={label.textAnchor} dominantBaseline={label.dominantBaseline}
+    textAnchor={label.textAnchor}
     xmlSpace="preserve" style={{ whiteSpace: 'pre' }}>{label.text}</text>
 }

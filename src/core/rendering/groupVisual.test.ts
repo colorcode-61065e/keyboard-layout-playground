@@ -41,7 +41,7 @@ it('builds a one-Key padded World AABB and complete label visual', () => {
     },
     label: { text: 'Main', x: 1.96, y: 2.79, fontSize: .18, color: '#4A1084',
       fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
-      textAnchor: 'start', dominantBaseline: 'hanging' },
+      textAnchor: 'start', fontMetrics: { ascentEm: 1854 / 2048, descentEm: 434 / 2048 } },
   })
 })
 

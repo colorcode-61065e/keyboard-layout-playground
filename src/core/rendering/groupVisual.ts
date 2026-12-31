@@ -44,9 +44,9 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
       },
       ...(group.name === '' ? {} : { label: { text: group.name,
         x: x + spec.labelInsetX, y: y + spec.labelInsetY,
-        fontSize: spec.labelFontSize, color: textColor.value,
+        fontSize: spec.labelFontSize, fontMetrics: { ascentEm: tokens.legend.ascentEm, descentEm: tokens.legend.descentEm },
+        color: textColor.value,
         fontFamily: tokens.legend.fontFamily, fontWeight: tokens.legend.fontWeight,
-        fontStyle: tokens.legend.fontStyle, textAnchor: 'start' as const,
-        dominantBaseline: 'hanging' as const } }) }]
+        fontStyle: tokens.legend.fontStyle, textAnchor: 'start' as const } }) }]
   })
 }

@@ -4,6 +4,8 @@ import { createDefaultLayout } from '../../../core/model/defaults'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { screenTextPixels } from '../rendering/textPixels'
+import { VIEWPORT_TOKENS } from '../../../core/viewport/tokens'
 import { createShowcaseCases, PHASE_8A_FINAL_BASELINE_RENDER_TOKENS } from '../rendering/showcaseFixtures'
 import { EditorViewport } from './EditorViewport'
 import { GridLayer } from './GridLayer'
@@ -48,7 +50,8 @@ it('keeps standalone Phase 8A Final Baseline Artwork output byte-identical insid
     const markup = renderToStaticMarkup(<EditorViewport layout={item.layout} />)
     const gridId = markup.match(/<pattern id="([^"]+)-grid"/)![1]
     const artwork = renderToStaticMarkup(<LayoutArtwork visual={computeLayoutVisual(item.layout,
-      { tokens: PHASE_8A_FINAL_BASELINE_RENDER_TOKENS })} resourceNamespace={gridId} />)
+      { tokens: PHASE_8A_FINAL_BASELINE_RENDER_TOKENS })} resourceNamespace={gridId}
+      textPixels={screenTextPixels(VIEWPORT_TOKENS.defaultPixelsPerU)} />)
     expect(markup).toContain('<g data-layer="world-artwork">' + artwork + '</g><g data-layer="editor-selection-overlay"')
   }
 })

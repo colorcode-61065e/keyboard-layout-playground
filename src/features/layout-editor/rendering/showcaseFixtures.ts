@@ -1,6 +1,7 @@
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { LEGEND_POSITIONS } from '../../../core/model/layout'
 import type { Key, KeycapStyle, KeyboardLayout } from '../../../core/model/layout'
+import { DEFAULT_LEGEND_FONT } from '../../../core/rendering/tokens'
 import type { ProfileVisualSpec, RenderTokens } from '../../../core/rendering/types'
 
 export interface ShowcaseCase { title: string; layout: KeyboardLayout; width: number; height: number }
@@ -53,7 +54,7 @@ export const PHASE_8A_FINAL_BASELINE_RENDER_TOKENS = {
     labelFontSize: .18 },
   colors: { standard: '#F5F3ED', jewelBase: '#303034', jewelStone: '#8A63A8', legend: '#000000',
     background: '#E8E8E8', group: '#C9B5DD', tag: '#FFFFFF' },
-  legend: { padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1, fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' },
+  legend: { padding: .05, frontHorizontalPadding: .04, frontPadding: .005, lineHeight: 1, ...DEFAULT_LEGEND_FONT },
   surface: { baseShadowAmount: .08, jewelTopLighten: .025, stoneFocusX: .30, stoneFocusY: .25, stoneMidStop: .55,
     stoneGradientRadius: 1 },
 } satisfies RenderTokens

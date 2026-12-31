@@ -7,7 +7,7 @@ import type { CaseSelection } from './caseVisual'
 import { contrastRatio, resolveRenderColor } from './color'
 import type { DeskScene } from './deskScene'
 import { computeLayoutVisual } from './layoutVisual'
-import { DEFAULT_RENDER_TOKENS } from './tokens'
+import { DEFAULT_LEGEND_FONT, DEFAULT_RENDER_TOKENS } from './tokens'
 import type { LayoutVisualModel, LegendFontRenderSpec } from './types'
 import type { DiagnosticMetadata } from '../diagnostic'
 
@@ -159,8 +159,7 @@ export const IMAGE_METADATA_TOKENS = Object.freeze({
   artworkGap: 0.25,
 })
 /** The layout name and the author in a PNG whose Legend Font must not be embedded (Neo Retro). */
-export const IMAGE_METADATA_SYSTEM_FONT: LegendFontRenderSpec = Object.freeze({
-  fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' })
+export const IMAGE_METADATA_SYSTEM_FONT: LegendFontRenderSpec = DEFAULT_LEGEND_FONT
 export const IMAGE_AUTHOR_PREFIX = 'Designed by '
 
 export interface ImageOutputBounds {

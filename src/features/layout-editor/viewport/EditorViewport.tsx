@@ -24,7 +24,9 @@ import { deriveViewBox, fitViewportToBounds, panViewport, worldPointToViewport, 
 import { easeOutCubic, selectionRevealShift } from '../phone/revealSelection'
 import { PhoneToast } from '../phone/PhoneToast'
 import { IconTooltips } from '../../../shared/ui/IconTooltips'
+import { DEFAULT_LEGEND_FONT } from '../../../core/rendering/tokens'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
+import { screenTextPixels } from '../rendering/textPixels'
 import { MarqueeOverlay } from '../selection/MarqueeOverlay'
 import { EditorSelectionOverlay } from '../selection/EditorSelectionOverlay'
 import { SnapCornerMarker } from '../selection/SnapCornerMarker'
@@ -529,14 +531,14 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
     {effectiveLayout.editor.showGrid && <GridLayer spacing={effectiveLayout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
       viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
-    <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} /></g>
+    <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} textPixels={screenTextPixels(state.pixelsPerU)} /></g>
     <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
       pixelsPerU={state.pixelsPerU} anchorKeyId={editor.moveSnap?.anchorKeyId} />
     <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
     {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
     <PlacementPreview previewKey={placement.appearance.previewKey} setKeys={placingSet?.keys}
-      position={placement.appearance.previewPosition} resourceNamespace={namespace + '-placement'} legendFont={legendFont} />
+      position={placement.appearance.previewPosition} resourceNamespace={namespace + '-placement'} legendFont={legendFont} pixelsPerU={state.pixelsPerU} />
     <SnapCornerMarker corner={editor.moveSnap?.corner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
   </svg>
   const dialogBack = phoneLayout && modal?.fromMenu ? () => backToMenu(modal.kind) : undefined
@@ -547,7 +549,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     isCurrent={() => isCurrentModal(modal)} close={closeDocumentDialog} back={dialogBack} replace={next => replaceFromModal(modal, next)} />}
   {modal && modal.session === session && modal.kind === 'export' && <ExportDialog session={session}
     initialSnapshot={modal.snapshot} revision={editor.documentRevision} clipboardWriter={clipboardWriter}
-    exportLegendFont={exportLegendFont ?? legendFont ?? { fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal' }}
+    exportLegendFont={exportLegendFont ?? legendFont ?? DEFAULT_LEGEND_FONT}
     exportFontPreset={exportFontPreset ?? resolveLegendFontPreset(undefined)}
     getSnapshot={() => ({ layout: structuredClone(editor.getLayout()), revision: editor.getDocumentRevision() })}
     isCurrent={() => liveSession.current === session && modalLive.current?.token === modal.token}

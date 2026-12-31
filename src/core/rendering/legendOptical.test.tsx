@@ -24,7 +24,7 @@ describe('visual-only optical correction', () => {
     const layout = fixture()
     const legacy = computeLayoutVisual(layout)
     expect(computeLayoutVisual(layout, { legendFont: { fontFamily: 'Helvetica, Arial, sans-serif',
-      fontWeight: 400, fontStyle: 'normal', verticalOffsetEm: 0 } })).toEqual(legacy)
+      fontWeight: 400, fontStyle: 'normal', verticalOffsetEm: 0, ascentEm: 1854 / 2048, descentEm: 434 / 2048 } })).toEqual(legacy)
   })
   it.each([3, 5])('shifts all 12 slots by effective font size at size %s; keeps multiline spacing', size => {
     for (const profile of ['DCS', 'JEWEL'] as const) {

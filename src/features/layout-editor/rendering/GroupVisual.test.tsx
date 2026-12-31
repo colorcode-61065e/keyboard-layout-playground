@@ -32,7 +32,7 @@ it('renders rounded rect and label entirely from Pure values', () => {
       rimColor: '#345678', glossColor: '#456789', specularColor: '#56789A' } },
     label: { text: 'Custom name', x: -.9, y: .55, fontSize: .24, color: '#222222',
       fontFamily: 'Helvetica, Arial, sans-serif', fontWeight: 400, fontStyle: 'normal',
-      textAnchor: 'start', dominantBaseline: 'hanging' },
+      textAnchor: 'start', fontMetrics: { ascentEm: .9, descentEm: .2 } },
   }
   const before = structuredClone(visual)
   const svg = renderToStaticMarkup(<><GroupVisual visual={visual} layer="background" />
@@ -41,8 +41,10 @@ it('renders rounded rect and label entirely from Pure values', () => {
   expect(svg).toContain('data-group-background=""')
   expect(svg).toContain('fill="#123456"')
   expect(svg).toContain('fill="none" stroke="#654321" stroke-width="0.023" stroke-opacity="0.71"')
-  expect(svg).toContain('x="-0.9" y="0.55" fill="#222222" font-size="0.24"')
-  expect(svg).toContain('dominant-baseline="hanging"')
+  // The baseline: .8 of the ascent (.9 of .24) below the y the name hangs from.
+  const label = svg.match(/x="-0.9" y="([^"]+)" fill="#222222" font-size="0.24"/)!
+  expect(Number(label[1])).toBeCloseTo(.55 + .8 * .9 * .24, 12)
+  expect(svg).not.toContain('dominant-baseline')
   expect(svg).toContain('Custom name')
   expect(visual).toEqual(before)
 })
