@@ -9,7 +9,7 @@ import { EditorViewport } from '../viewport/EditorViewport'
 import { matrix } from '../viewport/testSvg'
 import { appI18n } from '../../../shared/i18n/i18n'
 import { legendFontExternalRenderSpec, legendFontRenderSpec, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
-import { LAYOUT_TEMPLATES } from '../templates/layoutTemplates'
+import { templateLayout } from '../templates/templateFixture'
 import { readFileSync } from 'node:fs'
 
 let host: HTMLDivElement
@@ -218,7 +218,7 @@ describe('Production Export dialog', () => {
   })
 
   it('keeps Full-size ISO (JP) multiline KLE output blocked while TOML succeeds', async () => {
-    const layout = LAYOUT_TEMPLATES.find(item => item.id === 'iso-jp-full')!.createLayout()
+    const layout = templateLayout('iso-jp-full')
     await mount(layout); await click('Export')
     expect(preview()?.value).toContain('半角/\\n全角')
     expect(preview()?.value).toContain('カタカナ\\nひらがな')

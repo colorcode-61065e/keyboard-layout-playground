@@ -1,18 +1,16 @@
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { KEY_PALETTE_PRESETS, KEY_PITCH_17MM } from '../palette/presets'
+import { KEY_PITCH_SCALE, keyKindAtPitch, scaleToPitch } from '../palette/keyPitch'
+import type { KeyPitch } from '../palette/keyPitch'
+import { KEY_PALETTE_PRESETS } from '../palette/presets'
 import { straightRuns } from './straightRuns'
 import type { RunBlock } from './straightRuns'
-
-export type LayoutTemplateCategory = '1u' | '16mm' | '17mm'
-export const LAYOUT_TEMPLATE_CATEGORIES: readonly LayoutTemplateCategory[] = ['1u', '16mm', '17mm']
 
 export interface LayoutTemplate {
   readonly id: string
   readonly label: string
-  readonly category: LayoutTemplateCategory
   readonly labelKey?: string
-  createLayout(): KeyboardLayout
+  createLayout(pitch: KeyPitch): KeyboardLayout
 }
 
 type KeySpec = string | readonly [label: string, width: number]
@@ -30,6 +28,23 @@ function withRunBlocks(layout: KeyboardLayout, blocks: readonly RunBlock[]): Key
 
 function withStraightRuns(layout: KeyboardLayout): KeyboardLayout {
   return withRunBlocks(layout, straightRuns(layout.keys))
+}
+
+/** Brings a layout made at the 1u pitch to another one: every key, its wide and ISO shapes included, and the grid. */
+function atPitch(layout: KeyboardLayout, pitch: KeyPitch): KeyboardLayout {
+  if (pitch === '1u') return layout
+  const scaled = (value: number) => scaleToPitch(value, pitch)
+  const spacing = scaled(.25)
+  layout.editor.gridSpacing = { x: spacing, y: spacing }
+  layout.keys = layout.keys.map(({ id, position, shape: { primary, secondary, stepped }, legend }) => ({
+    ...createDefaultKey({ id, position: { x: scaled(position.x), y: scaled(position.y) },
+      primary: { width: scaled(primary.width), height: scaled(primary.height) },
+      ...(secondary ? { secondary: { offsetX: scaled(secondary.offsetX), offsetY: scaled(secondary.offsetY),
+        width: scaled(secondary.width), height: scaled(secondary.height) } } : {}),
+      stepped, ...keyKindAtPitch(pitch) }),
+    legend,
+  }))
+  return layout
 }
 
 /** One consistent ANSI reference per size, not a claim that these categories have one canonical arrangement. */
@@ -156,7 +171,7 @@ const japaneseKana: Readonly<Record<string, string>> = {
 }
 
 /** Representative Japanese-style typing block on the unchanged full-size outer clusters. */
-function createFullIsoJpLayout(): KeyboardLayout {
+function createFullIsoJpLayout(pitch: KeyPitch): KeyboardLayout {
   const layout = createAnsiLayout('full')
   layout.keys = layout.keys.filter(key => !(
     (key.position.y === 2 && key.position.x === 13.5) || // ANSI backslash
@@ -194,20 +209,20 @@ function createFullIsoJpLayout(): KeyboardLayout {
     } else key.legend.text.center = label
   }
   layout.keys = layout.keys.map((key, index) => ({ ...key, id: `key-${index + 1}` }))
-  return withStraightRuns(layout)
+  return withStraightRuns(atPitch(layout, pitch))
 }
 
+const ansi = (size: Parameters<typeof createAnsiLayout>[0]) => (pitch: KeyPitch) => withStraightRuns(atPitch(createAnsiLayout(size), pitch))
+const matrix = (kind: Parameters<typeof createMatrixLayout>[0]) => (pitch: KeyPitch) => createMatrixLayout(kind, KEY_PITCH_SCALE[pitch])
+
+/** Each is made at any pitch. */
 export const LAYOUT_TEMPLATES: readonly LayoutTemplate[] = [
-  { id: 'ansi-60', label: '60% ANSI', category: '1u', createLayout: () => withStraightRuns(createAnsiLayout('60')) },
-  { id: 'ansi-65', label: '65% ANSI', category: '1u', createLayout: () => withStraightRuns(createAnsiLayout('65')) },
-  { id: 'ansi-75', label: '75% ANSI', category: '1u', createLayout: () => withStraightRuns(createAnsiLayout('75')) },
-  { id: 'ansi-tkl', label: 'TKL ANSI', category: '1u', createLayout: () => withStraightRuns(createAnsiLayout('tkl')) },
-  { id: 'ansi-full', label: 'Full-size ANSI', category: '1u', createLayout: () => withStraightRuns(createAnsiLayout('full')) },
-  { id: 'iso-jp-full', label: 'Full-size ISO (JP)', labelKey: 'document.templates.isoJp', category: '1u', createLayout: createFullIsoJpLayout },
-  { id: 'split-65-1u', label: '65% Split column-staggered', category: '1u', createLayout: () => createMatrixLayout('split', 1) },
-  { id: 'ortho-65-1u', label: '65% Ortholinear', category: '1u', createLayout: () => createMatrixLayout('ortho', 1) },
-  { id: 'split-65-16mm', label: '65% Split column-staggered', category: '16mm', createLayout: () => createMatrixLayout('split', .84) },
-  { id: 'ortho-65-16mm', label: '65% Ortholinear', category: '16mm', createLayout: () => createMatrixLayout('ortho', .84) },
-  { id: 'split-65-17mm', label: '65% Split column-staggered', category: '17mm', createLayout: () => createMatrixLayout('split', KEY_PITCH_17MM) },
-  { id: 'ortho-65-17mm', label: '65% Ortholinear', category: '17mm', createLayout: () => createMatrixLayout('ortho', KEY_PITCH_17MM) },
+  { id: 'ansi-60', label: '60% ANSI', createLayout: ansi('60') },
+  { id: 'ansi-65', label: '65% ANSI', createLayout: ansi('65') },
+  { id: 'ansi-75', label: '75% ANSI', createLayout: ansi('75') },
+  { id: 'ansi-tkl', label: 'TKL ANSI', createLayout: ansi('tkl') },
+  { id: 'ansi-full', label: 'Full-size ANSI', createLayout: ansi('full') },
+  { id: 'iso-jp-full', label: 'Full-size ISO (JP)', labelKey: 'document.templates.isoJp', createLayout: createFullIsoJpLayout },
+  { id: 'split-65', label: '65% Split column-staggered', createLayout: matrix('split') },
+  { id: 'ortho-65', label: '65% Ortholinear', createLayout: matrix('ortho') },
 ]

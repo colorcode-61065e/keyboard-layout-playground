@@ -6,7 +6,8 @@ import { importToml } from '../../../core/io/toml/import'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { mmToU } from '../../../core/units/measurement'
-import { createKeySet, KEY_SET_IDS, KEY_SET_PITCHES } from '../palette/keySets'
+import { KEY_PITCHES } from '../palette/keyPitch'
+import { createKeySet, KEY_SET_IDS } from '../palette/keySets'
 import { createPlacementSnapshot, placementCandidate } from '../placement/placement'
 import { prepareAddKeySet } from './lifecycleCommands'
 import { createLifecycleSession } from './lifecycleSession'
@@ -54,7 +55,7 @@ describe('adding a set', () => {
 
   const placements = [['free', .1], ['grid', mmToU(4.25)], ['grid', .25], ['grid', mmToU(4)]] as const
   describe.each(KEY_SET_IDS)('%s', id => {
-    it.each(KEY_SET_PITCHES.flatMap(pitch => placements.map(([snapMode, step]) => [pitch, snapMode, step] as const)))(
+    it.each(KEY_PITCHES.flatMap(pitch => placements.map(([snapMode, step]) => [pitch, snapMode, step] as const)))(
       'at %s, placed in %s mode (%f), is written as runs and read back at the same places', (pitch, snapMode, step) => {
         const set = createKeySet(id, { ...settings, pitch })
         for (let index = 0; index < 8; index++) {

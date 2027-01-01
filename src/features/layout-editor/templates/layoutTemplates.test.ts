@@ -11,7 +11,9 @@ import { exportKle } from '../../../core/io/kle/export'
 import { importKle } from '../../../core/io/kle/import'
 import type { Key } from '../../../core/model/layout'
 import { revalidateTomlRunHints } from '../../../core/io/toml/runHints'
-import { LAYOUT_TEMPLATES, LAYOUT_TEMPLATE_CATEGORIES } from './layoutTemplates'
+import { KEY_PITCH_SCALE } from '../palette/keyPitch'
+import { LAYOUT_TEMPLATES } from './layoutTemplates'
+import { templateLayout, TEMPLATES_AT_PITCHES } from './templateFixture'
 
 const expected = [
   ['ansi-60', 61, 15, 5],
@@ -24,22 +26,12 @@ const expected = [
 const numericIds = (ids: readonly string[]) => ids.map(id => Number(id.slice(4))).sort((a, b) => a - b)
 
 describe('Formal Layout Template factories', () => {
-  it('registers twelve unique UI-only IDs in three ordered categories', () => {
-    expect(LAYOUT_TEMPLATE_CATEGORIES).toEqual(['1u', '16mm', '17mm'])
-    expect(LAYOUT_TEMPLATES.map(template => template.id)).toEqual([
-      ...expected.map(row => row[0]), 'iso-jp-full', 'split-65-1u', 'ortho-65-1u',
-      'split-65-16mm', 'ortho-65-16mm', 'split-65-17mm', 'ortho-65-17mm',
-    ])
-    expect(new Set(LAYOUT_TEMPLATES.map(template => template.id)).size).toBe(12)
-    expect(LAYOUT_TEMPLATES.map(template => template.category)).toEqual([
-      ...Array(8).fill('1u'), '16mm', '16mm', '17mm', '17mm',
-    ])
-    expect(LAYOUT_TEMPLATES.every(template => LAYOUT_TEMPLATE_CATEGORIES.includes(template.category))).toBe(true)
+  it('registers eight UI-only IDs in order', () => {
+    expect(LAYOUT_TEMPLATES.map(template => template.id)).toEqual([...expected.map(row => row[0]), 'iso-jp-full', 'split-65', 'ortho-65'])
   })
   it.each(expected)('%s creates independent, valid %i-key ANSI geometry', (id, count, width, height) => {
-    const template = LAYOUT_TEMPLATES.find(item => item.id === id)!
-    const layout = template.createLayout()
-    const second = template.createLayout()
+    const layout = templateLayout(id)
+    const second = templateLayout(id)
     expect(layout).not.toBe(second)
     expect(layout.keys[0]).not.toBe(second.keys[0])
     const firstPosition = { ...second.keys[0].position }
@@ -64,7 +56,7 @@ describe('Formal Layout Template factories', () => {
     expect(second.keys.find(key => key.shape.primary.width === 6.25)?.position.y).toBe(height - 1)
   })
   it('places the representative navigation, arrow and numpad clusters', () => {
-    const [sixty, sixtyFive, seventyFive, tkl, full] = LAYOUT_TEMPLATES.map(template => template.createLayout())
+    const [sixty, sixtyFive, seventyFive, tkl, full] = LAYOUT_TEMPLATES.map(template => template.createLayout('1u'))
     expect(sixty.keys.some(key => key.legend.text.center === 'PgUp')).toBe(false)
     expect(sixtyFive.keys.find(key => key.legend.text.center === 'PgUp')?.position).toEqual({ x: 16, y: 1 })
     expect(seventyFive.keys.find(key => key.legend.text.center === 'F12')?.position.y).toBe(0)
@@ -75,12 +67,11 @@ describe('Formal Layout Template factories', () => {
   })
   it.each(['split', 'ortho'] as const)('%s topology and legends remain identical across pitches', kind => {
     const variants = [
-      [`${kind}-65-1u`, 1, .25], [`${kind}-65-16mm`, .84, .21], [`${kind}-65-17mm`, .8924, .2231],
+      ['1u', 1, .25], ['16mm', .84, .21], ['17mm', .8924, .2231],
     ] as const
-    const layouts = variants.map(([id, pitch, grid]) => {
-      const template = LAYOUT_TEMPLATES.find(item => item.id === id)!
-      const layout = template.createLayout()
-      const second = template.createLayout()
+    const layouts = variants.map(([name, pitch, grid]) => {
+      const layout = templateLayout(`${kind}-65`, name)
+      const second = templateLayout(`${kind}-65`, name)
       expect(layout).not.toBe(second)
       expect(layout.keys[0]).not.toBe(second.keys[0])
       expect(layout.metadata).toEqual({ name: '' })
@@ -147,11 +138,10 @@ describe('Formal Layout Template factories', () => {
     }
   })
   it('uses the Palette ISO Enter geometry in a locale-independent Japanese full-size fixture', async () => {
-    const template = LAYOUT_TEMPLATES.find(item => item.id === 'iso-jp-full')!
     await appI18n.changeLanguage('en')
-    const first = template.createLayout()
+    const first = templateLayout('iso-jp-full')
     await appI18n.changeLanguage('ja')
-    const second = template.createLayout()
+    const second = templateLayout('iso-jp-full')
     expect(first).not.toBe(second)
     expect(first).toEqual(second)
     expect(first.keys).toHaveLength(107)
@@ -180,8 +170,8 @@ describe('Formal Layout Template factories', () => {
     expect(first.keys.find(key => key.legend.text['top-left'] === 'Q')?.legend.text['bottom-right']).toBe('た')
     expect(first.keys.find(key => key.legend.text['top-left'] === '1')?.legend.text['bottom-right']).toBe('ぬ')
   })
-  it.each(LAYOUT_TEMPLATES)('$id hints only consecutive 3+ Key blocks and round-trips canonical TOML', template => {
-    const layout = template.createLayout()
+  it.each(TEMPLATES_AT_PITCHES)('$id at $pitch hints only consecutive 3+ Key blocks and round-trips canonical TOML', ({ createLayout }) => {
+    const layout = createLayout()
     const hints = layout.tomlRunHints!
     expect(hints.length).toBeGreaterThan(0)
     const seen = new Set<string>()
@@ -218,24 +208,23 @@ describe('Formal Layout Template factories', () => {
     expect(again.ok).toBe(true)
     if (again.ok) expect(again.text).toBe(exported.text)
   })
-  it('fixes canonical Run and standalone coverage for all twelve fixtures', () => {
-    const coverage = LAYOUT_TEMPLATES.map(template => {
-      const exported = exportToml(template.createLayout())
+  it('fixes canonical Run and standalone coverage, the same at every pitch', () => {
+    const coverage = TEMPLATES_AT_PITCHES.map(({ id, createLayout }) => {
+      const exported = exportToml(createLayout())
       expect(exported.ok).toBe(true)
-      if (!exported.ok) return [template.id, -1, -1]
-      return [template.id, (exported.text.match(/^\[\[run\]\]$/gm) ?? []).length,
+      if (!exported.ok) return [id, -1, -1]
+      return [id, (exported.text.match(/^\[\[run\]\]$/gm) ?? []).length,
         (exported.text.match(/^\[\[key\]\]$/gm) ?? []).length]
     })
-    expect(coverage).toEqual([
+    const eight = [
       ['ansi-60', 5, 0], ['ansi-65', 7, 0], ['ansi-75', 11, 0],
       ['ansi-tkl', 12, 2], ['ansi-full', 16, 4], ['iso-jp-full', 16, 8],
-      ['split-65-1u', 14, 0], ['ortho-65-1u', 5, 0],
-      ['split-65-16mm', 14, 0], ['ortho-65-16mm', 5, 0],
-      ['split-65-17mm', 14, 0], ['ortho-65-17mm', 5, 0],
-    ])
+      ['split-65', 14, 0], ['ortho-65', 5, 0],
+    ]
+    expect(coverage).toEqual([...eight, ...eight, ...eight])
   })
-  it.each(['split-65-17mm', 'ortho-65-17mm'])('%s: comes back from KLE JSON and TOML with every key in place, as large as the 17mm key of the list', id => {
-    const layout = LAYOUT_TEMPLATES.find(template => template.id === id)!.createLayout()
+  it.each(['split-65', 'ortho-65'])('%s at 17mm: comes back from KLE JSON and TOML with every key in place, as large as the 17mm key of the list', id => {
+    const layout = templateLayout(id, '17mm')
     const listed = KEY_PALETTE_PRESETS.find(preset => preset.id === '17mm-square')!.shape.primary
     for (const key of layout.keys) expect(key.shape.primary).toEqual(listed)
     const geometry = (keys: readonly Key[]) => keys.map(({ position: { x, y }, shape: { primary } }) =>
@@ -255,16 +244,63 @@ describe('Formal Layout Template factories', () => {
     expect(geometry(fromToml.layout.keys)).toEqual(geometry(layout.keys))
   })
   it('keeps KLE export viable for reordered fixtures other than the deliberately multiline ISO legends', () => {
-    for (const template of LAYOUT_TEMPLATES) {
-      const result = exportKle(template.createLayout())
-      if (template.id === 'iso-jp-full') {
+    for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
+      const result = exportKle(createLayout())
+      if (id === 'iso-jp-full') {
         expect(result.ok).toBe(false)
         expect(result.issues.some(issue => issue.code === 'kle.export.legend_newline_unrepresentable')).toBe(true)
-      } else expect(result.ok, template.id).toBe(true)
+      } else expect(result.ok, `${id} ${pitch}`).toBe(true)
     }
   })
+  describe.each([['17mm', .8924, .2231], ['16mm', .84, .21]] as const)('a row-staggered template at %s', (pitch, scale, grid) => {
+    const geometry = (keys: readonly Key[]) => keys.map(({ position: { x, y }, shape: { primary, secondary } }) =>
+      [x, y, primary.width, primary.height, ...(secondary ? [secondary.offsetX, secondary.offsetY, secondary.width, secondary.height] : [])]
+        .map(serializeNumber).join(' '))
+    it.each([...expected, ['iso-jp-full', 107, 24, 6]] as const)('%s is the 1u arrangement made smaller', (id, count, width, height) => {
+      const layout = templateLayout(id, pitch), reference = templateLayout(id)
+      expect(KEY_PITCH_SCALE[pitch]).toBe(scale)
+      expect(layout.keys).toHaveLength(count)
+      const bounds = computeSelectionBounds(layout.keys)!
+      expect([bounds.minX, bounds.minY]).toEqual([0, 0])
+      expect(bounds.maxX).toBeCloseTo(width * scale, 6)
+      expect(bounds.maxY).toBeCloseTo(height * scale, 6)
+      expect(validateKeyboardLayout(layout)).toEqual([])
+      expect(layout.editor).toEqual({ ...reference.editor, gridSpacing: { x: grid, y: grid } })
+      // The same keys in the same order and runs: only the geometry and the kind of key differ.
+      expect({ ...layout, editor: 0, keys: layout.keys.map(key => ({ ...key, position: 0, shape: 0, keycapStyle: 0, switchMount: 0 })) })
+        .toEqual({ ...reference, editor: 0, keys: reference.keys.map(key => ({ ...key, position: 0, shape: 0, keycapStyle: 0, switchMount: 0 })) })
+      layout.keys.forEach((key, index) => {
+        const { position, shape } = reference.keys[index]
+        expect([key.keycapStyle, key.switchMount]).toEqual([{ profile: 'LAK', color: '#F5F3ED' }, 'choc-v2'])
+        for (const [value, source] of [[key.position.x, position.x], [key.position.y, position.y],
+          [key.shape.primary.width, shape.primary.width], [key.shape.primary.height, shape.primary.height]]) {
+          expect(value).toBe(Number((source * scale).toFixed(6)))
+          expect(value / grid).toBeCloseTo(Math.round(value / grid), 6)
+        }
+      })
+      const toml = exportToml(layout)
+      if (!toml.ok) throw new Error('TOML export')
+      const fromToml = importToml(toml.text)
+      if (!fromToml.ok) throw new Error('TOML import')
+      expect(geometry(fromToml.layout.keys)).toEqual(geometry(layout.keys))
+      const kle = exportKle(layout)
+      expect(kle.ok).toBe(id !== 'iso-jp-full')
+      if (!kle.ok) return
+      const fromKle = importKle(kle.text)
+      if (!fromKle.ok) throw new Error('KLE import')
+      expect(geometry(fromKle.layout.keys).sort()).toEqual(geometry(layout.keys).sort())
+    })
+    it('shrinks both rectangles of ISO Enter alike', () => {
+      const [iso, ...others] = templateLayout('iso-jp-full', pitch).keys.filter(key => key.shape.secondary)
+      expect(others).toEqual([])
+      const { primary, secondary } = KEY_PALETTE_PRESETS.find(preset => preset.id === 'iso-enter')!.shape
+      for (const [value, source] of [[iso.shape.primary.width, primary.width], [iso.shape.primary.height, primary.height],
+        [iso.shape.secondary!.offsetX, secondary!.offsetX], [iso.shape.secondary!.offsetY, secondary!.offsetY],
+        [iso.shape.secondary!.width, secondary!.width], [iso.shape.secondary!.height, secondary!.height]]) expect(value).toBeCloseTo(source * scale, 9)
+    })
+  })
   it('lets edited Template hints split or fall back without forcing the old geometry', () => {
-    const layout = LAYOUT_TEMPLATES.find(template => template.id === 'split-65-1u')!.createLayout()
+    const layout = templateLayout('split-65')
     const editedId = layout.keys[0].id
     layout.keys[0] = { ...layout.keys[0], position: { x: .1, y: layout.keys[0].position.y } }
     const nextHints = revalidateTomlRunHints(layout, [editedId])

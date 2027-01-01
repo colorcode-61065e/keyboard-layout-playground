@@ -1,23 +1,21 @@
 import { createDefaultKey } from '../../../core/model/defaults'
 import type { Key, TomlRunDirection } from '../../../core/model/layout'
 import { straightRuns } from '../templates/straightRuns'
-import { KEY_PITCH_17MM } from './presets'
+import { keyKindAtPitch, scaleToPitch } from './keyPitch'
+import type { KeyPitch } from './keyPitch'
 import type { KeyPalettePreset } from './presets'
 
 /** In the order of the cards. */
 export const KEY_SET_IDS = ['blank', 'numpad', 'alphas', 'alphas-ortho', 'numbers', 'function-row', 'bottom-row-625', 'bottom-row-7',
   'modifiers-left', 'modifiers-right', 'arrows', 'navigation'] as const
 export type KeySetId = typeof KEY_SET_IDS[number]
-export type KeySetPitch = '1u' | '17mm' | '16mm'
-export const KEY_SET_PITCHES: readonly KeySetPitch[] = ['1u', '17mm', '16mm']
-const PITCH_SCALE: Record<KeySetPitch, number> = { '1u': 1, '17mm': KEY_PITCH_17MM, '16mm': .84 }
 
 export const BLANK_SET_MIN = 1
 export const BLANK_SET_MAX = 20
 
 /** Kept while the page is open; never part of the Document. */
 export interface KeySetSettings {
-  readonly pitch: KeySetPitch
+  readonly pitch: KeyPitch
   readonly columns: number
   readonly rows: number
   /** Whether the keys carry their legends; the blank set has none. */
@@ -90,17 +88,14 @@ export function keySetKeys(id: KeySetId, { columns, rows }: Pick<KeySetSettings,
     y: byColumn ? index % rows : Math.floor(index / columns), width: 1, height: 1 }))
 }
 
-/** To the six decimals of TOML, so that a product's error cannot keep keys from forming a [[run]]. */
-const scaled = (value: number, scale: number) => Number((value * scale).toFixed(6))
-
 /** The model has no pitch: every position and size is scaled, and the pitch, not each width, decides the kind of key. */
-export function scaleKeySetKeys(source: readonly KeySetKey[], pitch: KeySetPitch, legends: boolean): Key[] {
-  const scale = PITCH_SCALE[pitch]
+export function scaleKeySetKeys(source: readonly KeySetKey[], pitch: KeyPitch, legends: boolean): Key[] {
+  const scaled = (value: number) => scaleToPitch(value, pitch)
   return source.map(({ x, y, width, height, legend }, index) => {
     const key = createDefaultKey({ id: `set-key-${index + 1}`,
-      position: { x: scaled(x, scale), y: scaled(y, scale) },
-      primary: { width: scaled(width, scale), height: scaled(height, scale) },
-      ...(pitch === '1u' ? { profile: 'DSA', switchMount: 'mx' } : { profile: 'LAK', switchMount: 'choc-v2' }) })
+      position: { x: scaled(x), y: scaled(y) },
+      primary: { width: scaled(width), height: scaled(height) },
+      ...keyKindAtPitch(pitch) })
     if (legends && legend) key.legend.text.center = legend
     return key
   })

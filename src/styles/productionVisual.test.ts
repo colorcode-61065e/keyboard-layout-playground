@@ -34,7 +34,6 @@ it('assigns selected, focus, warning, and danger tokens to their Production cont
   const io = css('../features/layout-editor/io/io.css')
   for (const [source, selector, tokens] of [
     [palette, '.key-palette-preset[aria-pressed="true"]', ['accent', 'accent-soft', 'accent-text']],
-    [templates, '.layout-template-tabs button[aria-selected="true"]', ['accent', 'accent-soft', 'accent-text']],
     [templates, '.layout-template-card:has(input:checked)', ['accent', 'accent-soft', 'accent-text']],
     [viewport, '.key-inspector .inspector-tabs button[aria-selected="true"]', ['accent', 'accent-text']],
     [viewport, '.legend-position-picker button[aria-pressed="true"]', ['accent', 'accent-soft', 'accent-text']],
