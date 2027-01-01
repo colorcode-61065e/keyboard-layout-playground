@@ -1,6 +1,8 @@
 .template-dialog { width: min(900px, calc(100vw - 32px)); }
-/* As the pitch of a key set in the palette. */
-.layout-template-pitch { display: flex; align-items: center; gap: var(--ij-space-3); margin-block: 12px; font-size: 14px; font-weight: 500; }
+/* As the pitch of a key set in the palette. It stays above the cards in whichever box scrolls: the body,
+   or the dialog itself on a short landscape screen. The 6px on each side covers a card's focus
+   outline, and the 6px margin below leaves room for the outline of the first card. */
+.layout-template-pitch { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--ij-space-3); margin: 0 -6px 6px; padding: 12px 6px 6px; background: var(--ij-color-surface); font-size: 14px; font-weight: 500; }
 .layout-template-pitch .choice-group { flex: 1 1 auto; }
 .layout-template-pitch .choice-options { flex-wrap: nowrap; }
 .layout-template-pitch .choice-group-segment .choice { flex: 1 1 0; }
@@ -12,7 +14,9 @@
 .layout-template-card:has(input:focus-visible) { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }
 .layout-template-card input { accent-color: var(--ij-color-accent); }
 .layout-template-card > span { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; }
-.layout-template-card input { width: 20px; height: 20px; flex: 0 0 auto; }
+/* Focus scrolls to the radio, not the card: leave room above it for the pitch row (66px) and the card's top edge
+   with its outline (30px). Scroll padding on the box would also move the list when the pitch row takes focus. */
+.layout-template-card input { width: 20px; height: 20px; flex: 0 0 auto; scroll-margin-top: 96px; }
 .layout-template-preview { display: block; width: 100%; height: 90px; }
 @media (max-width: 600px) { .layout-template-cards { grid-template-columns: minmax(0, 1fr); } }
 @media (orientation: landscape) and (max-height: 600px) {
