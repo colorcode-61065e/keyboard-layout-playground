@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Bounds } from '../geometry/rect'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
 import type { KeyboardLayout } from '../model/layout'
-import { LAYOUT_TEMPLATES } from '../../features/layout-editor/templates/layoutTemplates'
+import { templateLayout as template, TEMPLATES_AT_PITCHES } from '../../features/layout-editor/templates/templateFixture'
 import * as caseVisual from './caseVisual'
 import { contrastRatio, mixColor } from './color'
 import * as deskScene from './deskScene'
@@ -14,7 +14,6 @@ import { computeDeskPngBounds, createInitialImageExportSettings, DESK_ASPECT_RAT
 import type { ImageDeskSettings, ImageExportSettings } from './imageExport'
 
 const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal', ascentEm: .905, descentEm: .212 } as const
-const template = (id: string) => LAYOUT_TEMPLATES.find(item => item.id === id)!.createLayout()
 const prepare = (layout: KeyboardLayout, desk: Partial<ImageDeskSettings> = {}, more: Partial<ImageExportSettings> = {}) => {
   const prepared = prepareImageExport(layout, { ...createInitialImageExportSettings(layout), case: { ...INITIAL_IMAGE_CASE, show: true },
     desk: { ...INITIAL_IMAGE_DESK, show: true, ...desk }, ...more }, FONT, { caseVisual, deskScene })
@@ -117,12 +116,12 @@ describe('what lies on the mat', () => {
     expect([wider.gap, wider.scene.overflows]).toEqual([expect.closeTo(1.5, 9), true])
   })
   it('takes the case for the keyboard, or the keys without one, and both halves of a split one', () => {
-    const framed = prepare(template('split-65-1u'), { mouse: false }).scene, bare = prepare(template('split-65-1u'), { mouse: false }, noCase).scene
+    const framed = prepare(template('split-65'), { mouse: false }).scene, bare = prepare(template('split-65'), { mouse: false }, noCase).scene
     expect(width(framed.keyboard)).toBeCloseTo(width(bare.keyboard) + .6, 9)
     expect(middle(framed.mat).x).toBeCloseTo(middle(framed.keyboard).x, 9)
     expect([framed.keyShape, bare.caseShape]).toEqual(['', ''])
     expect(framed.caseShape.match(/M/g)).toHaveLength(2)
-    expect(bare.keyShape.match(/M/g)).toHaveLength(template('split-65-1u').keys.length)
+    expect(bare.keyShape.match(/M/g)).toHaveLength(template('split-65').keys.length)
   })
   it('gives keys outside the chosen cases a shadow of their own', () => {
     const layout = template('ansi-60')
@@ -157,7 +156,7 @@ describe('a keyboard larger than the mat', () => {
     }
   })
   it('happens to no template on the first mat', () => {
-    for (const item of LAYOUT_TEMPLATES) expect([item.id, prepare(item.createLayout()).scene.overflows]).toEqual([item.id, false])
+    for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) expect([id, pitch, prepare(createLayout()).scene.overflows]).toEqual([id, pitch, false])
   })
 })
 

@@ -3,7 +3,7 @@ import { convexGap } from '../geometry/convexGap'
 import { keyWorldVertices } from '../geometry/selection'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
 import type { Key, KeyboardLayout } from '../model/layout'
-import { LAYOUT_TEMPLATES } from '../../features/layout-editor/templates/layoutTemplates'
+import { templateLayout as template, TEMPLATES_AT_PITCHES } from '../../features/layout-editor/templates/templateFixture'
 import { automaticCaseColor, CASE_COLOR_TOKENS, mostCommonKeyColor } from './caseColor'
 import { CASE_TOKENS, caseShapes, computeCaseVisuals, groupNearKeys } from './caseVisual'
 import type { CaseSelection } from './caseVisual'
@@ -24,15 +24,15 @@ const key = (x: number, y: number, { width = 1, height = 1, rotation = 0, tagIds
 }
 const layoutOf = (keys: Key[], tags: string[] = []): KeyboardLayout => ({ ...createDefaultLayout({ name: '' }), keys,
   tags: tags.map(id => ({ id, name: id, color: '#FFFFFF' })) })
-const template = (id: string) => LAYOUT_TEMPLATES.find(item => item.id === id)!.createLayout()
 const outlines = (layout: KeyboardLayout, selection = AUTO) => caseShapes(layout, selection)
   .map(shapes => computeRoundedOutlines(shapes, CASE_TOKENS.reach, [CASE_TOKENS.bezel])[0])
 
 describe('which keys share a case', () => {
   it('takes every template for one keyboard, and a split one for two', () => {
-    const counts = Object.fromEntries(LAYOUT_TEMPLATES.map(item => [item.id, groupNearKeys(item.createLayout().keys).length]))
-    expect(counts).toEqual({ 'ansi-60': 1, 'ansi-65': 1, 'ansi-75': 1, 'ansi-tkl': 1, 'ansi-full': 1, 'iso-jp-full': 1,
-      'split-65-1u': 2, 'ortho-65-1u': 1, 'split-65-16mm': 2, 'ortho-65-16mm': 1, 'split-65-17mm': 2, 'ortho-65-17mm': 1 })
+    expect(TEMPLATES_AT_PITCHES).toHaveLength(24)
+    for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
+      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, id === 'split-65' ? 2 : 1])
+    }
     expect(groupNearKeys([key(0, 0)])).toEqual([[0]])
   })
   it.each([0, 30])('parts keys above the limit and not at it, turned by %i degrees', rotation => {
@@ -68,8 +68,8 @@ describe('which keys share a case', () => {
 })
 
 describe('the shape of a case', () => {
-  it.each(['ansi-full', 'ansi-75', 'ansi-tkl', 'iso-jp-full', 'split-65-17mm'])('has no hole and goes around every key of %s', id => {
-    const layout = template(id), cases = outlines(layout)
+  it.each([['ansi-full', '1u'], ['ansi-75', '1u'], ['ansi-tkl', '1u'], ['iso-jp-full', '1u'], ['split-65', '17mm'], ['ansi-tkl', '17mm'], ['iso-jp-full', '16mm']] as const)('has no hole and goes around every key of %s at %s', (id, pitch) => {
+    const layout = template(id, pitch), cases = outlines(layout)
     for (const { loops } of cases) expect(loops).toHaveLength(1)
     for (const item of layout.keys) expect(cases.some(outline => keyWorldVertices(item).every(p => outlineContains(outline, p)))).toBe(true)
   })
@@ -96,7 +96,7 @@ describe('the shape of a case', () => {
     expect(outline.bounds.maxY - outline.bounds.minY).toBeCloseTo(Math.max(...keys.map(p => p.y)) - Math.min(...keys.map(p => p.y)) + .6, 9)
   })
   it('has straight tops for a split keyboard, and keeps the deep corner beside the thumb keys', () => {
-    const cases = outlines(template('split-65-1u'))
+    const cases = outlines(template('split-65'))
     expect(cases).toHaveLength(2)
     for (const { bounds, loops } of cases) {
       const corner = (x: number, y: number) => outlineContains({ loops } as never, { x, y })

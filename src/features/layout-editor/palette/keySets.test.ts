@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { createAppI18n } from '../../../shared/i18n/i18n'
-import { BLANK_SET_MAX, createKeySet, DEFAULT_KEY_SET_SETTINGS, KEY_SET_IDS, KEY_SET_PITCHES, keySetKeys } from './keySets'
-import type { KeySetId, KeySetPitch } from './keySets'
+import { BLANK_SET_MAX, createKeySet, DEFAULT_KEY_SET_SETTINGS, KEY_SET_IDS, keySetKeys } from './keySets'
+import type { KeySetId } from './keySets'
+import { KEY_PITCHES } from './keyPitch'
+import type { KeyPitch } from './keyPitch'
 import { keySetDetail, keySetPlacing } from './keySetText'
 
-const blank = (columns: number, rows: number, pitch: KeySetPitch = '1u') => createKeySet('blank', { ...DEFAULT_KEY_SET_SETTINGS, columns, rows, pitch })
+const blank = (columns: number, rows: number, pitch: KeyPitch = '1u') => createKeySet('blank', { ...DEFAULT_KEY_SET_SETTINGS, columns, rows, pitch })
 const scales = { '1u': 1, '17mm': .8924, '16mm': .84 } as const
 
 describe('blank set', () => {
@@ -26,7 +28,7 @@ describe('blank set', () => {
 })
 
 describe.each(KEY_SET_IDS)('%s at every pitch', id => {
-  it.each(KEY_SET_PITCHES)('%s scales positions and sizes, and gives every key the kind of the pitch', pitch => {
+  it.each(KEY_PITCHES)('%s scales positions and sizes, and gives every key the kind of the pitch', pitch => {
     const base = createKeySet(id, DEFAULT_KEY_SET_SETTINGS), set = createKeySet(id, { ...DEFAULT_KEY_SET_SETTINGS, pitch })
     set.keys.forEach((key, index) => {
       const source = base.keys[index]
@@ -103,7 +105,7 @@ describe('the sets', () => {
     expect(labels(true).every(text => Object.keys(text).every(position => position === 'center'))).toBe(true)
   })
 
-  it.each(KEY_SET_PITCHES.flatMap(pitch => (['bottom-row-625', 'bottom-row-7'] as const).map(bottom => [pitch, bottom] as const)))(
+  it.each(KEY_PITCHES.flatMap(pitch => (['bottom-row-625', 'bottom-row-7'] as const).map(bottom => [pitch, bottom] as const)))(
     'fill a 60%% keyboard with no gap and no overlap at %s with %s', (pitch, bottom) => {
       const scale = scales[pitch]
       const parts = [['modifiers-left', 0, 0], ['numbers', 1, 0], ['alphas', 1.5, 1], ['modifiers-right', 9.25, 0], [bottom, 0, 4]] as const

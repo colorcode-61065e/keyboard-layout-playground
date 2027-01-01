@@ -3,8 +3,9 @@ import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
-import { BLANK_SET_MAX, BLANK_SET_MIN, createKeySet, KEY_SET_IDS, KEY_SET_PITCHES, keySetKeys } from './keySets'
+import { BLANK_SET_MAX, BLANK_SET_MIN, createKeySet, KEY_SET_IDS, keySetKeys } from './keySets'
 import type { KeySet, KeySetId, KeySetSettings, PlacementItem } from './keySets'
+import { KEY_PITCHES } from './keyPitch'
 import { keySetDetail, keySetName } from './keySetText'
 import { revealPalettePreset } from './paletteFocus'
 import type { PlacementAppearance } from '../placement/interactions'
@@ -131,7 +132,7 @@ export function KeySetPanel({ state, disabled, variant, kindChoice, beginPalette
       <div className="key-set-pitch">
         <span className="key-set-label" aria-hidden="true">{t('palette.sets.pitch')}</span>
         <ChoiceGroup variant="segment" label={t('palette.sets.pitch')} hideLabel value={settings.pitch} disabled={disabled}
-          options={KEY_SET_PITCHES.map(pitch => ({ value: pitch, label: pitch }))}
+          options={KEY_PITCHES.map(pitch => ({ value: pitch, label: pitch }))}
           onChange={pitch => onSettingsChange({ ...settings, pitch })} />
       </div>
       {current.id !== 'blank' && <label className="key-set-legends"><input type="checkbox" checked={settings.legends} disabled={disabled}

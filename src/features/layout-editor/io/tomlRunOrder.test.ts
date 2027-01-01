@@ -8,10 +8,10 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { copyKeysPayload, prepareAddKeySet, prepareDuplicatePayload } from '../lifecycle/lifecycleCommands'
 import { createLifecycleSession } from '../lifecycle/lifecycleSession'
 import { createKeySet } from '../palette/keySets'
-import type { KeySetId, KeySetPitch } from '../palette/keySets'
-import { LAYOUT_TEMPLATES } from '../templates/layoutTemplates'
+import type { KeySetId } from '../palette/keySets'
+import type { KeyPitch } from '../palette/keyPitch'
+import { templateLayout as template } from '../templates/templateFixture'
 
-const template = (id: string) => LAYOUT_TEMPLATES.find(item => item.id === id)!.createLayout()
 /** Exports, and checks what every export keeps: each key as it was, runs first, and the same text again. */
 function write(layout: KeyboardLayout) {
   const before = structuredClone(layout)
@@ -41,23 +41,23 @@ function move(layout: KeyboardLayout, index: number): KeyboardLayout {
   const next = { ...layout, keys }
   return { ...next, tomlRunHints: revalidateTomlRunHints(next, [keys[index].id]) }
 }
-const add = (layout: KeyboardLayout, id: KeySetId, pitch: KeySetPitch = '1u', x = 30) => prepareAddKeySet(layout, createLifecycleSession(layout).ids,
+const add = (layout: KeyboardLayout, id: KeySetId, pitch: KeyPitch = '1u', x = 30) => prepareAddKeySet(layout, createLifecycleSession(layout).ids,
   createKeySet(id, { pitch, columns: 5, rows: 5, legends: true }), { x, y: 0 }).operation.update(layout)
 
 describe('the runs of a TOML export among keys in no run', () => {
   // Written by the export before it put runs first: number of characters and the start of the SHA-256.
   it.each([
-    ['ansi-60', 5013, 'c422582201c4'], ['ansi-65', 5682, '91984a259684'], ['ansi-75', 7130, 'a5781f4068fc'], ['ansi-tkl', 7672, '841fafff365e'],
-    ['ansi-full', 9473, '817e77fce591'], ['iso-jp-full', 13383, '1523368b4e3c'], ['split-65-1u', 5810, '8f92bfa3cab5'], ['ortho-65-1u', 4359, '12063522da33'],
-    ['split-65-16mm', 6001, '03592840fbde'], ['ortho-65-16mm', 4426, 'fac155d813b7'], ['split-65-17mm', 6105, '316fbb9e416d'], ['ortho-65-17mm', 4456, '2f9a65a90b6c'],
-  ])('writes the unchanged template %s to the byte as before', (id, length, hash) => {
-    const { text } = write(template(id))
+    ['ansi-60', '1u', 5013, 'c422582201c4'], ['ansi-65', '1u', 5682, '91984a259684'], ['ansi-75', '1u', 7130, 'a5781f4068fc'], ['ansi-tkl', '1u', 7672, '841fafff365e'],
+    ['ansi-full', '1u', 9473, '817e77fce591'], ['iso-jp-full', '1u', 13383, '1523368b4e3c'], ['split-65', '1u', 5810, '8f92bfa3cab5'], ['ortho-65', '1u', 4359, '12063522da33'],
+    ['split-65', '16mm', 6001, '03592840fbde'], ['ortho-65', '16mm', 4426, 'fac155d813b7'], ['split-65', '17mm', 6105, '316fbb9e416d'], ['ortho-65', '17mm', 4456, '2f9a65a90b6c'],
+  ] as const)('writes the unchanged template %s at %s to the byte as before', (id, pitch, length, hash) => {
+    const { text } = write(template(id, pitch))
     expect([text.length, createHash('sha256').update(text).digest('hex').slice(0, 12)]).toEqual([length, hash])
   })
 
-  describe.each(['ansi-60', 'split-65-17mm', 'ortho-65-1u'])('%s with one key moved', id => {
+  describe.each([['ansi-60', '1u'], ['split-65', '17mm'], ['ortho-65', '1u'], ['ansi-60', '16mm']] as const)('%s at %s with one key moved', (id, pitch) => {
     it.each([['near the start', 1], ['in the middle', .5], ['near the end', -2]])('keeps every other run: %s', (_, at) => {
-      const original = template(id), count = original.keys.length
+      const original = template(id, pitch), count = original.keys.length
       const index = at === .5 ? Math.floor(count / 2) : at < 0 ? count + at : at
       const moved = original.keys[index].id
       const { runs, inRuns } = write(move(original, index))
