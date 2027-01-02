@@ -1,7 +1,10 @@
 import { anglesAlmostEqual } from '../../geometry/angle'
 import { pointsAlmostEqual } from '../../geometry/point'
 import { LEGEND_POSITIONS } from '../../model/layout'
+import { almostEqual } from '../../geometry/angle'
+import type { KeyGeometrySnapshot } from '../../geometry/selection'
 import type { Key, KeyboardLayout, KeyLegend } from '../../model/layout'
+import { keyReadAsEncoder } from './encoder'
 import type { KleExportPolicy, KleLegendLoss } from './types'
 
 function color(value: string): string {
@@ -51,15 +54,36 @@ function attributes(key: Key, index: number, reuse: boolean, policy?: KleExportP
   ]
 }
 
+function samePlace(actual: KeyGeometrySnapshot, expected: KeyGeometrySnapshot): boolean {
+  return pointsAlmostEqual(actual.position, expected.position) && anglesAlmostEqual(actual.rotation, expected.rotation)
+}
+
+/** What Import makes of the generated text: keys labelled like a knob are knobs then, sorted among them by number. */
+function asRead(layout: KeyboardLayout): { keys: readonly { key: Key; index: number }[]; parts: readonly KeyGeometrySnapshot[] } {
+  const all = layout.keys.map((key, index) => ({ key, index, number: keyReadAsEncoder(key) }))
+  const parts = [
+    ...all.flatMap(({ key, number }) => number === undefined ? [] : [{ item: key as KeyGeometrySnapshot, number }]),
+    ...layout.parts.map((item, number) => ({ item: item as KeyGeometrySnapshot, number })),
+  ].sort((a, b) => a.number - b.number)
+  return { keys: all.filter(({ number }) => number === undefined), parts: parts.map(({ item }) => item) }
+}
+
 export function sameKleMeaning(actual: KeyboardLayout, expected: KeyboardLayout,
   mode: 'reuse' | 'final', policy?: KleExportPolicy): boolean {
   const metadata = (layout: KeyboardLayout) => [layout.metadata.name, layout.metadata.author ?? '',
     layout.metadata.description ?? '', color(layout.appearance.backgroundColor),
     layout.kleSemantic?.background ?? null, layout.kleSemantic?.radii ?? '']
-  if (JSON.stringify(metadata(actual)) !== JSON.stringify(metadata(expected)) || actual.keys.length !== expected.keys.length) return false
-  return actual.keys.every((key, index) => {
-    const target = expected.keys[index]
-    return pointsAlmostEqual(key.position, target.position) && anglesAlmostEqual(key.rotation, target.rotation)
-      && JSON.stringify(attributes(key, index, mode === 'reuse')) === JSON.stringify(attributes(target, index, mode === 'reuse', policy))
+  if (JSON.stringify(metadata(actual)) !== JSON.stringify(metadata(expected))) return false
+  const { keys, parts } = mode === 'reuse' ? { keys: expected.keys.map((key, index) => ({ key, index })), parts: expected.parts } : asRead(expected)
+  if (actual.keys.length !== keys.length || actual.parts.length !== parts.length) return false
+  // The diameter and the color of a knob are in no KLE text. The push switch is only in an original one.
+  if (mode === 'reuse' && actual.parts.some((part, i) => part.push !== expected.parts[i].push)) return false
+  if (!actual.parts.every((part, i) => samePlace(part, parts[i])
+    && almostEqual(part.shape.primary.width, parts[i].shape.primary.width)
+    && almostEqual(part.shape.primary.height, parts[i].shape.primary.height))) return false
+  return actual.keys.every((key, place) => {
+    const { key: target, index } = keys[place]
+    return samePlace(key, target)
+      && JSON.stringify(attributes(key, place, mode === 'reuse')) === JSON.stringify(attributes(target, index, mode === 'reuse', policy))
   })
 }

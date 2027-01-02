@@ -1,9 +1,10 @@
 import { parseMillimetres, spacingInU, spacingUnit } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
-import type { Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
+import { ENCODER_DEFAULTS } from '../../model/defaults'
+import type { Encoder, Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
 import { canonicalDirection, expandRun } from './run'
-import type { Positions, RawCommon, RawDocument, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
+import type { Positions, RawCommon, RawDocument, RawEncoder, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
 import type { DiagnosticValue } from '../../diagnostic'
 
 const STANDARD_COLOR = '#F5F3ED'
@@ -71,25 +72,41 @@ function makeKey(id: string, scopes: readonly RawCommon[], raw: RawKey, rotation
   }
   return key
 }
-function assignIds(items: readonly { id?: string; path: string }[], kind: 'key' | 'group' | 'tag', issues: TomlImportIssue[]): string[] {
+function makeEncoder(id: string, raw: RawEncoder): Encoder {
+  const inU = (value: number | string) => typeof value === 'string' ? parseMillimetres(value)! : value
+  const { width, height, diameter, push, color } = ENCODER_DEFAULTS
+  const size = raw.size ?? [width, height]
+  return {
+    kind: 'encoder', id, position: { x: raw.position[0], y: raw.position[1] }, rotation: normalizeDegrees(raw.rotation ?? 0),
+    shape: { primary: { width: inU(size[0]), height: inU(size[1]) }, stepped: false },
+    circle: { diameter: raw.diameter === undefined ? diameter : inU(raw.diameter) },
+    push: raw.push ?? push, color: raw.color ?? color,
+    ...(raw.group === undefined ? {} : { groupId: raw.group }), tagIds: [...(raw.tags ?? [])],
+  }
+}
+type IdKind = 'key' | 'encoder' | 'group' | 'tag'
+/** One set of IDs; each kind is numbered on its own. */
+function assignIds(items: readonly { id?: string; path: string; kind: IdKind }[], issues: TomlImportIssue[]): string[] {
   const reserved = new Set<string>()
   for (const item of items) {
     if (item.id === undefined) continue
-    if (reserved.has(item.id)) error(issues, 'duplicate_id', `${item.path}.id`, `Duplicate ${kind} ID: ${item.id}`,
-      { kind, id: item.id })
+    if (reserved.has(item.id)) error(issues, 'duplicate_id', `${item.path}.id`, `Duplicate ${item.kind} ID: ${item.id}`,
+      { kind: item.kind, id: item.id })
     reserved.add(item.id)
   }
-  let next = 1
-  return items.map(item => {
-    if (item.id !== undefined) return item.id
+  const last = new Map<IdKind, number>()
+  return items.map(({ id: given, kind }) => {
+    if (given !== undefined) return given
+    let next = (last.get(kind) ?? 0) + 1
     while (reserved.has(`${kind}-${next}`)) next++
-    const id = `${kind}-${next++}`
+    last.set(kind, next)
+    const id = `${kind}-${next}`
     reserved.add(id)
     return id
   })
 }
 function entities(items: readonly RawEntity[], kind: 'group' | 'tag', color: string, issues: TomlImportIssue[]) {
-  const ids = assignIds(items.map((item, i) => ({ id: item.id, path: `${kind}[${i}]` })), kind, issues)
+  const ids = assignIds(items.map((item, i) => ({ id: item.id, path: `${kind}[${i}]`, kind })), issues)
   return items.map((item, i) => ({ id: ids[i], name: item.name ?? ids[i], color: item.color ?? color }))
 }
 
@@ -101,14 +118,15 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
   // TOML v1 §2.4: canonical key order is independent of source interleaving.
   // Preserve each array's order, with expanded runs preceding independent keys.
   const all = [
-    ...runs.flatMap(({ items }, r) => items.map((item, i) => ({ id: item.id, path: `run[${r}].keys[${i}]` }))),
-    ...(raw.key ?? []).map((item, i) => ({ id: item.id, path: `key[${i}]` })),
+    ...runs.flatMap(({ items }, r) => items.map((item, i) => ({ id: item.id, path: `run[${r}].keys[${i}]`, kind: 'key' as const }))),
+    ...(raw.key ?? []).map((item, i) => ({ id: item.id, path: `key[${i}]`, kind: 'key' as const })),
+    ...(raw.encoder ?? []).map((item, i) => ({ id: item.id, path: `encoder[${i}]`, kind: 'encoder' as const })),
   ]
-  const ids = assignIds(all, 'key', issues)
+  const ids = assignIds(all, issues)
   const layout: KeyboardLayout = {
     version: 1, metadata: { name: '', ...raw.metadata }, appearance: { backgroundColor: raw.appearance?.background_color ?? '#E8E8E8' },
     editor: { gridSpacing: spacingInU(raw.editor?.grid_spacing), measurementUnit: raw.editor?.measurement_unit ?? spacingUnit(raw.editor?.grid_spacing), snapMode: raw.editor?.snap_mode ?? 'grid', showGrid: raw.editor?.show_grid ?? true, showGroups: raw.editor?.show_groups ?? true, groupOpacity: raw.editor?.group_opacity ?? 0.25 },
-    keys: [], groups: entities(raw.group ?? [], 'group', raw.defaults?.group?.color ?? '#C9B5DD', issues),
+    keys: [], parts: [], groups: entities(raw.group ?? [], 'group', raw.defaults?.group?.color ?? '#C9B5DD', issues),
     tags: entities(raw.tag ?? [], 'tag', raw.defaults?.tag?.color ?? '#FFFFFF', issues),
   }
   let cursor = 0
@@ -129,6 +147,7 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
     const index = cursor++
     layout.keys.push(makeKey(ids[index], [defaults, rawKey], rawKey, rawKey.rotation ?? defaults.rotation ?? 0, all[index].path, issues))
   }
+  for (const encoder of raw.encoder ?? []) layout.parts.push(makeEncoder(ids[cursor++], encoder))
   if (raw.kle !== undefined) layout.kleSemantic = { ...raw.kle }
   return { layout, issues }
 }

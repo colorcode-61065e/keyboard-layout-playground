@@ -55,7 +55,7 @@ export const KLE_IMPORT_ISSUE_CODES = [
 ] as const
 
 export const KLE_EXPORT_ISSUE_CODES = [
-  'kle.export.groups_loss', 'kle.export.tags_loss', 'kle.export.editor_settings_loss',
+  'kle.export.groups_loss', 'kle.export.tags_loss', 'kle.export.encoder_loss', 'kle.export.key_read_as_encoder', 'kle.export.editor_settings_loss',
   'kle.export.jewel_loss', 'kle.export.switch_mount_loss',
   'kle.export.channel_profile_loss', 'kle.export.channel_color_loss', 'kle.export.channel_mount_loss',
   'kle.export.channel_brand_loss', 'kle.export.channel_type_loss',
@@ -101,6 +101,8 @@ const KLE_ISSUE_DESCRIPTORS = {
   'kle.unsupported_background': { key: 'issue.known.kleUnsupportedBackground' },
   'kle.export.groups_loss': { key: 'issue.known.kleGroupsLoss' },
   'kle.export.tags_loss': { key: 'issue.known.kleTagsLoss' },
+  'kle.export.encoder_loss': { key: 'issue.known.kleEncoderLoss' },
+  'kle.export.key_read_as_encoder': { key: 'issue.known.kleKeyReadAsEncoder', required: ['entityId'] },
   'kle.export.editor_settings_loss': { key: 'issue.known.kleEditorSettingsLoss' },
   'kle.export.jewel_loss': { key: 'issue.known.kleJewelLoss' },
   'kle.export.switch_mount_loss': { key: 'issue.known.kleSwitchMountLoss' },

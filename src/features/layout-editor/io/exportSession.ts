@@ -40,6 +40,8 @@ const generateExport: ExportGenerator = (format, layout) => format === 'toml' ? 
 const KNOWN_KLE_LOSS_CODES = new Set([
   'kle.export.groups_loss',
   'kle.export.tags_loss',
+  'kle.export.encoder_loss',
+  'kle.export.key_read_as_encoder',
   'kle.export.editor_settings_loss',
   'kle.export.round_trip_source_invalid',
   'kle.export.unknown_source_loss',
