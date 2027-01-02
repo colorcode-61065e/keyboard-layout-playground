@@ -16,9 +16,9 @@ import { validateKeyboardLayout } from '../../../core/validation/layout'
 it('owns one SVG root, derived viewBox, separate grid / artwork / Editor overlay and screen controls', () => {
   const layout = createDefaultLayout({ name: 'Empty' })
   const svg = renderToStaticMarkup(<EditorViewport layout={layout} />)
-  // Empty Documents now start with the Palette expanded: twelve keys and the knob.
+  // Empty Documents now start with the Palette expanded: twelve keys and three parts.
   expect(svg.match(/<svg[^>]*class="editor-viewport-svg"/g)).toHaveLength(1)
-  expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(13)
+  expect(svg.match(/<svg[^>]*class="key-palette-thumbnail"/g)).toHaveLength(15)
   // Every other SVG is a decorative chrome icon.
   expect(svg.match(/<svg [^>]*>/g)!.filter(tag => !tag.includes('class="editor-viewport-svg"') && !tag.includes('class="key-palette-thumbnail"'))
     .every(tag => tag.includes('aria-hidden="true"'))).toBe(true)

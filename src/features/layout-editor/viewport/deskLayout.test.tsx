@@ -203,7 +203,7 @@ describe('PC Playground layout', () => {
     expect(add.querySelector('path[d="M6 6l12 12M18 6 6 18"]')).not.toBeNull()
     expect(card.hidden).toBe(false)
     expect(card.querySelector('.editor-card-title')?.textContent).toBe('Add key')
-    expect(card.querySelectorAll('.key-palette-preset')).toHaveLength(13)
+    expect(card.querySelectorAll('.key-palette-preset')).toHaveLength(15)
     await click(button('Place 1.50u'))
     expect($('.phone-placement-banner')?.textContent).toContain('Place 1.50u')
     await act(async () => card.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
@@ -223,7 +223,7 @@ describe('PC Playground layout', () => {
     it('opens on the keys, and shows the blank set with its settings and details', async () => {
       await mount()
       await click($('.editor-add-key-button')!)
-      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(13)
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(15)
       expect(card().querySelector('.key-set-card')).toBeNull()
       await click(kind('Set'))
       expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank', 'Numpad', 'Alphas', 'Alphas (ortho)',
@@ -260,7 +260,7 @@ describe('PC Playground layout', () => {
       expect($('.phone-placement-banner')).toBeNull()
       await click($('.editor-add-key-button')!)
       await click($('.editor-add-key-button')!)
-      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(13)
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(15)
       await click(kind('Set'))
       expect(detail()).toContain('20 keys / 5 × 4u')
     })

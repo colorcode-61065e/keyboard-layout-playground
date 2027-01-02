@@ -1,4 +1,5 @@
-import { createDefaultKey, ENCODER_DEFAULTS } from '../../../core/model/defaults'
+import { createDefaultKey, createDefaultPart } from '../../../core/model/defaults'
+import { PART_KINDS } from '../../../core/model/layout'
 import type { KeyShape, Point } from '../../../core/model/geometry'
 import type { Key, PartKind } from '../../../core/model/layout'
 
@@ -37,9 +38,8 @@ export interface PartPalettePreset {
   readonly part: PartKind
   readonly shape: KeyShape
 }
-export const PART_PALETTE_PRESETS: readonly PartPalettePreset[] = [
-  { id: 'encoder', part: 'encoder', shape: { primary: { width: ENCODER_DEFAULTS.width, height: ENCODER_DEFAULTS.height }, stepped: false } },
-]
+export const PART_PALETTE_PRESETS: readonly PartPalettePreset[] = PART_KINDS.map(part =>
+  ({ id: part, part, shape: createDefaultPart(part, { id: part, position: { x: 0, y: 0 } }).shape }))
 
 /** Creates a Palette Key through the shared UI factory so defaults have one owner. */
 export function createKeyFromPalettePreset(preset: KeyPalettePreset, id: string, position: Point): Key {

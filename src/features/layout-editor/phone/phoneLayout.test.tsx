@@ -200,7 +200,7 @@ describe('phone Playground layout', () => {
     click(fineToggle())
     tapKey('a')
     expect(detailSheet().hidden).toBe(false)
-    expect(detailSheet().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Selected keys')
+    expect(detailSheet().querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Selected objects')
   })
 
   describe('opening the closed detail sheet again on the selected key', () => {

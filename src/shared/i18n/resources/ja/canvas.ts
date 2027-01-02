@@ -1,7 +1,7 @@
 export const canvas = {
   palette: { title: '追加するキー', instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。', placement: '{{preset}}を配置中・Escで取り消し', cancel: '配置を|キャンセル', place: '{{preset}}を配置', add: 'キーを追加',
     kind: { label: '追加するもの', key: 'キー', set: 'セット' },
-    parts: { title: 'パーツ', encoder: 'ノブ' },
+    parts: { title: 'パーツ', encoder: 'ノブ', trackball: 'トラックボール', board: 'マイコンボード' },
     sets: {
       instruction: 'キャンバスへドラッグするか、選んでからキャンバスをクリック／タップします。',
       names: { blank: '無刻印', numpad: 'テンキー', alphas: '英字', 'alphas-ortho': '英字（格子）', numbers: '数字', 'function-row': 'ファンクション', 'bottom-row-625': '下段（6.25uスペースキー）', 'bottom-row-7': '下段（7uスペースキー）', 'modifiers-left': '修飾キー（左）', 'modifiers-right': '修飾キー（右）', arrows: '矢印', navigation: 'ナビ' },

@@ -3,9 +3,9 @@ export const inspector = {
     title: 'Details',
     target: 'Details target',
     gestureActive: 'Gesture active',
-    tabs: { selection: 'Selected keys', entities: 'Groups & tags', settings: 'Settings' },
+    tabs: { selection: 'Selected objects', entities: 'Groups & tags', settings: 'Settings' },
     selection: {
-      title: 'Selected keys', empty: 'Select keys to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected', headingCount_one: '{{count}} key', headingCount_other: '{{count}} keys',
+      title: 'Selected objects', empty: 'Select keys or parts to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected', headingCount_one: '{{count}} key', headingCount_other: '{{count}} keys',
       warningTotal: '{{count}} · open each section to review',
       sections: { geometry: 'Geometry', rotation: 'Rotation', style: 'Style', switch: 'Switch', legend: 'Legend', membership: 'Membership' },
       summaries: { width: 'Width', height: 'Height', profile: 'Profile', color: 'Color', baseColor: 'Base color', stoneColor: 'Stone color', switchMount: 'Switch type', defaultSize: 'Default size', defaultColor: 'Default color', tagCount_one: '{{group}} / {{count}} tag', tagCount_other: '{{group}} / {{count}} tags', positionCount_one: '{{count}} position', positionCount_other: '{{count}} positions' },
@@ -17,6 +17,11 @@ export const inspector = {
       multiTitle: '{{section}} · {{count}} keys', multiHelp: 'Only the field you edit is applied to all selected keys.', primarySizeHelp: 'Changes the primary shape size only. Position, rotation and the secondary shape stay as they are.', mixedProfilesHelp: 'The keys have different profiles. Make the profile the same before changing colors.', legendOverridesHelp: 'Position color and size overrides are kept.',
     },
     parts: {
+      trackball: 'Trackball', board: 'Controller board', ballDiameter: 'Ball diameter', baseWidth: 'Base width', baseHeight: 'Base height', guideBase: 'Set base to the usual size', fitBase: 'Fit base to the ball',
+      ballOffsetX: 'Ball offset X', ballOffsetY: 'Ball offset Y', ballColor: 'Ball color',
+      baseHelp: 'The position is the top left of the base. The ball offset is from the middle of the base, positive to the right and down. A base fitted to the ball is not drawn.',
+      boardType: 'Type', boardTypes: { 'pro-micro': 'Pro Micro type', xiao: 'XIAO', 'rp2040-zero': 'RP2040-Zero', pico: 'Raspberry Pi Pico', free: 'Custom' }, boardName: 'Name',
+      boardHelp: 'Sizes are approximate. Choosing a type sets the size and the name. Changing the width or the height makes it Custom.', quarterTurns: 'Quarter turns', rotationAll: 'Rotation (all selected)',
       encoder: 'Knob', diameter: 'Diameter', width: 'Footprint width', height: 'Footprint height', push: 'Push switch', selected: '{{items}} selected',
       footprintHelp: 'The position is the top left of the footprint. The knob is in the middle of it.',
     },

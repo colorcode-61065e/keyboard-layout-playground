@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import { createDefaultEncoder, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultLayout, createDefaultPart } from '../../../core/model/defaults'
 import { layoutItems } from '../../../core/model/items'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
@@ -25,7 +25,7 @@ function PresetThumbnail({ preset, namespace, legendFont }: {
   const { visual, bounds } = useMemo(() => {
     const layout = createDefaultLayout({ name: 'Palette thumbnail' })
     const position = { x: 0, y: 0 }
-    if (isPartPreset(preset)) layout.parts = [createDefaultEncoder({ id: 'thumbnail', position })]
+    if (isPartPreset(preset)) layout.parts = [createDefaultPart(preset.part, { id: 'thumbnail', position })]
     else layout.keys = [createKeyFromPalettePreset(preset, 'thumbnail', position)]
     return { visual: computeLayoutVisual(layout, { legendFont }), bounds: computeSelectionBounds(layoutItems(layout))! }
   }, [preset, legendFont])

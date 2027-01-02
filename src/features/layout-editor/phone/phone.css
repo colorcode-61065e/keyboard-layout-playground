@@ -352,6 +352,11 @@ body:has(.editor-viewport-phone) .site-nav { display: none; }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-preset { min-height: 72px; border-color: transparent; background: var(--ij-color-surface-subtle); }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-preset[aria-pressed="true"] { border-color: var(--ij-color-accent); background: var(--ij-color-accent-soft); }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-preset span { font-family: var(--ij-font-mono); font-size: 12px; }
+/* Names of parts are words, longer than the sizes of keys. */
+:is(.phone-add-sheet, .editor-add-card) .key-palette-parts .key-palette-presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-parts .key-palette-preset { padding-inline: 2px; }
+:is(.phone-add-sheet, .editor-add-card) .key-palette-parts .key-palette-preset span { font-family: inherit; }
+@media (max-width: 359px) { .phone-add-sheet .key-palette-parts .key-palette-preset span { font-size: 11px; } }
 :is(.phone-add-sheet, .editor-add-card) .key-palette-thumbnail { height: 28px; }
 
 .phone-cheat-list dl { display: grid; gap: var(--ij-space-1); margin: 0; }
