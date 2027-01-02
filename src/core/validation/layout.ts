@@ -137,9 +137,13 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     const p = `parts[${index}]`
     duplicate(seenKeys, part.id, 'id.duplicate_key', `${p}.id`)
     placement(part, p)
-    size(part.circle.diameter, `${p}.circle.diameter`, part.id)
+    if (part.kind !== 'board') size(part.circle.diameter, `${p}.circle.diameter`, part.id)
+    if (part.kind === 'trackball') {
+      finite(part.circle.offset.x, `${p}.circle.offset.x`, part.id)
+      finite(part.circle.offset.y, `${p}.circle.offset.y`, part.id)
+    }
     membership(part, p)
-    color(part.color, `${p}.color`, part.id)
+    if (part.kind !== 'board') color(part.color, `${p}.color`, part.id)
   })
   const seenGroups = new Set<string>()
   layout.groups.forEach((group, index) => {

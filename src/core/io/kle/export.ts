@@ -3,7 +3,7 @@ import { layoutItems } from '../../model/items'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { KeyboardLayout } from '../../model/layout'
 import { validateKeyboardLayout } from '../../validation/layout'
-import { keyReadAsEncoder } from './encoder'
+import { encodersOf, keyReadAsEncoder } from './encoder'
 import { importKle } from './import'
 import { inspectKleOriginal } from './roundTrip'
 import { sameKleMeaning } from './projection'
@@ -64,7 +64,11 @@ export function exportKle(layout: KeyboardLayout): KleExportResult {
     }
   }
   const regenerated = policy !== undefined
-  if (layout.parts.some(part => part.circle.diameter !== ENCODER_DEFAULTS.diameter || part.color !== ENCODER_DEFAULTS.color
+  const trackballs = layout.parts.filter(part => part.kind === 'trackball').length, boards = layout.parts.filter(part => part.kind === 'board').length
+  if (trackballs + boards > 0) issues.push({
+    ...issue('warning', trackballs === 0 ? 'board_loss' : boards === 0 ? 'trackball_loss' : 'trackball_board_loss', 'parts',
+      `KLE JSON does not include trackballs (${trackballs}) or controller boards (${boards}).`), values: { trackballs, boards } })
+  if (encodersOf(layout).some(part => part.circle.diameter !== ENCODER_DEFAULTS.diameter || part.color !== ENCODER_DEFAULTS.color
     || regenerated && part.push !== ENCODER_DEFAULTS.push)) {
     issues.push(issue('warning', 'encoder_loss', 'parts', 'KLE does not retain the diameter, the push switch or the color of knobs.'))
   }

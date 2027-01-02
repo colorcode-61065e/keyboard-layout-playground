@@ -55,8 +55,25 @@ export interface Encoder extends PartBase {
   color: string
 }
 
-export type LayoutPart = Encoder
+/** A ball on a rectangular base, which is the footprint. */
+export interface Trackball extends PartBase {
+  kind: 'trackball'
+  circle: Required<Circle>
+  /** Of the ball. */
+  color: string
+}
+
+/** A controller board: how much room it takes, and which way its USB port looks (up, at 0°). */
+export interface Board extends PartBase {
+  kind: 'board'
+  circle?: never
+  label?: string
+}
+
+export type LayoutPart = Encoder | Trackball | Board
 export type PartKind = LayoutPart['kind']
+/** Also the order of their tables in TOML. */
+export const PART_KINDS = ['encoder', 'trackball', 'board'] as const satisfies readonly PartKind[]
 
 export type StandardKeycapProfile = 'SA' | 'DSA' | 'DCS' | 'OEM' | 'CHICKLET' | 'FLAT' | 'DOYS' | 'LAK' | 'LCK'
 

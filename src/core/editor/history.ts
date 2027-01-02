@@ -56,7 +56,8 @@ export function snapshotGeometry(keys: readonly KeyGeometrySnapshot[]): readonly
       primary: Object.freeze({ ...key.shape.primary }), stepped: key.shape.stepped,
       ...(key.shape.secondary ? { secondary: Object.freeze({ ...key.shape.secondary }) } : {}),
     }),
-    ...(key.circle ? { circle: Object.freeze({ ...key.circle }) } : {}),
+    ...(key.circle ? { circle: Object.freeze({ ...key.circle,
+      ...(key.circle.offset ? { offset: Object.freeze({ ...key.circle.offset }) } : {}) }) } : {}),
   })))
 }
 
@@ -82,6 +83,8 @@ export function snapshotLayout(layout: KeyboardLayout): KeyboardLayout {
   return deepFreeze(structuredClone(layout))
 }
 
+const CENTRED = Object.freeze({ x: 0, y: 0 })
+
 export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapshot): boolean {
   const sa = a.shape.secondary
   const sb = b.shape.secondary
@@ -94,7 +97,8 @@ export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapsh
       && almostEqual(sa.offsetX, sb.offsetX) && almostEqual(sa.offsetY, sb.offsetY)
       && almostEqual(sa.width, sb.width) && almostEqual(sa.height, sb.height))
     && (a.circle === undefined ? b.circle === undefined : b.circle !== undefined
-      && almostEqual(a.circle.diameter, b.circle.diameter))
+      && almostEqual(a.circle.diameter, b.circle.diameter)
+      && pointsAlmostEqual(a.circle.offset ?? CENTRED, b.circle.offset ?? CENTRED))
 }
 
 /** Geometry-only patch: validate every ID before applying any replacement. */

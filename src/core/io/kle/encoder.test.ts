@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { encodersOf } from './encoder'
 import { createDefaultEncoder, createDefaultKey, createDefaultLayout } from '../../model/defaults'
 import { computeSelectionBounds } from '../../geometry/selection'
 import { mmToU } from '../../units/measurement'
@@ -34,7 +35,7 @@ const key = (center: string) => {
 
 describe('knobs in KLE JSON', () => {
   it('are the keys with e and a number in the centre, as VIA writes them', () => {
-    const { keys, parts } = read(JSON.stringify(jiffyVia))
+    const { keys, ...rest } = read(JSON.stringify(jiffyVia)), parts = encodersOf(rest)
     expect(keys).toHaveLength(75)
     expect(parts.map(part => [part.position, part.push, part.circle.diameter, part.shape.primary])).toEqual(
       [0, 16.75].map(x => [{ x, y: 0 }, true, mmToU(15), { width: 1, height: 1 }]))
@@ -43,7 +44,7 @@ describe('knobs in KLE JSON', () => {
     'reads %j as encoder %s', (legend, number) => { expect(encoderNumber(legend)).toBe(number) })
   it('have no push switch where the top left is empty, and come in the order of their numbers', () => {
     const at4 = '\n'.repeat(9)
-    const { keys, parts } = read(JSON.stringify([[at4 + 'e1', '0,1' + at4 + 'e0', at4 + 'e']]))
+    const { keys, ...rest } = read(JSON.stringify([[at4 + 'e1', '0,1' + at4 + 'e0', at4 + 'e']])), parts = encodersOf(rest)
     expect(parts.map(part => [part.position.x, part.push])).toEqual([[1, true], [0, false]])
     expect(keys).toHaveLength(1)
   })

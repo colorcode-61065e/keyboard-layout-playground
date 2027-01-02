@@ -1,4 +1,4 @@
-import { parseMillimetres } from './measurement'
+import { parseMillimetres, parseSignedMillimetres } from './measurement'
 import type { RawDocument, TomlImportIssue } from './types'
 import type { DiagnosticValue } from '../../diagnostic'
 
@@ -83,10 +83,15 @@ const pitch: Check = (v, p, out) => {
 }
 /** A number of u, or "15mm". Semantic Validation checks the sign of a number, as it does for a key's size. */
 const measurement: Check = (value, path, issues) => typeof value === 'string' ? pitch(value, path, issues) : number(value, path, issues)
-const measurementPair = (v: readonly unknown[], p: string, out: TomlImportIssue[], subject: string) => {
+/** The same with zero and negative millimetres. */
+const signedMeasurement: Check = (value, path, issues) => {
+  if (typeof value !== 'string') number(value, path, issues)
+  else if (parseSignedMillimetres(value) === undefined) issue(issues, path, 'signed_mm_literal', 'Expected finite decimal millimetres.')
+}
+const measurementPair = (v: readonly unknown[], p: string, out: TomlImportIssue[], subject: string, axis = measurement) => {
   if (v.length !== 2) { issue(out, p, 'pair', `${subject} requires exactly two axes.`, { length: 2 }); return }
   if ((typeof v[0] === 'string') !== (typeof v[1] === 'string')) issue(out, p, 'mixed_units', `${subject} axes must use the same unit.`)
-  v.forEach((value, i) => measurement(value, p + '[' + i + ']', out))
+  v.forEach((value, i) => axis(value, p + '[' + i + ']', out))
 }
 const gridSpacing: Check = (v, p, out) => {
   if (Array.isArray(v)) measurementPair(v, p, out, 'Grid spacing')
@@ -94,6 +99,10 @@ const gridSpacing: Check = (v, p, out) => {
 }
 const partSize: Check = (v, p, out) => {
   if (Array.isArray(v)) measurementPair(v, p, out, 'Size')
+  else pair(v, p, out)
+}
+const ballOffset: Check = (v, p, out) => {
+  if (Array.isArray(v)) measurementPair(v, p, out, 'Ball offset', signedMeasurement)
   else pair(v, p, out)
 }
 const origin: Check = (v, p, out) => {
@@ -104,6 +113,7 @@ const version: Check = (v, p, out) => {
   integer(v, p, out)
   if (typeof v === 'bigint' && v !== 1n) issue(out, p, 'version', 'Only version 1 is supported.', { supported: 1 })
 }
+const part = { id: string, position: pair, size: partSize, rotation: number, group: string, tags: array(string) }
 const document = table({
   version,
   metadata: table({ name: string, author: string, description: string }),
@@ -114,8 +124,9 @@ const document = table({
   tag: array(table({ id: string, name: string, color: string })),
   run: array(styleScope(table({ ...common, start: pair, direction: enumeration(['row', '-row', 'column', '-column', 'x', '-x', 'y', '-y']), pitch, rotation: number, rotation_origin: origin, keys: array(shorthand) }, ['start', 'keys']))),
   key: array(styleScope(table({ ...common, id: string, position: pair, rotation: number, kle }, ['position']))),
-  encoder: array(table({ id: string, position: pair, size: partSize, diameter: measurement, push: boolean, color: string,
-    rotation: number, group: string, tags: array(string) }, ['position'])),
+  encoder: array(table({ ...part, diameter: measurement, push: boolean, color: string }, ['position'])),
+  trackball: array(table({ ...part, diameter: measurement, ball_offset: ballOffset, color: string }, ['position'])),
+  board: array(table({ ...part, label: string }, ['position'])),
   kle: table({ background: string, radii: string }),
 }, ['version'])
 

@@ -63,17 +63,17 @@ export interface RawRun extends RawCommon {
   rotation_origin?: 'start' | 'start-right' | Pair
   keys: (string | RawKey)[]
 }
-export interface RawEncoder {
+interface RawPart {
   id?: string
   position: Pair
   size?: Pair | [string, string]
-  diameter?: number | string
-  push?: boolean
-  color?: string
   rotation?: number
   group?: string
   tags?: string[]
 }
+export interface RawEncoder extends RawPart { diameter?: number | string; push?: boolean; color?: string }
+export interface RawTrackball extends RawPart { diameter?: number | string; ball_offset?: Pair | [string, string]; color?: string }
+export interface RawBoard extends RawPart { label?: string }
 export interface RawEntity { id?: string; name?: string; color?: string }
 export interface RawDocument {
   version: 1
@@ -86,5 +86,7 @@ export interface RawDocument {
   run?: RawRun[]
   key?: RawKey[]
   encoder?: RawEncoder[]
+  trackball?: RawTrackball[]
+  board?: RawBoard[]
   kle?: { background?: string; radii?: string }
 }

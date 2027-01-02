@@ -1,10 +1,10 @@
-import { parseMillimetres, spacingInU, spacingUnit } from './measurement'
+import { parseMillimetres, parseSignedMillimetres, spacingInU, spacingUnit } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
-import { LEGEND_POSITIONS } from '../../model/layout'
-import { ENCODER_DEFAULTS } from '../../model/defaults'
-import type { Encoder, Key, KeyboardLayout, KeycapStyle } from '../../model/layout'
+import { LEGEND_POSITIONS, PART_KINDS } from '../../model/layout'
+import { BOARD_DEFAULTS, ENCODER_DEFAULTS, TRACKBALL_DEFAULTS } from '../../model/defaults'
+import type { Board, Encoder, Key, KeyboardLayout, KeycapStyle, PartKind, Trackball } from '../../model/layout'
 import { canonicalDirection, expandRun } from './run'
-import type { Positions, RawCommon, RawDocument, RawEncoder, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
+import type { Positions, RawBoard, RawCommon, RawDocument, RawEncoder, RawTrackball, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
 import type { DiagnosticValue } from '../../diagnostic'
 
 const STANDARD_COLOR = '#F5F3ED'
@@ -72,19 +72,31 @@ function makeKey(id: string, scopes: readonly RawCommon[], raw: RawKey, rotation
   }
   return key
 }
-function makeEncoder(id: string, raw: RawEncoder): Encoder {
-  const inU = (value: number | string) => typeof value === 'string' ? parseMillimetres(value)! : value
-  const { width, height, diameter, push, color } = ENCODER_DEFAULTS
+const inU = (value: number | string) => typeof value === 'string' ? parseMillimetres(value)! : value
+/** What every part has. `width` and `height` are those of a footprint that is not written. */
+function makePart(id: string, raw: RawEncoder | RawTrackball | RawBoard, width: number, height: number) {
   const size = raw.size ?? [width, height]
   return {
-    kind: 'encoder', id, position: { x: raw.position[0], y: raw.position[1] }, rotation: normalizeDegrees(raw.rotation ?? 0),
+    id, position: { x: raw.position[0], y: raw.position[1] }, rotation: normalizeDegrees(raw.rotation ?? 0),
     shape: { primary: { width: inU(size[0]), height: inU(size[1]) }, stepped: false },
-    circle: { diameter: raw.diameter === undefined ? diameter : inU(raw.diameter) },
-    push: raw.push ?? push, color: raw.color ?? color,
     ...(raw.group === undefined ? {} : { groupId: raw.group }), tagIds: [...(raw.tags ?? [])],
   }
 }
-type IdKind = 'key' | 'encoder' | 'group' | 'tag'
+function makeEncoder(id: string, raw: RawEncoder): Encoder {
+  const { width, height, diameter, push, color } = ENCODER_DEFAULTS
+  return { kind: 'encoder', ...makePart(id, raw, width, height), circle: { diameter: inU(raw.diameter ?? diameter) },
+    push: raw.push ?? push, color: raw.color ?? color }
+}
+function makeTrackball(id: string, raw: RawTrackball): Trackball {
+  const diameter = inU(raw.diameter ?? TRACKBALL_DEFAULTS.diameter)
+  const [x, y] = (raw.ball_offset ?? [0, 0]).map(value => typeof value === 'string' ? parseSignedMillimetres(value)! : value)
+  return { kind: 'trackball', ...makePart(id, raw, diameter, diameter), circle: { diameter, offset: { x, y } },
+    color: raw.color ?? TRACKBALL_DEFAULTS.color }
+}
+function makeBoard(id: string, raw: RawBoard): Board {
+  return { kind: 'board', ...makePart(id, raw, BOARD_DEFAULTS.width, BOARD_DEFAULTS.height), ...(raw.label ? { label: raw.label } : {}) }
+}
+type IdKind = 'key' | PartKind | 'group' | 'tag'
 /** One set of IDs; each kind is numbered on its own. */
 function assignIds(items: readonly { id?: string; path: string; kind: IdKind }[], issues: TomlImportIssue[]): string[] {
   const reserved = new Set<string>()
@@ -120,7 +132,7 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
   const all = [
     ...runs.flatMap(({ items }, r) => items.map((item, i) => ({ id: item.id, path: `run[${r}].keys[${i}]`, kind: 'key' as const }))),
     ...(raw.key ?? []).map((item, i) => ({ id: item.id, path: `key[${i}]`, kind: 'key' as const })),
-    ...(raw.encoder ?? []).map((item, i) => ({ id: item.id, path: `encoder[${i}]`, kind: 'encoder' as const })),
+    ...PART_KINDS.flatMap(kind => (raw[kind] ?? []).map((item, i) => ({ id: item.id, path: `${kind}[${i}]`, kind }))),
   ]
   const ids = assignIds(all, issues)
   const layout: KeyboardLayout = {
@@ -147,7 +159,10 @@ export function normalizeToml(raw: RawDocument): { layout: KeyboardLayout; issue
     const index = cursor++
     layout.keys.push(makeKey(ids[index], [defaults, rawKey], rawKey, rawKey.rotation ?? defaults.rotation ?? 0, all[index].path, issues))
   }
+  // In the order of PART_KINDS, like their IDs.
   for (const encoder of raw.encoder ?? []) layout.parts.push(makeEncoder(ids[cursor++], encoder))
+  for (const trackball of raw.trackball ?? []) layout.parts.push(makeTrackball(ids[cursor++], trackball))
+  for (const board of raw.board ?? []) layout.parts.push(makeBoard(ids[cursor++], board))
   if (raw.kle !== undefined) layout.kleSemantic = { ...raw.kle }
   return { layout, issues }
 }

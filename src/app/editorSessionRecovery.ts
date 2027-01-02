@@ -13,6 +13,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function hasFieldsOfItsKind(part: Record<string, unknown>): boolean {
+  switch (part.kind) {
+    case 'encoder': return isRecord(part.circle) && typeof part.push === 'boolean' && typeof part.color === 'string'
+    case 'trackball': return isRecord(part.circle) && isRecord(part.circle.offset) && typeof part.color === 'string'
+    case 'board': return part.circle === undefined && (part.label === undefined || typeof part.label === 'string')
+    default: return false
+  }
+}
+
 function isRecoverableLayout(value: unknown): value is KeyboardLayout {
   if (!isRecord(value) || value.version !== 1 || !isRecord(value.metadata)
     || !isRecord(value.appearance) || !isRecord(value.editor)
@@ -27,10 +36,9 @@ function isRecoverableLayout(value: unknown): value is KeyboardLayout {
     && isRecord(key.legend) && isRecord(key.legend.text) && isRecord(key.legend.colors)
     && isRecord(key.legend.sizes) && Array.isArray(key.tagIds)
     && key.tagIds.every((id: unknown) => typeof id === 'string'))) return false
-  if (!Array.isArray(value.parts) || !value.parts.every(part => isRecord(part) && part.kind === 'encoder' && typeof part.id === 'string'
-    && isRecord(part.position) && isRecord(part.shape) && isRecord(part.shape.primary) && isRecord(part.circle)
-    && typeof part.push === 'boolean' && typeof part.color === 'string' && Array.isArray(part.tagIds)
-    && part.tagIds.every((id: unknown) => typeof id === 'string'))) return false
+  if (!Array.isArray(value.parts) || !value.parts.every(part => isRecord(part) && typeof part.id === 'string'
+    && isRecord(part.position) && isRecord(part.shape) && isRecord(part.shape.primary) && hasFieldsOfItsKind(part)
+    && Array.isArray(part.tagIds) && part.tagIds.every((id: unknown) => typeof id === 'string'))) return false
   if (![...value.groups, ...value.tags].every(item => isRecord(item) && typeof item.id === 'string'
     && typeof item.name === 'string' && typeof item.color === 'string')) return false
   try { return !hasValidationErrors(validateKeyboardLayout(value as unknown as KeyboardLayout)) }

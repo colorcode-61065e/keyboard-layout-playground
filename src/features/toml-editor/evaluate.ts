@@ -2,6 +2,7 @@ import { importToml } from '../../core/io/toml/import'
 import { createTomlLocator, type TomlSourceRange } from '../../core/io/toml/locate'
 import { parseTomlValues } from '../../core/io/toml/parser'
 import type { TomlImportIssue } from '../../core/io/toml/types'
+import { PART_KINDS } from '../../core/model/layout'
 import type { KeyboardLayout } from '../../core/model/layout'
 
 export interface EditorIssue extends TomlImportIssue {
@@ -32,14 +33,20 @@ function locateId(text: string, id: string): TomlSourceRange | undefined {
  * [[key]] table. Turns `keys[5].shape...` back into the TOML path of the key it came from.
  */
 function tomlPathOfModelKey(text: string, path: string): string | undefined {
-  // Parts are the [[encoder]] tables, in their own order.
-  const part = /^parts\[(\d+)\]/.exec(path)
-  if (part) return `encoder[${part[1]}]`
-  const match = /^keys\[(\d+)\]/.exec(path)
+  const match = /^(keys|parts)\[(\d+)\]/.exec(path)
   if (!match) return undefined
   let values: Record<string, unknown>
   try { values = parseTomlValues(text) } catch { return undefined }
-  let index = Number(match[1])
+  let index = Number(match[2])
+  // Parts are the tables of each kind in turn.
+  if (match[1] === 'parts') {
+    for (const kind of PART_KINDS) {
+      const tables = values[kind], count = Array.isArray(tables) ? tables.length : 0
+      if (index < count) return `${kind}[${index}]`
+      index -= count
+    }
+    return undefined
+  }
   const runs = Array.isArray(values.run) ? values.run : []
   for (let run = 0; run < runs.length; run++) {
     const keys = (runs[run] as { keys?: unknown }).keys

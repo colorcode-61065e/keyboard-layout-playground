@@ -44,6 +44,27 @@ size = [0, 1]
     expect(issue?.range?.line).toBe(11)
   })
 
+  it('places model checks at the table of a part, whatever its kind', () => {
+    const text = `version = 1
+
+[[board]]
+position = [0, 0]
+size = [1, 0]
+
+[[encoder]]
+position = [0, 0]
+
+[[trackball]]
+position = [0, 0]
+
+[[trackball]]
+position = [3, 0]
+size = [0, 1]
+`
+    const lines = evaluateToml(text).issues.filter(item => item.code === 'geometry.non_positive_size').map(issue => issue.range?.line)
+    expect(lines.sort((a, b) => a! - b!)).toEqual([3, 13])
+  })
+
   it('places a model check inside a run at the array element', () => {
     const text = 'version = 1\n\n[[run]]\nstart = [0, 0]\nkeys = ["A",\n  { legend = "B", size = [0, 1] }]\n'
     const issue = evaluateToml(text).issues.find(item => item.code === 'geometry.non_positive_size')
