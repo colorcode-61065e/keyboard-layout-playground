@@ -1,4 +1,5 @@
 import { computeSelectionBounds } from '../geometry/selection'
+import { layoutItems } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { mixColor, resolveRenderColor } from './color'
 import { resolveGroupTextColor } from './groupTextColor'
@@ -20,7 +21,7 @@ export function computeGroupVisuals(layout: KeyboardLayout, tokens: RenderTokens
   if (!(options.showGroups ?? layout.editor.showGroups)) return []
   const surfaceMix = options.groupOpacity ?? layout.editor.groupOpacity
   return layout.groups.flatMap(group => {
-    const members = layout.keys.filter(key => key.groupId === group.id)
+    const members = layoutItems(layout).filter(item => item.groupId === group.id)
     const formalBounds = computeSelectionBounds(members)
     if (formalBounds === undefined) return []
     const effectiveColor = resolveRenderColor(group.color, tokens.colors.group)

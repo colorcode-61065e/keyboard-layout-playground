@@ -27,6 +27,10 @@ function isRecoverableLayout(value: unknown): value is KeyboardLayout {
     && isRecord(key.legend) && isRecord(key.legend.text) && isRecord(key.legend.colors)
     && isRecord(key.legend.sizes) && Array.isArray(key.tagIds)
     && key.tagIds.every((id: unknown) => typeof id === 'string'))) return false
+  if (!Array.isArray(value.parts) || !value.parts.every(part => isRecord(part) && part.kind === 'encoder' && typeof part.id === 'string'
+    && isRecord(part.position) && isRecord(part.shape) && isRecord(part.shape.primary) && isRecord(part.circle)
+    && typeof part.push === 'boolean' && typeof part.color === 'string' && Array.isArray(part.tagIds)
+    && part.tagIds.every((id: unknown) => typeof id === 'string'))) return false
   if (![...value.groups, ...value.tags].every(item => isRecord(item) && typeof item.id === 'string'
     && typeof item.name === 'string' && typeof item.color === 'string')) return false
   try { return !hasValidationErrors(validateKeyboardLayout(value as unknown as KeyboardLayout)) }
@@ -40,8 +44,10 @@ export function readEditorSessionRecovery(storage?: Storage): KeyboardLayout | u
     const raw = target.getItem(STORAGE_KEY) || migrateLegacyCheckpoint(target)
     if (!raw) return undefined
     const payload: unknown = JSON.parse(raw)
-    if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecoverableLayout(payload.layout)) return undefined
-    return payload.layout
+    if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecord(payload.layout)) return undefined
+    // A checkpoint written before there were parts has none.
+    const layout: unknown = { ...payload.layout, parts: payload.layout.parts ?? [] }
+    return isRecoverableLayout(layout) ? layout : undefined
   } catch { return undefined }
 }
 

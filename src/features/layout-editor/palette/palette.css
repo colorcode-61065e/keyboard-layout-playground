@@ -54,3 +54,7 @@
 .key-palette[data-variant="sheet"] .key-set-settings { margin-top: var(--ij-space-1); padding-top: var(--ij-space-2); }
 .key-palette[data-variant="sheet"] .key-set-steppers { gap: var(--ij-space-2); justify-content: space-between; }
 .key-palette[data-variant="sheet"] .key-set-stepper { gap: var(--ij-space-1); }
+
+/* Parts that are not keys, below the keys. */
+.key-palette-parts { margin-top: 12px; }
+.key-palette-parts h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--ij-color-text-muted); }

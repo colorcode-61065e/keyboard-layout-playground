@@ -61,6 +61,14 @@ describe('KLP TOML guide examples', () => {
     })
   })
 
+  it('has the same knob in both formats, but for what KLE JSON cannot hold', () => {
+    const kle = importKle(TOML_GUIDE_EXAMPLES.encoder.kle)
+    if (!kle.ok) throw new Error('kle')
+    const [knob] = imported('encoder').layout.parts
+    expect(knob).toMatchObject({ position: { x: 2, y: 0 }, push: true })
+    expect(kle.layout.parts).toEqual([knob])
+  })
+
   it('places sized keys next to each other in a row', () => {
     expect(position('rows', 'Tab')).toMatchObject({ x: 0, y: 1 })
     expect(position('rows', 'Q')).toMatchObject({ x: 1.5, y: 1 })
@@ -125,9 +133,9 @@ describe('KLP TOML guide examples', () => {
       expect(result.ok).toBe(false)
       expect(result.issues.map(issue => issue.code)).toContain(fragment.error)
     } else {
-      expect(result.ok).toBe(true)
+      if (!result.ok) throw new Error(JSON.stringify(result.issues))
       expect(fragment.pivots === undefined && fragment.unrotated === undefined || fragment.preview).toBe(true)
-      expect(result.issues.map(issue => issue.code)).toEqual(fragment.toml.includes('switch_mount') ? [] : ['switch.missing'])
+      expect(result.issues.map(issue => issue.code)).toEqual(fragment.toml.includes('switch_mount') || result.layout.keys.length === 0 ? [] : ['switch.missing'])
     }
     expect(fragment.error !== undefined && fragment.preview).toBeFalsy()
   })

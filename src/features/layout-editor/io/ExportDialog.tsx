@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { itemCountText } from '../../../shared/i18n/itemCount'
 import type { TFunction } from 'i18next'
 import { DialogHeader } from './DialogHeader'
 import { isDialogDismissal } from './dialogDismissal'
@@ -496,7 +497,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
             <summary>{t('document.dialog.exportDetails')}</summary>
             <p>{t('document.dialog.exportScope')}</p>
             <p>{t('document.dialog.exportNotice')}</p>
-            <p>{t('document.dialog.candidateCounts', { keys: candidate.layout.keys.length, groups: candidate.layout.groups.length, tags: candidate.layout.tags.length, issues: candidate.issues.length })}</p>
+            <p>{t(candidate.layout.parts.length > 0 ? 'document.dialog.candidateItemCounts' : 'document.dialog.candidateCounts', {
+              keys: candidate.layout.keys.length, items: itemCountText(t, candidate.layout.keys.length, candidate.layout.parts.length), groups: candidate.layout.groups.length, tags: candidate.layout.tags.length, issues: candidate.issues.length })}</p>
             <dl><div><dt>{t('document.dialog.metadataName')}</dt><dd>{candidate.layout.metadata.name || t('document.dialog.emptyValue')}</dd></div>
               <div><dt>{t('document.dialog.lossConfirmation')}</dt><dd>{candidate.lossIssues.length === 0 ? t('document.dialog.notRequired') : t('document.dialog.lossWarnings', { count: candidate.lossIssues.length })}</dd></div></dl>
             <p>{t('document.dialog.issueSummary', { warnings: counts.warnings, infos: counts.infos })}</p>

@@ -22,7 +22,7 @@ export const common = {
     off: 'オフ',
     actions: { apply: '適用', cancel: 'キャンセル', clear: 'クリア', close: '閉じる', back: '戻る', backToMenu: 'メニューに戻る', remove: '削除', create: '作成' },
     states: { unset: '未指定', mixed: '複数の値', none: 'なし', empty: '空', notApplicable: '対象外', unnamed: '（名前なし）' },
-    warningCount_other: '警告 {{count}}件', keyCount_other: 'キー{{count}}個', groupCount_other: 'グループ{{count}}個', tagCount_other: 'タグ{{count}}個', memberCount_other: 'メンバー{{count}}個',
+    warningCount_other: '警告 {{count}}件', keyCount_other: 'キー{{count}}個', partCount_other: 'パーツ{{count}}個', keysAndParts: '{{keys}}・{{parts}}', groupCount_other: 'グループ{{count}}個', tagCount_other: 'タグ{{count}}個', memberCount_other: 'メンバー{{count}}個',
   },
   colorPicker: {
     title: '色を選択', close: 'カラーピッカーを閉じる', current: '現在の色', new: '新しい色', hue: '色相',

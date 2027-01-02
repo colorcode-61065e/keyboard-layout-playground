@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { createDefaultEncoder } from '../core/model/defaults'
 import { createInitialLayout } from '../features/layout-editor/editor/initialLayout'
 import { readEditorSessionRecovery, writeEditorSessionRecovery } from './editorSessionRecovery'
 
@@ -30,6 +31,19 @@ describe('same-tab Editor Document recovery', () => {
     expect(recovered).not.toHaveProperty('selection')
     expect(recovered).not.toHaveProperty('history')
     expect(recovered).not.toHaveProperty('gesture')
+  })
+
+  it('reads a checkpoint written before there were parts, and one with parts', () => {
+    const storage = memoryStorage(), layout = createInitialLayout()
+    const { parts, ...older } = layout
+    expect(parts).toEqual([])
+    storage.setItem('indivijewel-box:editor-session-recovery', JSON.stringify({ version: 1, layout: older }))
+    expect(readEditorSessionRecovery(storage)).toEqual(layout)
+    layout.parts = [createDefaultEncoder({ id: 'encoder-1', position: { x: 9, y: 0 } })]
+    writeEditorSessionRecovery(layout, storage)
+    expect(readEditorSessionRecovery(storage)).toEqual(layout)
+    storage.setItem('indivijewel-box:editor-session-recovery', JSON.stringify({ version: 1, layout: { ...older, parts: [{ id: 'encoder-1' }] } }))
+    expect(readEditorSessionRecovery(storage)).toBeUndefined()
   })
 
   it('replaces the checkpoint for a new/imported session', () => {

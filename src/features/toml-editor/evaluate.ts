@@ -32,6 +32,9 @@ function locateId(text: string, id: string): TomlSourceRange | undefined {
  * [[key]] table. Turns `keys[5].shape...` back into the TOML path of the key it came from.
  */
 function tomlPathOfModelKey(text: string, path: string): string | undefined {
+  // Parts are the [[encoder]] tables, in their own order.
+  const part = /^parts\[(\d+)\]/.exec(path)
+  if (part) return `encoder[${part[1]}]`
   const match = /^keys\[(\d+)\]/.exec(path)
   if (!match) return undefined
   let values: Record<string, unknown>

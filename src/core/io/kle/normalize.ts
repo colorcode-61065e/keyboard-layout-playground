@@ -1,9 +1,10 @@
 import { normalizeDegrees } from '../../geometry/angle'
 import { addPoints, rotatePoint, subtractPoints } from '../../geometry/point'
-import { createDefaultLayout, createEmptyLegend } from '../../model/defaults'
+import { createDefaultEncoder, createDefaultLayout, createEmptyLegend } from '../../model/defaults'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, KeycapStyle, KeyLegend, KLEKeySemanticData, KLELayoutSemanticData, StandardKeycapProfile, SwitchMount } from '../../model/layout'
 import type { KleDeserializedKey, KleDeserializedKeyboard } from './deserializer'
+import { CENTRE_SLOT, encoderNumber } from './encoder'
 import type { KleImportIssue } from './types'
 import type { DiagnosticValue } from '../../diagnostic'
 
@@ -34,6 +35,14 @@ function legend(source: KleDeserializedKey): KeyLegend {
   return result
 }
 
+/** KLE keeps the position before the rotation around its own origin; the model keeps the rotated top left. */
+function placement(item: KleDeserializedKey) {
+  const originalPosition = { x: item.x, y: item.y }
+  const pivot = { x: item.rotationX, y: item.rotationY }
+  return { originalPosition, pivot, rotation: normalizeDegrees(item.rotationAngle),
+    position: addPoints(pivot, rotatePoint(subtractPoints(originalPosition, pivot), item.rotationAngle)) }
+}
+
 /** Typed intermediate only; state/alignment resolution belongs exclusively to deserializer.ts. */
 export function normalizeKle(source: KleDeserializedKeyboard): { layout: KeyboardLayout; issues: KleImportIssue[] } {
   const issues: KleImportIssue[] = []
@@ -48,7 +57,18 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
     issues.push({ severity: 'warning', code: `kle.${code}`, path, message,
       ...(entityId === undefined ? {} : { entityId }), ...(values === undefined ? {} : { values }) })
   }
-  layout.keys = source.keys.map((item, index): Key => {
+  const encoders = source.keys.flatMap(item => {
+    const number = encoderNumber(item.labels[CENTRE_SLOT] ?? undefined)
+    return number === undefined ? [] : [{ number, item }]
+  }).sort((a, b) => a.number - b.number)
+  const readAsEncoder = new Set(encoders.map(({ item }) => item))
+  layout.parts = encoders.map(({ item }, index) => {
+    const { position, rotation } = placement(item)
+    return { ...createDefaultEncoder({ id: `encoder-${index + 1}`, position, primary: { width: item.width, height: item.height } }),
+      // VIA writes the matrix position of the push switch at the top left, when there is one.
+      rotation, push: !!item.labels[0] }
+  })
+  layout.keys = source.keys.filter(item => !readAsEncoder.has(item)).map((item, index): Key => {
     const id = `key-${index + 1}`
     const path = `keys[${index}]`
     const style: Extract<KeycapStyle, { color: string }> = { profile: 'DSA', color: color(item.color) }
@@ -89,14 +109,12 @@ export function normalizeKle(source: KleDeserializedKeyboard): { layout: Keyboar
     if (brand !== '') semantic.switchBrand = brand
     if (type !== '') semantic.switchType = type
 
-    const originalPosition = { x: item.x, y: item.y }
-    const pivot = { x: item.rotationX, y: item.rotationY }
+    const { originalPosition, pivot, position, rotation } = placement(item)
     const redundantSecondary = item.x2 === 0 && item.y2 === 0
       && item.width2 === item.width && item.height2 === item.height
     return {
       id,
-      position: addPoints(pivot, rotatePoint(subtractPoints(originalPosition, pivot), item.rotationAngle)),
-      rotation: normalizeDegrees(item.rotationAngle),
+      position, rotation,
       shape: { primary: { width: item.width, height: item.height }, stepped: item.stepped,
         ...(redundantSecondary ? {} : { secondary: { offsetX: item.x2, offsetY: item.y2, width: item.width2, height: item.height2 } }),
       },

@@ -1,6 +1,7 @@
 import { bulkColorKind, bulkGeometryValue, bulkValue } from './bulkProperties'
 import type { BulkValue } from './bulkProperties'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import { layoutItems } from '../../../core/model/items'
 import { LEGEND_POSITIONS } from '../../../core/model/layout'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { ValidationIssue } from '../../../core/validation/layout'
@@ -20,6 +21,8 @@ export interface SelectionSummaryLabels {
   readonly defaultSize: string; readonly defaultColor: string; readonly unspecified: string; readonly other: string
   readonly tagCount: (group: string, count: number) => string
   readonly positionCount: (count: number) => string
+  /** For a part with a push switch. */
+  readonly push: string
 }
 const defaultSummaryLabels: SelectionSummaryLabels = {
   mixed: 'Mixed', unset: 'Unset', notApplicable: 'Not applicable', unnamed: '(unnamed)', none: 'None', missingGroup: 'Missing group',
@@ -27,6 +30,7 @@ const defaultSummaryLabels: SelectionSummaryLabels = {
   switchMount: 'Switch Mount', defaultSize: 'Default Size', defaultColor: 'Default Color', unspecified: 'Unspecified', other: 'Other',
   tagCount: (group, count) => `${group} / ${count} ${count === 1 ? 'tag' : 'tags'}`,
   positionCount: count => `${count} ${count === 1 ? 'position' : 'positions'}`,
+  push: 'Push switch',
 }
 
 function labelBulk<T>(value: BulkValue<T>, labels: SelectionSummaryLabels,
@@ -42,9 +46,9 @@ export function selectionContext(selection: SelectionState): string {
 
 export function inspectorSectionIssues(issues: readonly ValidationIssue[], section: InspectorSection) {
   return issues.filter(issue => {
-    if (section === 'geometry') return issue.path.includes('.position') || issue.path.includes('.shape')
+    if (section === 'geometry') return issue.path.includes('.position') || issue.path.includes('.shape') || issue.path.includes('.circle')
     if (section === 'rotation') return issue.path.endsWith('.rotation')
-    if (section === 'style') return issue.path.includes('.keycapStyle')
+    if (section === 'style') return issue.path.includes('.keycapStyle') || issue.path.startsWith('parts[') && issue.path.endsWith('.color')
     if (section === 'switch') return issue.path.endsWith('.switchMount')
     if (section === 'legend') return issue.path.includes('.legend.')
     return issue.path.endsWith('.groupId') || issue.path.includes('.tagIds[')
@@ -57,9 +61,18 @@ export function selectionSectionSummary(layout: KeyboardLayout, selection: Selec
   const keys = layout.keys.filter(key => selected.has(key.id))
   const key = keys.length === 1 ? keys[0] : undefined
   if (section === 'membership') {
-    const group = membershipGroupSummary(layout, keys, labels)
-    const tags = new Set(keys.flatMap(item => item.tagIds)).size
+    const items = layoutItems(layout).filter(item => selected.has(item.id))
+    const group = membershipGroupSummary(layout, items, labels)
+    const tags = new Set(items.flatMap(item => item.tagIds)).size
     return labels.tagCount(group, tags)
+  }
+  const parts = layout.parts.filter(part => selected.has(part.id))
+  if (parts.length > 0) {
+    const unit = layout.editor.measurementUnit, size = (value: number) => formatMeasurement(value, unit)
+    if (section === 'rotation') return parts.length === 1 ? `${formatInspectorNumber(parts[0].rotation)}°` : ''
+    if (section === 'style') return labelBulk(bulkValue(parts.map(part => part.color)), labels) + (parts.every(part => part.push) ? ' · ' + labels.push : '')
+    return '⌀' + labelBulk(bulkValue(parts.map(part => part.circle.diameter)), labels, value => formatMeasurement(value, 'mm') + 'mm') + ' · '
+      + labelBulk(bulkValue(parts.map(part => `${size(part.shape.primary.width)} × ${size(part.shape.primary.height)}${unit}`)), labels)
   }
   if (!key) {
     if (section === 'geometry') return labels.width + ' ' + labelBulk(bulkGeometryValue(keys, 'width'), labels, value => formatMeasurement(value, layout.editor.measurementUnit) + layout.editor.measurementUnit)

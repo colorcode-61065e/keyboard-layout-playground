@@ -1,8 +1,9 @@
 import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { Point } from '../../../core/model/geometry'
-import type { EditorSettings, Key } from '../../../core/model/layout'
+import { createDefaultEncoder } from '../../../core/model/defaults'
+import type { EditorSettings, Key, LayoutPart } from '../../../core/model/layout'
 import { createKeyFromPalettePreset } from '../palette/presets'
-import { isKeySet, placementSize } from '../palette/keySets'
+import { isKeySet, isPartPreset, placementSize } from '../palette/keySets'
 import type { PlacementItem } from '../palette/keySets'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
@@ -17,6 +18,8 @@ export interface PlacementAppearance {
   readonly preset?: PlacementItem
   /** The key a preset would add. */
   readonly previewKey?: Key
+  /** The part a preset would add. */
+  readonly previewPart?: LayoutPart
   /** Where the top left of a set would go: its keys do not change while it moves. */
   readonly previewPosition?: Point
   /** The preview's corner that is on the grid (World). */
@@ -134,6 +137,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
     show({ phase, preset: snapshot.preset,
       ...(!candidate ? {} : isKeySet(snapshot.preset) ? { previewPosition: candidate.position }
+        : isPartPreset(snapshot.preset) ? { previewPart: createDefaultEncoder({ id: 'placement-preview', position: candidate.position }) }
         : { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', candidate.position) }),
       ...(candidate?.snappedCorner ? { snappedCorner: candidate.snappedCorner } : {}) })
   }

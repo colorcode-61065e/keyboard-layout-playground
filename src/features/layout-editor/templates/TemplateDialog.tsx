@@ -6,6 +6,7 @@ import { isDialogDismissal } from '../io/dialogDismissal'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { useDrawnTextPixels } from '../rendering/useDrawnTextPixels'
@@ -16,7 +17,7 @@ import './templates.css'
 /** Drawing one takes a while: choosing a card must not draw them all again. */
 const TemplatePreview = memo(function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLayout; namespace: string; legendFont?: LegendFontRenderSpec }) {
   const visual = useMemo(() => computeLayoutVisual(layout, { legendFont }), [layout, legendFont])
-  const bounds = useMemo(() => computeSelectionBounds(layout.keys)!, [layout])
+  const bounds = useMemo(() => computeSelectionBounds(layoutItems(layout))!, [layout])
   const padding = .4
   const width = bounds.maxX - bounds.minX + padding * 2, height = bounds.maxY - bounds.minY + padding * 2
   const { svg, textPixels } = useDrawnTextPixels(width, height)

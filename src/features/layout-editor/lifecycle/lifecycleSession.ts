@@ -1,14 +1,17 @@
 import { nextEntityId } from '../../../core/model/id'
-import type { KeyboardLayout } from '../../../core/model/layout'
+import { layoutItems } from '../../../core/model/items'
+import type { KeyboardLayout, PartKind } from '../../../core/model/layout'
 import { prepareDuplicatePayload } from './lifecycleCommands'
 import type { LifecyclePayload, PreparedLifecycleCommand } from './lifecycleCommands'
 
 export interface LifecycleIds {
+  /** Of keys and parts, which share one set of IDs. */
   readonly issuedKeyIds: Set<string>
   readonly issuedGroupIds: Set<string>
 }
 export interface LifecycleIdReservation {
   readonly keyIds: readonly string[]
+  readonly partIds: readonly string[]
   readonly groupIds: readonly string[]
 }
 export interface LifecycleSession {
@@ -22,35 +25,37 @@ export interface PreparedPaste extends PreparedLifecycleCommand {
 
 /** This state belongs to one mounted Document session, never to Model or History. */
 export function createLifecycleSession(layout: KeyboardLayout): LifecycleSession {
-  return { ids: { issuedKeyIds: new Set(layout.keys.map(key => key.id)),
+  return { ids: { issuedKeyIds: new Set(layoutItems(layout).map(key => key.id)),
     issuedGroupIds: new Set(layout.groups.map(group => group.id)) }, pasteCount: 0 }
 }
 
 /** Observe ordinary Entity creation too, before Undo/deletion can remove its maximum suffix. */
 export function observeLifecycleIds(ids: LifecycleIds, layout: KeyboardLayout): void {
-  layout.keys.forEach(key => ids.issuedKeyIds.add(key.id))
+  layoutItems(layout).forEach(key => ids.issuedKeyIds.add(key.id))
   layout.groups.forEach(group => ids.issuedGroupIds.add(group.id))
 }
 
 export function reserveLifecycleIds(layout: KeyboardLayout, ids: LifecycleIds,
-  count: { readonly keys?: number; readonly groups?: number }): LifecycleIdReservation {
+  count: { readonly keys?: number; readonly parts?: readonly PartKind[]; readonly groups?: number }): LifecycleIdReservation {
   const keyIds: string[] = []
   const groupIds: string[] = []
-  const occupiedKeys = [...ids.issuedKeyIds, ...layout.keys.map(key => key.id)]
+  const occupiedKeys = [...ids.issuedKeyIds, ...layoutItems(layout).map(key => key.id)]
   const occupiedGroups = [...ids.issuedGroupIds, ...layout.groups.map(group => group.id)]
   // The first ID is above every other, so the rest follow it without another search: a set can add hundreds.
   const first = (count.keys ?? 0) > 0 ? BigInt(nextEntityId(occupiedKeys, 'key').slice('key-'.length)) : 0n
   for (let index = 0; index < (count.keys ?? 0); index++) keyIds.push(`key-${first + BigInt(index)}`)
+  const partIds: string[] = []
+  for (const kind of count.parts ?? []) partIds.push(nextEntityId([...occupiedKeys, ...partIds], kind))
   for (let index = 0; index < (count.groups ?? 0); index++) {
     const id = nextEntityId(occupiedGroups, 'group')
     groupIds.push(id)
     occupiedGroups.push(id)
   }
-  return { keyIds, groupIds }
+  return { keyIds, partIds, groupIds }
 }
 
 export function acceptLifecycleIds(ids: LifecycleIds, reservation: LifecycleIdReservation): void {
-  reservation.keyIds.forEach(id => ids.issuedKeyIds.add(id))
+  for (const id of [...reservation.keyIds, ...reservation.partIds]) ids.issuedKeyIds.add(id)
   reservation.groupIds.forEach(id => ids.issuedGroupIds.add(id))
 }
 

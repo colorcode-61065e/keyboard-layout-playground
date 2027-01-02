@@ -248,7 +248,7 @@ describe('PDF in the export dialog', () => {
   it('explains a layout without keys in words about printing, without a useless retry', async () => {
     pdf.preparePrintArtwork.mockRejectedValue(new ImageExportFailure([{ severity: 'error', code: 'image.empty', message: 'There are no keys.', path: 'keys' }]))
     await show(); await choose('pdf')
-    expect(text()).toContain('印刷するキーがありません')
+    expect(text()).toContain('印刷するキーやパーツがありません')
     expect(button('もう一度試す')).toBeUndefined()
     expect(host.querySelector('.print-page-map')).toBeNull()
     expect(button('ダウンロード')!.disabled).toBe(true)

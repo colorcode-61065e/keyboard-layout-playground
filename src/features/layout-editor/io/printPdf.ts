@@ -64,7 +64,7 @@ function boundsToMm({ minX, minY, maxX, maxY }: Bounds, margin = 0): Bounds {
 
 /** The image settings as a print uses them: padding only for a background, no aspect ratio, and the name goes under the artwork, not into it. */
 export function printImageSettings(settings: ImageExportSettings): ImageExportSettings {
-  return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false,
+  return { ...settings, padding: settings.background === 'document' ? BACKGROUND_MARGIN_U : 0, showTitleInImage: false, showAuthorInImage: false, partStyle: 'outline',
     aspectRatio: 'auto', case: INITIAL_IMAGE_CASE, desk: INITIAL_IMAGE_DESK }
 }
 

@@ -1,14 +1,16 @@
 import { useId, useMemo, useState } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import { createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultEncoder, createDefaultLayout } from '../../../core/model/defaults'
+import { layoutItems } from '../../../core/model/items'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
-import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
-import type { KeyPalettePreset } from './presets'
+import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS, PART_PALETTE_PRESETS } from './presets'
+import type { KeyPalettePreset, PartPalettePreset } from './presets'
 import { KeySetPanel } from './KeySetPanel'
 import type { KeySetPaletteState } from './KeySetPanel'
+import { isPartPreset } from './keySets'
 import type { PlacementItem } from './keySets'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { wholeText } from '../../../shared/ui/wholeText'
@@ -18,12 +20,14 @@ import { useTranslation } from 'react-i18next'
 import '../../../shared/i18n/i18n'
 
 function PresetThumbnail({ preset, namespace, legendFont }: {
-  preset: KeyPalettePreset; namespace: string; legendFont?: LegendFontRenderSpec
+  preset: KeyPalettePreset | PartPalettePreset; namespace: string; legendFont?: LegendFontRenderSpec
 }) {
   const { visual, bounds } = useMemo(() => {
     const layout = createDefaultLayout({ name: 'Palette thumbnail' })
-    layout.keys = [createKeyFromPalettePreset(preset, 'thumbnail', { x: 0, y: 0 })]
-    return { visual: computeLayoutVisual(layout, { legendFont }), bounds: computeSelectionBounds(layout.keys)! }
+    const position = { x: 0, y: 0 }
+    if (isPartPreset(preset)) layout.parts = [createDefaultEncoder({ id: 'thumbnail', position })]
+    else layout.keys = [createKeyFromPalettePreset(preset, 'thumbnail', position)]
+    return { visual: computeLayoutVisual(layout, { legendFont }), bounds: computeSelectionBounds(layoutItems(layout))! }
   }, [preset, legendFont])
   const padding = .12
   return <svg className="key-palette-thumbnail" aria-hidden="true" focusable="false"
@@ -58,6 +62,15 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
     onChange={value => { cancelPlacement?.(); setKind(value) }} />
   if (sets && kind === 'set') return <KeySetPanel state={sets} disabled={disabled} variant={variant} kindChoice={kindChoice}
     beginPalettePointer={beginPalettePointer} handlePresetClick={handlePresetClick} />
+  const button = (preset: KeyPalettePreset | PartPalettePreset, label: string) => <button type="button" className="key-palette-preset" key={preset.id}
+    data-inspector-navigation="" data-lifecycle-intent="" aria-label={t('palette.place', { preset: label })}
+    aria-pressed={selectedPresetId === preset.id} disabled={disabled}
+    onFocus={event => revealPalettePreset(event.currentTarget)}
+    onPointerDown={event => beginPalettePointer(preset, event)}
+    onClick={event => handlePresetClick(preset, event)}>
+    <PresetThumbnail preset={preset} namespace={namespace + '-' + preset.id} legendFont={legendFont} />
+    <span>{label}</span>
+  </button>
   return <section className="key-palette" aria-label={t('palette.title')}>
     {kindChoice}
     <div className="key-palette-instruction">
@@ -66,15 +79,13 @@ export function KeyPalette({ selectedPresetId, disabled = false, legendFont,
         onClick={cancelPlacement}>{wholeText(t('palette.cancel'))}</button>}
     </div>
     <div className="key-palette-presets" data-lifecycle-intent>
-      {KEY_PALETTE_PRESETS.map(preset => <button type="button" className="key-palette-preset" key={preset.id}
-        data-inspector-navigation="" data-lifecycle-intent="" aria-label={t('palette.place', { preset: preset.label })}
-        aria-pressed={selectedPresetId === preset.id} disabled={disabled}
-        onFocus={event => revealPalettePreset(event.currentTarget)}
-        onPointerDown={event => beginPalettePointer(preset, event)}
-        onClick={event => handlePresetClick(preset, event)}>
-        <PresetThumbnail preset={preset} namespace={namespace + '-' + preset.id} legendFont={legendFont} />
-        <span>{preset.label}</span>
-      </button>)}
+      {KEY_PALETTE_PRESETS.map(preset => button(preset, preset.label))}
+    </div>
+    <div className="key-palette-parts" role="group" aria-labelledby={namespace + '-parts'}>
+      <h3 id={namespace + '-parts'}>{t('palette.parts.title')}</h3>
+      <div className="key-palette-presets" data-lifecycle-intent>
+        {PART_PALETTE_PRESETS.map(preset => button(preset, t(`palette.parts.${preset.part}`)))}
+      </div>
     </div>
   </section>
 }

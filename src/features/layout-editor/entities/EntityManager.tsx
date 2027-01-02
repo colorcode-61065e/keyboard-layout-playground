@@ -16,6 +16,8 @@ import { InspectorAccordion } from '../inspector/InspectorAccordion'
 import { scrollItemToTop } from '../inspector/accordionScroll'
 import { GROUP_COLOR_PRESETS } from './tokens'
 import { groupMembershipLabel, missingGroupMembershipLabel } from './membershipPresentation'
+import { layoutItems } from '../../../core/model/items'
+import { countParts, itemIdsText } from '../../../shared/i18n/itemCount'
 import { useTranslation } from 'react-i18next'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import '../../../shared/i18n/i18n'
@@ -101,7 +103,8 @@ export function MembershipSection({ layout, selection, disabled, commit }: {
 }) {
   const { t } = useTranslation()
   const selected = new Set(selection.selectedKeyIds)
-  const keys = layout.keys.filter(key => selected.has(key.id))
+  const keys = layoutItems(layout).filter(item => selected.has(item.id))
+  const partCount = countParts(layout, selection.selectedKeyIds)
   const groupValues = [...new Set(keys.map(key => key.groupId))]
   const groupValue = keys.length === 0 ? '' : groupValues.length === 1 ? (groupValues[0] ?? '') : '__mixed__'
   const knownGroups = new Set(layout.groups.map(group => group.id))
@@ -114,7 +117,7 @@ export function MembershipSection({ layout, selection, disabled, commit }: {
   const presentation = { unnamed: t('common.states.unnamed'), mixed: t('common.states.mixed'), none: t('common.states.none'), missingGroup: t('entities.missingGroupSummary') }
   return <section className="membership-section"><h3>{t('entities.membership')}</h3>{keys.length === 0
     ? <p className="entity-empty-state">{t('entities.noKey')}</p> : <>
-      <p className="membership-apply-target">{keys.length === 1 ? t('entities.appliesOne') : t('entities.appliesMany', { count: keys.length })}</p>
+      <p className="membership-apply-target">{partCount > 0 ? t('entities.appliesItems', { items: itemIdsText(t, layout, selection.selectedKeyIds) }) : keys.length === 1 ? t('entities.appliesOne') : t('entities.appliesMany', { count: keys.length })}</p>
       <label className="inspector-field"><span>{t('entities.group')}</span><select aria-label={t('entities.groupMembership')} value={missingGroup ?? groupValue}
         disabled={disabled} onChange={event => commit(assignGroup(selection.selectedKeyIds,
           event.target.value === '' ? undefined : event.target.value))}>
@@ -188,6 +191,7 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
   const [confirming, setConfirming] = useState(false)
   if (!entity) return null
   const members = memberKeyIds(layout, focus)
+  const memberText = itemIdsText(t, layout, members), withParts = countParts(layout, members) > 0
   const entityIssues = issues.filter(issue => issue.severity === 'warning' && issue.entityId === entity.id
     && issue.path.startsWith(focus.kind === 'group' ? 'groups[' : 'tags['))
   const runDelete = (withKeys = false) => {
@@ -200,7 +204,7 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
       discardBlur={discardBlur} commit={name => commit(setEntityName(focus.kind, entity.id, name))} />
     <EntityColorField kind={focus.kind} id={entity.id} value={entity.color} disabled={disabled}
       discardBlur={discardBlur} commit={commit} />
-    <div className="entity-members"><span>{t('entities.members')}</span><strong>{t('common.keyCount', { count: members.length })}</strong></div>
+    <div className="entity-members"><span>{t('entities.members')}</span><strong>{memberText}</strong></div>
     <button type="button" className="entity-select-members-button" disabled={disabled} onClick={selectMembers}>{t('entities.selectMembers')}</button>
     {focus.kind === 'group' && lifecycleGroups && <div className="lifecycle-group-actions">
       <button type="button" data-inspector-navigation data-lifecycle-intent disabled={disabled}
@@ -211,10 +215,11 @@ function EntityDetails({ layout, focus, issues, disabled, discardBlur, commit, s
     <button className={`entity-delete-button${focus.kind === 'group' ? ' entity-group-delete-button' : ''}`} type="button" disabled={disabled} onClick={() => setConfirming(true)}>
       {t(focus.kind === 'group' ? 'entities.deleteGroup' : 'entities.deleteTag')}</button>
     {confirming && <div className="entity-delete-confirm" role="alertdialog" aria-label={t('entities.deleteConfirm', { kind: t(`entities.${focus.kind}`) })}>
-      <p>{t(focus.kind === 'group' ? 'entities.groupDeletePrompt' : 'entities.tagDeletePrompt', { count: members.length })}</p>
+      <p>{withParts ? t(focus.kind === 'group' ? 'entities.groupDeleteItemsPrompt' : 'entities.tagDeleteItemsPrompt', { items: memberText })
+        : t(focus.kind === 'group' ? 'entities.groupDeletePrompt' : 'entities.tagDeletePrompt', { count: members.length })}</p>
       {focus.kind === 'group' ? <>
         <button type="button" onClick={() => runDelete(false)}>{t('entities.deleteGroupOnly')}</button>
-        <button type="button" onClick={() => runDelete(true)}>{t('entities.deleteGroupKeys')}</button></>
+        <button type="button" onClick={() => runDelete(true)}>{t(withParts ? 'entities.deleteGroupItems' : 'entities.deleteGroupKeys')}</button></>
         : <button type="button" onClick={() => runDelete(false)}>{t('entities.deleteTag')}</button>}
       <button type="button" onClick={() => setConfirming(false)}>{t('common.actions.cancel')}</button></div>}
     {entityIssues.length > 0 && <ul className="inspector-issues">{entityIssues.map(issue => <li key={issue.path}>

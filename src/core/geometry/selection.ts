@@ -1,5 +1,5 @@
-import type { KeyShape, Point } from '../model/geometry'
-import { shapeRectangles } from './keyShape'
+import type { Circle, KeyShape, Point } from '../model/geometry'
+import { itemRectangles } from './keyShape'
 import { boundsAnchors, boundsVertices, pointsBounds } from './rect'
 import type { Anchor, Bounds } from './rect'
 import { localToWorld } from './transform'
@@ -10,11 +10,13 @@ export interface KeyGeometrySnapshot {
   readonly position: Point
   readonly rotation: number
   readonly shape: KeyShape
+  /** Only a round part has one. Its bounds hold both the footprint and the circle; snapping uses the footprint. */
+  readonly circle?: Readonly<Circle>
 }
 
-/** Primary vertices followed by secondary vertices, clockwise from each top-left. */
+/** The vertices of a round part's frame, or a key's Primary vertices followed by secondary vertices, clockwise from each top-left. */
 export function keyWorldVertices(key: KeyGeometrySnapshot): Point[] {
-  return shapeRectangles(key.shape).flatMap(rect =>
+  return itemRectangles(key).flatMap(rect =>
     boundsVertices(rect).map(point => localToWorld(point, key.position, key.rotation)))
 }
 

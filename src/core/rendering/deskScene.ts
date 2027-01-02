@@ -1,6 +1,8 @@
 import type { Bounds } from '../geometry/rect'
 import { keyWorldVertices } from '../geometry/selection'
+import { localToWorld } from '../geometry/transform'
 import type { Point } from '../model/geometry'
+import { PART_LAYERS } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { mmToU } from '../units/measurement'
 import { colorThatStandsOut, mostCommonKeyColor } from './caseColor'
@@ -66,6 +68,8 @@ export const DESK_SHADOWS = Object.freeze({
   mouse: [{ offset: { x: .54, y: .68 }, blur: .46, opacity: .4 }, { offset: { x: .08, y: .1 }, blur: .09, opacity: .42 }],
   /** Of all the keys together, in their case. */
   keysInCase: [{ offset: { x: .07, y: .09 }, blur: .06, opacity: .4 }, { offset: { x: .015, y: .02 }, blur: .02, opacity: .24 }],
+  /** Of the knobs, which stand higher than the keys around them. */
+  parts: [{ offset: { x: .15, y: .19 }, blur: .11, opacity: .4 }, { offset: { x: .035, y: .045 }, blur: .035, opacity: .34 }],
 }) satisfies Record<string, readonly ShadowSpec[]>
 /** A shadow keeps a little of the colour of what it falls on. */
 export const shadowColorOn = (color: string) => mixColor(color, '#000000', .84)
@@ -95,6 +99,9 @@ export interface DeskScene {
   /** Every key, for the shadow in the case; and those that are not jewels, for the grain. */
   readonly allKeyShape: string
   readonly plainKeyShape: string
+  /** The circles of the knobs in a case, and of those that lie on the mat without one. */
+  readonly partShape: string
+  readonly loosePartShape: string
   readonly keyTops: readonly KeyTop[]
   /** What the image has to hold. It follows from the mat, the keyboard and the number of lines of the names, not from measured text. */
   readonly image: Bounds
@@ -160,13 +167,21 @@ const outlines = (keys: KeyboardLayout['keys']) => keys.flatMap(key => {
   return Array.from({ length: points.length / 4 }, (_, index) => `M${points.slice(index * 4, index * 4 + 4).join('L')}Z`)
 }).join('')
 
-export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, keyboard, matColor, titleLines, authorLines }: {
+/** The circles of the parts that stand on the keyboard, as path data. */
+const circles = (parts: KeyboardLayout['parts']) => parts.filter(part => PART_LAYERS[part.kind] === 'above-keys').map(part => {
+  const { width, height } = part.shape.primary, radius = round(part.circle.diameter / 2)
+  const { x, y } = localToWorld({ x: width / 2, y: height / 2 }, part.position, part.rotation)
+  const arc = (to: number) => `A${radius} ${radius} 0 0 1 ${round(to)} ${round(y)}`
+  return `M${round(x - radius)} ${round(y)}${arc(x + radius)}${arc(x - radius)}Z`
+}).join('')
+
+export function computeDeskScene({ layout, settings, keys, cases, looseIds, keyboard, matColor, titleLines, authorLines }: {
   layout: KeyboardLayout
   settings: ImageDeskSettings
   keys: readonly KeyVisualModel[]
   cases: readonly CaseVisual[]
-  /** Keys that lie on the mat without a case. */
-  looseKeyIds: ReadonlySet<string>
+  /** Keys and parts that lie on the mat without a case. */
+  looseIds: ReadonlySet<string>
   keyboard: Bounds
   matColor: string
   /** How many lines the names have; 0 where they are not shown. */
@@ -197,7 +212,8 @@ export function computeDeskScene({ layout, settings, keys, cases, looseKeyIds, k
       ?? edges.reduce((best, color) => contrastRatio(color, desk) > contrastRatio(best, desk) ? color : best),
     ...(mouse ? { mouse: { bounds: mouse, color: colorThatStandsOut([keyColor, ...shades(keyColor)], matColor) } } : {}),
     caseShape: cases.map(item => item.body.outer).join(' '),
-    keyShape: outlines(layout.keys.filter(key => looseKeyIds.has(key.id))), allKeyShape: outlines(layout.keys),
+    keyShape: outlines(layout.keys.filter(key => looseIds.has(key.id))), allKeyShape: outlines(layout.keys),
+    partShape: circles(layout.parts.filter(part => !looseIds.has(part.id))), loosePartShape: circles(layout.parts.filter(part => looseIds.has(part.id))),
     plainKeyShape: outlines(layout.keys.filter(key => key.keycapStyle.profile !== 'JEWEL')), keyTops: keys.map(keyTop),
     image: around(center, 2 * reachX, 2 * reachY) }
 }

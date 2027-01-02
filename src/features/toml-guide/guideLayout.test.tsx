@@ -10,7 +10,7 @@ import { TomlGuidePage } from './TomlGuidePage'
 let host: HTMLDivElement
 let root: Root
 let phone = false
-const SECTIONS = ['purpose', 'toml', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotation', 'legend', 'defaults', 'playground', 'issues']
+const SECTIONS = ['purpose', 'toml', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotation', 'legend', 'defaults', 'encoder', 'playground', 'issues']
 
 beforeEach(async () => {
   await appI18n.changeLanguage('en')
@@ -61,9 +61,9 @@ describe('the guide, in cards', () => {
     expect($('main')?.hasAttribute('data-icon-tooltips')).toBe(true)
   })
 
-  it('lists the twelve sections in the contents card and marks the one being read', async () => {
+  it('lists the thirteen sections in the contents card and marks the one being read', async () => {
     render()
-    expect(host.querySelectorAll('nav .toml-guide-contents-list a')).toHaveLength(12)
+    expect(host.querySelectorAll('nav .toml-guide-contents-list a')).toHaveLength(13)
     await scrollTo({})
     expect(currentEntries()).toEqual([])
     // A quarter of the way down a 768px window is 192px: rows has passed it, columns not yet.
@@ -100,7 +100,7 @@ describe('the guide on a phone', () => {
     render(true)
     const card = $('.toml-guide-contents-collapsible details')!
     expect(card.hasAttribute('open')).toBe(false)
-    expect(card.querySelector('summary .toml-guide-contents-count')?.textContent).toBe('12 sections')
+    expect(card.querySelector('summary .toml-guide-contents-count')?.textContent).toBe('13 sections')
   })
 
   it('opens the same contents in a sheet from the top bar, marks the section being read, and closes on a choice', async () => {
@@ -124,7 +124,7 @@ describe('the guide on a phone', () => {
     window.innerHeight = 844
     vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000)
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 5000 - 844 })
-    await scrollTo(Object.fromEntries(SECTIONS.map((id, index) => [id, index < 11 ? -3000 + index * 100 : 600])))
+    await scrollTo(Object.fromEntries(SECTIONS.map((id, index) => [id, index < 12 ? -3000 + index * 100 : 600])))
     // In the contents card and in the sheet alike.
     expect(currentEntries()).toEqual(['#issues', '#issues'])
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })

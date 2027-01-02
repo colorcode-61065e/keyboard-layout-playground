@@ -1,9 +1,10 @@
 import { serializeNumber } from './number'
 export { serializeNumber } from './number'
-import { serializeSpacing } from './measurement'
+import { serializeMeasurement, serializeSpacing } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
-import type { Key, KeyboardLayout, LegendPosition } from '../../model/layout'
+import { ENCODER_DEFAULTS } from '../../model/defaults'
+import type { Encoder, Key, KeyboardLayout, LegendPosition } from '../../model/layout'
 
 /** Ordered, already encoded fields. No user-controlled names are used as object properties. */
 export type Fields = readonly (readonly [string, string])[]
@@ -97,6 +98,20 @@ export function independentKey(key: Key): string {
   return table('[[key]]', [id, ['position', pair(key.position.x, key.position.y)],
     ...(rotation === '0' ? [] : [['rotation', rotation] as const]), ...rest])
 }
+/** What equals its default is left out, except the diameter, which is always written, in millimetres. */
+function encoderTable(encoder: Encoder): string {
+  const rotation = serializedRotation(encoder.rotation)
+  const size = pair(encoder.shape.primary.width, encoder.shape.primary.height)
+  const fill = color(encoder.color)
+  return table('[[encoder]]', [['id', serializeString(encoder.id)], ['position', pair(encoder.position.x, encoder.position.y)],
+    ...(rotation === '0' ? [] : [['rotation', rotation] as const]),
+    ...(size === pair(ENCODER_DEFAULTS.width, ENCODER_DEFAULTS.height) ? [] : [['size', size] as const]),
+    ['diameter', serializeMeasurement(encoder.circle.diameter, 'mm')],
+    ...(encoder.push === ENCODER_DEFAULTS.push ? [] : [['push', String(encoder.push)] as const]),
+    ...(fill === color(ENCODER_DEFAULTS.color) ? [] : [['color', fill] as const]),
+    ...(encoder.groupId === undefined ? [] : [['group', serializeString(encoder.groupId)] as const]),
+    ...(encoder.tagIds.length === 0 ? [] : [['tags', `[${encoder.tagIds.map(serializeString).join(', ')}]`] as const])])
+}
 export function serializeLayout(layout: KeyboardLayout, runs: readonly string[], prefixLength: number): string {
   const meta = layout.metadata
   const editor = layout.editor
@@ -114,7 +129,7 @@ export function serializeLayout(layout: KeyboardLayout, runs: readonly string[],
       ['id', serializeString(entity.id)], ['name', serializeString(entity.name)], ['color', color(entity.color)],
     ]))
   }
-  blocks.push(...runs, ...layout.keys.slice(prefixLength).map(independentKey))
+  blocks.push(...runs, ...layout.keys.slice(prefixLength).map(independentKey), ...layout.parts.map(encoderTable))
   const kle = layout.kleSemantic
   if (kle !== undefined) blocks.push(table('[kle]', [
     ...(kle.background === undefined ? [] : [['background', serializeString(kle.background)] as const]),

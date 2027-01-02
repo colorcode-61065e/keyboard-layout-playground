@@ -3,6 +3,7 @@ import { addPoints, pointsAlmostEqual, rotatePoint, subtractPoints } from '../..
 import type { Key, KeyboardLayout } from '../../model/layout'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import { deserializeKleSerializedData } from './deserializer'
+import { encoderLabel } from './encoder'
 import { normalizeKle } from './normalize'
 import { encodeKleLegend, initialKleLegendState } from './legendExport'
 import type { KleChannel, KleExportIssue, KleExportPolicy, KleLegendLoss } from './types'
@@ -110,6 +111,12 @@ export function serializeKle(layout: KeyboardLayout, issues: KleExportIssue[]): 
     emit('type', 'st')
     Object.assign(properties, encoded.properties)
     data.push([properties, encoded.label])
+  })
+  layout.parts.forEach((part, index) => {
+    const { width, height } = part.shape.primary
+    data.push([{ r: normalizeDegrees(part.rotation), rx: part.position.x, ry: part.position.y,
+      ...(width === 1 ? {} : { w: width }), ...(height === 1 ? {} : { h: height }),
+      ...(index === 0 && sticky.ghost ? { g: false } : {}), a: 4 }, encoderLabel(index)])
   })
   policy.legends = legends
   return { data, policy }

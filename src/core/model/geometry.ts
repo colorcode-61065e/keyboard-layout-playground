@@ -13,6 +13,11 @@ export interface SecondaryRect extends RectSize {
   offsetY: number
 }
 
+/** A circle in the middle of the Primary Rectangle; it may be larger than that. */
+export interface Circle {
+  diameter: number
+}
+
 export interface KeyShape {
   primary: RectSize
   secondary?: SecondaryRect

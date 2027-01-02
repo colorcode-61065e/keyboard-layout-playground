@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { parseNumericRotationInput } from './numericRotation'
 import type { TransformMode } from './types'
@@ -41,7 +42,7 @@ export function TransformHudControls({ layout, selection, mode, anchor, interact
   const panelId = useId()
   const selectionKey = JSON.stringify(selection.selectedKeyIds)
   const selectedKey = selection.selectedKeyIds.length === 1
-    ? layout.keys.find(key => key.id === selection.selectedKeyIds[0]) : undefined
+    ? layoutItems(layout).find(key => key.id === selection.selectedKeyIds[0]) : undefined
   const count = selection.selectedKeyIds.length
   const rotationMode = mode !== 'resize'
   const fineToggle = useRef<HTMLButtonElement>(null)

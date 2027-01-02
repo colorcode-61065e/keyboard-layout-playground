@@ -1,5 +1,6 @@
 import type { Point, RectSize, SecondaryRect } from './geometry'
-import type { Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, StandardKeycapProfile, SwitchMount } from './layout'
+import { mmToU } from '../units/measurement'
+import type { Encoder, Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, StandardKeycapProfile, SwitchMount } from './layout'
 
 export interface DefaultKeyOptions {
   readonly id: string
@@ -34,12 +35,22 @@ export function createDefaultKey(options: DefaultKeyOptions): Key {
   }
 }
 
+/** The values a knob has where nothing else is said: in the palette and in TOML alike. */
+export const ENCODER_DEFAULTS = Object.freeze({ width: 1, height: 1, diameter: mmToU(15), push: false, color: '#C9CCD1' })
+
+export function createDefaultEncoder(options: { readonly id: string; readonly position: Point; readonly primary?: RectSize }): Encoder {
+  const { width, height, diameter, push, color } = ENCODER_DEFAULTS
+  return { kind: 'encoder', id: options.id, position: { ...options.position }, rotation: 0,
+    shape: { primary: options.primary ? { ...options.primary } : { width, height }, stepped: false },
+    circle: { diameter }, push, color, tagIds: [] }
+}
+
 /** Empty UI document; metadata is explicit and runtime selection/history is not persisted. */
 export function createDefaultLayout(metadata: LayoutMetadata): KeyboardLayout {
   return {
     version: 1, metadata: { ...metadata }, appearance: { backgroundColor: '#E8E8E8' },
     editor: { gridSpacing: { x: 0.25, y: 0.25 }, measurementUnit: 'u', snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
-    keys: [], groups: [], tags: [],
+    keys: [], parts: [], groups: [], tags: [],
   }
 }
 

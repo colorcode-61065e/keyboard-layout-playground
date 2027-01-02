@@ -1,7 +1,8 @@
 import { almostEqual, anglesAlmostEqual } from '../geometry/angle'
 import { pointsAlmostEqual } from '../geometry/point'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
-import type { Key, KeyboardLayout } from '../model/layout'
+import { layoutItems, mapLayoutItems } from '../model/items'
+import type { Key, KeyboardLayout, LayoutPart } from '../model/layout'
 import type { GestureCommitResult } from './gesture'
 
 export interface GeometryHistoryEntry {
@@ -55,6 +56,7 @@ export function snapshotGeometry(keys: readonly KeyGeometrySnapshot[]): readonly
       primary: Object.freeze({ ...key.shape.primary }), stepped: key.shape.stepped,
       ...(key.shape.secondary ? { secondary: Object.freeze({ ...key.shape.secondary }) } : {}),
     }),
+    ...(key.circle ? { circle: Object.freeze({ ...key.circle }) } : {}),
   })))
 }
 
@@ -69,6 +71,10 @@ function deepFreeze<T>(value: T): T {
 /** Full Formal Key snapshots are used by mixed geometry/property document history. */
 export function snapshotKeys(keys: readonly Key[]): readonly Key[] {
   return deepFreeze(structuredClone(keys))
+}
+
+export function snapshotParts(parts: readonly LayoutPart[]): readonly LayoutPart[] {
+  return deepFreeze(structuredClone(parts))
 }
 
 /** Document operations own a complete immutable snapshot, including compatibility metadata. */
@@ -87,6 +93,8 @@ export function geometryAlmostEqual(a: KeyGeometrySnapshot, b: KeyGeometrySnapsh
     && (sa === undefined ? sb === undefined : sb !== undefined
       && almostEqual(sa.offsetX, sb.offsetX) && almostEqual(sa.offsetY, sb.offsetY)
       && almostEqual(sa.width, sb.width) && almostEqual(sa.height, sb.height))
+    && (a.circle === undefined ? b.circle === undefined : b.circle !== undefined
+      && almostEqual(a.circle.diameter, b.circle.diameter))
 }
 
 /** Geometry-only patch: validate every ID before applying any replacement. */
@@ -101,6 +109,17 @@ export function applyGeometryPatch<T extends KeyGeometrySnapshot>(keys: readonly
     // Preserve non-geometry fields of a caller's structurally compatible Key.
     const [copy] = snapshotGeometry([replacement])
     return { ...key, position: copy.position, rotation: copy.rotation, shape: copy.shape }
+  })
+}
+
+/** The same patch on keys and parts alike. A gesture never changes a circle. */
+export function applyLayoutGeometryPatch(layout: KeyboardLayout, patch: readonly KeyGeometrySnapshot[]): KeyboardLayout {
+  const patched = new Map(applyGeometryPatch<KeyGeometrySnapshot>(layoutItems(layout), patch).map(item => [item.id, item]))
+  const changed = new Set(patch.map(item => item.id))
+  return mapLayoutItems(layout, item => {
+    if (!changed.has(item.id)) return item
+    const { position, rotation, shape } = patched.get(item.id)!
+    return { ...item, position, rotation, shape }
   })
 }
 
@@ -160,10 +179,9 @@ function applyDocumentEntry(layout: KeyboardLayout, entry: HistoryEntry,
   direction: 'before' | 'after'): KeyboardLayout {
   if (entry.kind === 'document') return snapshotLayout(direction === 'before' ? entry.beforeLayout : entry.afterLayout)
   const patch = entry[direction]
-  const keys = entry.kind === 'key'
-    ? applyKeyPatch(layout.keys, patch as readonly Key[])
-    : applyGeometryPatch(layout.keys, patch as readonly KeyGeometrySnapshot[])
-  return { ...layout, keys }
+  return entry.kind === 'key'
+    ? { ...layout, keys: applyKeyPatch(layout.keys, patch as readonly Key[]) }
+    : applyLayoutGeometryPatch(layout, patch as readonly KeyGeometrySnapshot[])
 }
 
 export function undoDocument(history: HistoryState, layout: KeyboardLayout): DocumentHistoryResult {

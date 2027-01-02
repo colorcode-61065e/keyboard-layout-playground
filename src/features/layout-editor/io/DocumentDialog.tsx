@@ -11,6 +11,7 @@ import { IssueList } from './IssueList'
 import './io.css'
 import { useTranslation } from 'react-i18next'
 import { UiMessage } from '../feedback/UiMessage'
+import { itemCountText } from '../../../shared/i18n/itemCount'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import type { UiMessageDescriptor } from '../feedback/uiMessageDescriptor'
 
@@ -21,7 +22,7 @@ export function ImportSummary({ layout, format }: { layout: KeyboardLayout; form
   const metadataLabels = { name: t('document.dialog.metadataName'), author: t('document.dialog.metadataAuthor'), description: t('document.dialog.metadataDescription') }
   return <section className="io-summary" aria-label={t('document.dialog.importSummary')}>
     <h3>{t('document.dialog.readyImport', { format: format === 'toml' ? 'KLP TOML' : 'KLE JSON' })}</h3>
-    <p>{t('common.keyCount', { count: layout.keys.length })} · {t('common.groupCount', { count: layout.groups.length })} · {t('common.tagCount', { count: layout.tags.length })}</p>
+    <p>{itemCountText(t, layout.keys.length, layout.parts.length)} · {t('common.groupCount', { count: layout.groups.length })} · {t('common.tagCount', { count: layout.tags.length })}</p>
     <dl>{(['name', 'author', 'description'] as const).map(field => <div key={field}>
       <dt>{metadataLabels[field]}</dt><dd>{layout.metadata[field] === undefined || layout.metadata[field] === '' ? t('document.dialog.emptyValue') : layout.metadata[field]}</dd>
     </div>)}</dl>

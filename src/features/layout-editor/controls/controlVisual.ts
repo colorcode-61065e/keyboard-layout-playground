@@ -1,12 +1,14 @@
 import type { SelectionState } from '../../../core/editor/selectionState'
-import { localShapeBounds } from '../../../core/geometry/keyShape'
+import { localItemBounds } from '../../../core/geometry/keyShape'
 import { keyAnchorWorld } from '../../../core/geometry/rotation'
 import { boundsAnchors } from '../../../core/geometry/rect'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { ResizeHandle } from '../../../core/geometry/resize'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { localToWorld } from '../../../core/geometry/transform'
-import type { KeyboardLayout, Key } from '../../../core/model/layout'
+import { layoutItems } from '../../../core/model/items'
+import type { LayoutItem } from '../../../core/model/items'
+import type { KeyboardLayout } from '../../../core/model/layout'
 import { DEFAULT_EDITOR_CONTROL_TOKENS as T } from './tokens'
 import type { EditorControlTarget, EditorControlVisualModel, ResizeHandleVisual, RotationControlVisual, TransformMode } from './types'
 
@@ -17,14 +19,14 @@ const RESIZE_POINTS: readonly [ResizeHandle, Anchor, string][] = [
   ['bottom-left', 'bottom-left', 'nesw-resize'], ['left', 'center-left', 'ew-resize'],
 ]
 
-function selectedKeys(layout: KeyboardLayout, selection: SelectionState): Key[] {
+function selectedKeys(layout: KeyboardLayout, selection: SelectionState): LayoutItem[] {
   const ids = new Set(selection.selectedKeyIds)
-  return layout.keys.filter(key => ids.has(key.id))
+  return layoutItems(layout).filter(key => ids.has(key.id))
 }
 
-function keyRotationControl(key: Key, anchor: Anchor, pixelsPerU: number,
+function keyRotationControl(key: LayoutItem, anchor: Anchor, pixelsPerU: number,
   scope: 'single' | 'individual'): RotationControlVisual {
-  const bounds = localShapeBounds(key.shape)
+  const bounds = localItemBounds(key)
   const topCenter = boundsAnchors(bounds)['top-center']
   const handleLocal = { x: topCenter.x, y: topCenter.y - T.rotationHandleOffsetPx / pixelsPerU }
   return {
@@ -39,7 +41,7 @@ function keyRotationControl(key: Key, anchor: Anchor, pixelsPerU: number,
   }
 }
 
-function selectionRotationControl(keys: readonly Key[], anchor: Anchor, pixelsPerU: number): RotationControlVisual | undefined {
+function selectionRotationControl(keys: readonly LayoutItem[], anchor: Anchor, pixelsPerU: number): RotationControlVisual | undefined {
   const bounds = computeSelectionBounds(keys)
   if (bounds === undefined) return undefined
   const anchors = boundsAnchors(bounds)
@@ -55,7 +57,7 @@ function selectionRotationControl(keys: readonly Key[], anchor: Anchor, pixelsPe
   }
 }
 
-function resizeControls(key: Key, pixelsPerU: number): ResizeHandleVisual[] {
+function resizeControls(key: LayoutItem, pixelsPerU: number): ResizeHandleVisual[] {
   const primary = boundsAnchors({ minX: 0, minY: 0, maxX: key.shape.primary.width, maxY: key.shape.primary.height })
   return RESIZE_POINTS.map(([handle, anchor, cursor]) => ({
     target: { type: 'resize-handle', handle, keyId: key.id },

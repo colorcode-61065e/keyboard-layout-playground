@@ -124,7 +124,9 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
       textPixels={bounds ? textPixels : imageTextPixels(SVG_PIXELS_PER_U)}
       onCases={Desk && <Desk.CaseSurface scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
       belowKeys={Desk && <Desk.KeyShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
-      onKeys={Desk && <Desk.KeySurface scene={scene} namespace={resourceNamespace} />} /></g>
+      onKeys={Desk && <Desk.KeySurface scene={scene} namespace={resourceNamespace} />}
+      belowParts={Desk && <Desk.PartShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
+      onParts={Desk && <Desk.PartSurface parts={prepared.visual.parts} namespace={resourceNamespace} />} /></g>
     {Desk && <>{scene.mouse && <Desk.DeskMouse mouse={scene.mouse} matColor={scene.matColor} namespace={resourceNamespace} />}
       <Desk.Daylight scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} /></>}
     {/* Above the light of a desk, which leaves them as they are. */}

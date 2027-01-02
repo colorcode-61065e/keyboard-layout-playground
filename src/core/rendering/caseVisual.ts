@@ -2,6 +2,7 @@ import { convexGap, convexHull, insideConvex } from '../geometry/convexGap'
 import { keyWorldVertices } from '../geometry/selection'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
 import type { Point } from '../model/geometry'
+import { layoutItems } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { mixColor } from './color'
 import { computeRoundedOutlines, outlinePath } from './roundedOutline'
@@ -199,22 +200,23 @@ function dentFillers(rectangles: readonly (readonly Point[])[]): Point[][] {
   return fillers
 }
 
-/** What each case goes around. The keys of a tag that are apart get their convex hull, so that they have one case. */
-export function caseShapes(layout: Pick<KeyboardLayout, 'keys' | 'tags'>, selection: CaseSelection): Point[][][] {
+/** What each case goes around, keys and parts alike. Those of a tag that are apart get their convex hull, so that they have one case. */
+export function caseShapes(layout: Pick<KeyboardLayout, 'keys' | 'parts' | 'tags'>, selection: CaseSelection): Point[][][] {
   const rectangles = (keys: readonly KeyGeometrySnapshot[]) => {
     const shapes = keys.flatMap(keyRectangles)
     const groups = alignedGroups(shapes)
     return [...shapes, ...gapFillers(shapes), ...groups.flatMap(group => dentFillers([...group, ...gapFillers(group)]))]
   }
-  if (selection.range === 'auto') return groupNearKeys(layout.keys).map(group => rectangles(group.map(index => layout.keys[index])))
+  const items = layoutItems(layout)
+  if (selection.range === 'auto') return groupNearKeys(items).map(group => rectangles(group.map(index => items[index])))
   return layout.tags.filter(tag => selection.tagIds.includes(tag.id)).flatMap(tag => {
-    const keys = layout.keys.filter(key => key.tagIds.includes(tag.id))
+    const keys = items.filter(item => item.tagIds.includes(tag.id))
     if (!keys.length) return []
     return [groupNearKeys(keys).length === 1 ? rectangles(keys) : [convexHull(keys.flatMap(keyWorldVertices))]]
   })
 }
 
-export function computeCaseVisuals(layout: Pick<KeyboardLayout, 'keys' | 'tags'>, selection: CaseSelection, color: string): CaseVisual[] {
+export function computeCaseVisuals(layout: Pick<KeyboardLayout, 'keys' | 'parts' | 'tags'>, selection: CaseSelection, color: string): CaseVisual[] {
   const { bezel, plateMargin, reach, edge, plateDarken, highlight, shade } = CASE_TOKENS
   const plate = mixColor(color, '#000000', plateDarken)
   const light = DEFAULT_RENDER_TOKENS.lighting.direction

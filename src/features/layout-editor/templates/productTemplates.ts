@@ -1,5 +1,5 @@
 import { rotateKeyAroundPivot } from '../../../core/geometry/rotation'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultEncoder, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyShape, Point } from '../../../core/model/geometry'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { scaleToPitch } from '../palette/keyPitch'
@@ -27,6 +27,12 @@ function add(layout: KeyboardLayout, label: string, position: Point, shape: KeyS
   const key = { ...createDefaultKey({ id: `key-${layout.keys.length + 1}`, position, ...shape }), rotation }
   if (label) key.legend.text.center = label
   layout.keys.push(key)
+}
+
+/** 1u wide and high, with a push switch. */
+function addKnobs(layout: KeyboardLayout, positions: readonly Point[]): KeyboardLayout {
+  layout.parts = positions.map((position, index) => ({ ...createDefaultEncoder({ id: `encoder-${index + 1}`, position }), push: true }))
+  return layout
 }
 
 /** All sizes and positions are in u at the 1u pitch. */
@@ -85,13 +91,15 @@ function lofree(size: '84' | '100', language: 'ansi' | 'jis'): readonly Row[] {
 
 /** Wider than the .75u of the product's definition: the stagger brings the halves .5u closer, and each is to get its own case at every pitch. */
 const JIFFY_SPLIT = 2.5
+/** Above Esc and above Home. */
+const jiffyKnobs: readonly Point[] = [{ x: 0, y: 0 }, { x: 18.5, y: 0 }]
 const jiffy75: readonly Row[] = [
-  { y: 0, cells: ['Esc', '~', ...chars('123456'), JIFFY_SPLIT, ...chars('7890'), '-', '=', ['Delete', 2], 'Home'] },
-  { y: 1, cells: ['F1', ['Tab', 1.5], ...chars('QWERT'), JIFFY_SPLIT, ...chars('YUIOP'), '[', ']', ['\\', 1.5], 'PgUp'] },
-  { y: 2, cells: ['F2', ['Caps', 1.75], ...chars('ASDFG'), JIFFY_SPLIT, ...chars('HJKL'), ';', "'", ['Return', 2.25], 'PgDn'] },
-  { y: 3, cells: ['F3', ['Shift', 2.25], ...chars('ZXCVB'), JIFFY_SPLIT, 'N', 'M', ',', '.', '/', ['Shift', 1.75], '↑', 'End'] },
-  { y: 4, cells: ['F4', ['Control', 1.25], ['Option', 1.25], ['Cmd', 1.25], 7 + JIFFY_SPLIT, 'Alt', ['Control', 1.25], '←', '↓', '→'] },
-  { y: 4.25, x: 5, cells: ['', ['', 2.25], JIFFY_SPLIT, ['', 2.25], ''] },
+  { y: 1, cells: ['Esc', '~', ...chars('123456'), JIFFY_SPLIT, ...chars('7890'), '-', '=', ['Delete', 2], 'Home'] },
+  { y: 2, cells: ['F1', ['Tab', 1.5], ...chars('QWERT'), JIFFY_SPLIT, ...chars('YUIOP'), '[', ']', ['\\', 1.5], 'PgUp'] },
+  { y: 3, cells: ['F2', ['Caps', 1.75], ...chars('ASDFG'), JIFFY_SPLIT, ...chars('HJKL'), ';', "'", ['Return', 2.25], 'PgDn'] },
+  { y: 4, cells: ['F3', ['Shift', 2.25], ...chars('ZXCVB'), JIFFY_SPLIT, 'N', 'M', ',', '.', '/', ['Shift', 1.75], '↑', 'End'] },
+  { y: 5, cells: ['F4', ['Control', 1.25], ['Option', 1.25], ['Cmd', 1.25], 7 + JIFFY_SPLIT, 'Alt', ['Control', 1.25], '←', '↓', '→'] },
+  { y: 5.25, x: 5, cells: ['', ['', 2.25], JIFFY_SPLIT, ['', 2.25], ''] },
 ]
 
 /** Columns from left to right, each from top to bottom: they are the runs. In u from the left edge of the keys. */
@@ -111,6 +119,9 @@ const cornixThumbs: readonly { label: string; x: number; y: number; angle?: numb
   { label: '', x: 13.833, y: 3.425 },
 ]
 
+/** On the inner side of each half. */
+const cornixKnobs: readonly Point[] = [{ x: 6.2, y: 2 }, { x: 11.3, y: 2 }]
+
 function createCornixLayout(): KeyboardLayout {
   const layout = createDefaultLayout({ name: '' })
   const shape: KeyShape = { primary: { width: 1, height: 1 }, stepped: false }
@@ -121,12 +132,12 @@ function createCornixLayout(): KeyboardLayout {
     const { position, rotation } = rotateKeyAroundPivot({ id: '', position: { x, y }, rotation: 0, shape }, pivot, angle)
     add(layout, label, { x: scaleToPitch(position.x, '1u'), y: scaleToPitch(position.y, '1u') }, shape, rotation)
   }
-  return layout
+  return addKnobs(layout, cornixKnobs)
 }
 
 const made = (create: () => KeyboardLayout) => (pitch: KeyPitch) => withStraightRuns(atPitch(create(), pitch))
 
-/** Unofficial: after the key positions of each product, not its case, knobs or real pitch. */
+/** Unofficial: after the positions of the keys and knobs of each product, not its case or real pitch. */
 export const PRODUCT_TEMPLATES = [
   { id: 'hhkb-ansi', label: 'HHKB 英語配列', labelKey: 'document.templates.hhkbAnsi', createLayout: made(() => rowsLayout(hhkbAnsi)) },
   { id: 'hhkb-jis', label: 'HHKB 日本語配列', labelKey: 'document.templates.hhkbJis', createLayout: made(() => rowsLayout(hhkbJis)) },
@@ -134,6 +145,6 @@ export const PRODUCT_TEMPLATES = [
   { id: 'lofree-flow-lite2-84-jis', label: 'Lofree Flow Lite2 84 JIS', createLayout: made(() => rowsLayout(lofree('84', 'jis'))) },
   { id: 'lofree-flow-lite2-100-ansi', label: 'Lofree Flow Lite2 100 ANSI', createLayout: made(() => rowsLayout(lofree('100', 'ansi'))) },
   { id: 'lofree-flow-lite2-100-jis', label: 'Lofree Flow Lite2 100 JIS', createLayout: made(() => rowsLayout(lofree('100', 'jis'))) },
-  { id: 'jiffy75-lp', label: 'Jiffy75 LP', createLayout: made(() => rowsLayout(jiffy75)) },
+  { id: 'jiffy75-lp', label: 'Jiffy75 LP', createLayout: made(() => addKnobs(rowsLayout(jiffy75), jiffyKnobs)) },
   { id: 'cornix-lp', label: 'Cornix LP', createLayout: made(createCornixLayout) },
 ] as const

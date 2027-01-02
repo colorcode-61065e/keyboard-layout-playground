@@ -63,6 +63,17 @@ export interface RawRun extends RawCommon {
   rotation_origin?: 'start' | 'start-right' | Pair
   keys: (string | RawKey)[]
 }
+export interface RawEncoder {
+  id?: string
+  position: Pair
+  size?: Pair | [string, string]
+  diameter?: number | string
+  push?: boolean
+  color?: string
+  rotation?: number
+  group?: string
+  tags?: string[]
+}
 export interface RawEntity { id?: string; name?: string; color?: string }
 export interface RawDocument {
   version: 1
@@ -74,5 +85,6 @@ export interface RawDocument {
   tag?: RawEntity[]
   run?: RawRun[]
   key?: RawKey[]
+  encoder?: RawEncoder[]
   kle?: { background?: string; radii?: string }
 }

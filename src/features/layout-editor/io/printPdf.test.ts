@@ -3,9 +3,13 @@
 import { Blob as NodeBlob } from 'node:buffer'
 import { inflateSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createDefaultEncoder, createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { PrintLayout } from '../../../core/print/pageLayout'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
+import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { PartVisual } from '../rendering/PartVisual'
 import { LEGEND_FONT_PRESETS, resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import { createPrintPdf, layoutPrintArtwork, preparePrintArtwork } from './printPdf'
 import type { CreatePrintPdfOptions, PrintArtwork } from './printPdf'
@@ -126,6 +130,23 @@ describe('preparing the artwork of a print', () => {
     const hidden = prepare(layout, { showGroups: false, showLegends: false }, pixel)
     await hidden.result
     expect(hidden.fontCss).not.toHaveBeenCalled()
+  })
+
+  it('draws a knob as the outline of its diameter and a mark at its center, also when there are no keys', async () => {
+    const layout = fixture()
+    layout.keys = []
+    layout.parts = [createDefaultEncoder({ id: 'encoder-1', position: { x: 2, y: 1 } })]
+    const { generateSvg, result } = prepare(layout)
+    await result
+    const settings = generateSvg.mock.calls[0][1]
+    expect(settings.partStyle).toBe('outline')
+    const [part] = computeLayoutVisual(layout, { partStyle: settings.partStyle }).parts
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(createElement('svg', null, createElement(PartVisual, { visual: part })))
+    const circles = [...host.querySelectorAll('circle')]
+    expect(circles.map(circle => [Number(circle.getAttribute('r')) * 2 * 19.05, circle.getAttribute('fill')])).toEqual([[expect.closeTo(15, 9), 'none']])
+    expect([circles[0].getAttribute('cx'), circles[0].getAttribute('cy')]).toEqual(['2.5', '1.5'])
+    expect(host.querySelector('[data-part-center]')?.getAttribute('d')).toMatch(/^M[\d.]+ 1\.5H[\d.]+M2\.5 [\d.]+V[\d.]+$/)
   })
 
   it('stops before doing anything when already cancelled', async () => {

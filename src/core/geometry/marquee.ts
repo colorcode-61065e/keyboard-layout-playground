@@ -2,7 +2,7 @@ import type { Point } from '../model/geometry'
 import type { KeyGeometrySnapshot } from './selection'
 import type { Bounds } from './rect'
 import { boundsVertices } from './rect'
-import { shapeRectangles } from './keyShape'
+import { itemRectangles } from './keyShape'
 import { localToWorld } from './transform'
 import { GEOMETRY_EPSILON } from './angle'
 
@@ -28,7 +28,7 @@ function rectangleIntersects(bounds: Bounds, corners: readonly Point[]): boolean
 }
 
 export function marqueeHitKeys(keys: readonly KeyGeometrySnapshot[], bounds: Bounds): string[] {
-  return keys.filter(key => shapeRectangles(key.shape).some(rect =>
+  return keys.filter(key => itemRectangles(key).some(rect =>
     rectangleIntersects(bounds, boundsVertices(rect).map(point => localToWorld(point, key.position, key.rotation)))))
     .map(key => key.id)
 }

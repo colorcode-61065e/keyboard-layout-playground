@@ -2,6 +2,7 @@ import type { GestureCommitResult } from '../../../core/editor/gesture'
 import { geometryAlmostEqual, snapshotGeometry } from '../../../core/editor/history'
 import type { Anchor } from '../../../core/geometry/rect'
 import { rotateKeyAroundAnchor, rotateSelectionAroundAnchor } from '../../../core/geometry/rotation'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 
 export type NumericRotationMode = 'rotate-individual' | 'rotate-selection'
@@ -28,7 +29,7 @@ export function createNumericRotationCommit(
   if (requested.size === 0 || requested.size !== targetKeyIds.length) {
     throw new RangeError('Numeric Rotation requires unique target Key IDs')
   }
-  const targetKeys = layout.keys.filter(key => requested.has(key.id))
+  const targetKeys = layoutItems(layout).filter(key => requested.has(key.id))
   if (targetKeys.length !== requested.size) throw new RangeError('Numeric Rotation requires existing target Key IDs')
   const before = snapshotGeometry(targetKeys)
   if (!Number.isFinite(deltaDegrees)

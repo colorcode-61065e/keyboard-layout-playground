@@ -1,7 +1,7 @@
 import { measurementNumber, projectMeasurement } from './measurement'
 import type { RunBoundary } from './reconstruct'
 import { LEGEND_POSITIONS } from '../../model/layout'
-import type { Key, KeyboardLayout } from '../../model/layout'
+import type { Key, KeyboardLayout, LayoutPart } from '../../model/layout'
 import { validateKeyboardLayout } from '../../validation/layout'
 import { importToml } from './import'
 import { reconstructRuns } from './reconstruct'
@@ -59,12 +59,21 @@ function keyProjection(key: Key): unknown {
     [kle?.nub, kle?.ghost, kle?.decal, kle?.switchBrand, kle?.switchType],
   ]
 }
+function partProjection(part: LayoutPart): unknown {
+  const { primary } = part.shape
+  return [
+    part.kind, part.id, serializeNumber(part.position.x), serializeNumber(part.position.y), serializedRotation(part.rotation),
+    serializeNumber(primary.width), serializeNumber(primary.height), measurementNumber(part.circle.diameter, 'mm'),
+    part.push, canonicalColor(part.color), part.groupId, part.tagIds,
+  ]
+}
 function layoutProjection(layout: KeyboardLayout): string {
   const { metadata, editor } = layout
   return JSON.stringify([
     layout.version, [metadata.name, metadata.author, metadata.description], canonicalColor(layout.appearance.backgroundColor),
     [[measurementNumber(editor.gridSpacing.x, editor.measurementUnit), measurementNumber(editor.gridSpacing.y, editor.measurementUnit), editor.measurementUnit], editor.snapMode, editor.showGrid, editor.showGroups, serializeNumber(editor.groupOpacity)],
     layout.keys.map(keyProjection),
+    layout.parts.map(partProjection),
     layout.groups.map(group => [group.id, group.name, canonicalColor(group.color)]),
     layout.tags.map(tag => [tag.id, tag.name, canonicalColor(tag.color)]),
     [layout.kleSemantic?.background, layout.kleSemantic?.radii],

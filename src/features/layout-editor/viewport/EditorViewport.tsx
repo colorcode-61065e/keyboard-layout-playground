@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { KeyPalette } from '../palette/KeyPalette'
-import { createKeySet, DEFAULT_KEY_SET_SETTINGS, isKeySet } from '../palette/keySets'
+import { createKeySet, DEFAULT_KEY_SET_SETTINGS, isKeySet, isPartPreset } from '../palette/keySets'
 import type { KeySetId, KeySetSettings } from '../palette/keySets'
 import { keySetPlacing } from '../palette/keySetText'
 import type { KeySetPaletteState } from '../palette/KeySetPanel'
@@ -14,7 +14,9 @@ import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { resolveLegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { LegendFontPreferenceControl, LegendFontPreset } from '../../../shared/legend-fonts/registry'
 import type { InspectorTab } from '../inspector/inspectorNavigation'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import { countParts, itemIdsText } from '../../../shared/i18n/itemCount'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
@@ -170,7 +172,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const [initialNotice] = useState(() => initialImportIssues && { message: {
     code: 'document-imported', kind: 'status',
-    values: { keys: layout.keys.length, groups: layout.groups.length, tags: layout.tags.length },
+    values: { keys: layout.keys.length, parts: layout.parts.length, groups: layout.groups.length, tags: layout.tags.length },
   } satisfies UiMessageDescriptor, issues: initialImportIssues.filter(issue => issue.severity === 'warning') })
   const [notification, setNotification] = useState<UiMessageDescriptor | undefined>(initialNotice?.message)
   const [imeComposing, setImeComposing] = useState(false)
@@ -287,7 +289,8 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       if (placingSet) placement.updateItem(createKeySet(placingSet.id, next))
     } }
   const placementBanner = placement.active && placingItem && <PlacementBanner cancel={placement.cancel}
-    {...(isKeySet(placingItem) ? { text: keySetPlacing(placingItem, t) } : { preset: placingItem.label })} />
+    {...(isKeySet(placingItem) ? { text: keySetPlacing(placingItem, t) }
+      : { preset: isPartPreset(placingItem) ? t(`palette.parts.${placingItem.part}`) : placingItem.label })} />
   useLayoutEffect(() => {
     placementActive.current = placement.isActive
     interactionControllers.current = { getMove: editor.getMoveController, getControl: editor.getControlController }
@@ -345,8 +348,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       window.removeEventListener('blur', clear)
     }
   }, [])
-  // World bounds of every key, rotated keys included. Fit layout and the fit after an import share this.
-  const bounds = useMemo(() => computeSelectionBounds(formalLayout.keys), [formalLayout.keys])
+  // World bounds of every key and part, rotated ones included. Fit layout and the fit after an import share this.
+  const { keys: formalKeys, parts: formalParts } = formalLayout
+  const bounds = useMemo(() => computeSelectionBounds(layoutItems({ keys: formalKeys, parts: formalParts })), [formalKeys, formalParts])
   const fitLayout = useCallback(() => update(fitViewportToBounds(bounds, size)), [bounds, size, update])
   useEffect(() => {
     // Waits for the canvas's measured size: fitting the placeholder size would centre on the wrong point.
@@ -369,7 +373,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     lifecycle.replaceSession(owned)
     setDocument({ external: documentSession, layout: owned, token: {}, number: document.number + 1 })
     setNotification({ code: current.kind === 'new' ? 'document-new' : current.kind === 'template' ? 'document-template' : 'document-imported', kind: 'status',
-      values: { keys: owned.keys.length, groups: owned.groups.length, tags: owned.tags.length } })
+      values: { keys: owned.keys.length, parts: owned.parts.length, groups: owned.groups.length, tags: owned.tags.length } })
     onLayoutChange?.(owned)
     return true
   }
@@ -379,9 +383,9 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const [moreOpen, setMoreOpen] = useState(false)
   const [sheet, setSheet] = useState<PhoneSheet | undefined>(undefined)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialInspectorTab ?? 'selection')
-  // The PC add-key card. As the old palette did, it opens by itself for a document with no keys.
-  const [addState, setAddState] = useState(() => ({ session, open: !phoneAtMount && sessionLayout.keys.length === 0 }))
-  if (addState.session !== session) setAddState({ session, open: sessionLayout.keys.length === 0 })
+  // The PC add-key card. As the old palette did, it opens by itself for a document with nothing on it.
+  const [addState, setAddState] = useState(() => ({ session, open: !phoneAtMount && layoutItems(sessionLayout).length === 0 }))
+  if (addState.session !== session) setAddState({ session, open: layoutItems(sessionLayout).length === 0 })
   const addOpen = !phoneLayout && addState.session === session && addState.open
   const addButtonRef = useRef<HTMLButtonElement>(null)
   const addCardRef = useRef<HTMLElement>(null)
@@ -444,7 +448,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
       : fineOpen ? svg.parentElement?.querySelector('.phone-canvas-toolbar') : undefined
     if (!cover) return
     const selected = new Set(selection.selectedKeyIds)
-    const bounds = computeSelectionBounds(editor.getLayout().keys.filter(key => selected.has(key.id)))
+    const bounds = computeSelectionBounds(layoutItems(editor.getLayout()).filter(item => selected.has(item.id)))
     if (!bounds) return
     const start = viewport.getState()
     const canvasSize = viewport.getSize()
@@ -498,17 +502,21 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
   const selectedCount = selection.selectedKeyIds.length
   // Both in the heading of the detail card (PC) and sheet (phone): what is selected, right of the title, and what to
   // do with it.
-  const selectionChip = selectedCount > 0 && <span className="phone-sheet-chip">{selectedCount === 1
-    ? selection.selectedKeyIds[0] : t('inspector.selection.headingCount', { count: selectedCount })}</span>
+  const selectionText = selectedCount === 1 ? selection.selectedKeyIds[0] : itemIdsText(t, formalLayout, selection.selectedKeyIds)
+  const selectionChip = selectedCount > 0 && <span className="phone-sheet-chip" title={selectionText}>{selectionText}</span>
+  const partsSelected = countParts(formalLayout, selection.selectedKeyIds)
+  /** The names of the actions say what they act on: keys, parts, or both. */
+  const actionLabel = (action: 'delete' | 'duplicate' | 'copy') => t(partsSelected === 0 ? `lifecycle.${action}`
+    : partsSelected === selectedCount ? `lifecycle.parts.${action}` : `lifecycle.items.${action}`)
   // Delete comes first, away from the sheet's Close.
   const keyActions = <>
-    <button type="button" className="mobile-icon-button phone-delete-button" aria-label={t('lifecycle.delete')}
+    <button type="button" className="mobile-icon-button phone-delete-button" aria-label={actionLabel('delete')}
       data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.remove}>
       <StudioIcon name="delete" /></button>
-    <button type="button" className="mobile-icon-button" aria-label={t('lifecycle.duplicate')}
+    <button type="button" className="mobile-icon-button" aria-label={actionLabel('duplicate')}
       data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.duplicate}>
       <StudioIcon name="duplicate" /></button>
-    <button type="button" className="mobile-icon-button" aria-label={t('lifecycle.copy')}
+    <button type="button" className="mobile-icon-button" aria-label={actionLabel('copy')}
       data-inspector-navigation="" data-lifecycle-intent="" disabled={busy} onClick={lifecycle.copy}>
       <StudioIcon name="copy" /></button>
   </>
@@ -537,7 +545,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />
     {!movePhase.endsWith('marquee') && <EditorControlOverlay visual={controls} activeTarget={controlGesture.target}
       invalid={controlGesture.kind === 'resize' && !controlGesture.candidateValid} />}
-    <PlacementPreview previewKey={placement.appearance.previewKey} setKeys={placingSet?.keys}
+    <PlacementPreview previewKey={placement.appearance.previewKey} previewPart={placement.appearance.previewPart} setKeys={placingSet?.keys}
       position={placement.appearance.previewPosition} resourceNamespace={namespace + '-placement'} legendFont={legendFont} pixelsPerU={state.pixelsPerU} />
     <SnapCornerMarker corner={editor.moveSnap?.corner ?? placement.appearance.snappedCorner} pixelsPerU={state.pixelsPerU} />
   </svg>

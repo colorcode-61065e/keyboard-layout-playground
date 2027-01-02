@@ -19,7 +19,7 @@ export function withStraightRuns(layout: KeyboardLayout): KeyboardLayout {
   return withRunBlocks(layout, straightRuns(layout.keys))
 }
 
-/** Brings a layout made at the 1u pitch to another one: every key, its wide and ISO shapes included, and the grid. */
+/** Brings a layout made at the 1u pitch to another one: every key, its wide and ISO shapes included, where its parts are, and the grid. */
 export function atPitch(layout: KeyboardLayout, pitch: KeyPitch): KeyboardLayout {
   if (pitch === '1u') return layout
   const scaled = (value: number) => scaleToPitch(value, pitch)
@@ -33,5 +33,8 @@ export function atPitch(layout: KeyboardLayout, pitch: KeyPitch): KeyboardLayout
       stepped, ...keyKindAtPitch(pitch) }),
     rotation, legend, tagIds,
   }))
+  // A knob takes less room between closer keys, but it is the same knob.
+  layout.parts = layout.parts.map(part => ({ ...part, position: { x: scaled(part.position.x), y: scaled(part.position.y) },
+    shape: { ...part.shape, primary: { width: scaled(part.shape.primary.width), height: scaled(part.shape.primary.height) } } }))
   return layout
 }

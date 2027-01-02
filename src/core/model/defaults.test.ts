@@ -10,7 +10,7 @@ describe('UI defaults (not Format Import defaults)', () => {
     expect(createDefaultLayout({ name: 'Test', author: '作者' })).toEqual({
       version: 1, metadata: { name: 'Test', author: '作者' }, appearance: { backgroundColor: '#E8E8E8' },
       editor: { gridSpacing: { x: 0.25, y: 0.25 }, measurementUnit: 'u', snapMode: 'grid', showGrid: true, showGroups: true, groupOpacity: 0.25 },
-      keys: [], groups: [], tags: [],
+      keys: [], parts: [], groups: [], tags: [],
     })
   })
   it.each([1, 2])('creates a %su DSA / mx key', width => {
