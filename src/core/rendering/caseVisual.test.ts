@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { convexGap } from '../geometry/convexGap'
 import { keyWorldVertices } from '../geometry/selection'
 import { createDefaultKey, createDefaultLayout } from '../model/defaults'
+import { layoutItems } from '../model/items'
 import type { Key, KeyboardLayout } from '../model/layout'
 import { templateLayout as template, TEMPLATES_AT_PITCHES } from '../../features/layout-editor/templates/templateFixture'
 import { automaticCaseColor, CASE_COLOR_TOKENS, mostCommonKeyColor } from './caseColor'
@@ -31,7 +32,7 @@ describe('which keys share a case', () => {
   it('takes every template for one keyboard, and one with its halves apart for two', () => {
     expect(TEMPLATES_AT_PITCHES).toHaveLength(48)
     for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
-      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, ['split-65', 'jiffy75-lp', 'cornix-lp'].includes(id) ? 2 : 1])
+      expect([id, pitch, groupNearKeys(layoutItems(createLayout())).length]).toEqual([id, pitch, ['split-65', 'jiffy75-lp', 'cornix-lp'].includes(id) ? 2 : 1])
     }
     expect(groupNearKeys([key(0, 0)])).toEqual([[0]])
   })

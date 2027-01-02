@@ -1,5 +1,6 @@
 import { computeSelectionBounds } from '../geometry/selection'
 import type { Bounds } from '../geometry/rect'
+import { layoutItems } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
 import { automaticCaseColor } from './caseColor'
@@ -60,6 +61,8 @@ export interface ImageExportSettings {
   readonly aspectRatio?: ImageAspectRatio
   /** Left out, there is no case. */
   readonly case?: ImageCaseSettings
+  /** Left out, parts are 'drawn'. A print shows the outline and the middle of a knob. */
+  readonly partStyle?: 'drawn' | 'outline'
   /** Left out, there is no desk. With one, the padding, the background and the aspect ratio above do not count. */
   readonly desk?: ImageDeskSettings
 }
@@ -204,7 +207,7 @@ function showsKeyLegends(layout: KeyboardLayout, settings: ImageExportSettings):
 }
 
 function showsGroupNames(layout: KeyboardLayout, settings: ImageExportSettings): boolean {
-  return settings.showGroups && layout.groups.some(group => group.name !== '' && layout.keys.some(key => key.groupId === group.id))
+  return settings.showGroups && layout.groups.some(group => group.name !== '' && layoutItems(layout).some(item => item.groupId === group.id))
 }
 
 /** Whether key legends, group names, the layout name or the author are drawn: all of them use the Legend Font. */
@@ -309,8 +312,9 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   if (chosen.case?.show && !parts.caseVisual || chosen.desk?.show && !parts.deskScene) throw new Error('The code for the case or the desk is not loaded.')
   const settings = settingsThatCount(chosen)
   const issues: ImageExportIssue[] = []
-  if (layout.keys.length === 0) issues.push({ severity: 'error', code: 'image.empty', path: 'keys',
-    message: 'There are no keys to export as an image.' })
+  const items = layoutItems(layout)
+  if (items.length === 0) issues.push({ severity: 'error', code: 'image.empty', path: 'keys',
+    message: 'There are no keys or parts to export as an image.' })
   if (!Number.isFinite(settings.padding) || settings.padding < 0) issues.push({ severity: 'error',
     code: 'image.invalid_padding', path: 'settings.padding', message: 'Image padding must be a finite number greater than or equal to zero.' })
   if (!Number.isFinite(settings.groupOpacity) || settings.groupOpacity < 0 || settings.groupOpacity > 1) issues.push({ severity: 'error',
@@ -319,11 +323,11 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   issues.push(...semantic.map(issue => ({ ...issue })))
   issues.push(...textIssues(layout, settings))
   if (hasValidationErrors(semantic) || issues.some(issue => issue.severity === 'error')) return { issues }
-  const formalBounds = computeSelectionBounds(layout.keys)
+  const formalBounds = computeSelectionBounds(items)
   if (!formalBounds) return { issues: [{ severity: 'error', code: 'image.invalid_bounds', path: 'keys',
     message: 'Image bounds could not be determined.' }] }
   const plainVisual = computeLayoutVisual(layout, { legendFont, showBackground: settings.background === 'document',
-    showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends })
+    showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends, partStyle: settings.partStyle })
   const cases = settings.case?.show ? parts.caseVisual!.computeCaseVisuals(layout, settings.case,
     settings.case.color ?? automaticCaseColor(plainVisual.keys, imageBackground(layout, settings))) : []
   const visual = cases.length ? { ...plainVisual, cases } : plainVisual
@@ -333,7 +337,7 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
   const inCase = (tagIds: readonly string[]) => settings.case?.range === 'auto' || tagIds.some(id => settings.case?.tagIds.includes(id))
   const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, settings: settings.desk, keys: plainVisual.keys, cases,
-    looseKeyIds: new Set(layout.keys.filter(key => !cases.length || !inCase(key.tagIds)).map(key => key.id)), keyboard: knownBounds, matColor,
+    looseIds: new Set(items.filter(item => !cases.length || !inCase(item.tagIds)).map(item => item.id)), keyboard: knownBounds, matColor,
     titleLines: titleText === undefined ? 0 : imageTextLines(titleText).length, authorLines: authorText === undefined ? 0 : imageTextLines(authorText).length }) : undefined
   const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))
   const hasGroupText = visual.groups.some(group => group.label !== undefined && group.label.text !== '')

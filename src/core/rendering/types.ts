@@ -2,7 +2,8 @@ import type { FontVerticalMetrics } from './textBaseline'
 import type { FontWidths } from './textWidth'
 import type { Bounds } from '../geometry/rect'
 import type { Point } from '../model/geometry'
-import type { LegendPosition, StandardKeycapProfile } from '../model/layout'
+import type { PartLayer } from '../model/items'
+import type { LegendPosition, PartKind, StandardKeycapProfile } from '../model/layout'
 
 export interface ProfileVisualSpec {
   capInset: number
@@ -305,6 +306,8 @@ export interface LayoutRenderOptions {
   groupOpacity?: number
   /** Static artwork option. The Formal legend data is never changed. */
   showLegends?: boolean
+  /** Left out, parts are 'drawn'. */
+  partStyle?: 'drawn' | 'outline'
 }
 /** A shape with a lit and a shaded edge, as SVG paths in u. */
 export interface CaseLevelVisual {
@@ -322,8 +325,21 @@ export interface CaseVisual {
   body: CaseLevelVisual
   plate: CaseLevelVisual
 }
+/** A round part, in World coordinates: turning it changes nothing that is seen. */
+export interface PartVisualModel {
+  id: string
+  kind: PartKind
+  layer: PartLayer
+  center: Point
+  radius: number
+  look:
+    | { kind: 'drawn'; topRadius: number; topColor: string; sideColor: string; edgeColor: string; edgeWidth: number; rimColor: string; rimWidth: number }
+    /** For a print: the circle as it is to be cut or measured, and its middle. */
+    | { kind: 'outline'; color: string; width: number; markHalf: number }
+}
 export interface LayoutVisualModel {
   keys: KeyVisualModel[]
+  parts: PartVisualModel[]
   groups: GroupVisual[]
   /** Only in exported images. */
   cases?: CaseVisual[]
