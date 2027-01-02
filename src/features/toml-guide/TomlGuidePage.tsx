@@ -525,7 +525,7 @@ export function TomlGuidePage() {
       <Definitions label={t('tomlGuide.sandbox.partUnits')} items={[
         ['[[encoder]] size', t('tomlGuide.sandbox.unitU')],
         ['[[encoder]] diameter', t('tomlGuide.sandbox.unitMm')],
-        ['[[trackball]] size', t('tomlGuide.sandbox.unitUAlways')],
+        ['[[trackball]] size', t('tomlGuide.sandbox.unitUBase')],
         ['[[trackball]] diameter', t('tomlGuide.sandbox.unitMm')],
         ['[[trackball]] ball_offset', t('tomlGuide.sandbox.unitMmOffset')],
         ['[[board]] size', t('tomlGuide.sandbox.unitMm')],

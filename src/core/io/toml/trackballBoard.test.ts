@@ -102,7 +102,7 @@ describe('export', () => {
     for (const literal of ['size = [2, 1.25]', 'diameter = "19mm"', 'ball_offset = ["0mm", "3mm"]', 'size = ["18mm", "33mm"]', 'label = "Pro Micro"'])
       expect(text.replace(/(\d)\.0\b/g, '$1')).toContain(literal)
   })
-  it('always writes the sizes, and the offset only where there is one', () => {
+  it('always writes the sizes of bases and boards, and the offset only where there is one', () => {
     const layout = { ...createDefaultLayout({ name: '' }), parts: [createDefaultTrackball({ id: 'ball', position: { x: 0, y: 0 } }), createDefaultBoard({ id: 'mcu', position: { x: 4, y: 0 } })] }
     const text = write(layout).replace(/(\d)\.0\b/g, '$1')
     expect(text).toContain('[[trackball]]\nid = "ball"\nposition = [0, 0]\nsize = [2.5, 2.5]\ndiameter = "34mm"\n\n[[board]]')
@@ -117,8 +117,18 @@ describe('export', () => {
   })
   it('keeps a ball without a base without one', () => {
     const text = write(read('[[trackball]]\nposition = [0, 0]\ndiameter = "19mm"\n'))
-    expect(text).toMatch(/size = \[0\.997375, 0\.997375\]/)
+    expect(text).not.toContain('size')
     expect(write(read(text.slice(head.length)))).toBe(text)
+  })
+  it('leaves out a size that is the one of the ball but for a rounding error', () => {
+    for (const mm of [34, 33.333, 10]) for (const error of [0, 4e-5, -4e-5]) {
+      const ball = createDefaultTrackball({ id: 'ball', position: { x: 0, y: 0 } }), side = mm / 19.05 + error
+      ball.circle.diameter = mm / 19.05
+      ball.shape.primary = { width: side, height: side }
+      const text = write({ ...createDefaultLayout({ name: '' }), parts: [ball] })
+      expect(text).not.toContain('size')
+      expect(write(read(text.slice(head.length)))).toBe(text)
+    }
   })
   it('writes knobs, trackballs and boards in this order, each kind as placed', () => {
     const at = { x: 0, y: 0 }

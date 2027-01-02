@@ -2,6 +2,7 @@ import { measurementNumber, projectMeasurement, serializeSignedMillimetres } fro
 import type { RunBoundary } from './reconstruct'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, LayoutPart } from '../../model/layout'
+import { trackballHasBase } from '../../model/partSizes'
 import { validateKeyboardLayout } from '../../validation/layout'
 import { importToml } from './import'
 import { reconstructRuns } from './reconstruct'
@@ -62,7 +63,9 @@ function keyProjection(key: Key): unknown {
 function partProjection(part: LayoutPart): unknown {
   const { width, height } = part.shape.primary
   const own = part.kind === 'board' ? [measurementNumber(width, 'mm'), measurementNumber(height, 'mm'), part.label || undefined]
-    : [serializeNumber(width), serializeNumber(height), measurementNumber(part.circle.diameter, 'mm'), canonicalColor(part.color),
+    // Without a base, the size is that of the ball up to a rounding error.
+    : [...(part.kind === 'trackball' && !trackballHasBase(part) ? ['no base'] : [serializeNumber(width), serializeNumber(height)]),
+      measurementNumber(part.circle.diameter, 'mm'), canonicalColor(part.color),
       ...(part.kind === 'encoder' ? [part.push]
         : [serializeSignedMillimetres(part.circle.offset.x), serializeSignedMillimetres(part.circle.offset.y)])]
   return [

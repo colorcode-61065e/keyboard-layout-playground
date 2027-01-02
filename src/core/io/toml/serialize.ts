@@ -4,6 +4,7 @@ import { serializeMeasurement, serializeSignedMillimetres, serializeSpacing } fr
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import { ENCODER_DEFAULTS, TRACKBALL_DEFAULTS } from '../../model/defaults'
+import { trackballHasBase } from '../../model/partSizes'
 import { PART_KINDS } from '../../model/layout'
 import type { Board, Encoder, Key, KeyboardLayout, LayoutPart, LegendPosition, Trackball } from '../../model/layout'
 
@@ -116,10 +117,11 @@ function encoderTable(encoder: Encoder): string {
     ...(encoder.push === ENCODER_DEFAULTS.push ? [] : [['push', String(encoder.push)] as const]),
     ...(fill === color(ENCODER_DEFAULTS.color) ? [] : [['color', fill] as const])])
 }
-/** The size is always written: left out, it would be that of the ball. */
-function trackballTable({ circle: { diameter, offset }, shape: { primary }, ...trackball }: Trackball): string {
+/** The size of a base is always written. Left out, it is that of the ball, which stands for a ball without a base. */
+function trackballTable(trackball: Trackball): string {
+  const { circle: { diameter, offset }, shape: { primary } } = trackball
   const fill = color(trackball.color), moved = [serializeSignedMillimetres(offset.x), serializeSignedMillimetres(offset.y)]
-  return partTable(trackball, [['size', pair(primary.width, primary.height)], ['diameter', serializeMeasurement(diameter, 'mm')],
+  return partTable(trackball, [...(trackballHasBase(trackball) ? [['size', pair(primary.width, primary.height)] as const] : []), ['diameter', serializeMeasurement(diameter, 'mm')],
     ...(moved.every(value => value === '"0mm"') ? [] : [['ball_offset', `[${moved.join(', ')}]`] as const]),
     ...(fill === color(TRACKBALL_DEFAULTS.color) ? [] : [['color', fill] as const])])
 }

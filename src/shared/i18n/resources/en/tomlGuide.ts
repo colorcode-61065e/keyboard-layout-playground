@@ -207,7 +207,7 @@ export const tomlGuide = {
     sandbox: {
       partUnits: 'Lengths of parts can be read as numbers in u or as millimetre strings such as `"19mm"`. The unit they are exported in depends on the attribute.',
       unitU: 'A number in u, left out when it is the default.',
-      unitUAlways: 'A number in u, always written.',
+      unitUBase: 'A number in u, left out without a base.',
       unitMm: 'A millimetre string, always written.',
       unitMmOffset: 'A millimetre string, left out when both values are 0.',
       title: 'Using TOML in the Playground',

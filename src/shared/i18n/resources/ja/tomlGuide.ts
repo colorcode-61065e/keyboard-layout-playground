@@ -207,7 +207,7 @@ export const tomlGuide = {
     sandbox: {
       partUnits: 'パーツの長さは、uの数値でも`"19mm"`のようなmmの文字列でも読み込めます。書き出すときの単位は、属性ごとに決まっています。',
       unitU: 'uの数値。既定値と同じときは省きます。',
-      unitUAlways: 'uの数値。いつも書きます。',
+      unitUBase: 'uの数値。土台がないときは省きます。',
       unitMm: 'mmの文字列。いつも書きます。',
       unitMmOffset: 'mmの文字列。横も縦も0のときは省きます。',
       title: 'PlaygroundでTOMLを使う',
