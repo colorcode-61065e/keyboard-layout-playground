@@ -3,7 +3,7 @@ export const inspector = {
     title: 'Details',
     target: 'Details target',
     gestureActive: 'Gesture active',
-    tabs: { selection: 'Selected objects', entities: 'Groups & tags', settings: 'Settings' },
+    tabs: { selection: 'Objects', entities: 'Groups & tags', settings: 'Settings' },
     selection: {
       title: 'Selected objects', empty: 'Select keys or parts to edit their settings here.', key: 'Key', selectedCount_one: '{{count}} key selected', selectedCount_other: '{{count}} keys selected', headingCount_one: '{{count}} key', headingCount_other: '{{count}} keys',
       warningTotal: '{{count}} · open each section to review',

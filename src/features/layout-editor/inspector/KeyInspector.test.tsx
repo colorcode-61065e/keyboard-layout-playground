@@ -116,14 +116,14 @@ describe('Key Inspector selection contract', () => {
     const html = renderToStaticMarkup(<KeyInspector layout={value} selection={{ selectedKeyIds: [] }}
       issues={[]} interactionActive={false} commit={() => 'noop'} {...entityProps} />)
     expect(html).toContain('role="tablist"')
-    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Selected objects/)
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Objects/)
     expect(html).toMatch(/role="tab"[^>]*aria-selected="false"[^>]*>Groups &amp; tags/)
     expect(html).not.toContain('New Group')
   })
 
   it.each([
-    ['en', 'Details', 'Details target', 'Selected objects', 'Select keys or parts to edit their settings here.'],
-    ['ja', '詳細', '詳細の対象', '選択中の\nオブジェクト', 'キーやパーツを選択すると、ここで設定を変更できます。'],
+    ['en', 'Details', 'Details target', 'Objects', 'Select keys or parts to edit their settings here.'],
+    ['ja', '詳細', '詳細の対象', 'オブジェクト', 'キーやパーツを選択すると、ここで設定を変更できます。'],
   ] as const)('keeps the %s Inspector title, accessible names, internal tab ids, and fixed selection label',
     (locale, title, target, selectionLabel, empty) => {
       for (const selectedKeyIds of [[], ['key-17'], ['key-17', 'key-18']] as const) {
@@ -137,7 +137,7 @@ describe('Key Inspector selection contract', () => {
         expect(relation?.[3]).toBe(selectionLabel)
         expect(html).toContain(`id="${relation?.[2]}" aria-labelledby="${relation?.[1]}"`)
         if (locale === 'ja') {
-          expect(html).toContain('aria-label="選択中のオブジェクト"')
+          expect(html).toMatch(/aria-label="オブジェクト"[^>]*>オブジェクト<\/button>/)
           expect(html).toMatch(/aria-label="グループ・タグ"[^>]*>グループ・\nタグ<\/button>/)
         } else {
           expect(html).toMatch(/aria-label="Groups &amp; tags"[^>]*>Groups &amp; tags<\/button>/)
