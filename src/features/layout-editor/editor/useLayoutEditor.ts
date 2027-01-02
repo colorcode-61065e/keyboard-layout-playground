@@ -9,6 +9,7 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Bounds } from '../../../core/geometry/rect'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
@@ -152,9 +153,9 @@ export function useLayoutEditor(
     setControlGesture(IDLE_CONTROL)
     setFrozenControls(undefined)
     setControlHover(undefined)
-    const emptySelection = selectKeys(nextLayout.keys, [])
+    const emptySelection = selectKeys(layoutItems(nextLayout), [])
     liveSelection.current = emptySelection
-    setSelection(emptySelection, nextLayout.keys)
+    setSelection(emptySelection, layoutItems(nextLayout))
     setHover(undefined)
     liveCanvasPointerDown.current = false
     setStoredTransformMode(defaultTransformMode(0))
@@ -178,10 +179,10 @@ export function useLayoutEditor(
   const applyHistoryStep = useCallback((operation: typeof undoGeometry | typeof redoGeometry) => {
     if (isInteractionActive()) return
     const next = operation(getLayout(), getHistory())
-    const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
+    const nextSelection = reconcileSelection(layoutItems(next.layout), liveSelection.current)
     const layoutChanged = commit(next)
     liveSelection.current = nextSelection
-    setSelection(nextSelection, next.layout.keys)
+    setSelection(nextSelection, layoutItems(next.layout))
     setPreview(undefined)
     // Undo / Redo reports the resulting layout even when the History had nothing to apply.
     if (!layoutChanged) notifyLayoutChange()
@@ -329,9 +330,9 @@ export function useLayoutEditor(
     if (isInteractionActive()) return 'rejected'
     const next = commitDocument(getLayout(), getHistory(), operation)
     if (commit(next)) {
-      const nextSelection = reconcileSelection(next.layout.keys, liveSelection.current)
+      const nextSelection = reconcileSelection(layoutItems(next.layout), liveSelection.current)
       liveSelection.current = nextSelection
-      setSelection(nextSelection, next.layout.keys)
+      setSelection(nextSelection, layoutItems(next.layout))
     }
     setHover(undefined)
     setControlHover(undefined)
@@ -339,9 +340,10 @@ export function useLayoutEditor(
   }, [commit, getHistory, getLayout, isInteractionActive, setHover, setSelection])
 
   const selectKeyIds = useCallback((keyIds: readonly string[]) => {
-    const next = selectKeys(getLayout().keys, keyIds)
+    const items = layoutItems(getLayout())
+    const next = selectKeys(items, keyIds)
     liveSelection.current = next
-    setSelection(next, getLayout().keys)
+    setSelection(next, items)
   }, [getLayout, setSelection])
 
   // SVG focus occurs before the move controller updates Selection. Guard that blur window so an old field cannot commit.

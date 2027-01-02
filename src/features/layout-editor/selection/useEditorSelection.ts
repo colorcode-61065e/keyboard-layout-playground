@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { reconcileSelection, selectKeys } from '../../../core/editor/selectionState'
 import type { SelectionState } from '../../../core/editor/selectionState'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { GroupVisual } from '../../../core/rendering/types'
 import { attachEditorSelectionInteractions } from './interactions'
@@ -26,12 +27,13 @@ export function useEditorSelection(
   initialHover?: HoverTarget,
   attachInteractions = true,
 ) {
+  const items = layoutItems(layout)
   const [storedSelection, setSelectionState] = useState<SelectionState>(() =>
-    reconcileSelection(layout.keys, initialSelection ?? selectKeys(layout.keys, [])))
+    reconcileSelection(items, initialSelection ?? selectKeys(items, [])))
   const [storedHover, setHoverState] = useState<HoverTarget>(initialHover)
-  const selection = reconcileSelection(layout.keys, storedSelection)
+  const selection = reconcileSelection(items, storedSelection)
   const hover = storedHover?.type === 'key'
-    ? (layout.keys.some(key => key.id === storedHover.keyId) ? storedHover : undefined)
+    ? (items.some(key => key.id === storedHover.keyId) ? storedHover : undefined)
     : storedHover?.type === 'group'
       ? (groups.some(group => group.groupId === storedHover.groupId) ? storedHover : undefined)
       : undefined
@@ -39,7 +41,7 @@ export function useEditorSelection(
   const liveGroups = useRef(groups)
   const liveSelection = useRef(selection)
 
-  const setSelection = useCallback((next: SelectionState, keys = liveLayout.current.keys) => {
+  const setSelection = useCallback((next: SelectionState, keys = layoutItems(liveLayout.current)) => {
     const reconciled = reconcileSelection(keys, next)
     liveSelection.current = reconciled
     setSelectionState(old => sameSelection(old, reconciled) ? old : reconciled)

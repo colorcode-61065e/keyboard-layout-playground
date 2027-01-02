@@ -316,7 +316,7 @@ describe('Internal Clipboard and Paste series', () => {
     expect(a.clipboard).toBeUndefined()
     expect(a.pasteCount).toBe(0)
     expect(Object.hasOwn(a, 'pasteStep')).toBe(false)
-    expect(reserveLifecycleIds(replacement, a.ids, { keys: 1, groups: 1 })).toEqual({ keyIds: ['key-1'], groupIds: ['group-1'] })
+    expect(reserveLifecycleIds(replacement, a.ids, { keys: 1, groups: 1 })).toEqual({ keyIds: ['key-1'], partIds: [], groupIds: ['group-1'] })
   })
 })
 
@@ -375,10 +375,10 @@ describe('Delete, session IDs, atomic History and Selection', () => {
     const layout = fixture()
     const session = createLifecycleSession(layout)
     const a = reserveLifecycleIds(layout, session.ids, { keys: 3, groups: 2 })
-    expect(a).toEqual({ keyIds: ['key-4', 'key-5', 'key-6'], groupIds: ['group-8', 'group-9'] })
+    expect(a).toEqual({ keyIds: ['key-4', 'key-5', 'key-6'], partIds: [], groupIds: ['group-8', 'group-9'] })
     expect(reserveLifecycleIds(layout, session.ids, { keys: 3, groups: 2 })).toEqual(a)
     acceptLifecycleIds(session.ids, a)
-    expect(reserveLifecycleIds(layout, session.ids, { keys: 1, groups: 1 })).toEqual({ keyIds: ['key-7'], groupIds: ['group-10'] })
+    expect(reserveLifecycleIds(layout, session.ids, { keys: 1, groups: 1 })).toEqual({ keyIds: ['key-7'], partIds: [], groupIds: ['group-10'] })
   })
 
   it('does not reuse maximum IDs after deletion, Add Undo or Group Undo', () => {
@@ -417,7 +417,7 @@ describe('Delete, session IDs, atomic History and Selection', () => {
     current.groups.push(createDefaultGroup('group-9007199254740993', 'large'), createDefaultGroup('group-999999999999999999999\n', 'ignored'))
     observeLifecycleIds(session.ids, current)
     expect(reserveLifecycleIds(layout, session.ids, { keys: 1, groups: 1 })).toEqual({
-      keyIds: ['key-9007199254740994'], groupIds: ['group-9007199254740994'],
+      keyIds: ['key-9007199254740994'], partIds: [], groupIds: ['group-9007199254740994'],
     })
   })
 

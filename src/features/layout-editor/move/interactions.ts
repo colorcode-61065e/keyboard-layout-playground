@@ -9,6 +9,7 @@ import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { Point } from '../../../core/model/geometry'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
@@ -133,7 +134,7 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const targetAt = (event: PointerEvent) => {
     const world = worldAtClient({ x: event.clientX, y: event.clientY })
-    return world === undefined ? undefined : hitTestEditor(options.getLayout().keys, options.getGroupAreas(), world)
+    return world === undefined ? undefined : hitTestEditor(layoutItems(options.getLayout()), options.getGroupAreas(), world)
   }
   const hoverAt = (event: PointerEvent) => {
     if (event.pointerType === 'touch') options.setHover(undefined)
@@ -169,7 +170,7 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const activate = (pending: PendingMove, pointerCurrent: Point): ActiveMove => {
     const layout = options.getLayout()
-    let runtime = beginGesture(layout.keys, pending.targetKeyIds, pending.pointerId, pending.pointerDownWorld, {
+    let runtime = beginGesture(layoutItems(layout), pending.targetKeyIds, pending.pointerId, pending.pointerDownWorld, {
       kind: 'move', anchorKeyId: pending.anchorKeyId,
       snapMode: layout.editor.snapMode, gridSpacing: layout.editor.gridSpacing,
     })
@@ -194,7 +195,7 @@ export function attachEditorMoveInteractions(options: Options) {
     const bounds = marqueeBounds(current.pointerDownWorld, world)
     transition({ ...current, kind: 'active-marquee' })
     options.setMarqueeBounds?.(bounds)
-    options.setSelection(selectMarquee(options.getLayout().keys, current.selectionAtPointerDown, bounds, current.shiftKey))
+    options.setSelection(selectMarquee(layoutItems(options.getLayout()), current.selectionAtPointerDown, bounds, current.shiftKey))
     options.setHover(undefined)
   }
   const updateActiveAtClient = (client: Point) => {
@@ -222,7 +223,7 @@ export function attachEditorMoveInteractions(options: Options) {
     const world = worldAtClient({ x: event.clientX, y: event.clientY })
     if (world === undefined) return
     const layout = options.getLayout()
-    const target = hitTestEditor(layout.keys, options.getGroupAreas(), world)
+    const target = hitTestEditor(layoutItems(layout), options.getGroupAreas(), world)
     svg.focus({ preventScroll: true })
     const before = options.getSelection()
     const multiSelectMode = options.getMultiSelectMode?.() ?? false
@@ -250,7 +251,7 @@ export function attachEditorMoveInteractions(options: Options) {
       targetKeyIds = alreadySelected ? [...before.selectedKeyIds] : [target.keyId]
       anchorKeyId = target.keyId
     } else {
-      const members = layout.keys.filter(key => key.groupId === target.groupId).map(key => key.id)
+      const members = layoutItems(layout).filter(key => key.groupId === target.groupId).map(key => key.id)
       if (members.length === 0) return
       next = applySelectionTarget(layout, before, target, false)
       targetKeyIds = members

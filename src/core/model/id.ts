@@ -1,4 +1,6 @@
-export type EntityKind = 'key' | 'group' | 'tag'
+import type { PartKind } from './layout'
+
+export type EntityKind = 'key' | 'group' | 'tag' | PartKind
 
 /** Normal editing: maximum canonical positive suffix + 1, not Import gap-filling. */
 export function nextEntityId(existingIds: readonly string[], kind: EntityKind): string {

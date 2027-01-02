@@ -1,6 +1,7 @@
 import { pushDocumentHistory } from './history'
 import type { HistoryState } from './history'
 import { revalidateTomlRunHints } from '../io/toml/runHints'
+import { layoutItems } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
 import type { ValidationIssue } from '../validation/layout'
@@ -49,7 +50,7 @@ export function commitDocument(layout: KeyboardLayout, history: HistoryState,
   if (documentValuesEqual(layout, candidate)) {
     return { status: 'noop', layout, history, issues: validateKeyboardLayout(layout) }
   }
-  const affectedKeyIds = operation.affectedKeyIds === 'all' ? layout.keys.map(key => key.id) : operation.affectedKeyIds
+  const affectedKeyIds = operation.affectedKeyIds === 'all' ? layoutItems(layout).map(key => key.id) : operation.affectedKeyIds
   const next = withRevalidatedHints(candidate, affectedKeyIds)
   const issues = validateKeyboardLayout(next)
   if (hasValidationErrors(issues)) return { status: 'rejected', layout, history, issues }

@@ -1,6 +1,6 @@
 import type { Point } from '../model/geometry'
 import { GEOMETRY_EPSILON, normalizeDegrees, radiansToDegrees, shortestAngleDegrees } from './angle'
-import { localShapeBounds } from './keyShape'
+import { localItemBounds } from './keyShape'
 import { subtractPoints } from './point'
 import { boundsAnchors } from './rect'
 import type { Anchor } from './rect'
@@ -20,7 +20,7 @@ export function pointerRotationDelta(pivot: Point, pointerStart: Point, pointerC
 }
 
 export function keyAnchorWorld(key: KeyGeometrySnapshot, anchor: Anchor): Point {
-  return localToWorld(boundsAnchors(localShapeBounds(key.shape))[anchor], key.position, key.rotation)
+  return localToWorld(boundsAnchors(localItemBounds(key))[anchor], key.position, key.rotation)
 }
 
 /** Always pass gesture-start geometry and a fixed World pivot. Shape is shared, never mutated. */

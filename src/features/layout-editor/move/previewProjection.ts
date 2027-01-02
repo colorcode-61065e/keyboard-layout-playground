@@ -1,4 +1,4 @@
-import { applyGeometryPatch } from '../../../core/editor/history'
+import { applyLayoutGeometryPatch } from '../../../core/editor/history'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { KeyPropertyOperation } from '../../../core/editor/propertyTransaction'
@@ -6,7 +6,7 @@ import type { KeyPropertyOperation } from '../../../core/editor/propertyTransact
 /** Editor-only projection. The Formal Layout and all non-geometry Key fields remain untouched. */
 export function projectGeometryPreview(layout: KeyboardLayout, preview: readonly KeyGeometrySnapshot[] | undefined): KeyboardLayout {
   if (preview === undefined) return layout
-  return { ...layout, keys: applyGeometryPatch(layout.keys, preview) }
+  return applyLayoutGeometryPatch(layout, preview)
 }
 
 /** Phase 9B compatibility alias. */

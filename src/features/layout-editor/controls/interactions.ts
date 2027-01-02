@@ -5,6 +5,7 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Anchor } from '../../../core/geometry/rect'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { Point } from '../../../core/model/geometry'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import type { HoverTarget } from '../selection/interactions'
 import { isKeyboardControl } from '../viewport/interactions'
@@ -138,14 +139,15 @@ export function attachEditorControlInteractions(options: Options) {
     const layout = options.getLayout()
     const selection = options.getSelection()
     const selected = new Set(selection.selectedKeyIds)
-    const targetKeyIds = layout.keys.filter(key => selected.has(key.id)).map(key => key.id)
+    const items = layoutItems(layout)
+    const targetKeyIds = items.filter(key => selected.has(key.id)).map(key => key.id)
     if (targetKeyIds.length === 0) return
     const gestureOptions = target.type === 'resize-handle'
       ? { kind: 'resize' as const, handle: target.handle }
       : target.scope === 'selection'
         ? { kind: 'rotate-selection' as const, anchor: options.getAnchor() }
         : { kind: 'rotate-individual' as const, anchor: options.getAnchor(), referenceKeyId: target.keyId! }
-    const runtime = beginGesture(layout.keys, targetKeyIds, event.pointerId, pointerStart, gestureOptions)
+    const runtime = beginGesture(items, targetKeyIds, event.pointerId, pointerStart, gestureOptions)
     active = { target, runtime }
     options.onOwnershipChange?.(event.pointerId, true)
     options.setFrozenControls(freezeControlFrame(options.getControls(), target))

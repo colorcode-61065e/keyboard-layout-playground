@@ -1,6 +1,10 @@
 import { computeSelectionBounds } from '../../../core/geometry/selection'
+import { localToWorld } from '../../../core/geometry/transform'
 import type { Point } from '../../../core/model/geometry'
 import type { SelectionState } from '../../../core/editor/selectionState'
+import { localItemBounds } from '../../../core/geometry/keyShape'
+import { layoutItems } from '../../../core/model/items'
+import type { LayoutItem } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { computeSilhouette } from '../../../core/rendering/silhouette'
 import type { GroupVisual, KeySilhouette } from '../../../core/rendering/types'
@@ -57,6 +61,15 @@ export function computeSnapCornerVisual(corner: Point, pixelsPerU: number): Snap
     strokeWidth: snapMarkerBorderWidthPx / pixelsPerU }
 }
 
+/** The outline of a key, or the frame of a part: its footprint, out to its circle where that is larger. */
+function itemOutline(item: LayoutItem): Pick<KeyOutlineVisual, 'position' | 'rotation' | 'silhouette'> {
+  const { rotation } = item
+  if (!item.circle) return { position: item.position, rotation, silhouette: computeSilhouette(item.shape, 0, 0, 0) }
+  const { minX, minY, maxX, maxY } = localItemBounds(item)
+  return { position: localToWorld({ x: minX, y: minY }, item.position, rotation), rotation,
+    silhouette: computeSilhouette({ primary: { width: maxX - minX, height: maxY - minY }, stepped: false }, 0, 0, 0) }
+}
+
 /** Pure Editor visual calculation; zero inset/radius preserves the Formal shape union exactly. */
 export function computeEditorOverlayVisual(
   layout: KeyboardLayout,
@@ -68,27 +81,26 @@ export function computeEditorOverlayVisual(
   tokens: EditorOverlayTokens = DEFAULT_EDITOR_OVERLAY_TOKENS,
 ): EditorOverlayVisual {
   const selected = new Set(selection.selectedKeyIds)
-  const keyOutlines = layout.keys.flatMap(key => {
+  const items = layoutItems(layout)
+  const keyOutlines = items.flatMap(key => {
     let mode: KeyOutlineMode | undefined
     if (key.id === selection.activeKeyId) mode = 'active'
     else if (selected.has(key.id)) mode = 'selected'
     else if (hover?.type === 'key' && hover.keyId === key.id) mode = 'hover'
     if (!mode) return []
     const token = mode === 'hover' ? tokens.hover : mode === 'selected' ? tokens.selection : tokens.active
-    return [{ keyId: key.id, position: key.position, rotation: key.rotation, mode,
-      silhouette: computeSilhouette(key.shape, 0, 0, 0), color: token.color,
+    return [{ keyId: key.id, ...itemOutline(key), mode, color: token.color,
       strokeWidth: token.widthPx / pixelsPerU, opacity: token.opacity }]
   })
-  const selectedKeys = layout.keys.filter(key => selected.has(key.id))
+  const selectedKeys = items.filter(key => selected.has(key.id))
   const bounds = selectedKeys.length >= 2 ? computeSelectionBounds(selectedKeys) : undefined
   const selectionBounds = bounds === undefined ? undefined : {
     x: bounds.minX, y: bounds.minY, width: bounds.maxX - bounds.minX, height: bounds.maxY - bounds.minY,
     color: tokens.bounds.color, strokeWidth: tokens.bounds.widthPx / pixelsPerU,
     dash: tokens.bounds.dashPx.map(value => value / pixelsPerU), opacity: tokens.bounds.opacity,
   }
-  const anchorKey = anchorKeyId === undefined ? undefined : layout.keys.find(key => key.id === anchorKeyId)
-  const anchorOutline = anchorKey && { keyId: anchorKey.id, position: anchorKey.position, rotation: anchorKey.rotation,
-    silhouette: computeSilhouette(anchorKey.shape, 0, 0, 0), color: tokens.anchor.color,
+  const anchorKey = anchorKeyId === undefined ? undefined : items.find(key => key.id === anchorKeyId)
+  const anchorOutline = anchorKey && { keyId: anchorKey.id, ...itemOutline(anchorKey), color: tokens.anchor.color,
     strokeWidth: tokens.anchor.widthPx / pixelsPerU, opacity: tokens.anchor.opacity }
   const hoveredGroup = hover?.type === 'group' ? groups.find(group => group.groupId === hover.groupId) : undefined
   const groupHover = hoveredGroup === undefined ? undefined : { group: hoveredGroup, color: tokens.hover.color,

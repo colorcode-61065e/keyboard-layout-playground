@@ -3,6 +3,7 @@ import { selectKeys } from '../../../core/editor/selectionState'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import { createDefaultGroup, createDefaultTag } from '../../../core/model/defaults'
 import { nextEntityId } from '../../../core/model/id'
+import { layoutItems, mapLayoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 
 export type EntityKind = 'group' | 'tag'
@@ -40,8 +41,8 @@ export function createGroup(values: CreateEntityValues, selectedKeyIds: readonly
     const id = reservedId ?? nextEntityId(layout.groups.map(group => group.id), 'group')
     const group = { ...createDefaultGroup(id, values.name), color: values.color }
     const selected = new Set(selectedKeyIds)
-    return { ...layout, groups: [...layout.groups, group], keys: layout.keys.map(key => selected.has(key.id)
-      ? { ...key, groupId: id } : key) }
+    return { ...mapLayoutItems(layout, key => selected.has(key.id) ? { ...key, groupId: id } : key),
+      groups: [...layout.groups, group] }
   })
 }
 
@@ -67,7 +68,7 @@ export function setEntityColor(kind: EntityKind, id: string, color: string): Doc
 export function assignGroup(selectedKeyIds: readonly string[], groupId: string | undefined): DocumentOperation {
   return operation(selectedKeyIds, layout => {
     const selected = new Set(selectedKeyIds)
-    return { ...layout, keys: layout.keys.map(key => {
+    return mapLayoutItems(layout, key => {
       if (!selected.has(key.id)) return key
       if (groupId === undefined) {
         const next = { ...key }
@@ -75,13 +76,13 @@ export function assignGroup(selectedKeyIds: readonly string[], groupId: string |
         return next
       }
       return { ...key, groupId }
-    }) }
+    })
   })
 }
 
 export function tagMembershipState(layout: KeyboardLayout, selectedKeyIds: readonly string[], tagId: string): TagMembershipState {
   const selected = new Set(selectedKeyIds)
-  const keys = layout.keys.filter(key => selected.has(key.id))
+  const keys = layoutItems(layout).filter(key => selected.has(key.id))
   const count = keys.filter(key => key.tagIds.includes(tagId)).length
   return count === 0 ? 'unchecked' : count === keys.length ? 'checked' : 'mixed'
 }
@@ -89,40 +90,36 @@ export function tagMembershipState(layout: KeyboardLayout, selectedKeyIds: reado
 export function setTagMembership(selectedKeyIds: readonly string[], tagId: string, present: boolean): DocumentOperation {
   return operation(selectedKeyIds, layout => {
     const selected = new Set(selectedKeyIds)
-    return { ...layout, keys: layout.keys.map(key => {
+    return mapLayoutItems(layout, key => {
       if (!selected.has(key.id)) return key
       if (!present) return { ...key, tagIds: key.tagIds.filter(id => id !== tagId) }
       return key.tagIds.includes(tagId) ? key : { ...key, tagIds: [...key.tagIds, tagId] }
-    }) }
+    })
   })
 }
 
 export function deleteGroup(groupId: string, deleteMemberKeys: boolean): DocumentOperation {
-  return operation('all', layout => {
-    const memberIds = layout.keys.filter(key => key.groupId === groupId).map(key => key.id)
-    const members = new Set(memberIds)
-    const keys = deleteMemberKeys ? layout.keys.filter(key => !members.has(key.id)) : layout.keys.map(key => {
-      if (key.groupId !== groupId) return key
-      const next = { ...key }
-      delete next.groupId
-      return next
-    })
-    return { ...layout, groups: layout.groups.filter(group => group.id !== groupId), keys }
-  })
+  return operation('all', layout => ({ ...mapLayoutItems(layout, key => {
+    if (key.groupId !== groupId) return key
+    if (deleteMemberKeys) return undefined
+    const next = { ...key }
+    delete next.groupId
+    return next
+  }), groups: layout.groups.filter(group => group.id !== groupId) }))
 }
 
 export function deleteTag(tagId: string): DocumentOperation {
-  return operation('all', layout => ({ ...layout, tags: layout.tags.filter(tag => tag.id !== tagId),
-    keys: layout.keys.map(key => ({ ...key, tagIds: key.tagIds.filter(id => id !== tagId) })) }))
+  return operation('all', layout => ({ ...mapLayoutItems(layout, key => ({ ...key, tagIds: key.tagIds.filter(id => id !== tagId) })),
+    tags: layout.tags.filter(tag => tag.id !== tagId) }))
 }
 
 export function memberKeyIds(layout: KeyboardLayout, focus: Exclude<EntityFocus, undefined>): string[] {
-  return layout.keys.filter(key => focus.kind === 'group' ? key.groupId === focus.id : key.tagIds.includes(focus.id))
+  return layoutItems(layout).filter(key => focus.kind === 'group' ? key.groupId === focus.id : key.tagIds.includes(focus.id))
     .map(key => key.id)
 }
 
 export function selectEntityMembers(layout: KeyboardLayout, focus: Exclude<EntityFocus, undefined>): SelectionState {
-  return selectKeys(layout.keys, memberKeyIds(layout, focus))
+  return selectKeys(layoutItems(layout), memberKeyIds(layout, focus))
 }
 
 export function reconcileEntityFocus(layout: KeyboardLayout, focus: EntityFocus): EntityFocus {

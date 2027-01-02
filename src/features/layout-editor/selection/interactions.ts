@@ -1,6 +1,7 @@
 import { hitTestEditor } from '../../../core/editor/hitTest'
 import type { EditorHitTarget, GroupUiHitArea } from '../../../core/editor/hitTest'
 import type { SelectionState } from '../../../core/editor/selectionState'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
@@ -29,7 +30,7 @@ export function attachEditorSelectionInteractions(options: Options) {
   const viewportPanPointers = new Set<number>()
   const targetAt = (event: PointerEvent) => {
     const world = clientPointToWorld(svg, { x: event.clientX, y: event.clientY })
-    return world === undefined ? undefined : hitTestEditor(options.getLayout().keys, options.getGroupAreas(), world)
+    return world === undefined ? undefined : hitTestEditor(layoutItems(options.getLayout()), options.getGroupAreas(), world)
   }
   const down = (event: PointerEvent) => {
     if (event.defaultPrevented) {

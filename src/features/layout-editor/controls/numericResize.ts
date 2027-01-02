@@ -1,12 +1,13 @@
 import type { GestureCommitResult } from '../../../core/editor/gesture'
 import { geometryAlmostEqual, snapshotGeometry } from '../../../core/editor/history'
+import { layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 
 export interface NumericResizeValues { readonly width?: number; readonly height?: number }
 
 export function createNumericResizeCommit(layout: KeyboardLayout, keyId: string,
   values: NumericResizeValues): GestureCommitResult {
-  const key = layout.keys.find(item => item.id === keyId)
+  const key = layoutItems(layout).find(item => item.id === keyId)
   if (!key) throw new RangeError('Numeric Resize requires an existing Key')
   const before = snapshotGeometry([key])
   const width = values.width ?? key.shape.primary.width

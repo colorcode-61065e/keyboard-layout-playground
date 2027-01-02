@@ -1,4 +1,5 @@
 import { LEGEND_POSITIONS } from '../model/layout'
+import type { LayoutItem } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import type { DiagnosticMetadata } from '../diagnostic'
 
@@ -29,7 +30,7 @@ export function hasValidationErrors(issues: readonly ValidationIssue[]): boolean
 
 /**
  * Semantic checks on a typed model, not a raw schema parser.
- * Issue order: layout fields, keys in model order, groups, tags; fields in the order below.
+ * Issue order: layout fields, keys and then parts in model order, groups, tags; fields in the order below.
  * Profile row support tables, compatibility reuse and Run Hint fitting belong to later phases.
  */
 export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[] {
@@ -67,16 +68,30 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
   }
   const groupIds = new Set(layout.groups.map(group => group.id))
   const tagIds = new Set(layout.tags.map(tag => tag.id))
+  function placement(item: LayoutItem, p: string) {
+    finite(item.position.x, `${p}.position.x`, item.id)
+    finite(item.position.y, `${p}.position.y`, item.id)
+    finite(item.rotation, `${p}.rotation`, item.id)
+    size(item.shape.primary.width, `${p}.shape.primary.width`, item.id)
+    size(item.shape.primary.height, `${p}.shape.primary.height`, item.id)
+  }
+  function membership(item: LayoutItem, p: string) {
+    if (item.groupId !== undefined && !groupIds.has(item.groupId)) add('warning', 'reference.missing_group', `${p}.groupId`, 'Referenced Group does not exist', item.id, { id: item.groupId })
+    const seenTags = new Set<string>()
+    item.tagIds.forEach((tagId, tagIndex) => {
+      const path = `${p}.tagIds[${tagIndex}]`
+      if (!tagIds.has(tagId)) add('warning', 'reference.missing_tag', path, 'Referenced Tag does not exist', item.id, { id: tagId })
+      if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', item.id, { id: tagId })
+      seenTags.add(tagId)
+    })
+  }
+  // Keys and parts share one set of IDs.
   const seenKeys = new Set<string>()
   layout.keys.forEach((key, index) => {
     const p = `keys[${index}]`
     const id = key.id
     duplicate(seenKeys, id, 'id.duplicate_key', `${p}.id`)
-    finite(key.position.x, `${p}.position.x`, id)
-    finite(key.position.y, `${p}.position.y`, id)
-    finite(key.rotation, `${p}.rotation`, id)
-    size(key.shape.primary.width, `${p}.shape.primary.width`, id)
-    size(key.shape.primary.height, `${p}.shape.primary.height`, id)
+    placement(key, p)
     const secondary = key.shape.secondary
     if (secondary !== undefined) {
       finite(secondary.offsetX, `${p}.shape.secondary.offsetX`, id)
@@ -84,14 +99,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       size(secondary.width, `${p}.shape.secondary.width`, id)
       size(secondary.height, `${p}.shape.secondary.height`, id)
     }
-    if (key.groupId !== undefined && !groupIds.has(key.groupId)) add('warning', 'reference.missing_group', `${p}.groupId`, 'Referenced Group does not exist', id, { id: key.groupId })
-    const seenTags = new Set<string>()
-    key.tagIds.forEach((tagId, tagIndex) => {
-      const path = `${p}.tagIds[${tagIndex}]`
-      if (!tagIds.has(tagId)) add('warning', 'reference.missing_tag', path, 'Referenced Tag does not exist', id, { id: tagId })
-      if (seenTags.has(tagId)) add('warning', 'reference.duplicate_tag', path, 'Tag is referenced more than once by this Key', id, { id: tagId })
-      seenTags.add(tagId)
-    })
+    membership(key, p)
     if (key.switchMount === undefined) add('warning', 'switch.missing', `${p}.switchMount`, 'The switch type is not specified', id)
     if (key.shape.primary.width > 0 && key.shape.primary.width < 1 && key.switchMount !== 'choc-v1' && key.switchMount !== 'choc-v2') {
       add('warning', 'switch.incompatible_width', `${p}.switchMount`, 'Sub-unit width requires choc-v1 or choc-v2', id,
@@ -124,6 +132,14 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
       if (legendColor !== undefined) color(legendColor, `${p}.legend.colors.${position}`, id)
       if (legendSize !== undefined) finite(legendSize, `${p}.legend.sizes.${position}`, id)
     }
+  })
+  layout.parts.forEach((part, index) => {
+    const p = `parts[${index}]`
+    duplicate(seenKeys, part.id, 'id.duplicate_key', `${p}.id`)
+    placement(part, p)
+    size(part.circle.diameter, `${p}.circle.diameter`, part.id)
+    membership(part, p)
+    color(part.color, `${p}.color`, part.id)
   })
   const seenGroups = new Set<string>()
   layout.groups.forEach((group, index) => {

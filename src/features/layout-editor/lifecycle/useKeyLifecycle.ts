@@ -3,9 +3,10 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import type { Point } from '../../../core/model/geometry'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
-import { isKeySet } from '../palette/keySets'
+import { isPart, layoutItems } from '../../../core/model/items'
+import { isKeySet, isPartPreset } from '../palette/keySets'
 import type { PlacementItem } from '../palette/keySets'
-import { copyGroupPayload, copyKeysPayload, deleteKeys, prepareAddKey, prepareAddKeySet, prepareDuplicatePayload } from './lifecycleCommands'
+import { copyGroupPayload, copyKeysPayload, deleteKeys, prepareAddKey, prepareAddKeySet, prepareAddPart, prepareDuplicatePayload } from './lifecycleCommands'
 import type { PreparedLifecycleCommand } from './lifecycleCommands'
 import { acceptLifecycleIds, acceptPaste, createLifecycleSession, observeLifecycleIds, preparePaste,
   reserveLifecycleIds, resetLifecycleSession, setClipboardPayload } from './lifecycleSession'
@@ -25,6 +26,9 @@ interface Editor {
   applyDocumentOperation: (operation: DocumentOperation) => DocumentTransactionStatus
   selectKeyIds: (ids: readonly string[]) => void
 }
+
+/** How many keys, and how many parts where there are any: the message then names both. */
+const counts = (keys: number, parts: number) => ({ count: keys, ...(parts > 0 ? { parts } : {}) })
 
 /** One runtime per Editor / Document session; all writes still use the shared transaction. */
 export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, discardDrafts: () => void,
@@ -65,8 +69,9 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     acceptLifecycleIds(session.ids, prepared.reservation)
     if (prepared.addedKeyIds.length > 0) editor.selectKeyIds(prepared.addedKeyIds)
     if (prepared.addedGroupId) setGroupFocus({ id: prepared.addedGroupId, revision: revision + 1 })
+    const parts = prepared.reservation.partIds.length
     setMessage({ code: successCode, kind: 'status',
-      ...(prepared.addedKeyIds.length > 0 ? { values: { count: prepared.addedKeyIds.length } } : {}) })
+      ...(prepared.addedKeyIds.length > 0 ? { values: counts(prepared.addedKeyIds.length - parts, parts) } : {}) })
     refresh(value => value + 1)
     return true
   }
@@ -82,7 +87,7 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     }
     if (setClipboardPayload(session, payload)) {
       setMessage({ code: groupId === undefined ? 'lifecycle-keys-copied' : 'lifecycle-group-copied',
-        kind: 'status', values: { count: payload.keys.length } })
+        kind: 'status', values: counts(payload.keys.length, payload.parts.length) })
       refresh(value => value + 1)
     }
   }
@@ -111,8 +116,9 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     discardDrafts()
     const selected = editor.getSelection().selectedKeyIds
     if (selected.length === 0) { setMessage({ code: 'lifecycle-selection-required', kind: 'alert' }); return }
+    const parts = layoutItems(editor.getLayout()).filter(item => isPart(item) && selected.includes(item.id)).length
     const status = editor.applyDocumentOperation(deleteKeys(selected))
-    if (status === 'committed') setMessage({ code: 'lifecycle-keys-deleted', kind: 'status', values: { count: selected.length } })
+    if (status === 'committed') setMessage({ code: 'lifecycle-keys-deleted', kind: 'status', values: counts(selected.length - parts, parts) })
     else if (status === 'rejected') setMessage({ code: 'lifecycle-delete-rejected', kind: 'alert' })
   }
   const add = (preset: PlacementItem, position: Point) => {
@@ -120,6 +126,8 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     discardDrafts()
     if (isKeySet(preset)) return finish(prepareAddKeySet(editor.getLayout(), session.ids, preset, position),
       'lifecycle-keys-added', 'lifecycle-add-rejected')
+    if (isPartPreset(preset)) return finish(prepareAddPart(editor.getLayout(), session.ids, preset.part, position),
+      'lifecycle-part-added', 'lifecycle-add-rejected')
     return finish(prepareAddKey(editor.getLayout(), session.ids, { position,
       primary: preset.shape.primary, secondary: preset.shape.secondary, stepped: preset.shape.stepped }),
     'lifecycle-key-added', 'lifecycle-add-rejected')

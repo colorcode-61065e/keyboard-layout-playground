@@ -1,8 +1,8 @@
-import { hitTestWorldShape } from '../geometry/keyShape'
+import { hitTestWorldItem } from '../geometry/keyShape'
 import { keyWorldBounds } from '../geometry/selection'
+import type { KeyGeometrySnapshot } from '../geometry/selection'
 import { containsPoint } from '../geometry/rect'
 import type { Point } from '../model/geometry'
-import type { Key } from '../model/layout'
 
 export type EditorHitTarget =
   | { readonly type: 'key'; readonly keyId: string }
@@ -15,14 +15,14 @@ export interface GroupUiHitArea {
 }
 
 /** World AABB broad phase followed by the Formal Primary/Secondary local-shape test. */
-export function hitTestKey(key: Key, world: Point): boolean {
+export function hitTestKey(key: KeyGeometrySnapshot, world: Point): boolean {
   return containsPoint(keyWorldBounds(key), world)
-    && hitTestWorldShape(key.shape, world, key.position, key.rotation)
+    && hitTestWorldItem(key, world, key.position, key.rotation)
 }
 
-/** Mirrors Artwork ordering: later model keys and later Group visuals are frontmost. */
+/** Mirrors Artwork ordering, given `layoutItems`: later items and later Group visuals are frontmost. */
 export function hitTestEditor(
-  keys: readonly Key[],
+  keys: readonly KeyGeometrySnapshot[],
   groupAreas: readonly GroupUiHitArea[],
   world: Point,
 ): EditorHitTarget {

@@ -1,6 +1,6 @@
 import type { GridSpacing, MeasurementUnit } from '../units/measurement'
 export type { GridSpacing, MeasurementUnit } from '../units/measurement'
-import type { Point } from './geometry'
+import type { Circle, Point } from './geometry'
 import type { KeyGeometrySnapshot } from '../geometry/selection'
 import type { SnapMode } from '../geometry/snap'
 export type { SnapMode } from '../geometry/snap'
@@ -11,6 +11,8 @@ export interface KeyboardLayout {
   appearance: LayoutAppearance
   editor: EditorSettings
   keys: Key[]
+  /** What is placed like a key but is not one. Keys and parts share one set of IDs. */
+  parts: LayoutPart[]
   groups: KeyGroup[]
   tags: KeyTag[]
   kleSemantic?: KLELayoutSemanticData
@@ -38,6 +40,23 @@ export interface Key extends KeyGeometrySnapshot {
   kleSemantic?: KLEKeySemanticData
   kleRoundTrip?: KLEKeyRoundTripData
 }
+
+/** What every part has: its footprint is `shape.primary`, placed and rotated as a key is. */
+interface PartBase extends KeyGeometrySnapshot {
+  groupId?: string
+  tagIds: string[]
+}
+
+/** A knob (rotary encoder), drawn as a circle in the middle of its footprint. */
+export interface Encoder extends PartBase {
+  kind: 'encoder'
+  circle: Circle
+  push: boolean
+  color: string
+}
+
+export type LayoutPart = Encoder
+export type PartKind = LayoutPart['kind']
 
 export type StandardKeycapProfile = 'SA' | 'DSA' | 'DCS' | 'OEM' | 'CHICKLET' | 'FLAT' | 'DOYS' | 'LAK' | 'LCK'
 
