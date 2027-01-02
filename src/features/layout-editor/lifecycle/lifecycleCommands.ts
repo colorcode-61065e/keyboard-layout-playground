@@ -2,7 +2,7 @@ import type { DocumentOperation } from '../../../core/editor/documentTransaction
 import { snapshotKeys, snapshotParts } from '../../../core/editor/history'
 import { isKey, isPart, layoutItems, mapLayoutItems } from '../../../core/model/items'
 import type { LayoutItem } from '../../../core/model/items'
-import { createDefaultEncoder, createDefaultKey } from '../../../core/model/defaults'
+import { createDefaultKey, createDefaultPart } from '../../../core/model/defaults'
 import type { DefaultKeyOptions } from '../../../core/model/defaults'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import type { Key, KeyboardLayout, KeyGroup, LayoutPart, PartKind, TomlRunHint } from '../../../core/model/layout'
@@ -75,7 +75,7 @@ export function prepareAddKey(layout: KeyboardLayout, ids: LifecycleIds,
 
 export function prepareAddPart(layout: KeyboardLayout, ids: LifecycleIds, kind: PartKind, position: Point): PreparedLifecycleCommand {
   const reservation = reserveLifecycleIds(layout, ids, { parts: [kind] })
-  const part = createDefaultEncoder({ id: reservation.partIds[0], position })
+  const part = createDefaultPart(kind, { id: reservation.partIds[0], position })
   return { reservation, addedKeyIds: reservation.partIds, operation: {
     affectedKeyIds: reservation.partIds,
     update: current => ({ ...current, parts: [...current.parts, structuredClone(part)] }),

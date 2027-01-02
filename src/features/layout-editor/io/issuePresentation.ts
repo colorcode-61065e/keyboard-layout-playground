@@ -40,7 +40,7 @@ export const SEMANTIC_ISSUE_DESCRIPTORS = {
 export const TOML_IMPORT_ISSUE_CODES = [
   'toml.syntax', 'toml.type', 'toml.integer_range', 'toml.non_finite', 'toml.legend_size',
   'toml.enum', 'toml.pair', 'toml.unknown_field', 'toml.required', 'toml.style_conflict',
-  'toml.mm_literal', 'toml.pitch', 'toml.mixed_units', 'toml.version',
+  'toml.mm_literal', 'toml.signed_mm_literal', 'toml.pitch', 'toml.mixed_units', 'toml.version',
   'toml.jewel_colors_required', 'toml.duplicate_id', 'toml.origin_requires_key',
 ] as const
 
@@ -56,6 +56,7 @@ export const KLE_IMPORT_ISSUE_CODES = [
 
 export const KLE_EXPORT_ISSUE_CODES = [
   'kle.export.groups_loss', 'kle.export.tags_loss', 'kle.export.encoder_loss', 'kle.export.key_read_as_encoder', 'kle.export.editor_settings_loss',
+  'kle.export.trackball_loss', 'kle.export.board_loss', 'kle.export.trackball_board_loss',
   'kle.export.jewel_loss', 'kle.export.switch_mount_loss',
   'kle.export.channel_profile_loss', 'kle.export.channel_color_loss', 'kle.export.channel_mount_loss',
   'kle.export.channel_brand_loss', 'kle.export.channel_type_loss',
@@ -78,6 +79,7 @@ const TOML_ISSUE_DESCRIPTORS = {
   'toml.required': { key: 'issue.known.tomlRequired' },
   'toml.style_conflict': { key: 'issue.known.tomlStyleConflict' },
   'toml.mm_literal': { key: 'issue.known.tomlMillimetres' },
+  'toml.signed_mm_literal': { key: 'issue.known.tomlSignedMillimetres' },
   'toml.pitch': { key: 'issue.known.tomlPitch' },
   'toml.mixed_units': { key: 'issue.known.tomlMixedUnits' },
   'toml.version': { key: 'issue.known.tomlVersion', required: ['supported'] },
@@ -102,6 +104,9 @@ const KLE_ISSUE_DESCRIPTORS = {
   'kle.export.groups_loss': { key: 'issue.known.kleGroupsLoss' },
   'kle.export.tags_loss': { key: 'issue.known.kleTagsLoss' },
   'kle.export.encoder_loss': { key: 'issue.known.kleEncoderLoss' },
+  'kle.export.trackball_loss': { key: 'issue.known.kleTrackballLoss', required: ['trackballs'] },
+  'kle.export.board_loss': { key: 'issue.known.kleBoardLoss', required: ['boards'] },
+  'kle.export.trackball_board_loss': { key: 'issue.known.kleTrackballBoardLoss', required: ['trackballs', 'boards'] },
   'kle.export.key_read_as_encoder': { key: 'issue.known.kleKeyReadAsEncoder', required: ['entityId'] },
   'kle.export.editor_settings_loss': { key: 'issue.known.kleEditorSettingsLoss' },
   'kle.export.jewel_loss': { key: 'issue.known.kleJewelLoss' },

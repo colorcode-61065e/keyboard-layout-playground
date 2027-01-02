@@ -283,10 +283,12 @@ export function TomlGuidePage() {
     legend: t('tomlGuide.legend.title'),
     defaults: t('tomlGuide.defaults.title'),
     encoder: t('tomlGuide.encoder.title'),
+    trackball: t('tomlGuide.trackball.title'),
+    board: t('tomlGuide.board.title'),
     playground: t('tomlGuide.sandbox.title'),
     issues: t('tomlGuide.issues.title'),
   }
-  // The table of contents lists these thirteen sections; subsections are read within them.
+  // The table of contents lists these fifteen sections; subsections are read within them.
   const sections = Object.entries(title)
   const phone = useMediaQuery(PHONE_MEDIA_QUERY)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -484,6 +486,30 @@ export function TomlGuidePage() {
         .map(name => [name === 'group' ? 'group, tags' : name, t(`tomlGuide.encoder.attributes.${name}`)] as const)} />
     </Section>
 
+    <Section id="trackball" title={title.trackball}>
+      <p><RichText text={t('tomlGuide.trackball.p1')} /></p>
+      <Fragment id="trackballCentred" />
+      <p><RichText text={t('tomlGuide.trackball.p2')} /></p>
+      <p><RichText text={t('tomlGuide.trackball.offset')} /></p>
+      <Fragment id="trackballOffset" />
+      <p><RichText text={t('tomlGuide.trackball.errors')} /></p>
+      <Fragment id="trackballPush" error={t('tomlGuide.trackball.noPush')} />
+      <p><RichText text={t('tomlGuide.trackball.complete')} /></p>
+      <Example id="trackball" kleNote={t('tomlGuide.trackball.kle')} attributes={(['position', 'size', 'diameter', 'ball_offset', 'color', 'base_color', 'rotation', 'group', 'id'] as const)
+        .map(name => [name === 'group' ? 'group, tags' : name, t(`tomlGuide.trackball.attributes.${name}`)] as const)} />
+    </Section>
+
+    <Section id="board" title={title.board}>
+      <p><RichText text={t('tomlGuide.board.p1')} /></p>
+      <Fragment id="boardOne" />
+      <p><RichText text={t('tomlGuide.board.p2')} /></p>
+      <p><RichText text={t('tomlGuide.board.errors')} /></p>
+      <Fragment id="boardColor" error={t('tomlGuide.board.noColor')} />
+      <p><RichText text={t('tomlGuide.board.complete')} /></p>
+      <Example id="board" kleNote={t('tomlGuide.board.kle')} attributes={(['position', 'size', 'label', 'rotation', 'group', 'id'] as const)
+        .map(name => [name === 'group' ? 'group, tags' : name, t(`tomlGuide.board.attributes.${name}`)] as const)} />
+    </Section>
+
     <Section id="playground" title={title.playground}>
       <p><RichText text={t('tomlGuide.sandbox.openExample')} /></p>
       <ol className="toml-guide-steps">
@@ -495,6 +521,15 @@ export function TomlGuidePage() {
       <p><RichText text={t('tomlGuide.sandbox.extension')} /></p>
       <p><RichText text={t('tomlGuide.sandbox.p1')} /></p>
       <p><RichText text={t('tomlGuide.sandbox.p2')} /></p>
+      <p><RichText text={t('tomlGuide.sandbox.partUnits')} /></p>
+      <Definitions label={t('tomlGuide.sandbox.partUnits')} items={[
+        ['[[encoder]] size', t('tomlGuide.sandbox.unitU')],
+        ['[[encoder]] diameter', t('tomlGuide.sandbox.unitMm')],
+        ['[[trackball]] size', t('tomlGuide.sandbox.unitUBase')],
+        ['[[trackball]] diameter', t('tomlGuide.sandbox.unitMm')],
+        ['[[trackball]] ball_offset', t('tomlGuide.sandbox.unitMmOffset')],
+        ['[[board]] size', t('tomlGuide.sandbox.unitMm')],
+      ]} />
       <p><RichText text={t('tomlGuide.sandbox.formats')} /></p>
     </Section>
 

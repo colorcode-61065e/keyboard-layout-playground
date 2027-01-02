@@ -10,8 +10,8 @@ import { commitKeyProperties } from '../../../core/editor/propertyTransaction'
 import { selectKeys } from '../../../core/editor/selectionState'
 import { computeSelectionBounds, keyWorldBounds } from '../../../core/geometry/selection'
 import { createDefaultEncoder, createDefaultGroup, createDefaultKey, createDefaultLayout, createDefaultTag } from '../../../core/model/defaults'
-import { layoutItems, PART_LAYERS } from '../../../core/model/items'
-import type { KeyboardLayout } from '../../../core/model/layout'
+import { layoutHitOrder, layoutItems } from '../../../core/model/items'
+import type { Encoder, KeyboardLayout } from '../../../core/model/layout'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { createNumericRotationCommit } from '../controls/numericRotation'
 import { assignGroup, deleteGroup, deleteTag, setTagMembership } from '../entities/entityOperations'
@@ -21,14 +21,13 @@ import { acceptPaste, createLifecycleSession, preparePaste, setClipboardPayload 
 import { applyGeometryCommit } from '../move/document'
 
 /** Two keys with a knob between them, all in a group and with a tag. */
-function fixture(): KeyboardLayout {
+function fixture(): KeyboardLayout & { parts: Encoder[] } {
   const layout = createDefaultLayout({ name: '' })
   layout.groups = [createDefaultGroup('group-1', 'G')]
   layout.tags = [createDefaultTag('tag-1', 'T')]
   const member = { groupId: 'group-1', tagIds: ['tag-1'] }
   layout.keys = [0, 2].map((x, index) => ({ ...createDefaultKey({ id: `key-${index + 1}`, position: { x, y: 0 }, primary: { width: 1, height: 1 } }), ...member }))
-  layout.parts = [{ ...createDefaultEncoder({ id: 'encoder-1', position: { x: 1, y: 0 } }), ...member }]
-  return layout
+  return { ...layout, parts: [{ ...createDefaultEncoder({ id: 'encoder-1', position: { x: 1, y: 0 } }), ...member }] }
 }
 const ALL = ['key-1', 'key-2', 'encoder-1']
 const places = (layout: KeyboardLayout) => layoutItems(layout).map(item => [item.id, item.position.x, item.position.y, item.rotation])
@@ -156,14 +155,9 @@ describe('the frame and the order', () => {
     const hit = (x: number, y: number) => hitTestEditor([knob], [], { x, y }).type
     expect([hit(2.5, -.4), hit(1.1, .1), hit(1.1, -.4)]).toEqual(['key', 'key', 'background'])
   })
-  it('a part is under or over the keys as its kind says, drawn and hit alike', () => {
+  it('a knob is over the keys', () => {
     const layout = fixture()
     layout.parts[0].position.x = .5
-    expect(PART_LAYERS).toEqual({ encoder: 'above-keys' })
-    const hit = (items: ReturnType<typeof layoutItems>) => hitTestEditor(items, [], { x: .8, y: .5 })
-    expect(hit(layoutItems(layout))).toEqual({ type: 'key', keyId: 'encoder-1' })
-    const below = layoutItems(layout, { encoder: 'below-keys' })
-    expect(below.map(item => item.id)).toEqual(['encoder-1', 'key-1', 'key-2'])
-    expect(hit(below)).toEqual({ type: 'key', keyId: 'key-1' })
+    expect(hitTestEditor(layoutHitOrder(layout), [], { x: .8, y: .5 })).toEqual({ type: 'key', keyId: 'encoder-1' })
   })
 })

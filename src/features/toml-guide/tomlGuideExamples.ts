@@ -236,6 +236,45 @@ legend = "Vol"
 `,
     error: 'toml.unknown_field',
   },
+  trackballCentred: {
+    toml: `[[trackball]]
+position = [0, 0]
+size = [1.75, 1.75]
+diameter = "19mm"
+`,
+    preview: true,
+  },
+  trackballOffset: {
+    toml: `[[trackball]]
+position = [0, 0]
+size = [2, 1.25]
+diameter = "19mm"
+ball_offset = ["0mm", "3mm"]
+`,
+    preview: true,
+  },
+  trackballPush: {
+    toml: `[[trackball]]
+position = [0, 0]
+push = true
+`,
+    error: 'toml.unknown_field',
+  },
+  boardOne: {
+    toml: `[[board]]
+position = [0, 0]
+size = ["18mm", "33mm"]
+label = "Pro Micro"
+`,
+    preview: true,
+  },
+  boardColor: {
+    toml: `[[board]]
+position = [0, 0]
+color = "#3A3A3C"
+`,
+    error: 'toml.unknown_field',
+  },
 } as const satisfies Record<string, TomlGuideFragment>
 
 export type TomlGuideFragmentId = keyof typeof TOML_GUIDE_FRAGMENTS
@@ -539,6 +578,50 @@ push = true
 `,
     kle: `[
   [{"a": 4, "x": 2}, "0,2\\n\\n\\n\\n\\n\\n\\n\\n\\ne0"],
+  [{"a": 7}, "7", "8", "9"],
+  ["4", "5", "6"]
+]
+`,
+  },
+  trackball: {
+    toml: `version = 1
+
+[[run]]
+start = [0, 0]
+keys = ["7", "8", "9"]
+
+[[run]]
+start = [0, 1]
+keys = ["4", "5", "6"]
+
+[[trackball]]
+position = [3, 0]
+size = [2, 2]
+diameter = "25mm"
+`,
+    kle: `[
+  [{"a": 7}, "7", "8", "9"],
+  ["4", "5", "6"]
+]
+`,
+  },
+  board: {
+    toml: `version = 1
+
+[[run]]
+start = [0, 0]
+keys = ["7", "8", "9"]
+
+[[run]]
+start = [0, 1]
+keys = ["4", "5", "6"]
+
+[[board]]
+position = [3.25, 0]
+size = ["18mm", "33mm"]
+label = "Pro Micro"
+`,
+    kle: `[
   [{"a": 7}, "7", "8", "9"],
   ["4", "5", "6"]
 ]

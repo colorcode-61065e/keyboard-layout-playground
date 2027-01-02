@@ -60,6 +60,7 @@ export const document = {
       invalidDuplicateOffset: 'The keys could not be duplicated because their position could not be worked out.',
       invalidPasteOffset: 'The keys could not be pasted because their position could not be worked out.',
       addRejected: 'The key could not be added. Check the layout errors.',
+      partAddRejected: 'The part could not be added. Check the layout errors.',
       duplicateRejected: 'The keys could not be duplicated. Check the layout errors.',
       pasteRejected: 'The keys could not be pasted. Check the layout errors.',
       deleteRejected: 'The keys could not be deleted. Check the layout errors.',

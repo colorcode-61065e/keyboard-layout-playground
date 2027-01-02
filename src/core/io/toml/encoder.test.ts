@@ -47,13 +47,13 @@ describe('[[encoder]] import', () => {
   it('needs nothing but a position', () => {
     const layout = read('[[encoder]]\nposition = [0, 0]\n')
     expect(layout.parts).toEqual([createDefaultEncoder({ id: layout.parts[0].id, position: { x: 0, y: 0 } })])
-    expect(uToMm(layout.parts[0].circle.diameter)).toBeCloseTo(15, 10)
+    expect(uToMm(layout.parts[0].circle!.diameter)).toBeCloseTo(15, 10)
     expect(layout.keys).toEqual([])
   })
   it('takes sizes in u and in mm', () => {
     const [u, mm] = read('[[encoder]]\nposition = [0, 0]\ndiameter = 1\n\n[[encoder]]\nposition = [2, 0]\ndiameter = "19.05mm"\n').parts
-    expect(u.circle.diameter).toBe(1)
-    expect(mm.circle.diameter).toBeCloseTo(1, 12)
+    expect(u.circle!.diameter).toBe(1)
+    expect(mm.circle!.diameter).toBeCloseTo(1, 12)
   })
   it.each(['legend = "A"', 'profile = "DSA"', 'switch_mount = "mx"', 'legend_color = "#000000"', 'stepped = true', 'offset = [0, 0]'])(
     'refuses %s, which is for keys', attribute => {

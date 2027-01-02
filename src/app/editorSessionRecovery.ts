@@ -1,4 +1,5 @@
 import type { KeyboardLayout } from '../core/model/layout'
+import { TRACKBALL_DEFAULTS } from '../core/model/defaults'
 import { hasValidationErrors, validateKeyboardLayout } from '../core/validation/layout'
 
 const STORAGE_KEY = 'indivijewel-box:editor-session-recovery'
@@ -11,6 +12,20 @@ type RecoveryPayload = { version: number; layout: KeyboardLayout }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasFieldsOfItsKind(part: Record<string, unknown>): boolean {
+  switch (part.kind) {
+    case 'encoder': return isRecord(part.circle) && typeof part.push === 'boolean' && typeof part.color === 'string'
+    case 'trackball': return isRecord(part.circle) && isRecord(part.circle.offset) && typeof part.color === 'string' && typeof part.baseColor === 'string'
+    case 'board': return part.circle === undefined && (part.label === undefined || typeof part.label === 'string')
+    default: return false
+  }
+}
+
+/** A checkpoint written before bases had a color has none for them. */
+function withBaseColor(part: unknown): unknown {
+  return isRecord(part) && part.kind === 'trackball' && part.baseColor === undefined ? { ...part, baseColor: TRACKBALL_DEFAULTS.baseColor } : part
 }
 
 function isRecoverableLayout(value: unknown): value is KeyboardLayout {
@@ -27,10 +42,9 @@ function isRecoverableLayout(value: unknown): value is KeyboardLayout {
     && isRecord(key.legend) && isRecord(key.legend.text) && isRecord(key.legend.colors)
     && isRecord(key.legend.sizes) && Array.isArray(key.tagIds)
     && key.tagIds.every((id: unknown) => typeof id === 'string'))) return false
-  if (!Array.isArray(value.parts) || !value.parts.every(part => isRecord(part) && part.kind === 'encoder' && typeof part.id === 'string'
-    && isRecord(part.position) && isRecord(part.shape) && isRecord(part.shape.primary) && isRecord(part.circle)
-    && typeof part.push === 'boolean' && typeof part.color === 'string' && Array.isArray(part.tagIds)
-    && part.tagIds.every((id: unknown) => typeof id === 'string'))) return false
+  if (!Array.isArray(value.parts) || !value.parts.every(part => isRecord(part) && typeof part.id === 'string'
+    && isRecord(part.position) && isRecord(part.shape) && isRecord(part.shape.primary) && hasFieldsOfItsKind(part)
+    && Array.isArray(part.tagIds) && part.tagIds.every((id: unknown) => typeof id === 'string'))) return false
   if (![...value.groups, ...value.tags].every(item => isRecord(item) && typeof item.id === 'string'
     && typeof item.name === 'string' && typeof item.color === 'string')) return false
   try { return !hasValidationErrors(validateKeyboardLayout(value as unknown as KeyboardLayout)) }
@@ -46,7 +60,8 @@ export function readEditorSessionRecovery(storage?: Storage): KeyboardLayout | u
     const payload: unknown = JSON.parse(raw)
     if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecord(payload.layout)) return undefined
     // A checkpoint written before there were parts has none.
-    const layout: unknown = { ...payload.layout, parts: payload.layout.parts ?? [] }
+    const parts = payload.layout.parts ?? []
+    const layout: unknown = { ...payload.layout, parts: Array.isArray(parts) ? parts.map(withBaseColor) : parts }
     return isRecoverableLayout(layout) ? layout : undefined
   } catch { return undefined }
 }

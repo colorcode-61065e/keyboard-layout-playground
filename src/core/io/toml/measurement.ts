@@ -9,6 +9,12 @@ export function parseMillimetres(value: string): number | undefined {
   const u = mmToU(mm)
   return Number.isFinite(mm) && mm > 0 && u > 0 ? u : undefined
 }
+/** The same with zero and a minus sign, for how far something is moved. */
+export function parseSignedMillimetres(value: string): number | undefined {
+  if (!/^-?[0-9]+(?:\.[0-9]+)?mm$/.test(value)) return undefined
+  const mm = Number(value.slice(0, -2))
+  return Number.isFinite(mm) ? mmToU(mm) + 0 : undefined
+}
 export type SpacingLiteral = number | string | [number, number] | [string, string]
 export function spacingInU(value: SpacingLiteral = 0.25): GridSpacing {
   const axes = Array.isArray(value) ? value : [value, value]
@@ -36,6 +42,10 @@ export function serializeMeasurement(value: number, unit: MeasurementUnit): stri
   const numeric = measurementNumber(value, unit)
   if (unit === 'mm' && !(Number(numeric) > 0)) throw new RangeError('Millimetres must remain positive at canonical precision')
   return unit === 'mm' ? '"' + numeric + 'mm"' : numeric
+}
+export function serializeSignedMillimetres(value: number): string {
+  const numeric = measurementNumber(Math.abs(value), 'mm')
+  return `"${value < 0 && numeric !== '0' ? '-' : ''}${numeric}mm"`
 }
 export function serializeSpacing(spacing: GridSpacing, unit: MeasurementUnit): string {
   const x = serializeMeasurement(spacing.x, unit), y = serializeMeasurement(spacing.y, unit)

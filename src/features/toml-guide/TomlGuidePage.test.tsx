@@ -27,11 +27,11 @@ it.each([
   expect(page.querySelector('h1')?.textContent).toBe(title)
   expect(page.querySelector('nav')?.getAttribute('aria-label')).toBe(contents)
   const anchors = [...page.querySelectorAll('nav a')].map(link => link.getAttribute('href'))
-  // The thirteen sections, numbered; subsections are read within them, not listed.
-  expect(anchors).toHaveLength(13)
+  // The fifteen sections, numbered; subsections are read within them, not listed.
+  expect(anchors).toHaveLength(15)
   expect(page.querySelectorAll('nav ol ol')).toHaveLength(0)
   expect([...page.querySelectorAll('nav .toml-guide-contents-number')].map(number => number.textContent)).toEqual(
-    Array.from({ length: 13 }, (_, index) => String(index + 1)))
+    Array.from({ length: 15 }, (_, index) => String(index + 1)))
   expect(page.querySelector('#rotation-offset')?.closest('.toml-guide-section')?.id).toBe('offset')
   expect(page.querySelector('#rotation-origin')?.closest('.toml-guide-section')?.id).toBe('rotation')
   expect(page.querySelector('#toml a[target="_blank"]')?.getAttribute('href'))
@@ -52,7 +52,7 @@ it.each([
 })
 
 const PAGE_ORDER = ['split', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotationOffset',
-  'rotation', 'rotationOrigin', 'legend', 'defaults', 'encoder'] as const
+  'rotation', 'rotationOrigin', 'legend', 'defaults', 'encoder', 'trackball', 'board'] as const
 
 it('shows every example verbatim in both languages, each with a rendered preview', async () => {
   expect(new Set(PAGE_ORDER)).toEqual(new Set(Object.keys(TOML_GUIDE_EXAMPLES)))
@@ -102,6 +102,8 @@ const FRAGMENT_SECTIONS = {
   legend: ['legendPositions', 'legendStyle', 'legendUnknownPosition'],
   defaults: ['defaultsOverride', 'defaultsReplace', 'groupsAndTags'],
   encoder: ['encoderOne', 'encoderLegend'],
+  trackball: ['trackballCentred', 'trackballOffset', 'trackballPush'],
+  board: ['boardOne', 'boardColor'],
 } as const
 
 it.each(['en', 'ja'] as const)('teaches the %s rules with short pieces before each complete example', async locale => {
@@ -166,7 +168,7 @@ it('shows every definition list the same way, with each term as highlighted code
   const page = render()
   const lists = [...page.querySelectorAll('dl')]
   // Lists stay only where they are a reference to look values up in; rules are taught by pieces.
-  expect(lists.map(list => list.closest('.toml-guide-subsection, .toml-guide-section')?.id)).toEqual(['toml', 'columns', 'rotation-origin', 'defaults', 'encoder'])
+  expect(lists.map(list => list.closest('.toml-guide-subsection, .toml-guide-section')?.id)).toEqual(['toml', 'columns', 'rotation-origin', 'defaults', 'encoder', 'trackball', 'board', 'playground'])
   for (const list of lists) {
     expect(list.classList.contains('toml-guide-definitions')).toBe(true)
     for (const term of list.querySelectorAll('dt')) expect(term.firstElementChild?.tagName).toBe('CODE')

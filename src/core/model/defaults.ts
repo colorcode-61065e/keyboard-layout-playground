@@ -1,6 +1,7 @@
 import type { Point, RectSize, SecondaryRect } from './geometry'
 import { mmToU } from '../units/measurement'
-import type { Encoder, Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, StandardKeycapProfile, SwitchMount } from './layout'
+import type { Board, Encoder, Key, KeyboardLayout, KeycapStyle, KeyGroup, KeyLegend, KeyTag, LayoutMetadata, LayoutPart, PartKind, StandardKeycapProfile, SwitchMount, Trackball } from './layout'
+import { BOARD_TYPES, trackballBaseGuide } from './partSizes'
 
 export interface DefaultKeyOptions {
   readonly id: string
@@ -43,6 +44,33 @@ export function createDefaultEncoder(options: { readonly id: string; readonly po
   return { kind: 'encoder', id: options.id, position: { ...options.position }, rotation: 0,
     shape: { primary: options.primary ? { ...options.primary } : { width, height }, stepped: false },
     circle: { diameter }, push, color, tagIds: [] }
+}
+
+/**
+ * For TOML too, where a base that is not written is as large as the ball. The base is the grey of a metal plate: darker
+ * than the keys and the cases that take their colour from them, lighter than a dark background, and not as light as the ball.
+ */
+export const TRACKBALL_DEFAULTS = Object.freeze({ diameter: mmToU(34), color: '#E9E9EC', baseColor: '#A7ABB2' })
+/** For TOML too, where a board has no name of its own accord. */
+export const BOARD_DEFAULTS = Object.freeze({ width: mmToU(BOARD_TYPES[0].widthMm), height: mmToU(BOARD_TYPES[0].heightMm) })
+
+interface NewPart { readonly id: string; readonly position: Point }
+
+export function createDefaultTrackball({ id, position }: NewPart): Trackball {
+  const { diameter, color, baseColor } = TRACKBALL_DEFAULTS
+  return { kind: 'trackball', id, position: { ...position }, rotation: 0,
+    shape: { primary: trackballBaseGuide(diameter), stepped: false }, circle: { diameter, offset: { x: 0, y: 0 } }, color, baseColor, tagIds: [] }
+}
+
+export function createDefaultBoard({ id, position }: NewPart): Board {
+  const { width, height } = BOARD_DEFAULTS
+  return { kind: 'board', id, position: { ...position }, rotation: 0, shape: { primary: { width, height }, stepped: false },
+    label: BOARD_TYPES[0].label, tagIds: [] }
+}
+
+/** A part as it is right after it is placed from the palette. */
+export function createDefaultPart(kind: PartKind, options: NewPart): LayoutPart {
+  return kind === 'encoder' ? createDefaultEncoder(options) : kind === 'trackball' ? createDefaultTrackball(options) : createDefaultBoard(options)
 }
 
 /** Empty UI document; metadata is explicit and runtime selection/history is not persisted. */

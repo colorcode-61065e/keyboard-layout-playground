@@ -46,6 +46,7 @@ export const document = {
       invalidDuplicateOffset: 'コピーしたキーの位置を計算できなかったため、複製できませんでした。',
       invalidPasteOffset: 'コピーしたキーの位置を計算できなかったため、貼り付けできませんでした。',
       addRejected: 'キーを追加できませんでした。レイアウトのエラーを確認してください。',
+      partAddRejected: 'パーツを追加できませんでした。レイアウトのエラーを確認してください。',
       duplicateRejected: '複製できませんでした。レイアウトのエラーを確認してください。',
       pasteRejected: '貼り付けできませんでした。レイアウトのエラーを確認してください。',
       deleteRejected: '削除できませんでした。レイアウトのエラーを確認してください。',

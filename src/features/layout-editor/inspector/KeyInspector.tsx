@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import type { KeyPropertyOperation, PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
 import type { SelectionState } from '../../../core/editor/selectionState'
-import type { Key, KeyboardLayout, StandardKeycapProfile } from '../../../core/model/layout'
+import type { Key, KeyboardLayout, PartKind, StandardKeycapProfile } from '../../../core/model/layout'
 import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
 import { NumericField } from './DraftFields'
@@ -173,9 +173,13 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
 
 /** The sections of a multi-key selection; rotation has no shared value. */
 const MULTI_SECTIONS: readonly InspectorSection[] = ['geometry', 'style', 'switch', 'legend', 'membership']
-/** What one part has, what several share, and what keys and parts have in common. */
-const PART_SECTIONS: readonly InspectorSection[] = ['geometry', 'rotation', 'style', 'membership']
-const MULTI_PART_SECTIONS: readonly InspectorSection[] = ['geometry', 'style', 'membership']
+/** What parts of one kind have. Turning a knob changes nothing that is seen, so several are not turned together. */
+const PART_SECTIONS: Readonly<Record<PartKind, (one: boolean) => readonly InspectorSection[]>> = {
+  encoder: one => one ? ['geometry', 'rotation', 'style', 'membership'] : ['geometry', 'style', 'membership'],
+  trackball: () => ['geometry', 'rotation', 'style', 'membership'],
+  board: () => ['geometry', 'rotation', 'membership'],
+}
+/** What keys and parts, and parts of different kinds, have in common. */
 const MIXED_SECTIONS: readonly InspectorSection[] = ['membership']
 
 /**
@@ -218,11 +222,11 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
       : section === 'rotation' ? null : <><MultiKeyPropertyEditor keys={keys}
         view={section} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} preview={preview} />
         <IssueList issues={sectionIssues(keyIssues, section)} /></>
-  const sections = key ? INSPECTOR_SECTIONS : parts.length === 0 ? MULTI_SECTIONS : keys.length > 0 ? MIXED_SECTIONS
-    : parts.length === 1 ? PART_SECTIONS : MULTI_PART_SECTIONS
+  const sections = key ? INSPECTOR_SECTIONS : parts.length === 0 ? MULTI_SECTIONS
+    : keys.length > 0 || parts.some(part => part.kind !== parts[0].kind) ? MIXED_SECTIONS : PART_SECTIONS[parts[0].kind](parts.length === 1)
   return <section className="selection-overview">
     {!sheet && <h3>{t('inspector.selection.title')}</h3>}
-    {!sheet && count === 1 && <div className="selection-key-summary"><strong>{t(key ? 'inspector.selection.key' : 'inspector.parts.encoder')}</strong><span>{(key ?? parts[0]).id}</span></div>}
+    {!sheet && count === 1 && <div className="selection-key-summary"><strong>{t(key ? 'inspector.selection.key' : `inspector.parts.${parts[0].kind}`)}</strong><span>{(key ?? parts[0]).id}</span></div>}
     {/* The sheet and the card show the count in their heading's chip. */}
     {count > 1 && !sheet && <p className="inspector-selection-summary">{parts.length === 0 ? t('inspector.selection.selectedCount', { count })
       : t('inspector.parts.selected', { items: itemIdsText(t, layout, selection.selectedKeyIds) })}</p>}
@@ -259,6 +263,8 @@ export function KeyInspector(props: KeyInspectorProps) {
     if (props.onTabChange) props.onTabChange(next)
     else setOwnTab(next)
   }
+  /** In one line: the panel breaks the longer names at a line break, or at a space. */
+  const tabName = (item: InspectorTab) => String(t(`inspector.tabs.${item}`)).replace('\n', '')
   const className = props.variant === 'card' ? 'key-inspector key-inspector-sheet key-inspector-card'
     : sheet ? 'key-inspector key-inspector-sheet' : 'key-inspector'
   return <aside inert={props.modalBlocked} className={className} aria-label={t('inspector.title')}>
@@ -279,7 +285,7 @@ export function KeyInspector(props: KeyInspectorProps) {
     <div className="inspector-tabs" role="tablist" aria-label={t('inspector.target')}>{(['selection', 'entities', 'settings'] as const).map(item =>
       <button type="button" role="tab" data-inspector-navigation key={item} id={`${id}-${item}-tab`}
         aria-controls={`${id}-${item}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
-        aria-label={item === 'entities' ? String(t(`inspector.tabs.${item}`)).replace('\n', '') : undefined}
+        aria-label={tabName(item)}
         onClick={() => switchTab(item)} onKeyDown={event => {
           if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
             event.preventDefault()
@@ -290,7 +296,7 @@ export function KeyInspector(props: KeyInspectorProps) {
             const button = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#${CSS.escape(id + '-' + next + '-tab')}`)
             button?.focus()
           }
-        }}>{sheet ? String(t(`inspector.tabs.${item}`)).replace('\n', '') : t(`inspector.tabs.${item}`)}</button>)}</div>
+        }}>{sheet ? tabName(item) : t(`inspector.tabs.${item}`)}</button>)}</div>
     <div className="key-inspector-content" role="tabpanel" id={`${id}-selection-panel`} aria-labelledby={`${id}-selection-tab`} hidden={tab !== 'selection'}>
       {tab === 'selection' && <SelectionInspectorContent key={selectionContext(selection) + ':' + (props.sessionNumber ?? 0) + ':' + (props.draftRevision ?? 0)}
         {...props} open={selectionOpen} onOpenChange={setSelectionOpen} />}

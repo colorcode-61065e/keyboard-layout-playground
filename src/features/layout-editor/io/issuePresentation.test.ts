@@ -8,7 +8,7 @@ import { IMAGE_ISSUE_DESCRIPTORS, KLE_EXPORT_ISSUE_CODES, KLE_IMPORT_ISSUE_CODES
   KNOWN_ISSUE_DESCRIPTORS, presentIssue, SEMANTIC_ISSUE_DESCRIPTORS,
   TOML_EXPORT_ISSUE_CODES, TOML_IMPORT_ISSUE_CODES } from './issuePresentation'
 
-const completeValues = {
+const completeValues = { trackballs: 2, boards: 1,
   id: '<entity-id>', minimum: 0, maximum: 9, width: 0.84, mount: 'mx', profile: 'DSA', row: 9,
   expected: 'string', allowed: 'grid, relative-grid, free', length: 2, supported: 1,
   kind: 'key', fallback: 'DSA', height: 2048, maxLongEdge: 4096, maxPixels: 16_000_000,

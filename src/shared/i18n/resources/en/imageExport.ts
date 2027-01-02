@@ -24,6 +24,7 @@ export const imageExport = {
     backgroundTransparent: 'Transparent',
     groups: 'Show groups',
     legends: 'Show legends',
+    boards: 'Show controller boards',
     showCase: 'Show case',
     caseRange: 'Case around',
     caseRangeAuto: 'Auto',

@@ -127,7 +127,7 @@ export function useKeyLifecycle(sourceLayout: KeyboardLayout, editor: Editor, di
     if (isKeySet(preset)) return finish(prepareAddKeySet(editor.getLayout(), session.ids, preset, position),
       'lifecycle-keys-added', 'lifecycle-add-rejected')
     if (isPartPreset(preset)) return finish(prepareAddPart(editor.getLayout(), session.ids, preset.part, position),
-      'lifecycle-part-added', 'lifecycle-add-rejected')
+      'lifecycle-part-added', 'lifecycle-part-add-rejected')
     return finish(prepareAddKey(editor.getLayout(), session.ids, { position,
       primary: preset.shape.primary, secondary: preset.shape.secondary, stepped: preset.shape.stepped }),
     'lifecycle-key-added', 'lifecycle-add-rejected')

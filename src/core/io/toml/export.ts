@@ -1,11 +1,12 @@
-import { measurementNumber, projectMeasurement } from './measurement'
+import { measurementNumber, projectMeasurement, serializeSignedMillimetres } from './measurement'
 import type { RunBoundary } from './reconstruct'
 import { LEGEND_POSITIONS } from '../../model/layout'
 import type { Key, KeyboardLayout, LayoutPart } from '../../model/layout'
+import { trackballHasBase } from '../../model/partSizes'
 import { validateKeyboardLayout } from '../../validation/layout'
 import { importToml } from './import'
 import { reconstructRuns } from './reconstruct'
-import { serializedRotation, serializeNumber, serializeLayout } from './serialize'
+import { partsInTomlOrder, serializedRotation, serializeNumber, serializeLayout } from './serialize'
 import type { TomlImportIssue } from './types'
 
 export type TomlExportIssue = Pick<TomlImportIssue, 'severity' | 'code' | 'path' | 'message' | 'entityId'>
@@ -60,11 +61,16 @@ function keyProjection(key: Key): unknown {
   ]
 }
 function partProjection(part: LayoutPart): unknown {
-  const { primary } = part.shape
+  const { width, height } = part.shape.primary
+  const own = part.kind === 'board' ? [measurementNumber(width, 'mm'), measurementNumber(height, 'mm'), part.label || undefined]
+    // Without a base, the size is that of the ball up to a rounding error.
+    : [...(part.kind === 'trackball' && !trackballHasBase(part) ? ['no base'] : [serializeNumber(width), serializeNumber(height), part.kind === 'trackball' && canonicalColor(part.baseColor)]),
+      measurementNumber(part.circle.diameter, 'mm'), canonicalColor(part.color),
+      ...(part.kind === 'encoder' ? [part.push]
+        : [serializeSignedMillimetres(part.circle.offset.x), serializeSignedMillimetres(part.circle.offset.y)])]
   return [
     part.kind, part.id, serializeNumber(part.position.x), serializeNumber(part.position.y), serializedRotation(part.rotation),
-    serializeNumber(primary.width), serializeNumber(primary.height), measurementNumber(part.circle.diameter, 'mm'),
-    part.push, canonicalColor(part.color), part.groupId, part.tagIds,
+    own, part.groupId, part.tagIds,
   ]
 }
 function layoutProjection(layout: KeyboardLayout): string {
@@ -73,7 +79,7 @@ function layoutProjection(layout: KeyboardLayout): string {
     layout.version, [metadata.name, metadata.author, metadata.description], canonicalColor(layout.appearance.backgroundColor),
     [[measurementNumber(editor.gridSpacing.x, editor.measurementUnit), measurementNumber(editor.gridSpacing.y, editor.measurementUnit), editor.measurementUnit], editor.snapMode, editor.showGrid, editor.showGroups, serializeNumber(editor.groupOpacity)],
     layout.keys.map(keyProjection),
-    layout.parts.map(partProjection),
+    partsInTomlOrder(layout.parts).map(partProjection),
     layout.groups.map(group => [group.id, group.name, canonicalColor(group.color)]),
     layout.tags.map(tag => [tag.id, tag.name, canonicalColor(tag.color)]),
     [layout.kleSemantic?.background, layout.kleSemantic?.radii],

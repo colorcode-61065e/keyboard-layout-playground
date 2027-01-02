@@ -1,8 +1,23 @@
 import { useTranslation } from 'react-i18next'
 import type { PropertyTransactionStatus } from '../../../core/editor/propertyTransaction'
+import { anglesAlmostEqual } from '../../../core/geometry/angle'
 import { Slider } from '../../../shared/ui/Slider'
 import { NumberField } from './DraftFields'
+import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { formatInspectorNumber, signedDegrees } from './measurement'
+
+const QUARTER_TURNS = ['0', '90', '180', '270'] as const
+
+/** The quarter turns at a click. Of several parts that are turned differently, none is chosen. */
+export function QuarterTurns({ rotations, disabled, commit }: {
+  rotations: readonly number[]; disabled: boolean; commit: (degrees: number) => PropertyTransactionStatus
+}) {
+  const { t } = useTranslation()
+  const held = rotations.map(rotation => QUARTER_TURNS.find(turn => anglesAlmostEqual(Number(turn), rotation)) ?? 'other')
+  return <ChoiceGroup variant="segment" className="inspector-quarter-turns" label={t('inspector.parts.quarterTurns')} hideLabel disabled={disabled}
+    value={held[0] === 'other' ? undefined : held[0]} mixed={held} options={QUARTER_TURNS.map(turn => ({ value: turn, label: `${turn}°` }))}
+    onChange={turn => commit(Number(turn))} />
+}
 
 /** A slider from -180° to 180° in 1° steps, coloured from 0°, beside a field that also takes decimals. */
 export function RotationField({ rotation, disabled, commit, preview }: {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readdirSync, readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultKey, createDefaultLayout, createDefaultTrackball } from '../../../core/model/defaults'
 import { DESK_SHADOWS, shadowReach } from '../../../core/rendering/deskScene'
 import { createInitialImageExportSettings, INITIAL_IMAGE_DESK } from '../../../core/rendering/imageExport'
 import type { ImageDeskSettings, ImageExportSettings } from '../../../core/rendering/imageExport'
@@ -81,6 +81,16 @@ describe('image export measurement', () => {
 
   /** The bounds when every element, the legend included, measures as the key's unit box. */
   const plainBounds = async () => (await exportWith(MARK, () => undefined)).bounds.artwork
+
+  it('draws a ball with all of its grain, whatever the zoom of the canvas', async () => {
+    pick = () => undefined
+    const layout = layoutWithLegend(MARK)
+    layout.parts = [createDefaultTrackball({ id: 'ball', position: { x: 2, y: 0 } })]
+    const { blob } = await generateSvgImage(layout, createInitialImageExportSettings(layout), legendFontExternalRenderSpec(resolveLegendFontPreset('neutral')))
+    const svg = await blob.text()
+    expect(svg.match(/<feTurbulence/g)).toHaveLength(2)
+    expect(svg).not.toContain('data-part-smooth')
+  })
 
   it('measures the plain key, stroked outlines included, when every element has an area', async () => {
     const bounds = await plainBounds()

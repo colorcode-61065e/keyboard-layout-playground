@@ -57,6 +57,7 @@
 .key-inspector-content h4 { margin: 0; font-size: 12px; color: var(--ij-color-text-muted); }
 .inspector-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .inspector-part-fields { display: grid; gap: 10px; }
+.inspector-part-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .inspector-field { display: grid; min-width: 0; gap: 5px; color: var(--ij-color-text-muted); font-size: 12px; }
 .inspector-field input, .inspector-field select, .inspector-field textarea { width: 100%; min-width: 0; min-height: var(--ij-control-height-compact); padding: 6px 8px; border: 1px solid var(--ij-color-border-strong); border-radius: var(--ij-radius-control); background: var(--ij-color-surface); color: var(--ij-color-text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
 .inspector-field :is(input, select, textarea):focus-visible, .entity-search input:focus-visible { outline: 3px solid var(--ij-color-focus); outline-offset: 2px; }

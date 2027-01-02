@@ -48,7 +48,7 @@ export function inspectorSectionIssues(issues: readonly ValidationIssue[], secti
   return issues.filter(issue => {
     if (section === 'geometry') return issue.path.includes('.position') || issue.path.includes('.shape') || issue.path.includes('.circle')
     if (section === 'rotation') return issue.path.endsWith('.rotation')
-    if (section === 'style') return issue.path.includes('.keycapStyle') || issue.path.startsWith('parts[') && issue.path.endsWith('.color')
+    if (section === 'style') return issue.path.includes('.keycapStyle') || issue.path.startsWith('parts[') && /\.(color|baseColor)$/.test(issue.path)
     if (section === 'switch') return issue.path.endsWith('.switchMount')
     if (section === 'legend') return issue.path.includes('.legend.')
     return issue.path.endsWith('.groupId') || issue.path.includes('.tagIds[')
@@ -69,9 +69,13 @@ export function selectionSectionSummary(layout: KeyboardLayout, selection: Selec
   const parts = layout.parts.filter(part => selected.has(part.id))
   if (parts.length > 0) {
     const unit = layout.editor.measurementUnit, size = (value: number) => formatMeasurement(value, unit)
-    if (section === 'rotation') return parts.length === 1 ? `${formatInspectorNumber(parts[0].rotation)}°` : ''
-    if (section === 'style') return labelBulk(bulkValue(parts.map(part => part.color)), labels) + (parts.every(part => part.push) ? ' · ' + labels.push : '')
-    return '⌀' + labelBulk(bulkValue(parts.map(part => part.circle.diameter)), labels, value => formatMeasurement(value, 'mm') + 'mm') + ' · '
+    const round = parts.filter(part => part.kind !== 'board')
+    if (section === 'rotation') return labelBulk(bulkValue(parts.map(part => part.rotation)), labels, value => `${formatInspectorNumber(value)}°`)
+    if (section === 'style') return labelBulk(bulkValue(round.map(part => part.color)), labels)
+      + (parts.every(part => part.kind === 'encoder' && part.push) ? ' · ' + labels.push : '')
+    // Boards are always measured in mm.
+    if (round.length === 0) return labelBulk(bulkValue(parts.map(({ shape: { primary } }) => `${formatMeasurement(primary.width, 'mm')} × ${formatMeasurement(primary.height, 'mm')}mm`)), labels)
+    return '⌀' + labelBulk(bulkValue(round.map(part => part.circle.diameter)), labels, value => formatMeasurement(value, 'mm') + 'mm') + ' · '
       + labelBulk(bulkValue(parts.map(part => `${size(part.shape.primary.width)} × ${size(part.shape.primary.height)}${unit}`)), labels)
   }
   if (!key) {

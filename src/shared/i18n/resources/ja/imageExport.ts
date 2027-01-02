@@ -24,6 +24,7 @@ export const imageExport = {
     backgroundTransparent: '透明',
     groups: 'グループを表示',
     legends: '印字を表示',
+    boards: 'マイコンボードを表示',
     showCase: 'ケースを描く',
     caseRange: 'ケースの範囲',
     caseRangeAuto: '自動',

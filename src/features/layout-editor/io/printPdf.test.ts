@@ -5,7 +5,7 @@ import { inflateSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { createDefaultEncoder, createDefaultGroup, createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
+import { createDefaultBoard, createDefaultEncoder, createDefaultGroup, createDefaultKey, createDefaultLayout, createDefaultTrackball } from '../../../core/model/defaults'
 import type { PrintLayout } from '../../../core/print/pageLayout'
 import { createInitialImageExportSettings } from '../../../core/rendering/imageExport'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
@@ -142,11 +142,28 @@ describe('preparing the artwork of a print', () => {
     expect(settings.partStyle).toBe('outline')
     const [part] = computeLayoutVisual(layout, { partStyle: settings.partStyle }).parts
     const host = document.createElement('div')
-    host.innerHTML = renderToStaticMarkup(createElement('svg', null, createElement(PartVisual, { visual: part })))
+    host.innerHTML = renderToStaticMarkup(createElement('svg', null, createElement(PartVisual, { visual: part , resourceNamespace: "test" })))
     const circles = [...host.querySelectorAll('circle')]
     expect(circles.map(circle => [Number(circle.getAttribute('r')) * 2 * 19.05, circle.getAttribute('fill')])).toEqual([[expect.closeTo(15, 9), 'none']])
     expect([circles[0].getAttribute('cx'), circles[0].getAttribute('cy')]).toEqual(['2.5', '1.5'])
     expect(host.querySelector('[data-part-center]')?.getAttribute('d')).toMatch(/^M[\d.]+ 1\.5H[\d.]+M2\.5 [\d.]+V[\d.]+$/)
+  })
+
+  it('draws the base, the ball with its middle, and a board with its port and name as outlines, whatever the image setting of boards', async () => {
+    const layout = fixture()
+    layout.parts = [createDefaultTrackball({ id: 't', position: { x: 2, y: 1 } }), createDefaultBoard({ id: 'b', position: { x: 6, y: 1 } })]
+    const { generateSvg, result } = prepare(layout, { showBoards: false })
+    await result
+    const { partStyle, showBoards } = generateSvg.mock.calls[0][1]
+    const visuals = computeLayoutVisual(layout, { partStyle, showBoards }).parts
+    const host = document.createElement('div')
+    host.innerHTML = renderToStaticMarkup(createElement('svg', null, visuals.map((visual, index) => createElement(PartVisual, { key: index, visual, resourceNamespace: "test" }))))
+    const mm = (element: Element, name: string) => Number(element.getAttribute(name)) * 19.05
+    expect([...host.querySelectorAll('circle')].map(circle => mm(circle, 'r') * 2)).toEqual([expect.closeTo(34, 9)])
+    expect([...host.querySelectorAll('[data-part-plate]')].map(plate => [mm(plate, 'width'), mm(plate, 'height'), plate.getAttribute('fill')]))
+      .toEqual([[expect.closeTo(2.5 * 19.05, 9), expect.closeTo(2.5 * 19.05, 9), 'none'], [expect.closeTo(18, 9), expect.closeTo(33, 9), 'none']])
+    expect([host.querySelectorAll('[data-part-center]').length, host.querySelector('[data-part-port]')?.getAttribute('fill'), host.querySelector('[data-part-label]')?.textContent])
+      .toEqual([1, 'none', 'Pro Micro'])
   })
 
   it('stops before doing anything when already cancelled', async () => {

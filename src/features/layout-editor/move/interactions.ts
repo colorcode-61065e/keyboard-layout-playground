@@ -9,7 +9,7 @@ import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { SelectionState } from '../../../core/editor/selectionState'
 import type { KeyGeometrySnapshot } from '../../../core/geometry/selection'
 import type { Point } from '../../../core/model/geometry'
-import { layoutItems } from '../../../core/model/items'
+import { layoutHitOrder, layoutItems } from '../../../core/model/items'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { isKeyboardControl } from '../viewport/interactions'
 import { clientPointToWorld } from '../viewport/svgCoordinates'
@@ -134,7 +134,7 @@ export function attachEditorMoveInteractions(options: Options) {
   }
   const targetAt = (event: PointerEvent) => {
     const world = worldAtClient({ x: event.clientX, y: event.clientY })
-    return world === undefined ? undefined : hitTestEditor(layoutItems(options.getLayout()), options.getGroupAreas(), world)
+    return world === undefined ? undefined : hitTestEditor(layoutHitOrder(options.getLayout()), options.getGroupAreas(), world)
   }
   const hoverAt = (event: PointerEvent) => {
     if (event.pointerType === 'touch') options.setHover(undefined)
@@ -223,7 +223,7 @@ export function attachEditorMoveInteractions(options: Options) {
     const world = worldAtClient({ x: event.clientX, y: event.clientY })
     if (world === undefined) return
     const layout = options.getLayout()
-    const target = hitTestEditor(layoutItems(layout), options.getGroupAreas(), world)
+    const target = hitTestEditor(layoutHitOrder(layout), options.getGroupAreas(), world)
     svg.focus({ preventScroll: true })
     const before = options.getSelection()
     const multiSelectMode = options.getMultiSelectMode?.() ?? false

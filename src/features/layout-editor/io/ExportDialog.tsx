@@ -400,6 +400,8 @@ export function ExportDialog({ session, initialSnapshot, revision, getSnapshot, 
               onChange={event => updateImageSettings({ ...imageSettings, showGroups: event.target.checked })} /> {t('imageExport.groups')}</label>
             <label className="image-export-checkbox"><input type="checkbox" checked={imageSettings.showLegends}
               onChange={event => updateImageSettings({ ...imageSettings, showLegends: event.target.checked })} /> {t('imageExport.legends')}</label>
+            <label className="image-export-checkbox"><input type="checkbox" checked={!!imageSettings.showBoards}
+              onChange={event => updateImageSettings({ ...imageSettings, showBoards: event.target.checked })} /> {t('imageExport.boards')}</label>
             <label className="image-export-checkbox"><input type="checkbox" checked={frame.show}
               onChange={event => updateCase({ ...frame, show: event.target.checked })} /> {t('imageExport.showCase')}</label>
             {frame.show && <ImageCaseFields settings={frame} tags={layoutTags} color={imageCaseColor(getSnapshot().layout, imageSettings)} onChange={updateCase} />}

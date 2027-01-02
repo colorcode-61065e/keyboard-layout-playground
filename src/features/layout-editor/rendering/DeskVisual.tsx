@@ -9,7 +9,7 @@ import type { DeskPictures, OverlayPictures } from '../io/deskPictures'
 const at = (value: number) => Math.round(value * 1e4) / 1e4
 const box = ({ minX, minY, maxX, maxY }: Bounds, inset = 0) => ({ x: at(minX + inset), y: at(minY + inset), width: at(maxX - minX - 2 * inset), height: at(maxY - minY - 2 * inset) })
 
-const ids = (namespace: string) => ({ cases: namespace + '-desk-cases', looseKeys: namespace + '-desk-keys', parts: namespace + '-desk-parts', looseParts: namespace + '-desk-loose-parts', mouse: namespace + '-desk-mouse',
+const ids = (namespace: string) => ({ cases: namespace + '-desk-cases', looseKeys: namespace + '-desk-keys', parts: namespace + '-desk-parts', looseParts: namespace + '-desk-loose-parts', plates: namespace + '-desk-plates', loosePlates: namespace + '-desk-loose-plates', mouse: namespace + '-desk-mouse',
   grain: namespace + '-desk-grain', daylight: namespace + '-desk-daylight', inCases: namespace + '-desk-in-cases' })
 
 /** The shape, blurred. `on` is the colour of what the shadow falls on, `reach` the box of the shape. */
@@ -96,7 +96,7 @@ export function Daylight({ scene, area, namespace, pictures }: { scene: DeskScen
     <clipPath id={id.daylight + '-clip'}>
       <path clipRule="evenodd" d={frame(area) + `M${at(mat.minX + r)} ${at(mat.minY)}H${at(mat.maxX - r)}${arc(mat.maxX, mat.minY + r)}V${at(mat.maxY - r)}${arc(mat.maxX - r, mat.maxY)}`
         + `H${at(mat.minX + r)}${arc(mat.minX, mat.maxY - r)}V${at(mat.minY + r)}${arc(mat.minX + r, mat.minY)}Z`} />
-      {scene.caseShape && <use href={'#' + id.cases} />}{scene.keyShape && <use href={'#' + id.looseKeys} />}{scene.loosePartShape && <use href={'#' + id.looseParts} />}
+      {scene.caseShape && <use href={'#' + id.cases} />}{scene.keyShape && <use href={'#' + id.looseKeys} />}{scene.loosePartShape && <use href={'#' + id.looseParts} />}{scene.loosePlateShape && <use href={'#' + id.loosePlates} />}
       {mouse && <use href={'#' + id.mouse} transform={mousePlace(mouse.bounds)} />}
     </clipPath>
     <g clipPath={`url(#${id.daylight}-clip)`}><use href={'#' + id.daylight} opacity={strength} /></g>
@@ -109,10 +109,11 @@ const larger = ({ minX, minY, maxX, maxY }: Bounds, by: number): Bounds => ({ mi
 
 /** Of the cases, on the mat. */
 export function KeyboardShadow({ scene, namespace }: { scene: DeskScene; namespace: string }) {
-  const { cases, looseKeys, parts, looseParts } = ids(namespace)
+  const { cases, looseKeys, parts, looseParts, plates, loosePlates } = ids(namespace)
   return <g data-layer="keyboard-shadow">
     <defs>{scene.caseShape && <path id={cases} d={scene.caseShape} />}{scene.keyShape && <path id={looseKeys} d={scene.keyShape} />}
-      {scene.partShape && <path id={parts} d={scene.partShape} />}{scene.loosePartShape && <path id={looseParts} d={scene.loosePartShape} />}</defs>
+      {scene.partShape && <path id={parts} d={scene.partShape} />}{scene.loosePartShape && <path id={looseParts} d={scene.loosePartShape} />}
+      {scene.plateShape && <path id={plates} d={scene.plateShape} />}{scene.loosePlateShape && <path id={loosePlates} d={scene.loosePlateShape} />}</defs>
     {scene.caseShape && <Shadow name="keyboard" shapeId={cases} on={scene.matColor} reach={scene.keyboard} />}
   </g>
 }
@@ -153,7 +154,17 @@ export function KeyShadows({ scene, cases, namespace }: { scene: DeskScene; case
   </g>
 }
 
-/** Of the knobs, on whatever is around them: the case, the mat, and the keys they reach over. */
+/** Of the bases and the boards, right below them. */
+export function PlateShadows({ scene, cases, namespace }: { scene: DeskScene; cases: readonly CaseVisual[]; namespace: string }) {
+  const { plates, loosePlates } = ids(namespace)
+  if (!scene.plateShape && !scene.loosePlateShape) return null
+  return <g data-layer="plate-shadows">
+    {scene.plateShape && <Shadow name="plates" shapeId={plates} on={cases[0]?.plate.fill ?? scene.matColor} reach={scene.keyboard} />}
+    {scene.loosePlateShape && <Shadow name="plates" shapeId={loosePlates} on={scene.matColor} reach={scene.keyboard} />}
+  </g>
+}
+
+/** Of the knobs and balls, on whatever is around them: the case, the mat, and the keys they reach over. */
 export function PartShadows({ scene, cases, namespace }: { scene: DeskScene; cases: readonly CaseVisual[]; namespace: string }) {
   const { parts, looseParts } = ids(namespace)
   if (!scene.partShape && !scene.loosePartShape) return null
@@ -163,15 +174,15 @@ export function PartShadows({ scene, cases, namespace }: { scene: DeskScene; cas
   </g>
 }
 
-/** Over the knobs: metal, brighter at the upper left, in the light that the keys are in. */
+/** Over the knobs: metal, brighter at the upper left, in the light that the keys are in. A ball has its own light and shade. */
 export function PartSurface({ parts, namespace }: { parts: LayoutVisualModel['parts']; namespace: string }) {
-  const shown = parts.filter(part => part.layer === 'above-keys')
+  const shown = parts.filter(part => part.shape === 'round' && part.kind === 'encoder')
   if (!shown.length) return null
   const shine = namespace + '-desk-part-shine'
   return <g data-layer="part-surface">
     <defs><linearGradient id={shine} x1={.15} y1={.1} x2={.85} y2={.9}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.5} />
       <stop offset={.5} stopColor="#FFFFFF" stopOpacity={0} /><stop offset={.5} stopColor="#000000" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.24} /></linearGradient></defs>
-    {shown.map(part => <circle key={part.id} cx={at(part.center.x)} cy={at(part.center.y)} r={at(part.radius)} fill={`url(#${shine})`} />)}
+    {shown.map(part => part.shape === 'round' && <circle key={part.id} cx={at(part.center.x)} cy={at(part.center.y)} r={at(part.radius)} fill={`url(#${shine})`} />)}
   </g>
 }
 

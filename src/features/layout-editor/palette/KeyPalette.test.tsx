@@ -4,17 +4,17 @@ import { KeyPalette } from './KeyPalette'
 import { createKeyFromPalettePreset, KEY_PALETTE_PRESETS } from './presets'
 import { PlacementPreview } from '../placement/PlacementPreview'
 
-it('uses semantic, focusable buttons for twelve keys and the knob, with no new Inspector tab', () => {
+it('opens on the keys alone: twelve semantic, focusable buttons, with no new Inspector tab', () => {
   const html = renderToStaticMarkup(<KeyPalette selectedPresetId="1u" cancelPlacement={() => {}} beginPalettePointer={() => {}} handlePresetClick={() => {}} />)
-  expect(html.match(/type="button"/g)).toHaveLength(13)
-  expect(html.match(/<svg /g)).toHaveLength(13)
-  expect(html).toMatch(/role="group" aria-labelledby="([^"]+)"><h3 id="\1">Parts<\/h3>.*aria-label="Place Knob"/)
+  expect(html.match(/type="button"/g)).toHaveLength(12)
+  expect(html.match(/<svg /g)).toHaveLength(12)
+  expect(html).not.toContain('Place Knob')
   expect(html.match(/aria-pressed="true"/g)).toHaveLength(1)
   expect(html).toContain('aria-label="Place 0.84u (16mm)"')
   expect(html).toContain('aria-label="Place ISO Enter"')
   expect(html).not.toContain('role="tab"')
   expect(html).not.toContain('draggable=')
-  expect(html).toContain('Drag a key onto the canvas, or choose one and click / tap the canvas.')
+  expect(html).toContain('Drag an object onto the canvas, or choose one and click / tap the canvas.')
   expect(html).not.toContain('palette-cancel')
   expect(html.indexOf('Place 1.00u')).toBeLessThan(html.indexOf('Place 0.84u (16mm)'))
 })
@@ -37,9 +37,9 @@ it('shares the artwork renderer with isolated SVG resources across palettes and 
   expect(ids.length).toBeGreaterThan(0)
   expect(new Set(ids).size).toBe(ids.length)
   expect(html).toContain('data-layer="placement-preview" pointer-events="none"')
-  // Two palettes of thirteen, and the preview.
-  expect(html.match(/data-layer="bodies"/g)).toHaveLength(27)
-  expect(html.match(/data-layer="legends"/g)).toHaveLength(27)
+  // Two palettes of twelve, and the preview.
+  expect(html.match(/data-layer="bodies"/g)).toHaveLength(25)
+  expect(html.match(/data-layer="legends"/g)).toHaveLength(25)
 })
 
 it('renders no preview artifact while idle', () => {

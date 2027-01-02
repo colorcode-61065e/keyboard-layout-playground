@@ -9,7 +9,7 @@ export type UiMessageCode =
   | 'lifecycle-keys-duplicated' | 'lifecycle-group-duplicated' | 'lifecycle-keys-pasted'
   | 'lifecycle-keys-deleted' | 'lifecycle-selection-required' | 'lifecycle-clipboard-empty'
   | 'lifecycle-invalid-copy-bounds' | 'lifecycle-invalid-duplicate-offset' | 'lifecycle-invalid-paste-offset'
-  | 'lifecycle-add-rejected' | 'lifecycle-duplicate-rejected' | 'lifecycle-paste-rejected' | 'lifecycle-delete-rejected'
+  | 'lifecycle-add-rejected' | 'lifecycle-part-add-rejected' | 'lifecycle-duplicate-rejected' | 'lifecycle-paste-rejected' | 'lifecycle-delete-rejected'
   | 'clipboard-copying' | 'clipboard-success' | 'clipboard-busy' | 'clipboard-unavailable' | 'clipboard-failed'
   | 'download-started' | 'download-failed' | 'file-read-failed' | 'validation-exception'
   | 'export-generation-failed' | 'import-apply-failed' | 'output-selected' | 'output-selected-narrow' | 'output-selected-only'
@@ -45,6 +45,7 @@ export const UI_MESSAGE_DEFINITIONS = {
   'lifecycle-invalid-duplicate-offset': { key: 'notification.lifecycle.invalidDuplicateOffset' },
   'lifecycle-invalid-paste-offset': { key: 'notification.lifecycle.invalidPasteOffset' },
   'lifecycle-add-rejected': { key: 'notification.lifecycle.addRejected' },
+  'lifecycle-part-add-rejected': { key: 'notification.lifecycle.partAddRejected' },
   'lifecycle-duplicate-rejected': { key: 'notification.lifecycle.duplicateRejected' },
   'lifecycle-paste-rejected': { key: 'notification.lifecycle.pasteRejected' },
   'lifecycle-delete-rejected': { key: 'notification.lifecycle.deleteRejected' },

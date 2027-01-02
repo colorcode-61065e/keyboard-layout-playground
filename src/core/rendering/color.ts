@@ -35,7 +35,7 @@ export function darkenBaseColor(color: string, amount: number): string {
 }
 
 /** WCAG relative luminance of a resolved six-digit color, 0 to 1. */
-function relativeLuminance(color: string): number {
+export function relativeLuminance(color: string): number {
   const [red, green, blue] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
     .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
   return .2126 * red + .7152 * green + .0722 * blue

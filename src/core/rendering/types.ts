@@ -308,6 +308,8 @@ export interface LayoutRenderOptions {
   showLegends?: boolean
   /** Left out, parts are 'drawn'. */
   partStyle?: 'drawn' | 'outline'
+  /** Left out, boards are drawn. */
+  showBoards?: boolean
 }
 /** A shape with a lit and a shaded edge, as SVG paths in u. */
 export interface CaseLevelVisual {
@@ -325,18 +327,56 @@ export interface CaseVisual {
   body: CaseLevelVisual
   plate: CaseLevelVisual
 }
-/** A round part, in World coordinates: turning it changes nothing that is seen. */
-export interface PartVisualModel {
+interface PartVisualBase {
   id: string
   kind: PartKind
   layer: PartLayer
+}
+/** A knob or a ball, in World coordinates: turning it changes nothing that is seen. */
+type FadeStop = { offset: number; opacity: number }
+/**
+ * A ball of resin with flakes in it, lit from the upper left. Everything is around the middle of the ball, in u: the
+ * grain then stays on the ball while that is moved. `frequency` is of the noise, per u.
+ */
+export interface BallLook {
+  kind: 'ball'
+  edgeColor: string
+  edgeWidth: number
+  body: { center: Point; radius: number; stops: readonly { offset: number; color: string }[] }
+  /** Flakes all over, lighter than the ball. A light ball has darker ones as well: `dark.strength` is 0 for the others. */
+  grain: { center: Point; radius: number; stops: readonly FadeStop[]; frequency: number; seed: number; light: string; dark: { color: string; strength: number } }
+  /** An ellipse that is `squash` as wide toward the light as across it. `amount` of the noise (0 to 1) breaks up its edge, which `contrast` sharpens. */
+  highlight: { center: Point; radius: number; squash: number; stops: readonly FadeStop[]; frequency: number; seed: number; amount: number; contrast: number; opacity: number }
+  /** What is drawn in place of the grain where its flakes would be smaller than the pixels: as light as it is on average, so that one can go over into the other. */
+  smooth: { veil: { color: string; stops: readonly FadeStop[] }; highlight: readonly FadeStop[] }
+  core: { center: Point; toLight: number; across: number; opacity: number }
+  rim: { radius: number; width: number; from: Point; to: Point; stops: readonly FadeStop[] }
+}
+export interface RoundPartVisual extends PartVisualBase {
+  shape: 'round'
   center: Point
   radius: number
   look:
     | { kind: 'drawn'; topRadius: number; topColor: string; sideColor: string; edgeColor: string; edgeWidth: number; rimColor: string; rimWidth: number }
+    | BallLook
     /** For a print: the circle as it is to be cut or measured, and its middle. */
     | { kind: 'outline'; color: string; width: number; markHalf: number }
 }
+/** The base of a trackball, or a board: in Local coordinates, from its upper left corner. */
+export interface PlatePartVisual extends PartVisualBase {
+  shape: 'plate'
+  position: Point
+  rotation: number
+  width: number
+  height: number
+  radius: number
+  look: { kind: 'drawn'; fill: string; edgeColor: string; edgeWidth: number } | { kind: 'outline'; color: string; width: number }
+  /** The USB port of a board, in the middle of its upper edge. */
+  port?: Bounds & { radius: number; fill: string | undefined; edgeColor: string; edgeWidth: number }
+  /** In the font of the system, whatever the Legend Font is. */
+  label?: { text: string; x: number; y: number; fontSize: number; color: string; font: LegendFontRenderSpec }
+}
+export type PartVisualModel = RoundPartVisual | PlatePartVisual
 export interface LayoutVisualModel {
   keys: KeyVisualModel[]
   parts: PartVisualModel[]

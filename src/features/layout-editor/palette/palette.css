@@ -1,3 +1,4 @@
+.key-palette-root { display: contents; }
 .key-palette { min-width: 0; padding: 0 12px 12px; }
 .key-palette-help { margin: 0; color: var(--ij-color-text-muted); font-size: 12px; line-height: 1.5; }
 .key-palette-presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
@@ -20,7 +21,8 @@
 
 /* The switch between single keys and sets, and the sets: cards of the same look, then the settings of the chosen one. */
 .key-palette-kind { margin-bottom: var(--ij-space-3); }
-.key-palette-kind.choice-group-segment .choice { flex: 1 1 0; }
+/* By the length of their names, which then fit on one line on the narrowest phone. */
+.key-palette-kind.choice-group-segment .choice { flex: 1 1 auto; padding-inline: var(--ij-space-2); white-space: nowrap; }
 .key-set-instruction { margin-bottom: var(--ij-space-3); padding: 0 var(--ij-space-2); }
 .key-set-picture { display: flex; align-items: center; justify-content: center; height: 28px; pointer-events: none; }
 .key-set-thumbnail { display: block; overflow: visible; }
@@ -55,6 +57,3 @@
 .key-palette[data-variant="sheet"] .key-set-steppers { gap: var(--ij-space-2); justify-content: space-between; }
 .key-palette[data-variant="sheet"] .key-set-stepper { gap: var(--ij-space-1); }
 
-/* Parts that are not keys, below the keys. */
-.key-palette-parts { margin-top: 12px; }
-.key-palette-parts h3 { margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--ij-color-text-muted); }

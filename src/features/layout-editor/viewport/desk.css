@@ -3,7 +3,7 @@
  * the right, 12px apart. On the Playground page (`editor-viewport-page`) they fill the screen below the site
  * navigation and the page does not scroll; in a showcase they keep the canvas's own height. The canvas carries
  * the phone's floating parts: the switch and messages at the top centre, the toolbar at the bottom left, and
- * "+ Add key" with its card at the bottom right. Tokens only.
+ * "+ Add object" with its card at the bottom right. Tokens only.
  */
 .editor-viewport-desk {
   display: grid;
@@ -81,7 +81,7 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
 .inspector-empty-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--ij-radius-control); background: var(--ij-color-surface-subtle); color: var(--ij-color-text); }
 .inspector-empty-state .inspector-empty { max-width: 220px; padding: 0; color: var(--ij-color-text-muted); font-size: 14px; line-height: 1.6; }
 
-/* Bottom right of the canvas: "+ Add key", lavender, deep accent while its card is open above it. */
+/* Bottom right of the canvas: "+ Add object", lavender, deep accent while its card is open above it. */
 .editor-add-key {
   position: absolute;
   z-index: 3;
@@ -124,9 +124,12 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
   overscroll-behavior: contain;
   padding: 0 var(--ij-space-3) var(--ij-space-3);
 }
-/* The sets' names are longer than the keys' sizes. */
-.editor-add-card:has(.key-palette[data-kind="set"]) { width: 460px; }
-.editor-add-card:has(.key-palette[data-folded]) { width: 376px; }
+/* Keys, sets and parts in a card of one size, that of the sets in Japanese, or less in a low window (236px are the button,
+   the banner with Cancel, the gaps and the card's header): the switch between them stays under the pointer. */
+.editor-add-card:has(.key-palette:not([data-folded])) { width: 460px; }
+.editor-add-card .key-palette:not([data-folded]) { display: flex; flex-direction: column; min-height: min(491px, 100cqh - 236px); }
+.editor-add-card :is([data-kind="key"], [data-kind="part"]) .key-palette-preset { min-height: 106px; }
+.editor-add-card :is([data-kind="key"], [data-kind="part"]) .key-palette-thumbnail { height: 42px; }
 .editor-add-card[hidden] { display: none; }
 .editor-add-card .editor-card-header { padding: var(--ij-space-1) 0 0 var(--ij-space-2); }
 .editor-add-card .editor-card-header > button { margin-left: auto; }
@@ -134,8 +137,8 @@ html:has(.editor-viewport-page), body:has(.editor-viewport-page) { height: 100%;
 .editor-viewport-page .canvas-region { container-type: size; }
 .editor-viewport-page .editor-add-card { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3); }
 
-/* Placing a set: the card stays below the banner with Cancel, at the top of the canvas. */
-.editor-viewport-page .editor-add-card:has(.key-palette[data-below-banner]) { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3 - 76px); }
+/* The card stays below the banner with Cancel, at the top of the canvas, also before something is chosen: it keeps its size then. */
+.editor-viewport-page .editor-add-card:has(.key-palette:is([data-below-banner], :not([data-folded]))) { max-height: calc(100cqh - 56px - var(--ij-space-3) * 3 - 76px); }
 
 /* The fine controls card under the switch: as wide as a phone's, not the whole canvas. */
 .editor-viewport-desk .hud-transform-phone .hud-fine-panel-phone { justify-self: center; width: min(440px, 100%); }

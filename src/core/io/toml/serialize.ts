@@ -1,10 +1,12 @@
 import { serializeNumber } from './number'
 export { serializeNumber } from './number'
-import { serializeMeasurement, serializeSpacing } from './measurement'
+import { serializeMeasurement, serializeSignedMillimetres, serializeSpacing } from './measurement'
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS } from '../../model/layout'
-import { ENCODER_DEFAULTS } from '../../model/defaults'
-import type { Encoder, Key, KeyboardLayout, LegendPosition } from '../../model/layout'
+import { ENCODER_DEFAULTS, TRACKBALL_DEFAULTS } from '../../model/defaults'
+import { trackballHasBase } from '../../model/partSizes'
+import { PART_KINDS } from '../../model/layout'
+import type { Board, Encoder, Key, KeyboardLayout, LayoutPart, LegendPosition, Trackball } from '../../model/layout'
 
 /** Ordered, already encoded fields. No user-controlled names are used as object properties. */
 export type Fields = readonly (readonly [string, string])[]
@@ -98,20 +100,43 @@ export function independentKey(key: Key): string {
   return table('[[key]]', [id, ['position', pair(key.position.x, key.position.y)],
     ...(rotation === '0' ? [] : [['rotation', rotation] as const]), ...rest])
 }
+function partTable(part: Pick<LayoutPart, 'kind' | 'id' | 'position' | 'rotation' | 'groupId' | 'tagIds'>, own: Fields): string {
+  const rotation = serializedRotation(part.rotation)
+  return table(`[[${part.kind}]]`, [['id', serializeString(part.id)], ['position', pair(part.position.x, part.position.y)],
+    ...(rotation === '0' ? [] : [['rotation', rotation] as const]), ...own,
+    ...(part.groupId === undefined ? [] : [['group', serializeString(part.groupId)] as const]),
+    ...(part.tagIds.length === 0 ? [] : [['tags', `[${part.tagIds.map(serializeString).join(', ')}]`] as const])])
+}
 /** What equals its default is left out, except the diameter, which is always written, in millimetres. */
 function encoderTable(encoder: Encoder): string {
-  const rotation = serializedRotation(encoder.rotation)
   const size = pair(encoder.shape.primary.width, encoder.shape.primary.height)
   const fill = color(encoder.color)
-  return table('[[encoder]]', [['id', serializeString(encoder.id)], ['position', pair(encoder.position.x, encoder.position.y)],
-    ...(rotation === '0' ? [] : [['rotation', rotation] as const]),
+  return partTable(encoder, [
     ...(size === pair(ENCODER_DEFAULTS.width, ENCODER_DEFAULTS.height) ? [] : [['size', size] as const]),
     ['diameter', serializeMeasurement(encoder.circle.diameter, 'mm')],
     ...(encoder.push === ENCODER_DEFAULTS.push ? [] : [['push', String(encoder.push)] as const]),
-    ...(fill === color(ENCODER_DEFAULTS.color) ? [] : [['color', fill] as const]),
-    ...(encoder.groupId === undefined ? [] : [['group', serializeString(encoder.groupId)] as const]),
-    ...(encoder.tagIds.length === 0 ? [] : [['tags', `[${encoder.tagIds.map(serializeString).join(', ')}]`] as const])])
+    ...(fill === color(ENCODER_DEFAULTS.color) ? [] : [['color', fill] as const])])
 }
+/** The size of a base is always written. Left out, it is that of the ball, which stands for a ball without a base. */
+function trackballTable(trackball: Trackball): string {
+  const { circle: { diameter, offset }, shape: { primary } } = trackball
+  const fill = color(trackball.color), moved = [serializeSignedMillimetres(offset.x), serializeSignedMillimetres(offset.y)]
+  const hasBase = trackballHasBase(trackball), base = color(trackball.baseColor)
+  return partTable(trackball, [...(hasBase ? [['size', pair(primary.width, primary.height)] as const] : []), ['diameter', serializeMeasurement(diameter, 'mm')],
+    ...(moved.every(value => value === '"0mm"') ? [] : [['ball_offset', `[${moved.join(', ')}]`] as const]),
+    ...(fill === color(TRACKBALL_DEFAULTS.color) ? [] : [['color', fill] as const]),
+    ...(!hasBase || base === color(TRACKBALL_DEFAULTS.baseColor) ? [] : [['base_color', base] as const])])
+}
+function boardTable(board: Board): string {
+  const { width, height } = board.shape.primary
+  return partTable(board, [['size', `[${serializeMeasurement(width, 'mm')}, ${serializeMeasurement(height, 'mm')}]`],
+    ...(board.label ? [['label', serializeString(board.label)] as const] : [])])
+}
+/** The tables of each kind together, as Import reads them; in each kind the order of the layout. */
+export function partsInTomlOrder(parts: readonly LayoutPart[]): LayoutPart[] {
+  return PART_KINDS.flatMap(kind => parts.filter(part => part.kind === kind))
+}
+const serializePart = (part: LayoutPart) => part.kind === 'encoder' ? encoderTable(part) : part.kind === 'trackball' ? trackballTable(part) : boardTable(part)
 export function serializeLayout(layout: KeyboardLayout, runs: readonly string[], prefixLength: number): string {
   const meta = layout.metadata
   const editor = layout.editor
@@ -129,7 +154,7 @@ export function serializeLayout(layout: KeyboardLayout, runs: readonly string[],
       ['id', serializeString(entity.id)], ['name', serializeString(entity.name)], ['color', color(entity.color)],
     ]))
   }
-  blocks.push(...runs, ...layout.keys.slice(prefixLength).map(independentKey), ...layout.parts.map(encoderTable))
+  blocks.push(...runs, ...layout.keys.slice(prefixLength).map(independentKey), ...partsInTomlOrder(layout.parts).map(serializePart))
   const kle = layout.kleSemantic
   if (kle !== undefined) blocks.push(table('[kle]', [
     ...(kle.background === undefined ? [] : [['background', serializeString(kle.background)] as const]),

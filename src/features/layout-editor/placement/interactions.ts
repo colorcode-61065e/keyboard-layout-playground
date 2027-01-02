@@ -1,6 +1,6 @@
 import { hasReachedMoveThreshold } from '../../../core/editor/moveIntent'
 import type { Point } from '../../../core/model/geometry'
-import { createDefaultEncoder } from '../../../core/model/defaults'
+import { createDefaultPart } from '../../../core/model/defaults'
 import type { EditorSettings, Key, LayoutPart } from '../../../core/model/layout'
 import { createKeyFromPalettePreset } from '../palette/presets'
 import { isKeySet, isPartPreset, placementSize } from '../palette/keySets'
@@ -137,7 +137,7 @@ export function attachPlacementInteractions(options: PlacementInteractionOptions
     const phase = pointer ? pointer.origin === 'canvas' ? 'placing' : pointer.dragged ? 'drag' : 'pending-drag' : 'armed'
     show({ phase, preset: snapshot.preset,
       ...(!candidate ? {} : isKeySet(snapshot.preset) ? { previewPosition: candidate.position }
-        : isPartPreset(snapshot.preset) ? { previewPart: createDefaultEncoder({ id: 'placement-preview', position: candidate.position }) }
+        : isPartPreset(snapshot.preset) ? { previewPart: createDefaultPart(snapshot.preset.part, { id: 'placement-preview', position: candidate.position }) }
         : { previewKey: createKeyFromPalettePreset(snapshot.preset, 'placement-preview', candidate.position) }),
       ...(candidate?.snappedCorner ? { snappedCorner: candidate.snappedCorner } : {}) })
   }

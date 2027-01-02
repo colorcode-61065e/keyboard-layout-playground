@@ -120,9 +120,10 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
       fill={prepared.visual.background.value} />}
     {Desk && <><Desk.DeskGround scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} />
       <Desk.DeskMat scene={scene} area={box!} namespace={resourceNamespace} pictures={pictures} /><Desk.KeyboardShadow scene={scene} namespace={resourceNamespace} /></>}
-    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
+    <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace} ballGrain={1}
       textPixels={bounds ? textPixels : imageTextPixels(SVG_PIXELS_PER_U)}
       onCases={Desk && <Desk.CaseSurface scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
+      belowPlates={Desk && <Desk.PlateShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
       belowKeys={Desk && <Desk.KeyShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
       onKeys={Desk && <Desk.KeySurface scene={scene} namespace={resourceNamespace} />}
       belowParts={Desk && <Desk.PartShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
@@ -190,7 +191,8 @@ function measureArtwork(svg: SVGSVGElement, knownBounds: Bounds): { readonly bou
   const artwork = svg.querySelector<SVGGElement>('[data-export-artwork]')
   if (!artwork) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork could not be measured.')])
   const elements = Array.from(artwork.querySelectorAll<SVGGraphicsElement>('path, rect, circle, ellipse, text, tspan'))
-    .filter(element => !element.closest('[data-layer="cases"]'))
+    // The grain of a ball is inside the ball, but the corners of its box are not, as it is turned.
+    .filter(element => !element.closest('[data-layer="cases"], [data-part-grain]'))
   if (elements.length === 0) throw new ImageExportFailure([issue('image.measurement_failed', 'The export artwork contains no measurable graphics.')])
   for (const element of elements) {
     let measured: Bounds | null | undefined
