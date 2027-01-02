@@ -10,7 +10,7 @@ import { TomlGuidePage } from './TomlGuidePage'
 let host: HTMLDivElement
 let root: Root
 let phone = false
-const SECTIONS = ['purpose', 'toml', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotation', 'legend', 'defaults', 'encoder', 'playground', 'issues']
+const SECTIONS = ['purpose', 'toml', 'minimal', 'units', 'rows', 'columns', 'offset', 'rotation', 'legend', 'defaults', 'encoder', 'trackball', 'board', 'playground', 'issues']
 
 beforeEach(async () => {
   await appI18n.changeLanguage('en')
@@ -61,9 +61,9 @@ describe('the guide, in cards', () => {
     expect($('main')?.hasAttribute('data-icon-tooltips')).toBe(true)
   })
 
-  it('lists the thirteen sections in the contents card and marks the one being read', async () => {
+  it('lists the fifteen sections in the contents card and marks the one being read', async () => {
     render()
-    expect(host.querySelectorAll('nav .toml-guide-contents-list a')).toHaveLength(13)
+    expect(host.querySelectorAll('nav .toml-guide-contents-list a')).toHaveLength(15)
     await scrollTo({})
     expect(currentEntries()).toEqual([])
     // A quarter of the way down a 768px window is 192px: rows has passed it, columns not yet.
@@ -100,7 +100,7 @@ describe('the guide on a phone', () => {
     render(true)
     const card = $('.toml-guide-contents-collapsible details')!
     expect(card.hasAttribute('open')).toBe(false)
-    expect(card.querySelector('summary .toml-guide-contents-count')?.textContent).toBe('13 sections')
+    expect(card.querySelector('summary .toml-guide-contents-count')?.textContent).toBe('15 sections')
   })
 
   it('opens the same contents in a sheet from the top bar, marks the section being read, and closes on a choice', async () => {
