@@ -1,5 +1,5 @@
 import { rotateKeyAroundPivot } from '../../../core/geometry/rotation'
-import { createDefaultKey, createDefaultLayout, createDefaultTag } from '../../../core/model/defaults'
+import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyShape, Point } from '../../../core/model/geometry'
 import type { KeyboardLayout } from '../../../core/model/layout'
 import { scaleToPitch } from '../palette/keyPitch'
@@ -68,7 +68,7 @@ function lofree(size: '84' | '100', language: 'ansi' | 'jis'): readonly Row[] {
   const right = (column: string, keypad: readonly Cell[]) => wide ? keypad : [column]
   return [
     { y: 0, cells: ['Esc', ...functionKeys, 'PrtSc', ...(wide ? ['Del', 'Home', 'End', 'PgUp', 'PgDn'] : ['Ins', 'Del'])] },
-    { y: 1, cells: [...(jis ? [HANKAKU, ...digits, '-', '^', '¥', 'Backspace'] : ['~', ...digits, '-', '=', ['Backspace', 2] as const]),
+    { y: 1, cells: [...(jis ? [HANKAKU, ...digits, '-', '^', '¥', '←'] : ['~', ...digits, '-', '=', ['←', 2] as const]),
       ...right('Home', ['Num', '/', '*', '-'])] },
     { y: 2, cells: [['Tab', 1.5], ...top, ...(jis ? ['@', '[', isoEnter] : ['[', ']', ['\\', 1.5] as const]),
       ...right('End', ['7', '8', '9', ['+', 1, 2]])] },
@@ -83,27 +83,16 @@ function lofree(size: '84' | '100', language: 'ansi' | 'jis'): readonly Row[] {
   ]
 }
 
-const JIFFY_SPLIT = .75
+/** Wider than the .75u of the product's definition: the stagger brings the halves .5u closer, and each is to get its own case at every pitch. */
+const JIFFY_SPLIT = 2.5
 const jiffy75: readonly Row[] = [
   { y: 0, cells: ['Esc', '~', ...chars('123456'), JIFFY_SPLIT, ...chars('7890'), '-', '=', ['Delete', 2], 'Home'] },
   { y: 1, cells: ['F1', ['Tab', 1.5], ...chars('QWERT'), JIFFY_SPLIT, ...chars('YUIOP'), '[', ']', ['\\', 1.5], 'PgUp'] },
   { y: 2, cells: ['F2', ['Caps', 1.75], ...chars('ASDFG'), JIFFY_SPLIT, ...chars('HJKL'), ';', "'", ['Return', 2.25], 'PgDn'] },
   { y: 3, cells: ['F3', ['Shift', 2.25], ...chars('ZXCVB'), JIFFY_SPLIT, 'N', 'M', ',', '.', '/', ['Shift', 1.75], '↑', 'End'] },
-  { y: 4, cells: ['F4', ['Control', 1.25], ['Option', 1.25], ['Cmd', 1.25], 7.75, 'Alt', ['Control', 1.25], '←', '↓', '→'] },
+  { y: 4, cells: ['F4', ['Control', 1.25], ['Option', 1.25], ['Cmd', 1.25], 7 + JIFFY_SPLIT, 'Alt', ['Control', 1.25], '←', '↓', '→'] },
   { y: 4.25, x: 5, cells: ['', ['', 2.25], JIFFY_SPLIT, ['', 2.25], ''] },
 ]
-
-/**
- * The halves are only .25u apart where the stagger brings them closest, so nothing in the geometry tells them apart as
- * it does for the generic split template. Tags do: with the case range "chosen tags" each half gets its own case.
- */
-function createJiffyLayout(): KeyboardLayout {
-  const layout = rowsLayout(jiffy75)
-  layout.tags = [createDefaultTag('tag-1', 'Left'), createDefaultTag('tag-2', 'Right')]
-  // Every key of the left half begins before 8.25u, and every one of the right half there or after it.
-  layout.keys = layout.keys.map(key => ({ ...key, tagIds: [layout.tags[key.position.x < 8.25 ? 0 : 1].id] }))
-  return layout
-}
 
 /** Columns from left to right, each from top to bottom: they are the runs. In u from the left edge of the keys. */
 const cornixColumns: readonly (readonly [x: number, y: number, labels: readonly string[]])[] = [
@@ -145,6 +134,6 @@ export const PRODUCT_TEMPLATES = [
   { id: 'lofree-flow-lite2-84-jis', label: 'Lofree Flow Lite2 84 JIS', createLayout: made(() => rowsLayout(lofree('84', 'jis'))) },
   { id: 'lofree-flow-lite2-100-ansi', label: 'Lofree Flow Lite2 100 ANSI', createLayout: made(() => rowsLayout(lofree('100', 'ansi'))) },
   { id: 'lofree-flow-lite2-100-jis', label: 'Lofree Flow Lite2 100 JIS', createLayout: made(() => rowsLayout(lofree('100', 'jis'))) },
-  { id: 'jiffy75-lp', label: 'Jiffy75 LP', createLayout: made(createJiffyLayout) },
+  { id: 'jiffy75-lp', label: 'Jiffy75 LP', createLayout: made(() => rowsLayout(jiffy75)) },
   { id: 'cornix-lp', label: 'Cornix LP', createLayout: made(createCornixLayout) },
 ] as const

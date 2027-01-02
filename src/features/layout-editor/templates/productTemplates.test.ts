@@ -18,7 +18,7 @@ const products = [
   ['hhkb-ansi', 60, 15, 5], ['hhkb-jis', 69, 15, 5],
   ['lofree-flow-lite2-84-ansi', 84, 16, 6], ['lofree-flow-lite2-84-jis', 89, 16, 6],
   ['lofree-flow-lite2-100-ansi', 100, 19, 6], ['lofree-flow-lite2-100-jis', 105, 19, 6],
-  ['jiffy75-lp', 75, 17.75, 5.25], ['cornix-lp', 48, 18.5, 4.856412],
+  ['jiffy75-lp', 75, 19.5, 5.25], ['cornix-lp', 48, 18.5, 4.856412],
 ] as const
 const cases = KEY_PITCHES.flatMap(pitch => products.map(product => [product[0], pitch, ...product.slice(1)] as [string, typeof pitch, number, number, number]))
 
@@ -44,7 +44,7 @@ describe('product templates', () => {
     expect(bounds.maxX).toBeCloseTo(width * scale, 5)
     expect(bounds.maxY).toBeCloseTo(height * scale, 5)
     const defaults = createDefaultLayout({ name: '' }), grid = { '1u': .25, '17mm': .2231, '16mm': .21 }[pitch]
-    expect([layout.metadata, layout.appearance, layout.groups]).toEqual([defaults.metadata, defaults.appearance, []])
+    expect([layout.metadata, layout.appearance, layout.groups, layout.tags]).toEqual([defaults.metadata, defaults.appearance, [], []])
     expect(layout.editor).toEqual({ ...defaults.editor, gridSpacing: { x: grid, y: grid } })
     expect(layout).not.toHaveProperty('templateId')
     layout.keys.forEach((key, index) => {
@@ -104,16 +104,15 @@ describe('product templates', () => {
       expect(Math.abs(center(key).y - centers[index][1])).toBeLessThan(.001)
     })
   })
-  it('tags the halves of Jiffy75 LP, and nothing else', () => {
-    const { keys, tags } = templateLayout('jiffy75-lp')
-    expect(tags.map(tag => tag.name)).toEqual(['Left', 'Right'])
-    expect(tags.map(tag => keys.filter(key => key.tagIds.includes(tag.id)).length)).toEqual([35, 40])
-    for (const [id] of products) if (id !== 'jiffy75-lp') expect([id, templateLayout(id).tags]).toEqual([id, []])
-  })
   it('puts the legends where the products have them', () => {
     expect(labels('hhkb-ansi', 4)).toBe('Alt ◇  ◇ Alt')
     expect(labels('hhkb-jis', 4)).toBe('Fn 半角/\n全角 ◇ Alt 無変換  変換 かな Alt Fn ← ↓ →')
-    expect(labels('lofree-flow-lite2-84-jis', 1)).toBe('半角/\n全角 1 2 3 4 5 6 7 8 9 0 - ^ ¥ Backspace Home')
+    expect(labels('lofree-flow-lite2-84-jis', 1)).toBe('半角/\n全角 1 2 3 4 5 6 7 8 9 0 - ^ ¥ ← Home')
+    expect(labels('lofree-flow-lite2-84-ansi', 1)).toBe('~ 1 2 3 4 5 6 7 8 9 0 - = ← Home')
+    expect(labels('lofree-flow-lite2-100-ansi', 1)).toBe('~ 1 2 3 4 5 6 7 8 9 0 - = ← Num / * -')
+    expect(labels('lofree-flow-lite2-100-jis', 1)).toBe('半角/\n全角 1 2 3 4 5 6 7 8 9 0 - ^ ¥ ← Num / * -')
+    expect(labels('hhkb-jis', 0)).toBe('Esc 1 2 3 4 5 6 7 8 9 0 - ^ ¥ BS')
+    expect(labels('jiffy75-lp', 0)).toBe('Esc ~ 1 2 3 4 5 6 7 8 9 0 - = Delete Home')
     expect(labels('lofree-flow-lite2-84-ansi', 5)).toBe('Ctrl Win Alt  Alt Fn Ctrl ← ↓ →')
     expect(labels('lofree-flow-lite2-100-ansi', 4)).toBe('Shift Z X C V B N M , . / Shift ↑ 1 2 3 Enter')
     expect(labels('lofree-flow-lite2-100-jis', 4)).toBe('Shift Z X C V B N M , . / \\ Shift ↑ 1 2 3 Enter')
