@@ -174,17 +174,15 @@ export function PartShadows({ scene, cases, namespace }: { scene: DeskScene; cas
   </g>
 }
 
-/** Over the knobs: metal, brighter at the upper left, in the light that the keys are in. Balls are darker all around the lower right. */
+/** Over the knobs: metal, brighter at the upper left, in the light that the keys are in. A ball has its own light and shade. */
 export function PartSurface({ parts, namespace }: { parts: LayoutVisualModel['parts']; namespace: string }) {
-  const shown = parts.filter(part => part.shape === 'round')
+  const shown = parts.filter(part => part.shape === 'round' && part.kind === 'encoder')
   if (!shown.length) return null
-  const shine = namespace + '-desk-part-shine', ball = namespace + '-desk-ball-shade'
+  const shine = namespace + '-desk-part-shine'
   return <g data-layer="part-surface">
     <defs><linearGradient id={shine} x1={.15} y1={.1} x2={.85} y2={.9}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.5} />
-      <stop offset={.5} stopColor="#FFFFFF" stopOpacity={0} /><stop offset={.5} stopColor="#000000" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.24} /></linearGradient>
-      {shown.some(part => part.kind === 'trackball') && <radialGradient id={ball} cx={.36} cy={.34} r={.72}><stop offset={0} stopColor="#FFFFFF" stopOpacity={.35} />
-        <stop offset={.45} stopColor="#FFFFFF" stopOpacity={0} /><stop offset={.45} stopColor="#000000" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.42} /></radialGradient>}</defs>
-    {shown.map(part => <circle key={part.id} cx={at(part.center.x)} cy={at(part.center.y)} r={at(part.radius)} fill={`url(#${part.kind === 'trackball' ? ball : shine})`} />)}
+      <stop offset={.5} stopColor="#FFFFFF" stopOpacity={0} /><stop offset={.5} stopColor="#000000" stopOpacity={0} /><stop offset={1} stopColor="#000000" stopOpacity={.24} /></linearGradient></defs>
+    {shown.map(part => part.shape === 'round' && <circle key={part.id} cx={at(part.center.x)} cy={at(part.center.y)} r={at(part.radius)} fill={`url(#${shine})`} />)}
   </g>
 }
 

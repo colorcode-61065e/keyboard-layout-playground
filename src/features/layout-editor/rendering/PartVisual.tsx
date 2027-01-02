@@ -1,13 +1,69 @@
-import type { PartVisualModel, PlatePartVisual, RoundPartVisual } from '../../../core/rendering/types'
+import type { BallLook, PartVisualModel, PlatePartVisual, RoundPartVisual } from '../../../core/rendering/types'
 import { LITERAL_TEXT } from './literalText'
+import { resourceId } from './resourceId'
+import type { BallResource } from './resourceId'
 
 /** What is drawn of a part in one layer. */
-export function PartVisual({ visual }: { visual: PartVisualModel }) {
-  return visual.shape === 'round' ? <RoundPart visual={visual} /> : <PlatePart visual={visual} />
+export function PartVisual({ visual, resourceNamespace }: { visual: PartVisualModel; resourceNamespace: string }) {
+  return visual.shape === 'round' ? <RoundPart visual={visual} resourceNamespace={resourceNamespace} /> : <PlatePart visual={visual} />
+}
+
+/** The color, as opaque as `slope` times one channel of the noise less `cut`. */
+const flakes = (color: string, channel: 'green' | 'blue', slope: number, cut: number) =>
+  [1, 3, 5].map(i => `0 0 0 0 ${Math.round(parseInt(color.slice(i, i + 2), 16) / 255 * 1e4) / 1e4}`).join(' ')
+  + (channel === 'green' ? ` 0 ${slope} 0 0 ${-cut}` : ` 0 0 ${slope} 0 ${-cut}`)
+
+/** The noise runs along the axes, which shows as a weave: it is turned, and what it is laid on is turned back. */
+const NOISE_TURN = 30
+
+/**
+ * Around the origin, which is the middle of the ball: a browser computes the noise in these coordinates, so the same ball
+ * has the same grain wherever it lies. The light does not turn with the part. Nothing reaches out of the circle, so there is no clip.
+ */
+function Ball({ look, radius, id }: { look: BallLook; radius: number; id: (role: BallResource) => string }) {
+  const { body, grain, highlight, core, rim, edgeWidth } = look
+  const url = (role: BallResource) => `url(#${id(role)})`
+  const filter = { filterUnits: 'userSpaceOnUse', x: -radius, y: -radius, width: 2 * radius, height: 2 * radius, colorInterpolationFilters: 'sRGB' } as const
+  const fade = (stops: BallLook['grain']['stops']) => stops.map(stop => <stop key={stop.offset} offset={stop.offset} stopColor="#FFFFFF" stopOpacity={stop.opacity} />)
+  const dark = grain.dark.strength > 0
+  return <>
+    <defs>
+      <radialGradient id={id('ball-body')} gradientUnits="userSpaceOnUse" cx={body.center.x} cy={body.center.y} r={body.radius}>
+        {body.stops.map(stop => <stop key={stop.offset} offset={stop.offset} stopColor={stop.color} />)}</radialGradient>
+      <radialGradient id={id('ball-grain')} gradientUnits="userSpaceOnUse" cx={grain.center.x} cy={grain.center.y} r={grain.radius} gradientTransform={`rotate(${-NOISE_TURN})`}>{fade(grain.stops)}</radialGradient>
+      <filter id={id('ball-flakes')} {...filter}>
+        <feTurbulence type="fractalNoise" baseFrequency={grain.frequency} numOctaves={1} seed={grain.seed} result="noise" />
+        {dark && <><feColorMatrix in="noise" type="matrix" values={flakes(grain.dark.color, 'blue', 9 * grain.dark.strength, 5 * grain.dark.strength)} />
+          <feComposite in2="SourceGraphic" operator="in" result="dark" /></>}
+        <feColorMatrix in="noise" type="matrix" values={flakes(grain.light, 'green', 9, 5)} />
+        <feComposite in2="SourceGraphic" operator="in" result="light" />
+        {dark && <feMerge><feMergeNode in="dark" /><feMergeNode in="light" /></feMerge>}
+      </filter>
+      <radialGradient id={id('ball-highlight')} gradientUnits="userSpaceOnUse" cx={0} cy={0} r={highlight.radius}
+        gradientTransform={`rotate(${-NOISE_TURN}) translate(${highlight.center.x} ${highlight.center.y}) rotate(45) scale(${highlight.squash} 1)`}>{fade(highlight.stops)}</radialGradient>
+      {/* Where the gradient and the noise together reach over 1, it is white. */}
+      <filter id={id('ball-sparkle')} {...filter}>
+        <feTurbulence type="fractalNoise" baseFrequency={highlight.frequency} numOctaves={1} seed={highlight.seed} />
+        <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.2 0 0 0 -0.6" result="noise" />
+        <feComposite in="SourceAlpha" in2="noise" operator="arithmetic" k1={0} k2={1} k3={highlight.amount} k4={-highlight.amount} />
+        <feComponentTransfer result="shape"><feFuncA type="linear" slope={highlight.contrast} intercept={0} /></feComponentTransfer>
+        <feFlood floodColor="#FFFFFF" /><feComposite in2="shape" operator="in" />
+      </filter>
+      <linearGradient id={id('ball-rim')} gradientUnits="userSpaceOnUse" x1={rim.from.x} y1={rim.from.y} x2={rim.to.x} y2={rim.to.y}>{fade(rim.stops)}</linearGradient>
+    </defs>
+    <circle data-part-ball="" r={radius - edgeWidth / 2} fill={url('ball-body')} />
+    <g data-part-grain="" transform={`rotate(${NOISE_TURN})`}>
+      <circle r={radius - edgeWidth / 2} fill={url('ball-grain')} filter={url('ball-flakes')} />
+      <circle r={radius - edgeWidth / 2} fill={url('ball-highlight')} filter={url('ball-sparkle')} opacity={highlight.opacity} />
+    </g>
+    <ellipse data-part-highlight="" rx={core.toLight} ry={core.across} transform={`translate(${core.center.x} ${core.center.y}) rotate(45)`} fill="#FFFFFF" opacity={core.opacity} />
+    <circle r={rim.radius} fill="none" stroke={url('ball-rim')} strokeWidth={rim.width} />
+    <circle r={radius - edgeWidth / 2} fill="none" stroke={look.edgeColor} strokeWidth={edgeWidth} />
+  </>
 }
 
 /** Strokes of the drawn knob lie inside its radius, so that it measures what its diameter says. That of an outline runs on it. */
-function RoundPart({ visual }: { visual: RoundPartVisual }) {
+function RoundPart({ visual, resourceNamespace }: { visual: RoundPartVisual; resourceNamespace: string }) {
   const { look, radius, center } = visual
   const at = { cx: center.x, cy: center.y }
   if (look.kind === 'outline') return <g data-part-id={visual.id}>
@@ -15,9 +71,8 @@ function RoundPart({ visual }: { visual: RoundPartVisual }) {
     <path data-part-center="" d={`M${center.x - look.markHalf} ${center.y}H${center.x + look.markHalf}M${center.x} ${center.y - look.markHalf}V${center.y + look.markHalf}`}
       fill="none" stroke={look.color} strokeWidth={look.width} />
   </g>
-  if (look.kind === 'ball') return <g data-part-id={visual.id}>
-    <circle data-part-ball="" {...at} r={radius - look.edgeWidth / 2} fill={look.color} stroke={look.edgeColor} strokeWidth={look.edgeWidth} />
-    {[look.lit, look.gloss].map((spot, index) => <circle key={index} cx={spot.center.x} cy={spot.center.y} r={spot.radius} fill={spot.color} />)}
+  if (look.kind === 'ball') return <g data-part-id={visual.id} transform={`translate(${center.x} ${center.y})`}>
+    <Ball look={look} radius={radius} id={role => resourceId(resourceNamespace, visual.id, role)} />
   </g>
   return <g data-part-id={visual.id}>
     <circle {...at} r={radius - look.edgeWidth / 2} fill={look.sideColor} stroke={look.edgeColor} strokeWidth={look.edgeWidth} />

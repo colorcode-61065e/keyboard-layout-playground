@@ -28,7 +28,7 @@ export function LayoutArtwork({ visual, resourceNamespace, onCases, belowPlates,
 }) {
   const parts = (layer: PartLayer) => {
     const shown = visual.parts.filter(part => part.layer === layer)
-    return shown.length > 0 && <g data-layer={'parts-' + layer}>{shown.map(part => <PartVisual key={part.id} visual={part} />)}</g>
+    return shown.length > 0 && <g data-layer={'parts-' + layer}>{shown.map(part => <PartVisual key={part.id} visual={part} resourceNamespace={resourceNamespace} />)}</g>
   }
   return <g>
     <SvgDefs visual={visual} resourceNamespace={resourceNamespace} />

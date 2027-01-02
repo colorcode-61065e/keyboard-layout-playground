@@ -4,11 +4,11 @@ import type { Board, Encoder, LayoutPart, Trackball } from '../model/layout'
 import { ENCODER_DEFAULTS, TRACKBALL_DEFAULTS } from '../model/defaults'
 import { trackballHasBase } from '../model/partSizes'
 import { mmToU } from '../units/measurement'
-import { contrastRatio, mixColor, resolveRenderColor } from './color'
+import { contrastRatio, mixColor, relativeLuminance, resolveRenderColor } from './color'
 import { centralBaselineShift } from './textBaseline'
 import { estimateTextWidthEm } from './textWidth'
 import { DEFAULT_LEGEND_FONT } from './tokens'
-import type { PartVisualModel, PlatePartVisual, RoundPartVisual } from './types'
+import type { BallLook, PartVisualModel, PlatePartVisual, RoundPartVisual } from './types'
 
 /** In u, except where it is a share of the radius. */
 const KNOB_TOKENS = Object.freeze({
@@ -22,14 +22,41 @@ const KNOB_TOKENS = Object.freeze({
 })
 /** For a print: wide enough for two pixels at 300 dpi. */
 const OUTLINE_TOKENS = Object.freeze({ width: mmToU(.2), markHalf: mmToU(1.5) })
-/** Places and radii are shares of the radius. */
+/** Places, radii and widths are shares of the radius, except the width of the edge. */
 const BALL_TOKENS = Object.freeze({
-  shade: .12,
   edgeDarken: .45,
   edgeWidth: .025,
-  lit: { at: -.07, radius: .86 },
-  gloss: { at: -.36, radius: .17, lighten: .85 },
+  body: { x: -.3, y: -.32, radius: 1.42, lighten: .32, darken: .5, deepen: .72, middle: .38, dark: .78 },
+  grain: { x: -.25, y: -.28, radius: 1.15, stops: [{ offset: 0, opacity: .9 }, { offset: .6, opacity: .45 }, { offset: 1, opacity: .12 }],
+    frequency: 86, seed: 21, lighten: .78, darken: .5, darkFrom: .45, darkFull: .8 },
+  highlight: { at: -.37, radius: .62, squash: .58,
+    stops: [{ offset: 0, opacity: 1 }, { offset: .22, opacity: .95 }, { offset: .55, opacity: .5 }, { offset: 1, opacity: 0 }],
+    frequency: 75, seed: 7, opacity: .92, contrast: 9 },
+  core: { at: -.39, toLight: .05, across: .105, opacity: .95 },
+  rim: { width: .045, from: -.75, to: .1, stops: [{ offset: 0, opacity: .65 }, { offset: .45, opacity: .25 }, { offset: 1, opacity: 0 }] },
+  /** From the smaller to the larger radius the grain of the highlight grows to its full amount: a small one would be all grain. */
+  fullGrain: { from: mmToU(5), to: mmToU(9.5), least: .5 },
 })
+const share = (value: number, from: number, to: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
+
+function ballLook(color: string, radius: number, edgeWidth: number): BallLook {
+  const { edgeDarken, body, grain, highlight, core, rim, fullGrain } = BALL_TOKENS
+  const at = (x: number, y = x) => ({ x: x * radius, y: y * radius })
+  // Only the grain of a light ball needs dark flakes: light ones do not show on it.
+  const lightness = relativeLuminance(color)
+  const amount = fullGrain.least + (1 - fullGrain.least) * share(radius, fullGrain.from, fullGrain.to)
+  const width = rim.width * radius
+  return { kind: 'ball', edgeColor: mixColor(color, '#000000', edgeDarken), edgeWidth,
+    body: { center: at(body.x, body.y), radius: body.radius * radius, stops: [{ offset: 0, color: mixColor(color, '#FFFFFF', body.lighten) }, { offset: body.middle, color },
+      { offset: body.dark, color: mixColor(color, '#000000', body.darken) }, { offset: 1, color: mixColor(color, '#000000', body.deepen) }] },
+    grain: { center: at(grain.x, grain.y), radius: grain.radius * radius, stops: grain.stops, frequency: grain.frequency, seed: grain.seed,
+      light: mixColor(color, '#FFFFFF', grain.lighten), dark: { color: mixColor(color, '#000000', grain.darken), strength: share(lightness, grain.darkFrom, grain.darkFull) } },
+    highlight: { center: at(highlight.at), radius: highlight.radius * radius, squash: highlight.squash, stops: highlight.stops,
+      frequency: highlight.frequency, seed: highlight.seed, amount, contrast: highlight.contrast * amount, opacity: highlight.opacity },
+    core: { center: at(core.at), toLight: core.toLight * radius, across: core.across * radius, opacity: core.opacity },
+    // Right inside the edge, which would cover it.
+    rim: { radius: radius - edgeWidth - width / 2, width, from: at(rim.from), to: at(rim.to), stops: rim.stops } }
+}
 /**
  * Neither has a colour of its own to set. The base is the grey of a metal plate: darker than the keys and the cases
  * that take their colour from them, lighter than a dark background, and not as light as the ball. The board is the
@@ -56,11 +83,7 @@ function roundVisual(part: Encoder | Trackball, style: Style, backdrop: string):
   // Thinner on a very small knob, which would be all edge otherwise.
   const thin = (value: number) => Math.min(value, radius / 5)
   if (part.kind === 'trackball') {
-    const { shade, edgeDarken, edgeWidth, lit, gloss } = BALL_TOKENS, color = resolveRenderColor(part.color, TRACKBALL_DEFAULTS.color).value
-    // The light does not turn with the part.
-    const spot = (at: number, share: number, fill: string) => ({ center: { x: center.x + at * radius, y: center.y + at * radius }, radius: share * radius, color: fill })
-    return { ...common, look: { kind: 'ball', color: mixColor(color, '#000000', shade), edgeColor: mixColor(color, '#000000', edgeDarken), edgeWidth: thin(edgeWidth),
-      lit: spot(lit.at, lit.radius, color), gloss: spot(gloss.at, gloss.radius, mixColor(color, '#FFFFFF', gloss.lighten)) } }
+    return { ...common, look: ballLook(resolveRenderColor(part.color, TRACKBALL_DEFAULTS.color).value, radius, thin(BALL_TOKENS.edgeWidth)) }
   }
   const { top, sideDarken, edgeDarken, edgeWidth, rimLighten, rimWidth } = KNOB_TOKENS
   const color = resolveRenderColor(part.color, ENCODER_DEFAULTS.color).value

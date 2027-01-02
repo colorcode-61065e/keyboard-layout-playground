@@ -142,7 +142,7 @@ describe('preparing the artwork of a print', () => {
     expect(settings.partStyle).toBe('outline')
     const [part] = computeLayoutVisual(layout, { partStyle: settings.partStyle }).parts
     const host = document.createElement('div')
-    host.innerHTML = renderToStaticMarkup(createElement('svg', null, createElement(PartVisual, { visual: part })))
+    host.innerHTML = renderToStaticMarkup(createElement('svg', null, createElement(PartVisual, { visual: part , resourceNamespace: "test" })))
     const circles = [...host.querySelectorAll('circle')]
     expect(circles.map(circle => [Number(circle.getAttribute('r')) * 2 * 19.05, circle.getAttribute('fill')])).toEqual([[expect.closeTo(15, 9), 'none']])
     expect([circles[0].getAttribute('cx'), circles[0].getAttribute('cy')]).toEqual(['2.5', '1.5'])
@@ -157,7 +157,7 @@ describe('preparing the artwork of a print', () => {
     const { partStyle, showBoards } = generateSvg.mock.calls[0][1]
     const visuals = computeLayoutVisual(layout, { partStyle, showBoards }).parts
     const host = document.createElement('div')
-    host.innerHTML = renderToStaticMarkup(createElement('svg', null, visuals.map((visual, index) => createElement(PartVisual, { key: index, visual }))))
+    host.innerHTML = renderToStaticMarkup(createElement('svg', null, visuals.map((visual, index) => createElement(PartVisual, { key: index, visual, resourceNamespace: "test" }))))
     const mm = (element: Element, name: string) => Number(element.getAttribute(name)) * 19.05
     expect([...host.querySelectorAll('circle')].map(circle => mm(circle, 'r') * 2)).toEqual([expect.closeTo(34, 9)])
     expect([...host.querySelectorAll('[data-part-plate]')].map(plate => [mm(plate, 'width'), mm(plate, 'height'), plate.getAttribute('fill')]))
