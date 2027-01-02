@@ -28,12 +28,21 @@ const outlines = (layout: KeyboardLayout, selection = AUTO) => caseShapes(layout
   .map(shapes => computeRoundedOutlines(shapes, CASE_TOKENS.reach, [CASE_TOKENS.bezel])[0])
 
 describe('which keys share a case', () => {
-  it('takes every template for one keyboard, and a split one for two', () => {
-    expect(TEMPLATES_AT_PITCHES).toHaveLength(24)
+  it('takes every template for one keyboard, and one with its halves apart for two', () => {
+    expect(TEMPLATES_AT_PITCHES).toHaveLength(48)
     for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
-      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, id === 'split-65' ? 2 : 1])
+      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, id === 'split-65' || id === 'cornix-lp' ? 2 : 1])
     }
     expect(groupNearKeys([key(0, 0)])).toEqual([[0]])
+  })
+  it.each(['1u', '17mm', '16mm'] as const)('tells the near halves of Jiffy75 LP at %s apart by their tags', pitch => {
+    const layout = template('jiffy75-lp', pitch), tagIds = layout.tags.map(tag => tag.id)
+    const [left, right, ...others] = computeCaseVisuals(layout, { range: 'tags', tagIds }, '#888888')
+    expect(others).toEqual([])
+    expect(left.bounds.minX).toBeLessThan(right.bounds.minX)
+    expect(left.bounds.maxX).toBeLessThan(right.bounds.maxX)
+    // Each is the outline of its own keys, not one hull around keys that are apart.
+    for (const tagId of tagIds) expect(groupNearKeys(layout.keys.filter(key => key.tagIds.includes(tagId)))).toHaveLength(1)
   })
   it.each([0, 30])('parts keys above the limit and not at it, turned by %i degrees', rotation => {
     const angle = rotation * Math.PI / 180

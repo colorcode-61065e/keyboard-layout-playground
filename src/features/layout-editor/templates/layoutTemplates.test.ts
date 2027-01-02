@@ -12,7 +12,7 @@ import { importKle } from '../../../core/io/kle/import'
 import type { Key } from '../../../core/model/layout'
 import { revalidateTomlRunHints } from '../../../core/io/toml/runHints'
 import { KEY_PITCH_SCALE } from '../palette/keyPitch'
-import { LAYOUT_TEMPLATES } from './layoutTemplates'
+import { LAYOUT_TEMPLATES, TEMPLATE_SECTIONS } from './layoutTemplates'
 import { templateLayout, TEMPLATES_AT_PITCHES } from './templateFixture'
 
 const expected = [
@@ -23,11 +23,16 @@ const expected = [
   ['ansi-full', 104, 24, 6],
 ] as const
 
+/** They have 半角/全角 on two lines, which KLE cannot say. */
+const MULTILINE = ['iso-jp-full', 'hhkb-jis', 'lofree-flow-lite2-84-jis', 'lofree-flow-lite2-100-jis']
+
 const numericIds = (ids: readonly string[]) => ids.map(id => Number(id.slice(4))).sort((a, b) => a - b)
 
 describe('Formal Layout Template factories', () => {
-  it('registers eight UI-only IDs in order', () => {
-    expect(LAYOUT_TEMPLATES.map(template => template.id)).toEqual([...expected.map(row => row[0]), 'iso-jp-full', 'split-65', 'ortho-65'])
+  it('registers the UI-only IDs in order, the generic ones first', () => {
+    expect(LAYOUT_TEMPLATES.map(template => template.id)).toEqual([...expected.map(row => row[0]), 'iso-jp-full', 'split-65', 'ortho-65',
+      'hhkb-ansi', 'hhkb-jis', 'lofree-flow-lite2-84-ansi', 'lofree-flow-lite2-84-jis', 'lofree-flow-lite2-100-ansi', 'lofree-flow-lite2-100-jis', 'jiffy75-lp', 'cornix-lp'])
+    expect(TEMPLATE_SECTIONS.map(section => [section.id, section.templates.length])).toEqual([['generic', 8], ['products', 8]])
   })
   it.each(expected)('%s creates independent, valid %i-key ANSI geometry', (id, count, width, height) => {
     const layout = templateLayout(id)
@@ -216,12 +221,14 @@ describe('Formal Layout Template factories', () => {
       return [id, (exported.text.match(/^\[\[run\]\]$/gm) ?? []).length,
         (exported.text.match(/^\[\[key\]\]$/gm) ?? []).length]
     })
-    const eight = [
+    const each = [
       ['ansi-60', 5, 0], ['ansi-65', 7, 0], ['ansi-75', 11, 0],
       ['ansi-tkl', 12, 2], ['ansi-full', 16, 4], ['iso-jp-full', 16, 8],
       ['split-65', 14, 0], ['ortho-65', 5, 0],
+      ['hhkb-ansi', 5, 0], ['hhkb-jis', 6, 2], ['lofree-flow-lite2-84-ansi', 6, 0], ['lofree-flow-lite2-84-jis', 6, 3],
+      ['lofree-flow-lite2-100-ansi', 6, 0], ['lofree-flow-lite2-100-jis', 8, 0], ['jiffy75-lp', 10, 4], ['cornix-lp', 12, 6],
     ]
-    expect(coverage).toEqual([...eight, ...eight, ...eight])
+    expect(coverage).toEqual([...each, ...each, ...each])
   })
   it.each(['split-65', 'ortho-65'])('%s at 17mm: comes back from KLE JSON and TOML with every key in place, as large as the 17mm key of the list', id => {
     const layout = templateLayout(id, '17mm')
@@ -246,7 +253,7 @@ describe('Formal Layout Template factories', () => {
   it('keeps KLE export viable for reordered fixtures other than the deliberately multiline ISO legends', () => {
     for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
       const result = exportKle(createLayout())
-      if (id === 'iso-jp-full') {
+      if (MULTILINE.includes(id)) {
         expect(result.ok).toBe(false)
         expect(result.issues.some(issue => issue.code === 'kle.export.legend_newline_unrepresentable')).toBe(true)
       } else expect(result.ok, `${id} ${pitch}`).toBe(true)

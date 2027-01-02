@@ -1,10 +1,11 @@
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
-import { KEY_PITCH_SCALE, keyKindAtPitch, scaleToPitch } from '../palette/keyPitch'
+import { KEY_PITCH_SCALE } from '../palette/keyPitch'
 import type { KeyPitch } from '../palette/keyPitch'
 import { KEY_PALETTE_PRESETS } from '../palette/presets'
-import { straightRuns } from './straightRuns'
+import { PRODUCT_TEMPLATES } from './productTemplates'
 import type { RunBlock } from './straightRuns'
+import { atPitch, withRunBlocks, withStraightRuns } from './templateParts'
 
 export interface LayoutTemplate {
   readonly id: string
@@ -15,37 +16,6 @@ export interface LayoutTemplate {
 
 type KeySpec = string | readonly [label: string, width: number]
 const wide = (label: string, width: number): KeySpec => [label, width]
-
-/** Put lossless Run candidates before unavoidable standalone keys, as TOML v1 imports all Runs first. */
-function withRunBlocks(layout: KeyboardLayout, blocks: readonly RunBlock[]): KeyboardLayout {
-  const hinted = new Set(blocks.flatMap(block => block.keys.map(key => key.id)))
-  layout.keys = [...blocks.flatMap(block => block.keys), ...layout.keys.filter(key => !hinted.has(key.id))]
-  layout.tomlRunHints = blocks.map((block, sourceOrder) => ({
-    keyIds: block.keys.map(key => key.id), direction: block.direction, sourceOrder,
-  }))
-  return layout
-}
-
-function withStraightRuns(layout: KeyboardLayout): KeyboardLayout {
-  return withRunBlocks(layout, straightRuns(layout.keys))
-}
-
-/** Brings a layout made at the 1u pitch to another one: every key, its wide and ISO shapes included, and the grid. */
-function atPitch(layout: KeyboardLayout, pitch: KeyPitch): KeyboardLayout {
-  if (pitch === '1u') return layout
-  const scaled = (value: number) => scaleToPitch(value, pitch)
-  const spacing = scaled(.25)
-  layout.editor.gridSpacing = { x: spacing, y: spacing }
-  layout.keys = layout.keys.map(({ id, position, shape: { primary, secondary, stepped }, legend }) => ({
-    ...createDefaultKey({ id, position: { x: scaled(position.x), y: scaled(position.y) },
-      primary: { width: scaled(primary.width), height: scaled(primary.height) },
-      ...(secondary ? { secondary: { offsetX: scaled(secondary.offsetX), offsetY: scaled(secondary.offsetY),
-        width: scaled(secondary.width), height: scaled(secondary.height) } } : {}),
-      stepped, ...keyKindAtPitch(pitch) }),
-    legend,
-  }))
-  return layout
-}
 
 /** One consistent ANSI reference per size, not a claim that these categories have one canonical arrangement. */
 function createAnsiLayout(size: '60' | '65' | '75' | 'tkl' | 'full'): KeyboardLayout {
@@ -215,8 +185,7 @@ function createFullIsoJpLayout(pitch: KeyPitch): KeyboardLayout {
 const ansi = (size: Parameters<typeof createAnsiLayout>[0]) => (pitch: KeyPitch) => withStraightRuns(atPitch(createAnsiLayout(size), pitch))
 const matrix = (kind: Parameters<typeof createMatrixLayout>[0]) => (pitch: KeyPitch) => createMatrixLayout(kind, KEY_PITCH_SCALE[pitch])
 
-/** Each is made at any pitch. */
-export const LAYOUT_TEMPLATES: readonly LayoutTemplate[] = [
+const GENERIC_TEMPLATES: readonly LayoutTemplate[] = [
   { id: 'ansi-60', label: '60% ANSI', createLayout: ansi('60') },
   { id: 'ansi-65', label: '65% ANSI', createLayout: ansi('65') },
   { id: 'ansi-75', label: '75% ANSI', createLayout: ansi('75') },
@@ -226,3 +195,12 @@ export const LAYOUT_TEMPLATES: readonly LayoutTemplate[] = [
   { id: 'split-65', label: '65% Split column-staggered', createLayout: matrix('split') },
   { id: 'ortho-65', label: '65% Ortholinear', createLayout: matrix('ortho') },
 ]
+
+/** In the order of the dialog, each under its own heading. */
+export const TEMPLATE_SECTIONS: readonly { readonly id: 'generic' | 'products'; readonly templates: readonly LayoutTemplate[] }[] = [
+  { id: 'generic', templates: GENERIC_TEMPLATES },
+  { id: 'products', templates: PRODUCT_TEMPLATES },
+]
+
+/** Each is made at any pitch. */
+export const LAYOUT_TEMPLATES: readonly LayoutTemplate[] = TEMPLATE_SECTIONS.flatMap(section => section.templates)

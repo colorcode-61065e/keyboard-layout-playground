@@ -7,6 +7,9 @@
 .layout-template-pitch .choice-options { flex-wrap: nowrap; }
 .layout-template-pitch .choice-group-segment .choice { flex: 1 1 0; }
 .layout-template-pitch .choice-name { font-family: var(--ij-font-mono); }
+.layout-template-section + .layout-template-section { margin-top: 24px; }
+.layout-template-section h3 { margin: 6px 0 8px; font-size: 14px; font-weight: 500; }
+.layout-template-section > p { margin: 0 0 12px; color: var(--ij-color-text-muted); font-size: 14px; }
 .layout-template-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .layout-template-card { display: grid; grid-template-rows: auto 90px; min-width: 0; padding: 12px; gap: 8px; border: 1px solid var(--ij-color-border); border-radius: var(--ij-radius-panel); background: var(--ij-color-surface); cursor: pointer; }
 @media (hover: hover) { .layout-template-card:hover:not(:has(input:checked)) { border-color: var(--ij-color-border-strong); } }

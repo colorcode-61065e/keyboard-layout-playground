@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { DialogHeader } from '../io/DialogHeader'
@@ -10,10 +10,11 @@ import type { KeyboardLayout } from '../../../core/model/layout'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { useDrawnTextPixels } from '../rendering/useDrawnTextPixels'
 import { KEY_PITCHES, type KeyPitch } from '../palette/keyPitch'
-import { LAYOUT_TEMPLATES } from './layoutTemplates'
+import { LAYOUT_TEMPLATES, TEMPLATE_SECTIONS } from './layoutTemplates'
 import './templates.css'
 
-function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLayout; namespace: string; legendFont?: LegendFontRenderSpec }) {
+/** Drawing one takes a while: choosing a card must not draw them all again. */
+const TemplatePreview = memo(function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLayout; namespace: string; legendFont?: LegendFontRenderSpec }) {
   const visual = useMemo(() => computeLayoutVisual(layout, { legendFont }), [layout, legendFont])
   const bounds = useMemo(() => computeSelectionBounds(layout.keys)!, [layout])
   const padding = .4
@@ -23,7 +24,7 @@ function TemplatePreview({ layout, namespace, legendFont }: { layout: KeyboardLa
     viewBox={`${bounds.minX - padding} ${bounds.minY - padding} ${width} ${height}`}>
     <LayoutArtwork visual={visual} resourceNamespace={namespace} textPixels={textPixels} />
   </svg>
-}
+})
 
 export function TemplateDialog({ isCurrent, replace, close, back, legendFont }: {
   isCurrent: () => boolean
@@ -41,7 +42,8 @@ export function TemplateDialog({ isCurrent, replace, close, back, legendFont }: 
   const applied = useRef(false)
   const [pitch, setPitch] = useState<KeyPitch>('1u')
   const [selected, setSelected] = useState<string>()
-  const previews = useMemo(() => LAYOUT_TEMPLATES.map(template => ({ template, layout: template.createLayout(pitch) })), [pitch])
+  const previews = useMemo(() => TEMPLATE_SECTIONS.map(section => ({ id: section.id,
+    cards: section.templates.map(template => ({ template, layout: template.createLayout(pitch) })) })), [pitch])
   useEffect(() => { dialog.current?.showModal(); initialFocus.current?.focus() }, [])
   const leave = (next: () => void) => { if (isCurrent()) next() }
   const cancel = () => leave(close)
@@ -78,13 +80,20 @@ export function TemplateDialog({ isCurrent, replace, close, back, legendFont }: 
         <ChoiceGroup variant="segment" label={t('document.templates.categories')} hideLabel value={pitch}
           options={KEY_PITCHES.map(value => ({ value, label: value }))} onChange={setPitch} />
       </div>
-      <div className="layout-template-cards" role="radiogroup" aria-label={t('document.templates.title')}>
-        {previews.map(({ template, layout }) => <label key={template.id} className="layout-template-card">
-          <span><input type="radio" name={id + '-template'} value={template.id} checked={selected === template.id}
-            aria-label={`${template.labelKey ? t(template.labelKey) : template.label}, ${pitch}`}
-            onChange={() => setSelected(template.id)} />{template.labelKey ? t(template.labelKey) : template.label}</span>
-          <TemplatePreview layout={layout} namespace={`${id}-${template.id}`} legendFont={legendFont} />
-        </label>)}
+      <div role="radiogroup" aria-label={t('document.templates.title')}>
+        {previews.map(section => <div key={section.id} className="layout-template-section" role="group" aria-labelledby={`${id}-${section.id}`}
+          aria-describedby={section.id === 'products' ? id + '-products-notice' : undefined}>
+          <h3 id={`${id}-${section.id}`}>{t(`document.templates.${section.id}`)}</h3>
+          {section.id === 'products' && <p id={id + '-products-notice'}>{t('document.templates.productsNotice')}</p>}
+          <div className="layout-template-cards">
+            {section.cards.map(({ template, layout }) => <label key={template.id} className="layout-template-card">
+              <span><input type="radio" name={id + '-template'} value={template.id} checked={selected === template.id}
+                aria-label={`${template.labelKey ? t(template.labelKey) : template.label}, ${pitch}`}
+                onChange={() => setSelected(template.id)} />{template.labelKey ? t(template.labelKey) : template.label}</span>
+              <TemplatePreview layout={layout} namespace={`${id}-${template.id}`} legendFont={legendFont} />
+            </label>)}
+          </div>
+        </div>)}
       </div>
     </div>
     <footer><p id={id + '-notice'} className="io-replacement-notice">{t('document.dialog.replacementNotice')}</p>
