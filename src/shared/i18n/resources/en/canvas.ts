@@ -1,7 +1,7 @@
 export const canvas = {
-  palette: { title: 'Keys to add', instruction: 'Drag a key onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel |placement', place: 'Place {{preset}}', add: 'Add key',
-    kind: { label: 'What to add', key: 'Key', set: 'Set' },
-    parts: { title: 'Parts', encoder: 'Knob', trackball: 'Trackball', board: 'Controller board' },
+  palette: { title: 'Objects to add', instruction: 'Drag an object onto the canvas, or choose one and click / tap the canvas.', placement: 'Placing {{preset}} · Esc to cancel', cancel: 'Cancel |placement', place: 'Place {{preset}}', add: 'Add object',
+    kind: { label: 'What to add', key: 'Keys', set: 'Key sets', part: 'Other parts' },
+    parts: { encoder: 'Knob', trackball: 'Trackball', board: 'Controller board' },
     sets: {
       instruction: 'Drag a set onto the canvas, or choose one and click / tap the canvas.',
       names: { blank: 'Blank', numpad: 'Numpad', alphas: 'Alphas', 'alphas-ortho': 'Alphas (ortho)', numbers: 'Numbers', 'function-row': 'Function row', 'bottom-row-625': 'Bottom row (6.25u spacebar)', 'bottom-row-7': 'Bottom row (7u spacebar)', 'modifiers-left': 'Modifiers (left)', 'modifiers-right': 'Modifiers (right)', arrows: 'Arrows', navigation: 'Navigation' },

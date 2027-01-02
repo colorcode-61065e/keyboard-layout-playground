@@ -119,7 +119,7 @@ describe('phone Playground layout', () => {
     // On a phone the Playground opens fitted to the layout, not at the stored zoom.
     expect($('.zoom-control-button')?.getAttribute('aria-label')).toMatch(/^Zoom \d+%$/)
     expect($('.zoom-control-button')?.getAttribute('aria-label')).not.toBe('Zoom 100%')
-    expect(button('Add key').getAttribute('aria-expanded')).toBe('false')
+    expect(button('Add object').getAttribute('aria-expanded')).toBe('false')
   })
 
   it('puts the fine controls toggle, an icon in its own card, beside the Resize / Rotate switch', () => {
@@ -700,7 +700,7 @@ describe('phone Playground layout', () => {
       const watcher = vi.fn()
       vi.stubGlobal('CloseWatcher', watcher)
       render()
-      const add = button('Add key')
+      const add = button('Add object')
       add.focus(); click(add)
       expect(document.activeElement).toBe(add)
       expect($('.phone-add-sheet h2')!.hasAttribute('tabindex')).toBe(false)
@@ -708,7 +708,7 @@ describe('phone Playground layout', () => {
     })
     it('has no Back in the sheets for adding a key and for details', () => {
       render(true, ['a'])
-      click(button('Add key'))
+      click(button('Add object'))
       expect($('.phone-add-sheet:not([hidden])')).not.toBeNull()
       expect($('.phone-add-sheet .back-button, .phone-detail-sheet .back-button')).toBeNull()
     })
@@ -741,13 +741,13 @@ describe('phone Playground layout', () => {
     expect($('.zoom-control-card')?.hidden).toBe(false)
   })
 
-  it('opens the Add key sheet from the button and closes it again', () => {
+  it('opens the Add object sheet from the button and closes it again', () => {
     render()
-    click(button('Add key'))
-    expect(button('Add key').getAttribute('aria-expanded')).toBe('true')
+    click(button('Add object'))
+    expect(button('Add object').getAttribute('aria-expanded')).toBe('true')
     const sheet = $('.phone-add-sheet')!
     expect(sheet.hidden).toBe(false)
-    expect(sheet.querySelector('h2')?.textContent).toBe('Add key')
+    expect(sheet.querySelector('h2')?.textContent).toBe('Add object')
     expect(sheet.querySelectorAll('.key-palette-preset').length).toBeGreaterThan(0)
     click(sheet.querySelector('.floating-sheet-actions > button')!)
     expect(sheet.hidden).toBe(true)
@@ -757,10 +757,10 @@ describe('phone Playground layout', () => {
     render()
     // jsdom tells the window it lost the focus when an element takes it from the body, which a browser does not.
     act(() => $<SVGSVGElement & HTMLElement>('.editor-viewport-svg')!.focus())
-    click(button('Add key'))
+    click(button('Add object'))
     const sheet = $('.phone-add-sheet')!
     const set = [...sheet.querySelectorAll<HTMLElement>('.key-palette-kind button, .key-palette-kind [role="radio"], .key-palette-kind input')]
-      .find(item => (item.closest('label') ?? item).textContent?.trim() === 'Set')!
+      .find(item => (item.closest('label') ?? item).textContent?.trim() === 'Key sets')!
     click(set)
     // The line with the size is for the PC.
     expect(sheet.querySelector('.key-set-settings')).not.toBeNull()

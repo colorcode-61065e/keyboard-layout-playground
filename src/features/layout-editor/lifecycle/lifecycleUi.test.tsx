@@ -53,7 +53,7 @@ function entities(view: View, disabled = false, lifecycleGroups: LifecycleGroupA
 describe('Production Editor lifecycle entrances', () => {
   it('provides Add on the canvas, Paste beside Undo and Redo, and Duplicate/Copy/Delete with a selection only', () => {
     const html = renderToStaticMarkup(<EditorViewport layout={createDefaultLayout({ name: 'Empty' })} showInspector />)
-    expect(button(html, 'Add key')).not.toContain('disabled')
+    expect(button(html, 'Add object')).not.toContain('disabled')
     // Nothing copied yet: Paste shows, unavailable.
     expect(button(html, 'Paste')).toContain('disabled=""')
     for (const name of ['Duplicate keys', 'Copy keys', 'Delete keys']) expect(html).not.toContain(name)
@@ -67,7 +67,7 @@ describe('Production Editor lifecycle entrances', () => {
     const layout = fixture()
     const html = renderToStaticMarkup(<EditorViewport layout={layout} showInspector
       initialSelection={{ selectedKeyIds: ['key-1'], activeKeyId: 'key-1' }} />)
-    for (const name of ['Add key', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
+    for (const name of ['Add object', 'Duplicate keys', 'Copy keys', 'Delete keys']) {
       const tag = button(html, name)
       expect(tag).not.toContain('disabled')
       expect(tag).toContain('data-inspector-navigation')

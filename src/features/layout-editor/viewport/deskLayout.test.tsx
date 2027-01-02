@@ -101,8 +101,8 @@ describe('PC Playground layout', () => {
       .toEqual(['Select', 'Multi-select', 'Move view', 'Zoom out', 'Zoom in', 'Fit layout'])
     expect(toolbar.querySelector('.canvas-zoom-value')?.textContent).toBe('100%')
     expect(toolbar.querySelector('.zoom-control-button')).toBeNull()
-    // Bottom right: "+ Add key".
-    expect(region.querySelector('.editor-add-key-button')?.textContent).toBe('Add key')
+    // Bottom right: "+ Add object".
+    expect(region.querySelector('.editor-add-key-button')?.textContent).toBe('Add object')
     // No key selected: the pointer icon and the existing sentence.
     expect(detail.querySelector('.editor-card-title')?.textContent).toBe('Details')
     expect(detail.querySelector('.inspector-empty-state svg')).not.toBeNull()
@@ -202,8 +202,8 @@ describe('PC Playground layout', () => {
     expect(add.getAttribute('aria-expanded')).toBe('true')
     expect(add.querySelector('path[d="M6 6l12 12M18 6 6 18"]')).not.toBeNull()
     expect(card.hidden).toBe(false)
-    expect(card.querySelector('.editor-card-title')?.textContent).toBe('Add key')
-    expect(card.querySelectorAll('.key-palette-preset')).toHaveLength(15)
+    expect(card.querySelector('.editor-card-title')?.textContent).toBe('Add object')
+    expect(card.querySelectorAll('.key-palette-preset')).toHaveLength(12)
     await click(button('Place 1.50u'))
     expect($('.phone-placement-banner')?.textContent).toContain('Place 1.50u')
     await act(async () => card.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })))
@@ -218,14 +218,14 @@ describe('PC Playground layout', () => {
       .find(item => (item.closest('label') ?? item).textContent?.trim() === name)!
     const detail = () => card().querySelector('.key-set-detail')?.textContent
     const blankPicture = () => card().querySelector('.key-set-card')!.querySelectorAll('.key-set-thumbnail rect')
-    const openSets = async () => { await mount(); await click($('.editor-add-key-button')!); await click(kind('Set')) }
+    const openSets = async () => { await mount(); await click($('.editor-add-key-button')!); await click(kind('Key sets')) }
 
     it('opens on the keys, and shows the blank set with its settings and details', async () => {
       await mount()
       await click($('.editor-add-key-button')!)
-      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(15)
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
       expect(card().querySelector('.key-set-card')).toBeNull()
-      await click(kind('Set'))
+      await click(kind('Key sets'))
       expect([...card().querySelectorAll('.key-palette-preset')].map(item => item.textContent)).toEqual(['Blank', 'Numpad', 'Alphas', 'Alphas (ortho)',
         'Numbers', 'Function row', 'Bottom row (6.25u)', 'Bottom row (7u)', 'Mods (left)', 'Mods (right)', 'Arrows', 'Navigation'])
       expect(blankPicture()).toHaveLength(25)
@@ -256,13 +256,43 @@ describe('PC Playground layout', () => {
       expect($('.phone-placement-banner')?.textContent).toContain('Placing Blank 5 × 4 (20 keys)')
       await click(button('Choose another set'))
       expect(card().querySelector('.key-set-card')?.getAttribute('aria-pressed')).toBe('true')
-      await click(kind('Key'))
+      await click(kind('Keys'))
       expect($('.phone-placement-banner')).toBeNull()
       await click($('.editor-add-key-button')!)
       await click($('.editor-add-key-button')!)
-      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(15)
-      await click(kind('Set'))
+      expect(card().querySelectorAll('.key-palette-preset')).toHaveLength(12)
+      await click(kind('Key sets'))
       expect(detail()).toContain('20 keys / 5 × 4u')
+    })
+
+    it('has the parts in a third kind, whose placement a change of kind cancels, and opens on the keys again', async () => {
+      ignoreFalseWindowBlur()
+      await mount()
+      await click($('.editor-add-key-button')!)
+      const names = () => [...card().querySelectorAll('.key-palette-preset')].map(item => item.getAttribute('aria-label'))
+      expect([...card().querySelectorAll('.key-palette-kind label')].map(item => item.textContent)).toEqual(['Keys', 'Key sets', 'Other parts'])
+      await click(kind('Other parts'))
+      expect(names()).toEqual(['Place Knob', 'Place Trackball', 'Place Controller board'])
+      expect(card().querySelector('.key-palette-help')?.textContent).toBe('Drag an object onto the canvas, or choose one and click / tap the canvas.')
+      await click(button('Place Trackball'))
+      expect($('.phone-placement-banner')?.textContent).toBe('Place TrackballCancel placement')
+      await click(kind('Keys'))
+      expect($('.phone-placement-banner')).toBeNull()
+      await click(kind('Other parts'))
+      await click($('.editor-add-key-button')!)
+      await click($('.editor-add-key-button')!)
+      expect(names()).toHaveLength(12)
+    })
+
+    it('keeps the focus on the switch through all three kinds, so that the arrow keys go on', async () => {
+      await mount()
+      await click($('.editor-add-key-button')!)
+      for (const [name, value] of [['Key sets', 'set'], ['Other parts', 'part'], ['Key sets', 'set'], ['Keys', 'key']]) {
+        // As an arrow key does: the focus first, then the choice.
+        await act(async () => { const next = kind(name); next.focus(); next.click() })
+        expect(document.activeElement).toBe(card().querySelector('.key-palette-kind input:checked'))
+        expect((document.activeElement as HTMLInputElement).value).toBe(value)
+      }
     })
   })
 
@@ -273,7 +303,7 @@ describe('PC Playground layout', () => {
       ignoreFalseWindowBlur()
       await mount()
       await click($('.editor-add-key-button')!)
-      await click([...host.querySelectorAll<HTMLElement>('.editor-add-card .key-palette-kind label')].find(item => item.textContent?.trim() === 'Set')!)
+      await click([...host.querySelectorAll<HTMLElement>('.editor-add-card .key-palette-kind label')].find(item => item.textContent?.trim() === 'Key sets')!)
     }
     const pointer = (target: EventTarget, type: string, x: number, y: number) => act(async () => {
       target.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { pointerId: 1, pointerType: 'mouse', isPrimary: true,
@@ -366,7 +396,7 @@ describe('PC Playground layout', () => {
     await mount()
     const card = $<HTMLElement>('.editor-add-card')!
     await click($('.editor-add-key-button')!)
-    await click([...card.querySelectorAll<HTMLElement>('.key-palette-kind label')].find(item => item.textContent?.trim() === 'Set')!)
+    await click([...card.querySelectorAll<HTMLElement>('.key-palette-kind label')].find(item => item.textContent?.trim() === 'Key sets')!)
     const legends = () => card.querySelector<HTMLInputElement>('.key-set-legends input')
     const detail = () => card.querySelector('.key-set-detail')?.textContent
     expect(legends()).toBeNull()
