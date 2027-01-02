@@ -125,7 +125,7 @@ const document = table({
   run: array(styleScope(table({ ...common, start: pair, direction: enumeration(['row', '-row', 'column', '-column', 'x', '-x', 'y', '-y']), pitch, rotation: number, rotation_origin: origin, keys: array(shorthand) }, ['start', 'keys']))),
   key: array(styleScope(table({ ...common, id: string, position: pair, rotation: number, kle }, ['position']))),
   encoder: array(table({ ...part, diameter: measurement, push: boolean, color: string }, ['position'])),
-  trackball: array(table({ ...part, diameter: measurement, ball_offset: ballOffset, color: string }, ['position'])),
+  trackball: array(table({ ...part, diameter: measurement, ball_offset: ballOffset, color: string, base_color: string }, ['position'])),
   board: array(table({ ...part, label: string }, ['position'])),
   kle: table({ background: string, radii: string }),
 }, ['version'])

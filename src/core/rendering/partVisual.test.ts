@@ -4,6 +4,7 @@ import type { Encoder, KeyboardLayout, LayoutPart } from '../model/layout'
 import { mmToU, uToMm } from '../units/measurement'
 import * as caseVisual from './caseVisual'
 import * as deskScene from './deskScene'
+import { mixColor } from './color'
 import { createInitialImageExportSettings, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, prepareImageExport } from './imageExport'
 import type { ImageExportSettings } from './imageExport'
 import { computePartVisuals } from './partVisual'
@@ -24,6 +25,14 @@ const inside = (x: number, y: number, bounds: { minX: number; minY: number; maxX
 const shown = { ...INITIAL_IMAGE_CASE, show: true }
 
 const computePartVisual = (...args: Parameters<typeof computePartVisuals>) => computePartVisuals(...args)[0] as RoundPartVisual
+
+it('the base has the color it is given and an edge of that color darkened; an outline has neither', () => {
+  const ball = { ...createDefaultTrackball({ id: 't', position: { x: 0, y: 0 } }), baseColor: '#C86432' }
+  const look = (part: typeof ball, style: 'drawn' | 'outline') => { const [plate] = computePartVisuals(part, style, '#FFFFFF'); return plate.shape === 'plate' ? plate.look : undefined }
+  expect(look(ball, 'drawn')).toMatchObject({ fill: '#C86432', edgeColor: mixColor('#C86432', '#000000', .35) })
+  expect(look({ ...ball, baseColor: 'no color' }, 'drawn')).toMatchObject({ fill: '#A7ABB2' })
+  expect(look(ball, 'outline')).toEqual(look({ ...ball, baseColor: '#A7ABB2' }, 'outline'))
+})
 
 describe('images with trackballs and boards', () => {
   const at = { x: 3, y: 0 }

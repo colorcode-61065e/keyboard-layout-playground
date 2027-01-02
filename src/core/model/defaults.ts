@@ -46,17 +46,20 @@ export function createDefaultEncoder(options: { readonly id: string; readonly po
     circle: { diameter }, push, color, tagIds: [] }
 }
 
-/** For TOML too, where a base that is not written is as large as the ball. */
-export const TRACKBALL_DEFAULTS = Object.freeze({ diameter: mmToU(34), color: '#E9E9EC' })
+/**
+ * For TOML too, where a base that is not written is as large as the ball. The base is the grey of a metal plate: darker
+ * than the keys and the cases that take their colour from them, lighter than a dark background, and not as light as the ball.
+ */
+export const TRACKBALL_DEFAULTS = Object.freeze({ diameter: mmToU(34), color: '#E9E9EC', baseColor: '#A7ABB2' })
 /** For TOML too, where a board has no name of its own accord. */
 export const BOARD_DEFAULTS = Object.freeze({ width: mmToU(BOARD_TYPES[0].widthMm), height: mmToU(BOARD_TYPES[0].heightMm) })
 
 interface NewPart { readonly id: string; readonly position: Point }
 
 export function createDefaultTrackball({ id, position }: NewPart): Trackball {
-  const { diameter, color } = TRACKBALL_DEFAULTS
+  const { diameter, color, baseColor } = TRACKBALL_DEFAULTS
   return { kind: 'trackball', id, position: { ...position }, rotation: 0,
-    shape: { primary: trackballBaseGuide(diameter), stepped: false }, circle: { diameter, offset: { x: 0, y: 0 } }, color, tagIds: [] }
+    shape: { primary: trackballBaseGuide(diameter), stepped: false }, circle: { diameter, offset: { x: 0, y: 0 } }, color, baseColor, tagIds: [] }
 }
 
 export function createDefaultBoard({ id, position }: NewPart): Board {

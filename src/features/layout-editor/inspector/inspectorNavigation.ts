@@ -48,7 +48,7 @@ export function inspectorSectionIssues(issues: readonly ValidationIssue[], secti
   return issues.filter(issue => {
     if (section === 'geometry') return issue.path.includes('.position') || issue.path.includes('.shape') || issue.path.includes('.circle')
     if (section === 'rotation') return issue.path.endsWith('.rotation')
-    if (section === 'style') return issue.path.includes('.keycapStyle') || issue.path.startsWith('parts[') && issue.path.endsWith('.color')
+    if (section === 'style') return issue.path.includes('.keycapStyle') || issue.path.startsWith('parts[') && /\.(color|baseColor)$/.test(issue.path)
     if (section === 'switch') return issue.path.endsWith('.switchMount')
     if (section === 'legend') return issue.path.includes('.legend.')
     return issue.path.endsWith('.groupId') || issue.path.includes('.tagIds[')

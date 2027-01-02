@@ -61,6 +61,8 @@ export interface Trackball extends PartBase {
   circle: Required<Circle>
   /** Of the ball. */
   color: string
+  /** Of the base. Without a base it is the default. */
+  baseColor: string
 }
 
 /** A controller board: how much room it takes, and which way its USB port looks (up, at 0°). */

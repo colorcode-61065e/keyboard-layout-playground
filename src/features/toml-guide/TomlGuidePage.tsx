@@ -495,7 +495,7 @@ export function TomlGuidePage() {
       <p><RichText text={t('tomlGuide.trackball.errors')} /></p>
       <Fragment id="trackballPush" error={t('tomlGuide.trackball.noPush')} />
       <p><RichText text={t('tomlGuide.trackball.complete')} /></p>
-      <Example id="trackball" kleNote={t('tomlGuide.trackball.kle')} attributes={(['position', 'size', 'diameter', 'ball_offset', 'color', 'rotation', 'group', 'id'] as const)
+      <Example id="trackball" kleNote={t('tomlGuide.trackball.kle')} attributes={(['position', 'size', 'diameter', 'ball_offset', 'color', 'base_color', 'rotation', 'group', 'id'] as const)
         .map(name => [name === 'group' ? 'group, tags' : name, t(`tomlGuide.trackball.attributes.${name}`)] as const)} />
     </Section>
 

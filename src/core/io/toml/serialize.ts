@@ -121,9 +121,11 @@ function encoderTable(encoder: Encoder): string {
 function trackballTable(trackball: Trackball): string {
   const { circle: { diameter, offset }, shape: { primary } } = trackball
   const fill = color(trackball.color), moved = [serializeSignedMillimetres(offset.x), serializeSignedMillimetres(offset.y)]
-  return partTable(trackball, [...(trackballHasBase(trackball) ? [['size', pair(primary.width, primary.height)] as const] : []), ['diameter', serializeMeasurement(diameter, 'mm')],
+  const hasBase = trackballHasBase(trackball), base = color(trackball.baseColor)
+  return partTable(trackball, [...(hasBase ? [['size', pair(primary.width, primary.height)] as const] : []), ['diameter', serializeMeasurement(diameter, 'mm')],
     ...(moved.every(value => value === '"0mm"') ? [] : [['ball_offset', `[${moved.join(', ')}]`] as const]),
-    ...(fill === color(TRACKBALL_DEFAULTS.color) ? [] : [['color', fill] as const])])
+    ...(fill === color(TRACKBALL_DEFAULTS.color) ? [] : [['color', fill] as const]),
+    ...(!hasBase || base === color(TRACKBALL_DEFAULTS.baseColor) ? [] : [['base_color', base] as const])])
 }
 function boardTable(board: Board): string {
   const { width, height } = board.shape.primary

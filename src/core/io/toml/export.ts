@@ -64,7 +64,7 @@ function partProjection(part: LayoutPart): unknown {
   const { width, height } = part.shape.primary
   const own = part.kind === 'board' ? [measurementNumber(width, 'mm'), measurementNumber(height, 'mm'), part.label || undefined]
     // Without a base, the size is that of the ball up to a rounding error.
-    : [...(part.kind === 'trackball' && !trackballHasBase(part) ? ['no base'] : [serializeNumber(width), serializeNumber(height)]),
+    : [...(part.kind === 'trackball' && !trackballHasBase(part) ? ['no base'] : [serializeNumber(width), serializeNumber(height), part.kind === 'trackball' && canonicalColor(part.baseColor)]),
       measurementNumber(part.circle.diameter, 'mm'), canonicalColor(part.color),
       ...(part.kind === 'encoder' ? [part.push]
         : [serializeSignedMillimetres(part.circle.offset.x), serializeSignedMillimetres(part.circle.offset.y)])]

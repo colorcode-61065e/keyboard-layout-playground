@@ -17,7 +17,7 @@ import { computePartVisuals } from '../../../core/rendering/partVisual'
 import { mmToU } from '../../../core/units/measurement'
 import { validateKeyboardLayout } from '../../../core/validation/layout'
 import { createNumericRotationCommit } from '../controls/numericRotation'
-import { fitBaseToBall, setBallOffset, setBoardLabel, setBoardType, setDiameter, setFootprint, setGuideBase, setPartRotation } from '../inspector/partPropertyOperations'
+import { fitBaseToBall, setBallOffset, setBaseColor, setBoardLabel, setBoardType, setDiameter, setFootprint, setGuideBase, setPartRotation } from '../inspector/partPropertyOperations'
 import { copyKeysPayload, deleteKeys, prepareAddPart } from '../lifecycle/lifecycleCommands'
 import { acceptPaste, createLifecycleSession, preparePaste, setClipboardPayload } from '../lifecycle/lifecycleSession'
 import { applyGeometryCommit } from '../move/document'
@@ -100,6 +100,16 @@ describe('the inspector operations', () => {
     expect([trackballHasBase(ball(layout)), ball(layout).circle.offset, ball(layout).position]).toEqual([false, { x: 0, y: 0 }, { x: 0, y: 0 }])
     expect(computePartVisuals(ball(layout), 'drawn', '#FFFFFF').map(visual => visual.shape)).toEqual(['round'])
   })
+  it('set the color of a base, which goes with the base', () => {
+    const id = ['trackball-1']
+    let layout = apply(layoutOf([part('trackball')]), setBaseColor(id, '#202024'))
+    expect([ball(layout).baseColor, ball(layout).color]).toEqual(['#202024', '#E9E9EC'])
+    layout = apply(layout, setDiameter(id, mmToU(19)))
+    expect(ball(layout).baseColor).toBe('#202024')
+    layout = apply(layout, fitBaseToBall(id))
+    expect(ball(layout).baseColor).toBe('#A7ABB2')
+    expect(setBaseColor(id, '#202024').update(layout).parts).toEqual(layout.parts)
+  })
   it('set the size and the name of a board by its type, and the name alone', () => {
     let layout = apply(layoutOf([part('board')]), setBoardLabel(['board-1'], ' My board '))
     expect(board(layout).label).toBe('My board')
@@ -149,4 +159,12 @@ it('recovery brings both back, and a checkpoint with knobs alone too', () => {
     writeEditorSessionRecovery(layout, storage)
     expect(readEditorSessionRecovery(storage)).toEqual(layout)
   }
+})
+
+it('recovery reads a trackball written before bases had a color with the default one', () => {
+  const layout = layoutOf([part('trackball')]), [name] = ['indivijewel-box:editor-session-recovery']
+  const old = structuredClone(layout) as unknown as { parts: { baseColor?: string }[] }
+  delete old.parts[0].baseColor
+  const storage = { getItem: (key: string) => key === name ? JSON.stringify({ version: 1, layout: old }) : null } as unknown as Storage
+  expect(readEditorSessionRecovery(storage)).toEqual(layout)
 })

@@ -1,13 +1,18 @@
 import type { DocumentOperation } from '../../../core/editor/documentTransaction'
 import { normalizeDegrees } from '../../../core/geometry/angle'
+import { TRACKBALL_DEFAULTS } from '../../../core/model/defaults'
 import type { LayoutPart, Trackball } from '../../../core/model/layout'
-import { trackballBaseGuide } from '../../../core/model/partSizes'
+import { trackballBaseGuide, trackballHasBase } from '../../../core/model/partSizes'
 import type { BoardType } from '../../../core/model/partSizes'
 import { mmToU } from '../../../core/units/measurement'
 
+/** A ball that has lost its base has no color for it either, so what is seen here is what TOML brings back. */
+const withoutLostBase = (part: LayoutPart): LayoutPart =>
+  part.kind === 'trackball' && !trackballHasBase(part) ? { ...part, baseColor: TRACKBALL_DEFAULTS.baseColor } : part
+
 /** One step of the history for every part it changes. */
 function operation(ids: readonly string[], change: (part: LayoutPart) => LayoutPart): DocumentOperation {
-  return { affectedKeyIds: ids, update: layout => ({ ...layout, parts: layout.parts.map(part => ids.includes(part.id) ? change(part) : part) }) }
+  return { affectedKeyIds: ids, update: layout => ({ ...layout, parts: layout.parts.map(part => ids.includes(part.id) ? withoutLostBase(change(part)) : part) }) }
 }
 
 const onTrackballs = (ids: readonly string[], change: (part: Trackball) => Trackball) =>
@@ -23,6 +28,9 @@ export const setDiameter = (ids: readonly string[], diameter: number) => operati
   part.kind === 'encoder' ? { ...part, circle: { ...part.circle, diameter } } : part.kind === 'trackball' ? { ...part, circle: { ...part.circle, diameter } } : part)
 export const setPush = (ids: readonly string[], push: boolean) => operation(ids, part => part.kind === 'encoder' ? { ...part, push } : part)
 export const setPartColor = (ids: readonly string[], color: string) => operation(ids, part => part.kind === 'board' ? part : { ...part, color })
+/** Of those that have a base. */
+export const setBaseColor = (ids: readonly string[], baseColor: string) =>
+  onTrackballs(ids, part => trackballHasBase(part) ? { ...part, baseColor } : part)
 
 export const setBallOffset = (ids: readonly string[], axis: 'x' | 'y', value: number) =>
   onTrackballs(ids, part => ({ ...part, circle: { ...part.circle, offset: { ...part.circle.offset, [axis]: value } } }))

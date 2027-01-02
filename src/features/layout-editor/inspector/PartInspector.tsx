@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { DocumentOperation, DocumentTransactionStatus } from '../../../core/editor/documentTransaction'
 import { almostEqual, anglesAlmostEqual } from '../../../core/geometry/angle'
 import type { Board, Encoder, KeyboardLayout, LayoutPart, Trackball } from '../../../core/model/layout'
-import { BALL_DIAMETERS_MM, BOARD_TYPES, boardTypeOf } from '../../../core/model/partSizes'
+import { BALL_DIAMETERS_MM, BOARD_TYPES, boardTypeOf, trackballHasBase } from '../../../core/model/partSizes'
 import { mmToU } from '../../../core/units/measurement'
 import type { ValidationIssue } from '../../../core/validation/layout'
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
@@ -14,7 +14,7 @@ import { DraftTextField, NumberField, NumericField } from './DraftFields'
 import { inspectorSectionIssues } from './inspectorNavigation'
 import { IssueList } from './InspectorIssueList'
 import { formatInspectorNumber, formatMeasurement, parseFiniteDraft, parseMeasurement, signedDegrees } from './measurement'
-import { fitBaseToBall, setBallOffset, setBoardLabel, setBoardType, setDiameter, setFootprint, setGuideBase, setPartColor, setPartPosition, setPartRotation,
+import { fitBaseToBall, setBallOffset, setBaseColor, setBoardLabel, setBoardType, setDiameter, setFootprint, setGuideBase, setPartColor, setPartPosition, setPartRotation,
   setPush } from './partPropertyOperations'
 import { QuarterTurns, RotationField } from './RotationField'
 
@@ -90,6 +90,17 @@ function TrackballFields({ parts, unit, disabled, commit }: FieldsProps<Trackbal
   </>
 }
 
+/** The color of the bases there are. A ball without one neither shows nor takes a color for it. */
+function BaseColorField({ parts, disabled, commit }: Omit<FieldsProps<Trackball>, 'unit'>) {
+  const { t } = useTranslation()
+  const label = t('inspector.parts.baseColor'), based = parts.filter(trackballHasBase)
+  const color = bulkValue((based.length > 0 ? based : parts).map(part => part.baseColor))
+  return <ColorField label={label} value={color.kind === 'same' ? color.value : undefined}
+    stateLabel={color.kind === 'same' ? undefined : t('common.states.mixed')} disabled={disabled || based.length === 0}
+    applyLabel={parts.length === 1 ? undefined : t('inspector.fields.applyField', { field: label })}
+    commit={value => commit(setBaseColor(based.map(part => part.id), value))} />
+}
+
 function BoardFields({ parts, unit, disabled, commit }: FieldsProps<Board>) {
   const { t } = useTranslation()
   const ids = parts.map(part => part.id)
@@ -151,6 +162,7 @@ export function PartInspector({ parts, layout, section, issues, disabled, commit
         stateLabel={color.kind === 'same' ? undefined : t('common.states.mixed')} disabled={disabled}
         applyLabel={one ? undefined : t('inspector.fields.applyField', { field: label })}
         commit={value => commit(setPartColor(ids, value))} />
+      {isOnly(parts, 'trackball') && <BaseColorField parts={parts} disabled={disabled} commit={commit} />}
       {isOnly(parts, 'encoder') && <label className="inspector-checkbox"><input type="checkbox" checked={pushes === parts.length} disabled={disabled}
         aria-checked={pushes > 0 && pushes < parts.length ? 'mixed' : pushes > 0}
         ref={element => { if (element) element.indeterminate = pushes > 0 && pushes < parts.length }}

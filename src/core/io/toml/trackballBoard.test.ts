@@ -25,6 +25,7 @@ size = [2, 1.25]
 diameter = "19mm"
 ball_offset = ["0mm", "3mm"]
 color = "#AA2233"
+base_color = "#F4F1E8"
 rotation = 30
 group = "g"
 tags = ["t"]
@@ -44,7 +45,7 @@ describe('import', () => {
     const member = { groupId: 'g', tagIds: ['t'] }
     expect(read(MEMBERS + TRACKBALL + '\n' + BOARD).parts).toEqual([
       { kind: 'trackball', id: 'ball', position: { x: 12, y: -3 }, rotation: 30, shape: { primary: { width: 2, height: 1.25 }, stepped: false },
-        circle: { diameter: mmToU(19), offset: { x: 0, y: mmToU(3) } }, color: '#AA2233', ...member },
+        circle: { diameter: mmToU(19), offset: { x: 0, y: mmToU(3) } }, color: '#AA2233', baseColor: '#F4F1E8', ...member },
       { kind: 'board', id: 'mcu', position: { x: 6, y: 0 }, rotation: 90, shape: { primary: { width: mmToU(18), height: mmToU(33) }, stepped: false },
         label: 'Pro Micro', ...member }])
   })
@@ -52,7 +53,7 @@ describe('import', () => {
     const [ball, board] = read('[[trackball]]\nposition = [0, 0]\n\n[[board]]\nposition = [0, 0]\n').parts as [Trackball, Board]
     expect(uToMm(ball.circle.diameter)).toBeCloseTo(34, 10)
     expect(ball.shape.primary).toEqual({ width: ball.circle.diameter, height: ball.circle.diameter })
-    expect([ball.circle.offset, ball.color, ball.rotation, ball.tagIds]).toEqual([{ x: 0, y: 0 }, '#E9E9EC', 0, []])
+    expect([ball.circle.offset, ball.color, ball.baseColor, ball.rotation, ball.tagIds]).toEqual([{ x: 0, y: 0 }, '#E9E9EC', '#A7ABB2', 0, []])
     expect([uToMm(board.shape.primary.width), uToMm(board.shape.primary.height)].map(mm => +mm.toFixed(9))).toEqual([18, 33])
     expect(board).not.toHaveProperty('label')
   })
@@ -89,6 +90,15 @@ describe('import', () => {
     ['trackball', 'ball_offset = ["3mm", 0]'], ['board', 'size = ["0mm", "33mm"]'], ['board', 'size = [1, -1]'], ['board', 'label = 3']])('refuses in [[%s]] %s', (table, attribute) => {
     expect(importToml(head + `[[${table}]]\nposition = [0, 0]\n${attribute}\n`).ok).toBe(false)
   })
+  it('refuses a base color that is no text, and warns of one that is not #RRGGBB', () => {
+    expect(codes('[[trackball]]\nposition = [0, 0]\nsize = [2, 2]\nbase_color = 3\n')).toHaveLength(1)
+    expect(codes('[[trackball]]\nposition = [0, 0]\nsize = [2, 2]\nbase_color = "grey"\n')).toEqual([['color.non_canonical', 'parts[0].baseColor']])
+  })
+  it('takes a base color without a base, and leaves it unused', () => {
+    const toml = '[[trackball]]\nposition = [0, 0]\nbase_color = "#202024"\n'
+    expect(codes(toml)).toEqual([])
+    expect((read(toml).parts[0] as Trackball).baseColor).toBe('#A7ABB2')
+  })
   it('has no defaults for parts', () => {
     expect(codes('[defaults]\ndiameter = 1\n')[0][0]).toBe('toml.unknown_field')
   })
@@ -99,7 +109,7 @@ describe('export', () => {
     const layout = read(MEMBERS + TRACKBALL + '\n' + BOARD), text = write(layout), again = read(text.slice(head.length))
     expect(again.parts).toEqual(layout.parts)
     expect(write(again)).toBe(text)
-    for (const literal of ['size = [2, 1.25]', 'diameter = "19mm"', 'ball_offset = ["0mm", "3mm"]', 'size = ["18mm", "33mm"]', 'label = "Pro Micro"'])
+    for (const literal of ['size = [2, 1.25]', 'diameter = "19mm"', 'ball_offset = ["0mm", "3mm"]', 'color = "#AA2233"\nbase_color = "#F4F1E8"\n', 'size = ["18mm", "33mm"]', 'label = "Pro Micro"'])
       expect(text.replace(/(\d)\.0\b/g, '$1')).toContain(literal)
   })
   it('always writes the sizes of bases and boards, and the offset only where there is one', () => {
@@ -107,6 +117,15 @@ describe('export', () => {
     const text = write(layout).replace(/(\d)\.0\b/g, '$1')
     expect(text).toContain('[[trackball]]\nid = "ball"\nposition = [0, 0]\nsize = [2.5, 2.5]\ndiameter = "34mm"\n\n[[board]]')
     expect(text).toMatch(/\[\[board\]\]\nid = "mcu"\nposition = \[4, 0\]\nsize = \["18mm", "33mm"\]\nlabel = "Pro Micro"\n$/)
+  })
+  it('writes the base color only where there is a base of another color than the default', () => {
+    const ball = createDefaultTrackball({ id: 'ball', position: { x: 0, y: 0 } }), side = ball.circle.diameter
+    const text = (change: Partial<Trackball>) => write({ ...createDefaultLayout({ name: '' }), parts: [{ ...ball, ...change }] })
+    for (const baseColor of ['#A7ABB2', '#a7abb2']) expect(text({ baseColor })).not.toContain('base_color')
+    expect(text({ baseColor: '#202024' })).toContain('base_color = "#202024"')
+    const without = text({ baseColor: '#202024', shape: { primary: { width: side, height: side }, stepped: false } })
+    expect(without).not.toMatch(/size|base_color/)
+    expect(write(read(without.slice(head.length)))).toBe(without)
   })
   it('keeps millimetres as they were written', () => {
     for (const mm of ['10', '18', '19', '23.5', '33', '51', '0.1', '33.333']) {

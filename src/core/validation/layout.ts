@@ -141,6 +141,7 @@ export function validateKeyboardLayout(layout: KeyboardLayout): ValidationIssue[
     if (part.kind === 'trackball') {
       finite(part.circle.offset.x, `${p}.circle.offset.x`, part.id)
       finite(part.circle.offset.y, `${p}.circle.offset.y`, part.id)
+      color(part.baseColor, `${p}.baseColor`, part.id)
     }
     membership(part, p)
     if (part.kind !== 'board') color(part.color, `${p}.color`, part.id)

@@ -18,7 +18,7 @@ export const inspector = {
     },
     parts: {
       trackball: 'Trackball', board: 'Controller board', ballDiameter: 'Ball diameter', baseWidth: 'Base width', baseHeight: 'Base height', guideBase: 'Set base to the usual size', fitBase: 'Fit base to the ball',
-      ballOffsetX: 'Ball offset X', ballOffsetY: 'Ball offset Y', ballColor: 'Ball color',
+      ballOffsetX: 'Ball offset X', ballOffsetY: 'Ball offset Y', ballColor: 'Ball color', baseColor: 'Base color',
       baseHelp: 'The position is the top left of the base. The ball offset is from the middle of the base, positive to the right and down. A base fitted to the ball is not drawn.',
       boardType: 'Type', boardTypes: { 'pro-micro': 'Pro Micro type', xiao: 'XIAO', 'rp2040-zero': 'RP2040-Zero', pico: 'Raspberry Pi Pico', free: 'Custom' }, boardName: 'Name',
       boardHelp: 'Sizes are approximate. Choosing a type sets the size and the name. Changing the width or the height makes it Custom.', quarterTurns: 'Quarter turns', rotationAll: 'Rotation (all selected)',

@@ -72,7 +72,7 @@ interface RawPart {
   tags?: string[]
 }
 export interface RawEncoder extends RawPart { diameter?: number | string; push?: boolean; color?: string }
-export interface RawTrackball extends RawPart { diameter?: number | string; ball_offset?: Pair | [string, string]; color?: string }
+export interface RawTrackball extends RawPart { diameter?: number | string; ball_offset?: Pair | [string, string]; color?: string; base_color?: string }
 export interface RawBoard extends RawPart { label?: string }
 export interface RawEntity { id?: string; name?: string; color?: string }
 export interface RawDocument {

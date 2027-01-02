@@ -7,10 +7,12 @@ import { commitDocument } from '../../../core/editor/documentTransaction'
 import { createHistory } from '../../../core/editor/history'
 import { createDefaultBoard, createDefaultEncoder, createDefaultKey, createDefaultLayout, createDefaultTrackball } from '../../../core/model/defaults'
 import type { KeyboardLayout } from '../../../core/model/layout'
+import { computePartVisuals } from '../../../core/rendering/partVisual'
 import { uToMm } from '../../../core/units/measurement'
 import { appI18n } from '../../../shared/i18n/i18n'
 import { SelectionInspectorContent } from './KeyInspector'
 import type { InspectorSection } from './inspectorNavigation'
+import { fitBaseToBall } from './partPropertyOperations'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 let host: HTMLElement, root: Root, layout: KeyboardLayout
@@ -66,6 +68,42 @@ describe('the fields of a trackball', () => {
     press('土台を目安の大きさにする')
     expect(layout.parts.slice(0, 2).map(part => part.shape.primary.width)).toEqual([2, 2])
     expect(sections()).toEqual(['形状と位置', '回転', 'スタイル', '所属グループ・タグ'])
+  })
+})
+
+describe('the color of the base', () => {
+  const baseColors = () => layout.parts.slice(0, 2).map(part => part.kind === 'trackball' && part.baseColor)
+  const drawn = (index: number) => computePartVisuals(layout.parts[index], 'drawn', '#FFFFFF').flatMap(visual => visual.shape === 'plate' && visual.look.kind === 'drawn' ? [visual.look.fill] : [])
+  it('is drawn as it is set, next to that of the ball', () => {
+    show(['t1'], 'style')
+    expect([...host.querySelectorAll('.inspector-color-field input')].map(input => input.getAttribute('aria-label'))).toEqual(['ボールの色', '土台の色'])
+    expect([field('土台の色').value, drawn(0)]).toEqual(['#A7ABB2', ['#A7ABB2']])
+    type('土台の色', '#202024')
+    expect([field('土台の色').value, drawn(0), baseColors()]).toEqual(['#202024', ['#202024'], ['#202024', '#A7ABB2']])
+    expect(layout.parts[0]).toHaveProperty('color', '#E9E9EC')
+  })
+  it('goes to several at once, but not to one without a base', () => {
+    show(['t1', 't2'], 'style')
+    type('土台の色', '#F4F1E8')
+    press('土台の色を適用')
+    expect(baseColors()).toEqual(['#F4F1E8', '#F4F1E8'])
+    show(['t1', 't2'])
+    layout = fitBaseToBall(['t2']).update(layout)
+    act(() => root.render(<Inspector key="one-without" ids={['t1', 't2']} initial="style" />))
+    type('土台の色', '#202024')
+    press('土台の色を適用')
+    expect([field('土台の色').disabled, baseColors()]).toEqual([false, ['#202024', '#A7ABB2']])
+  })
+  it('cannot be set where there is no base', () => {
+    show(['t1'])
+    layout = fitBaseToBall(['t1']).update(layout)
+    act(() => root.render(<Inspector key="without" ids={['t1']} initial="style" />))
+    expect([field('ボールの色').disabled, field('土台の色').disabled, field('土台の色').value]).toEqual([false, true, '#A7ABB2'])
+  })
+  it('is called Base color in English', async () => {
+    await act(async () => { await appI18n.changeLanguage('en') })
+    show(['t1'], 'style')
+    expect(field('Base color')).not.toBeNull()
   })
 })
 

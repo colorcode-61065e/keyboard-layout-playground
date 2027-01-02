@@ -1,4 +1,5 @@
 import type { KeyboardLayout } from '../core/model/layout'
+import { TRACKBALL_DEFAULTS } from '../core/model/defaults'
 import { hasValidationErrors, validateKeyboardLayout } from '../core/validation/layout'
 
 const STORAGE_KEY = 'indivijewel-box:editor-session-recovery'
@@ -16,10 +17,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function hasFieldsOfItsKind(part: Record<string, unknown>): boolean {
   switch (part.kind) {
     case 'encoder': return isRecord(part.circle) && typeof part.push === 'boolean' && typeof part.color === 'string'
-    case 'trackball': return isRecord(part.circle) && isRecord(part.circle.offset) && typeof part.color === 'string'
+    case 'trackball': return isRecord(part.circle) && isRecord(part.circle.offset) && typeof part.color === 'string' && typeof part.baseColor === 'string'
     case 'board': return part.circle === undefined && (part.label === undefined || typeof part.label === 'string')
     default: return false
   }
+}
+
+/** A checkpoint written before bases had a color has none for them. */
+function withBaseColor(part: unknown): unknown {
+  return isRecord(part) && part.kind === 'trackball' && part.baseColor === undefined ? { ...part, baseColor: TRACKBALL_DEFAULTS.baseColor } : part
 }
 
 function isRecoverableLayout(value: unknown): value is KeyboardLayout {
@@ -54,7 +60,8 @@ export function readEditorSessionRecovery(storage?: Storage): KeyboardLayout | u
     const payload: unknown = JSON.parse(raw)
     if (!isRecord(payload) || payload.version !== PAYLOAD_VERSION || !isRecord(payload.layout)) return undefined
     // A checkpoint written before there were parts has none.
-    const layout: unknown = { ...payload.layout, parts: payload.layout.parts ?? [] }
+    const parts = payload.layout.parts ?? []
+    const layout: unknown = { ...payload.layout, parts: Array.isArray(parts) ? parts.map(withBaseColor) : parts }
     return isRecoverableLayout(layout) ? layout : undefined
   } catch { return undefined }
 }

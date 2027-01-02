@@ -83,15 +83,13 @@ function ballLook(color: string, radius: number, edgeWidth: number): BallLook {
     rim: { radius: radius - edgeWidth - width / 2, width, from: at(rim.from), to: at(rim.to), stops: rim.stops } }
 }
 /**
- * Neither has a colour of its own to set. The base is the grey of a metal plate: darker than the keys and the cases
- * that take their colour from them, lighter than a dark background, and not as light as the ball. The board is the
- * green of a circuit board, toned down.
+ * The base takes the colour the trackball has for it (TRACKBALL_DEFAULTS), and its edge is that colour darkened. The
+ * colour of a board is not one to set: the green of a circuit board, toned down.
  */
 const PLATE_TOKENS = Object.freeze({
   radius: mmToU(1.5),
   edgeWidth: .025,
   edgeDarken: .35,
-  base: '#A7ABB2',
   board: '#4B6E60',
   port: { width: mmToU(9), height: mmToU(3), widthShare: .5, heightShare: .2, radius: mmToU(.7), color: '#C4C8CD' },
   label: { fontSize: .2, minFontSize: .08, margin: .07, color: '#F1F5F2' },
@@ -119,7 +117,7 @@ function roundVisual(part: Encoder | Trackball, style: Style, backdrop: string):
 
 function plateVisual(part: Trackball | Board, style: Style, backdrop: string): PlatePartVisual {
   const { width, height } = part.shape.primary, least = Math.min(width, height), ink = outlineColor(backdrop)
-  const fill = part.kind === 'board' ? PLATE_TOKENS.board : PLATE_TOKENS.base
+  const fill = part.kind === 'board' ? PLATE_TOKENS.board : resolveRenderColor(part.baseColor, TRACKBALL_DEFAULTS.baseColor).value
   const edge = { edgeColor: mixColor(fill, '#000000', PLATE_TOKENS.edgeDarken), edgeWidth: Math.min(PLATE_TOKENS.edgeWidth, least / 10) }
   const plate: PlatePartVisual = { id: part.id, kind: part.kind, shape: 'plate', layer: 'below-keys', position: part.position, rotation: part.rotation,
     width, height, radius: Math.min(PLATE_TOKENS.radius, least / 4),

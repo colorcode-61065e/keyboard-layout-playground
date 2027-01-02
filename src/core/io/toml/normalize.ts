@@ -2,6 +2,7 @@ import { parseMillimetres, parseSignedMillimetres, spacingInU, spacingUnit } fro
 import { normalizeDegrees } from '../../geometry/angle'
 import { LEGEND_POSITIONS, PART_KINDS } from '../../model/layout'
 import { BOARD_DEFAULTS, ENCODER_DEFAULTS, TRACKBALL_DEFAULTS } from '../../model/defaults'
+import { trackballHasBase } from '../../model/partSizes'
 import type { Board, Encoder, Key, KeyboardLayout, KeycapStyle, PartKind, Trackball } from '../../model/layout'
 import { canonicalDirection, expandRun } from './run'
 import type { Positions, RawBoard, RawCommon, RawDocument, RawEncoder, RawTrackball, RawEntity, RawKey, RawPositions, RawLegendPosition, TomlImportIssue } from './types'
@@ -90,8 +91,10 @@ function makeEncoder(id: string, raw: RawEncoder): Encoder {
 function makeTrackball(id: string, raw: RawTrackball): Trackball {
   const diameter = inU(raw.diameter ?? TRACKBALL_DEFAULTS.diameter)
   const [x, y] = (raw.ball_offset ?? [0, 0]).map(value => typeof value === 'string' ? parseSignedMillimetres(value)! : value)
-  return { kind: 'trackball', ...makePart(id, raw, diameter, diameter), circle: { diameter, offset: { x, y } },
-    color: raw.color ?? TRACKBALL_DEFAULTS.color }
+  const trackball: Trackball = { kind: 'trackball', ...makePart(id, raw, diameter, diameter), circle: { diameter, offset: { x, y } },
+    color: raw.color ?? TRACKBALL_DEFAULTS.color, baseColor: TRACKBALL_DEFAULTS.baseColor }
+  // Written for a ball without a base, the color has nothing to go to.
+  return raw.base_color !== undefined && trackballHasBase(trackball) ? { ...trackball, baseColor: raw.base_color } : trackball
 }
 function makeBoard(id: string, raw: RawBoard): Board {
   return { kind: 'board', ...makePart(id, raw, BOARD_DEFAULTS.width, BOARD_DEFAULTS.height), ...(raw.label ? { label: raw.label } : {}) }
