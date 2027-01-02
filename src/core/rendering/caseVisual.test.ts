@@ -28,10 +28,10 @@ const outlines = (layout: KeyboardLayout, selection = AUTO) => caseShapes(layout
   .map(shapes => computeRoundedOutlines(shapes, CASE_TOKENS.reach, [CASE_TOKENS.bezel])[0])
 
 describe('which keys share a case', () => {
-  it('takes every template for one keyboard, and a split one for two', () => {
-    expect(TEMPLATES_AT_PITCHES).toHaveLength(24)
+  it('takes every template for one keyboard, and one with its halves apart for two', () => {
+    expect(TEMPLATES_AT_PITCHES).toHaveLength(48)
     for (const { id, pitch, createLayout } of TEMPLATES_AT_PITCHES) {
-      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, id === 'split-65' ? 2 : 1])
+      expect([id, pitch, groupNearKeys(createLayout().keys).length]).toEqual([id, pitch, ['split-65', 'jiffy75-lp', 'cornix-lp'].includes(id) ? 2 : 1])
     }
     expect(groupNearKeys([key(0, 0)])).toEqual([[0]])
   })

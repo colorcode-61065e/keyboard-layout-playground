@@ -1,7 +1,8 @@
 export const document = {
   document: {
     menuItems: { new: 'New', template: 'New from template…', import: 'Import…', export: 'Export…' },
-    templates: { title: 'Layout templates', categories: 'Template pitch', isoJp: 'Full-size ISO (JP)', create: 'Create from template' },
+    templates: { title: 'Layout templates', categories: 'Template pitch', isoJp: 'Full-size ISO (JP)', hhkbAnsi: 'HHKB English layout', hhkbJis: 'HHKB Japanese layout',
+      generic: 'Generic', products: 'Products', productsNotice: 'Unofficial templates based on the layout of each product.', create: 'Create from template' },
     new: 'New',
     dialog: {
       newTitle: 'New layout', importTitle: 'Import layout', exportTitle: 'Export layout', closeAria: 'Close dialog', closeExportAria: 'Close export dialog',

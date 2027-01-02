@@ -8,6 +8,7 @@ import { DisplayPreferenceEditor } from '../../../app/DisplayPreferenceEditor'
 import { createDefaultKey, createDefaultLayout } from '../../../core/model/defaults'
 import { IO_SAMPLES } from './showcaseSamples'
 import { matrix } from '../viewport/testSvg'
+import { templateLayout } from '../templates/templateFixture'
 import { COMPOSING_VALIDATION_DELAY_MS, VALIDATION_DELAY_MS } from './importSession'
 import { appI18n } from '../../../shared/i18n/i18n'
 
@@ -150,7 +151,13 @@ describe('Production document UI / session boundary', () => {
     expect(dialog.querySelector('[role="tab"], [role="tablist"], [role="tabpanel"]')).toBeNull()
     expect(dialog.querySelector('.layout-template-pitch legend')?.textContent).toBe('Template pitch')
     expect(pitches().map(input => [input.value, input.checked])).toEqual([['1u', true], ['17mm', false], ['16mm', false]])
-    const names = ['60% ANSI', '65% ANSI', '75% ANSI', 'TKL ANSI', 'Full-size ANSI', 'Full-size ISO (JP)', '65% Split column-staggered', '65% Ortholinear']
+    const names = ['60% ANSI', '65% ANSI', '75% ANSI', 'TKL ANSI', 'Full-size ANSI', 'Full-size ISO (JP)', '65% Split column-staggered', '65% Ortholinear',
+      'HHKB English layout', 'HHKB Japanese layout', 'Lofree Flow Lite2 84 ANSI', 'Lofree Flow Lite2 84 JIS',
+      'Lofree Flow Lite2 100 ANSI', 'Lofree Flow Lite2 100 JIS', 'Jiffy75 LP', 'Cornix LP']
+    const sections = Array.from(dialog.querySelectorAll('[role="radiogroup"] [role="group"]'))
+    const named = (section: Element, attribute: string) => dialog.querySelector(`[id="${section.getAttribute(attribute)}"]`)?.textContent
+    expect(sections.map(section => [named(section, 'aria-labelledby'), section.querySelectorAll('input').length])).toEqual([['Generic', 8], ['Products', 8]])
+    expect(sections.map(section => named(section, 'aria-describedby'))).toEqual([undefined, 'Unofficial templates based on the layout of each product.'])
     expect(cards().map(input => input.getAttribute('aria-label'))).toEqual(names.map(name => `${name}, 1u`))
     expect(cards().filter(input => input.checked)).toEqual([])
     expect(button('Create from template').disabled).toBe(true)
@@ -172,7 +179,8 @@ describe('Production document UI / session boundary', () => {
     expect(pitches().map(input => input.checked)).toEqual([true, false, false])
     expect(cards().filter(input => input.checked)).toEqual([])
     expect(button('Create from template').disabled).toBe(true)
-  })
+  // Draws all the previews four times.
+  }, 20000)
   it('chooses a Layout Template without touching the document until one confirmed replacement', async () => {
     let current = fixture()
     const changes = vi.fn((next: typeof current) => { current = next })
@@ -185,8 +193,8 @@ describe('Production document UI / session boundary', () => {
     expect(host.querySelector('.document-menu-trigger')?.getAttribute('aria-expanded')).toBe('false')
     const dialog = host.querySelector<HTMLDialogElement>('.template-dialog')!
     expect(dialog.open).toBe(true)
-    expect(dialog.querySelectorAll('.layout-template-card input[type="radio"]')).toHaveLength(8)
-    expect(dialog.querySelectorAll('.layout-template-preview')).toHaveLength(8)
+    expect(dialog.querySelectorAll('.layout-template-card input[type="radio"]')).toHaveLength(16)
+    expect(dialog.querySelectorAll('.layout-template-preview')).toHaveLength(16)
     expect(dialog.textContent).toContain('You cannot undo this operation')
     expect(button('Create from template').disabled).toBe(true)
     expect(current.keys).toHaveLength(1)
@@ -217,6 +225,16 @@ describe('Production document UI / session boundary', () => {
     vi.spyOn(svg, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, right: 800, bottom: 360, width: 800, height: 360, x: 0, y: 0, toJSON: () => ({}) })
     await pointer(svg, 'pointerdown'); await pointer(svg, 'pointerup')
     expect(current.keys.at(-1)?.id).toBe('key-69')
+  })
+  it('creates the chosen product template at the chosen pitch', async () => {
+    let current = fixture()
+    await act(async () => root.render(<EditorViewport layout={current} onLayoutChange={next => { current = next }} />))
+    await measure()
+    await click('File'); await click('New from template…')
+    await act(async () => host.querySelector<HTMLInputElement>('.template-dialog input[value="cornix-lp"]')!.click())
+    await act(async () => host.querySelector<HTMLInputElement>('.template-dialog input[value="17mm"]')!.click())
+    await click('Create from template')
+    expect(current).toEqual(templateLayout('cornix-lp', '17mm'))
   })
   it('applies a narrow-pitch Template through the same one-shot replacement boundary', async () => {
     let current = fixture()

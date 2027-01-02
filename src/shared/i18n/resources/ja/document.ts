@@ -1,7 +1,8 @@
 export const document = {
   document: {
     menuItems: { new: '新規作成', template: 'テンプレートから新規作成…', import: '読み込み…', export: '書き出し…' },
-    templates: { title: 'テンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', create: 'このテンプレートで新規作成' },
+    templates: { title: 'テンプレート', categories: 'テンプレートのピッチ', isoJp: 'フルサイズ ISO（日本語）', hhkbAnsi: 'HHKB 英語配列', hhkbJis: 'HHKB 日本語配列',
+      generic: '汎用', products: '市販モデル', productsNotice: '各製品の配列を参考にした非公式のテンプレートです', create: 'このテンプレートで新規作成' },
     new: '新規',
     dialog: {
       newTitle: '新しいレイアウト', importTitle: 'レイアウトを|読み込む', exportTitle: 'レイアウトを|書き出す', closeAria: 'ダイアログを閉じる', closeExportAria: '書き出しを閉じる',

@@ -50,6 +50,11 @@ describe('the runs of a TOML export among keys in no run', () => {
     ['ansi-60', '1u', 5013, 'c422582201c4'], ['ansi-65', '1u', 5682, '91984a259684'], ['ansi-75', '1u', 7130, 'a5781f4068fc'], ['ansi-tkl', '1u', 7672, '841fafff365e'],
     ['ansi-full', '1u', 9473, '817e77fce591'], ['iso-jp-full', '1u', 13383, '1523368b4e3c'], ['split-65', '1u', 5810, '8f92bfa3cab5'], ['ortho-65', '1u', 4359, '12063522da33'],
     ['split-65', '16mm', 6001, '03592840fbde'], ['ortho-65', '16mm', 4426, 'fac155d813b7'], ['split-65', '17mm', 6105, '316fbb9e416d'], ['ortho-65', '17mm', 4456, '2f9a65a90b6c'],
+    // Written before the product templates were added.
+    ['ansi-60', '17mm', 5630, '5f0e8a736d0a'], ['ansi-65', '17mm', 6343, '8b7e0edc26f2'], ['ansi-75', '17mm', 7868, '65d4b440804b'],
+    ['ansi-tkl', '17mm', 8483, 'bac6fdec7920'], ['ansi-full', '17mm', 10487, 'd5eb1499d3cc'], ['iso-jp-full', '17mm', 14491, '61b68e9ebafa'],
+    ['ansi-60', '16mm', 5376, 'c43e027449d1'], ['ansi-65', '16mm', 6075, '9a513437bae9'], ['ansi-75', '16mm', 7574, '19d199b054ba'],
+    ['ansi-tkl', '16mm', 8166, 'e69e12b296e4'], ['ansi-full', '16mm', 10098, 'cf40b37ae599'], ['iso-jp-full', '16mm', 14068, '5b590a57f679'],
   ] as const)('writes the unchanged template %s at %s to the byte as before', (id, pitch, length, hash) => {
     const { text } = write(template(id, pitch))
     expect([text.length, createHash('sha256').update(text).digest('hex').slice(0, 12)]).toEqual([length, hash])
