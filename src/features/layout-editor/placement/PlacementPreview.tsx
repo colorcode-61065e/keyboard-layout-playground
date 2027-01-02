@@ -3,6 +3,7 @@ import { createDefaultLayout } from '../../../core/model/defaults'
 import type { Point } from '../../../core/model/geometry'
 import type { Key, LayoutPart } from '../../../core/model/layout'
 import { computeLayoutVisual } from '../../../core/rendering/layoutVisual'
+import { ballGrainAt } from '../../../core/rendering/partVisual'
 import type { LegendFontRenderSpec } from '../../../core/rendering/types'
 import { LayoutArtwork } from '../rendering/LayoutArtwork'
 import { screenTextPixels } from '../rendering/textPixels'
@@ -25,7 +26,7 @@ export function PlacementPreview({ previewKey, previewPart, setKeys, position, r
     layout.keys = [...keys ?? []]
     if (previewPart) layout.parts = [previewPart]
     return <LayoutArtwork visual={computeLayoutVisual(layout, { legendFont })} resourceNamespace={resourceNamespace}
-      textPixels={pixelsPerU === undefined ? undefined : screenTextPixels(pixelsPerU)} />
+      textPixels={pixelsPerU === undefined ? undefined : screenTextPixels(pixelsPerU)} ballGrain={pixelsPerU === undefined ? undefined : ballGrainAt(pixelsPerU)} />
   }, [previewKey, previewPart, setKeys, legendFont, resourceNamespace, pixelsPerU])
   if (!artwork || (setKeys && !position)) return null
   return <g data-layer="placement-preview" pointerEvents="none" opacity={.7} aria-hidden="true"

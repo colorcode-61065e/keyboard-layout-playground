@@ -22,6 +22,7 @@ import type { Anchor } from '../../../core/geometry/rect'
 import { computeSelectionBounds } from '../../../core/geometry/selection'
 import { VIEWPORT_TOKENS as T } from '../../../core/viewport/tokens'
 import type { ViewportState } from '../../../core/viewport/types'
+import { ballGrainAt } from '../../../core/rendering/partVisual'
 import { deriveViewBox, fitViewportToBounds, panViewport, worldPointToViewport, zoomViewportAtWorldPoint } from '../../../core/viewport/viewport'
 import { easeOutCubic, selectionRevealShift } from '../phone/revealSelection'
 import { PhoneToast } from '../phone/PhoneToast'
@@ -539,7 +540,7 @@ export function EditorViewport({ layout, initialState, initialSelection, initial
     style={{ background: visual.background.value, visibility: measured ? 'visible' : 'hidden' }}>
     {effectiveLayout.editor.showGrid && <GridLayer spacing={effectiveLayout.editor.gridSpacing} pixelsPerU={state.pixelsPerU}
       viewBox={box} background={visual.background.value} patternId={namespace + '-grid'} />}
-    <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} textPixels={screenTextPixels(state.pixelsPerU)} /></g>
+    <g data-layer="world-artwork"><LayoutArtwork visual={visual} resourceNamespace={namespace} textPixels={screenTextPixels(state.pixelsPerU)} ballGrain={ballGrainAt(state.pixelsPerU)} /></g>
     <EditorSelectionOverlay layout={effectiveLayout} groups={visual.groups} selection={selection} hover={hover}
       pixelsPerU={state.pixelsPerU} anchorKeyId={editor.moveSnap?.anchorKeyId} />
     <MarqueeOverlay bounds={editor.marquee} pixelsPerU={state.pixelsPerU} />

@@ -347,6 +347,8 @@ export interface BallLook {
   grain: { center: Point; radius: number; stops: readonly FadeStop[]; frequency: number; seed: number; light: string; dark: { color: string; strength: number } }
   /** An ellipse that is `squash` as wide toward the light as across it. `amount` of the noise (0 to 1) breaks up its edge, which `contrast` sharpens. */
   highlight: { center: Point; radius: number; squash: number; stops: readonly FadeStop[]; frequency: number; seed: number; amount: number; contrast: number; opacity: number }
+  /** What is drawn in place of the grain where its flakes would be smaller than the pixels: as light as it is on average, so that one can go over into the other. */
+  smooth: { veil: { color: string; stops: readonly FadeStop[] }; highlight: readonly FadeStop[] }
   core: { center: Point; toLight: number; across: number; opacity: number }
   rim: { radius: number; width: number; from: Point; to: Point; stops: readonly FadeStop[] }
 }

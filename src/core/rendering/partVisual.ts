@@ -22,6 +22,7 @@ const KNOB_TOKENS = Object.freeze({
 })
 /** For a print: wide enough for two pixels at 300 dpi. */
 const OUTLINE_TOKENS = Object.freeze({ width: mmToU(.2), markHalf: mmToU(1.5) })
+const share = (value: number, from: number, to: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
 /** Places, radii and widths are shares of the radius, except the width of the edge. */
 const BALL_TOKENS = Object.freeze({
   edgeDarken: .45,
@@ -36,8 +37,26 @@ const BALL_TOKENS = Object.freeze({
   rim: { width: .045, from: -.75, to: .1, stops: [{ offset: 0, opacity: .65 }, { offset: .45, opacity: .25 }, { offset: 1, opacity: 0 }] },
   /** From the smaller to the larger radius the grain of the highlight grows to its full amount: a small one would be all grain. */
   fullGrain: { from: mmToU(5), to: mmToU(9.5), least: .5 },
+  /** How much of the ball the flakes cover where they are not faded (measured). */
+  flakesCover: .165,
+  /** CSS pixels to 1u. Up to the first the grain would be one coarse dot for each pixel, from the second on it shows as it is. */
+  grainShows: { from: 48, to: 62 },
 })
-const share = (value: number, from: number, to: number) => Math.max(0, Math.min(1, (value - from) / (to - from)))
+/** How much of the grain a screen shows, 0 to 1. Pictures that are exported have all of it. */
+export const ballGrainAt = (pixelsPerU: number) => share(pixelsPerU, BALL_TOKENS.grainShows.from, BALL_TOKENS.grainShows.to)
+
+/** Nine equally likely values of the noise in the highlight: .5 on average, with a standard deviation of .228 (measured). */
+const HIGHLIGHT_NOISE = [-1.6, -.97, -.59, -.28, 0, .28, .59, .97, 1.6].map(deviations => .5 + .228 * deviations)
+/** How much of the highlight is white, on average, where its gradient is as opaque as `opacity`: what the filter does with each value of the noise. */
+const highlightCover = (opacity: number, amount: number, contrast: number) =>
+  HIGHLIGHT_NOISE.reduce((sum, noise) => sum + share(contrast * (opacity + amount * (noise - 1)), 0, 1), 0) / HIGHLIGHT_NOISE.length
+/** The opacity of a gradient at `offset`. */
+function opacityAt(stops: readonly { offset: number; opacity: number }[], offset: number): number {
+  const next = stops.findIndex(stop => stop.offset >= offset)
+  if (next <= 0) return stops[0].opacity
+  const a = stops[next - 1], b = stops[next]
+  return a.opacity + (b.opacity - a.opacity) * (offset - a.offset) / (b.offset - a.offset)
+}
 
 function ballLook(color: string, radius: number, edgeWidth: number): BallLook {
   const { edgeDarken, body, grain, highlight, core, rim, fullGrain } = BALL_TOKENS
@@ -45,14 +64,20 @@ function ballLook(color: string, radius: number, edgeWidth: number): BallLook {
   // Only the grain of a light ball needs dark flakes: light ones do not show on it.
   const lightness = relativeLuminance(color)
   const amount = fullGrain.least + (1 - fullGrain.least) * share(radius, fullGrain.from, fullGrain.to)
-  const width = rim.width * radius
+  const width = rim.width * radius, contrast = highlight.contrast * amount
+  const light = mixColor(color, '#FFFFFF', grain.lighten), dark = { color: mixColor(color, '#000000', grain.darken), strength: share(lightness, grain.darkFrom, grain.darkFull) }
   return { kind: 'ball', edgeColor: mixColor(color, '#000000', edgeDarken), edgeWidth,
     body: { center: at(body.x, body.y), radius: body.radius * radius, stops: [{ offset: 0, color: mixColor(color, '#FFFFFF', body.lighten) }, { offset: body.middle, color },
       { offset: body.dark, color: mixColor(color, '#000000', body.darken) }, { offset: 1, color: mixColor(color, '#000000', body.deepen) }] },
     grain: { center: at(grain.x, grain.y), radius: grain.radius * radius, stops: grain.stops, frequency: grain.frequency, seed: grain.seed,
-      light: mixColor(color, '#FFFFFF', grain.lighten), dark: { color: mixColor(color, '#000000', grain.darken), strength: share(lightness, grain.darkFrom, grain.darkFull) } },
+      light, dark },
     highlight: { center: at(highlight.at), radius: highlight.radius * radius, squash: highlight.squash, stops: highlight.stops,
-      frequency: highlight.frequency, seed: highlight.seed, amount, contrast: highlight.contrast * amount, opacity: highlight.opacity },
+      frequency: highlight.frequency, seed: highlight.seed, amount, contrast, opacity: highlight.opacity },
+    smooth: {
+      veil: { color: mixColor(light, dark.color, dark.strength / (1 + dark.strength)),
+        stops: grain.stops.map(stop => ({ offset: stop.offset, opacity: stop.opacity * BALL_TOKENS.flakesCover * (1 + dark.strength) })) },
+      highlight: [0, .15, .3, .4, .5, .6, .7, .8, .9, 1].map(offset => ({ offset, opacity: highlightCover(opacityAt(highlight.stops, offset), amount, contrast) })),
+    },
     core: { center: at(core.at), toLight: core.toLight * radius, across: core.across * radius, opacity: core.opacity },
     // Right inside the edge, which would cover it.
     rim: { radius: radius - edgeWidth - width / 2, width, from: at(rim.from), to: at(rim.to), stops: rim.stops } }

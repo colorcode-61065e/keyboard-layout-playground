@@ -9,7 +9,7 @@ import { PartVisual } from './PartVisual'
 import { SvgDefs } from './SvgDefs'
 
 /** Caller owns SVG root/background and supplies a unique namespace per artwork instance. */
-export function LayoutArtwork({ visual, resourceNamespace, onCases, belowPlates, belowKeys, onKeys, belowParts, onParts, textPixels }: {
+export function LayoutArtwork({ visual, resourceNamespace, onCases, belowPlates, belowKeys, onKeys, belowParts, onParts, textPixels, ballGrain }: {
   visual: LayoutVisualModel
   resourceNamespace: string
   /** Drawn over the cases and below all else. */
@@ -25,10 +25,12 @@ export function LayoutArtwork({ visual, resourceNamespace, onCases, belowPlates,
   onParts?: ReactNode
   /** What it is drawn on, where that is known: the texts are then on the pixels where browsers put them (textBaseline.ts). */
   textPixels?: TextPixels
+  /** How much of the grain of the balls shows, 0 to 1: all of it in an exported picture, by the zoom on the canvas (ballGrainAt), none in a thumbnail, which leaves it out. */
+  ballGrain?: number
 }) {
   const parts = (layer: PartLayer) => {
     const shown = visual.parts.filter(part => part.layer === layer)
-    return shown.length > 0 && <g data-layer={'parts-' + layer}>{shown.map(part => <PartVisual key={part.id} visual={part} resourceNamespace={resourceNamespace} />)}</g>
+    return shown.length > 0 && <g data-layer={'parts-' + layer}>{shown.map(part => <PartVisual key={part.id} visual={part} resourceNamespace={resourceNamespace} ballGrain={ballGrain} />)}</g>
   }
   return <g>
     <SvgDefs visual={visual} resourceNamespace={resourceNamespace} />

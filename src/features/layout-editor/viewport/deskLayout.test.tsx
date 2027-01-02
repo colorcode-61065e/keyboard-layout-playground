@@ -273,6 +273,9 @@ describe('PC Playground layout', () => {
       expect([...card().querySelectorAll('.key-palette-kind label')].map(item => item.textContent)).toEqual(['Keys', 'Key sets', 'Other parts'])
       await click(kind('Other parts'))
       expect(names()).toEqual(['Place Knob', 'Place Trackball', 'Place Controller board'])
+      // The thumbnail is too small for the grain of the ball.
+      expect(button('Place Trackball').querySelector('[data-part-smooth]')).not.toBeNull()
+      expect(button('Place Trackball').querySelector('filter')).toBeNull()
       expect(card().querySelector('.key-palette-help')?.textContent).toBe('Drag an object onto the canvas, or choose one and click / tap the canvas.')
       await click(button('Place Trackball'))
       expect($('.phone-placement-banner')?.textContent).toBe('Place TrackballCancel placement')
