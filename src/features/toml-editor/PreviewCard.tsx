@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { computeSelectionBounds } from '../../core/geometry/selection'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
+import { layoutItems } from '../../core/model/items'
 import type { KeyboardLayout } from '../../core/model/layout'
 import { spacingInU } from '../../core/io/toml/measurement'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
@@ -33,7 +34,7 @@ export function PreviewCard({ id, headingId, layout, stale, status, statusText, 
   const { t } = useTranslation()
   const keys = useMemo(() => {
     if (layout === undefined) return undefined
-    const bounds = computeSelectionBounds(layout.keys)
+    const bounds = computeSelectionBounds(layoutItems(layout))
     return bounds === undefined ? undefined : { visual: computeLayoutVisual(layout), bounds }
   }, [layout])
   const { svgRef, viewBox, pixelsPerU, measured, panActive, percent, zoomInDisabled, zoomOutDisabled, zoomIn, zoomOut,

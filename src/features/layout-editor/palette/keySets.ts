@@ -3,7 +3,7 @@ import type { Key, TomlRunDirection } from '../../../core/model/layout'
 import { straightRuns } from '../templates/straightRuns'
 import { keyKindAtPitch, scaleToPitch } from './keyPitch'
 import type { KeyPitch } from './keyPitch'
-import type { KeyPalettePreset } from './presets'
+import type { KeyPalettePreset, PartPalettePreset } from './presets'
 
 /** In the order of the cards. */
 export const KEY_SET_IDS = ['blank', 'numpad', 'alphas', 'alphas-ortho', 'numbers', 'function-row', 'bottom-row-625', 'bottom-row-7',
@@ -51,8 +51,9 @@ export interface KeySet {
 }
 
 /** What the palette hands to a placement. */
-export type PlacementItem = KeyPalettePreset | KeySet
+export type PlacementItem = KeyPalettePreset | PartPalettePreset | KeySet
 export const isKeySet = (item: PlacementItem): item is KeySet => 'keys' in item
+export const isPartPreset = (item: PlacementItem): item is PartPalettePreset => 'part' in item
 
 /** A row of keys that touch: a legend for each 1u key, or a legend and a width. */
 const row = (x: number, y: number, keys: readonly (string | readonly [legend: string, width: number])[]): KeySetKey[] => keys.map(key => {

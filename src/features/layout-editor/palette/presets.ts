@@ -1,6 +1,6 @@
-import { createDefaultKey } from '../../../core/model/defaults'
+import { createDefaultKey, ENCODER_DEFAULTS } from '../../../core/model/defaults'
 import type { KeyShape, Point } from '../../../core/model/geometry'
-import type { Key } from '../../../core/model/layout'
+import type { Key, PartKind } from '../../../core/model/layout'
 
 /** UI-only metadata. Pitch labels are not part of the Formal Key model. */
 export interface KeyPalettePreset {
@@ -29,6 +29,16 @@ export const KEY_PALETTE_PRESETS: readonly KeyPalettePreset[] = [
   { id: '7u', label: '7.00u', shape: { primary: { width: 7, height: 1 }, stepped: false } },
   { id: 'iso-enter', label: 'ISO Enter', shape: { primary: { width: 1.25, height: 2 },
     secondary: { offsetX: -.25, offsetY: 0, width: 1.5, height: 1 }, stepped: false } },
+]
+
+/** A part that is not a key. Its name is a text of the interface, under `palette.parts`. */
+export interface PartPalettePreset {
+  readonly id: PartKind
+  readonly part: PartKind
+  readonly shape: KeyShape
+}
+export const PART_PALETTE_PRESETS: readonly PartPalettePreset[] = [
+  { id: 'encoder', part: 'encoder', shape: { primary: { width: ENCODER_DEFAULTS.width, height: ENCODER_DEFAULTS.height }, stepped: false } },
 ]
 
 /** Creates a Palette Key through the shared UI factory so defaults have one owner. */

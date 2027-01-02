@@ -233,7 +233,7 @@ it('shows the current sample over a draft that is a past sample', () => {
 it('draws the grid with no keys, from the inset at the default scale', () => {
   render()
   type('version = 1\n')
-  expect(status()).toBe('No keys')
+  expect(status()).toBe('No keys or parts')
   expect(grid()).not.toBeNull()
   expect(host.querySelector('.toml-editor-keys')).toBeNull()
   const [x, y] = host.querySelector('.toml-editor-artwork')!.getAttribute('viewBox')!.split(' ').map(Number)
@@ -242,7 +242,7 @@ it('draws the grid with no keys, from the inset at the default scale', () => {
   expect(Number(gridPattern()?.getAttribute('width'))).toBe(.25)
 
   type(withEditor('show_grid = false').replace(/\[\[run\]\][\s\S]*/, ''))
-  expect(status()).toBe('No keys')
+  expect(status()).toBe('No keys or parts')
   expect(grid()).toBeNull()
 })
 

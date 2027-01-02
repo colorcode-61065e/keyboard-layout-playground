@@ -6,16 +6,20 @@ import type { SelectionState } from '../../../core/editor/selectionState'
 import type { Key, KeyboardLayout, StandardKeycapProfile } from '../../../core/model/layout'
 import { ColorField } from './ColorField'
 import type { ValidationIssue } from '../../../core/validation/layout'
-import { NumericField, NumberField } from './DraftFields'
+import { NumericField } from './DraftFields'
+import { IssueList } from './InspectorIssueList'
+import { PartInspector } from './PartInspector'
+import { RotationField } from './RotationField'
+import { itemIdsText } from '../../../shared/i18n/itemCount'
 import { EditorSettingsPanel } from '../settings/EditorSettingsPanel'
 import type { LegendFontPreferenceControl } from '../../../shared/legend-fonts/registry'
-import { formatInspectorNumber, signedDegrees } from './measurement'
+
 import { addSecondary, removeSecondary, setAbsoluteRotation, setJewelColor, setKeyPosition,
   setPrimarySize, setProfile, setProfileRow, setSecondaryValue, setStandardColor, setStepped,
   setSwitchMount } from './keyPropertyOperations'
 import { MultiKeyPropertyEditor } from './MultiKeyPropertyEditor'
 import { LegendEditor } from './LegendEditor'
-import { Slider } from '../../../shared/ui/Slider'
+
 import { ChoiceGroup } from '../../../shared/ui/ChoiceGroup'
 import { switchMountChoices, UNSET } from './choiceOptions'
 import { profileRowLimit } from '../../../core/validation/layout'
@@ -26,7 +30,7 @@ import type { SettingsSection } from '../settings/settingsNavigation'
 import type { InspectorSection, InspectorTab } from './inspectorNavigation'
 import { InspectorAccordion } from './InspectorAccordion'
 import './inspectorFields.css'
-import { IssueMessage } from '../io/IssueList'
+
 import { useTranslation } from 'react-i18next'
 import { StudioIcon } from '../../../shared/ui/StudioIcon'
 import '../../../shared/i18n/i18n'
@@ -66,11 +70,6 @@ export interface KeyInspectorProps {
 }
 
 
-function IssueList({ issues }: { issues: readonly ValidationIssue[] }) {
-  if (issues.length === 0) return null
-  return <ul className="inspector-issues">{issues.map((issue, index) => <li key={`${issue.code}:${issue.path}:${index}`}>
-    <span aria-hidden="true">⚠</span> <IssueMessage issue={issue} compact /></li>)}</ul>
-}
 
 function PrimaryGeometryFields({ keyValue, unit, interactionActive, run }: {
   keyValue: Key; unit: KeyboardLayout['editor']['measurementUnit']; interactionActive: boolean
@@ -113,26 +112,6 @@ function ProfileRowField({ keyId, profile, row, disabled, run }: {
   </div>
 }
 
-/** A slider from -180° to 180° in 1° steps, coloured from 0°, beside a field that also takes decimals. */
-function RotationField({ keyId, rotation, disabled, run, preview }: {
-  keyId: string; rotation: number; disabled: boolean
-  run: (operation: KeyPropertyOperation) => PropertyTransactionStatus
-  preview: (operation: KeyPropertyOperation | undefined) => void
-}) {
-  const { t } = useTranslation()
-  const shown = signedDegrees(rotation)
-  const label = t('inspector.fields.rotationAbsolute')
-  return <div className="inspector-rotation-field">
-    <div className="inspector-rotation-slider">
-      <Slider label={label} min={-180} max={180} step={1} value={shown} origin={0} disabled={disabled}
-        valueText={value => `${formatInspectorNumber(value ?? shown)}°`}
-        onInput={value => preview(setAbsoluteRotation(keyId, value))} onCancel={() => preview(undefined)}
-        onCommit={value => run(setAbsoluteRotation(keyId, value))} />
-      <div className="inspector-slider-scale" aria-hidden="true"><span>-180°</span><span>0°</span><span>180°</span></div>
-    </div>
-    <NumberField label={label} value={shown} disabled={disabled} onCommit={value => run(setAbsoluteRotation(keyId, value))} />
-  </div>
-}
 
 function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, commit, preview = () => {}, section }: {
   keyValue: Key; layout: KeyboardLayout; issues: readonly ValidationIssue[]; interactionActive: boolean
@@ -166,7 +145,8 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
       disabled={interactionActive} onChange={event => run(setStepped(keyId, event.target.checked))} /> {t('inspector.fields.stepped')}</label>
     <IssueList issues={sectionIssues(issues, 'geometry')} /></section>
   if (section === 'rotation') return <section className="inspector-section">
-    <RotationField keyId={keyId} rotation={keyValue.rotation} disabled={interactionActive} run={run} preview={preview} />
+    <RotationField rotation={keyValue.rotation} disabled={interactionActive} commit={value => run(setAbsoluteRotation(keyId, value))}
+      preview={value => preview(value === undefined ? undefined : setAbsoluteRotation(keyId, value))} />
     <span className="inspector-unit-note">{t('inspector.fields.rotationHelp')}</span>
     <IssueList issues={sectionIssues(issues, 'rotation')} /></section>
   if (section === 'style') return <section className="inspector-section"><label className="inspector-field"><span>{t('inspector.fields.profile')}</span><select aria-label={t('inspector.fields.profile')}
@@ -193,20 +173,25 @@ function SelectedKeyInspector({ keyValue, layout, issues, interactionActive, com
 
 /** The sections of a multi-key selection; rotation has no shared value. */
 const MULTI_SECTIONS: readonly InspectorSection[] = ['geometry', 'style', 'switch', 'legend', 'membership']
+/** What one part has, what several share, and what keys and parts have in common. */
+const PART_SECTIONS: readonly InspectorSection[] = ['geometry', 'rotation', 'style', 'membership']
+const MULTI_PART_SECTIONS: readonly InspectorSection[] = ['geometry', 'style', 'membership']
+const MIXED_SECTIONS: readonly InspectorSection[] = ['membership']
 
 /**
  * The selected keys' sections, opening in place one at a time. `open` is the open section (none: undefined);
  * the inspector holds it, so it stays open while another key is selected.
  */
-export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, preview, commitDocument, commitBulk,
+export function SelectionInspectorContent({ layout, selection, issues, interactionActive, commit, preview, commitDocument, previewDocument = () => {}, commitBulk,
   open, onOpenChange, variant = 'panel' }: KeyInspectorProps & { open: InspectorSection | undefined; onOpenChange: (open: InspectorSection | undefined) => void }) {
   const sheet = variant !== 'panel'
   const { t } = useTranslation()
   const count = selection.selectedKeyIds.length
   const key = count === 1 ? layout.keys.find(item => item.id === selection.selectedKeyIds[0]) : undefined
   const selected = new Set(selection.selectedKeyIds)
+  const parts = layout.parts.filter(item => selected.has(item.id))
   const keyIssues = issues.filter(issue => issue.severity === 'warning' && issue.entityId !== undefined && selected.has(issue.entityId)
-    && issue.path.startsWith('keys['))
+    && (issue.path.startsWith('keys[') || issue.path.startsWith('parts[')))
   const summaryLabels = {
     mixed: t('common.states.mixed'), unset: t('common.states.unset'), notApplicable: t('common.states.notApplicable'),
     unnamed: t('common.states.unnamed'), none: t('common.states.none'), missingGroup: t('entities.missingGroupSummary'),
@@ -215,26 +200,34 @@ export function SelectionInspectorContent({ layout, selection, issues, interacti
     switchMount: t('inspector.selection.summaries.switchMount'), defaultSize: t('inspector.selection.summaries.defaultSize'), defaultColor: t('inspector.selection.summaries.defaultColor'),
     unspecified: t('inspector.fields.unspecified'), other: t('inspector.fields.other'),
     tagCount: (group: string, tagCount: number) => t('inspector.selection.summaries.tagCount', { group, count: tagCount }),
+    push: t('inspector.parts.push'),
     positionCount: (positionCount: number) => t('inspector.selection.summaries.positionCount', { count: positionCount }),
   }
-  if (count === 0 || (count === 1 && !key)) return variant === 'card'
+  if (count === 0 || (count === 1 && !key && parts.length === 0)) return variant === 'card'
     ? <div className="inspector-empty-state"><span className="inspector-empty-icon"><StudioIcon name="pointer" /></span>
       <p className="inspector-empty">{t('inspector.selection.empty')}</p></div>
     : <p className="inspector-empty">{t('inspector.selection.empty')}</p>
   const keys = layout.keys.filter(item => selected.has(item.id))
   const content = (section: InspectorSection) => section === 'membership'
     ? <MembershipSection layout={layout} selection={selection} disabled={interactionActive} commit={commitDocument} />
+    : parts.length > 0 ? section === 'geometry' || section === 'rotation' || section === 'style'
+      ? <PartInspector parts={parts} layout={layout} section={section} issues={keyIssues} disabled={interactionActive}
+        commit={commitDocument} preview={previewDocument} /> : null
     : key ? <SelectedKeyInspector keyValue={key} layout={layout} issues={keyIssues} section={section}
       interactionActive={interactionActive} commit={commit} preview={preview} />
       : section === 'rotation' ? null : <><MultiKeyPropertyEditor keys={keys}
         view={section} unit={layout.editor.measurementUnit} disabled={interactionActive} commit={commitBulk} preview={preview} />
         <IssueList issues={sectionIssues(keyIssues, section)} /></>
+  const sections = key ? INSPECTOR_SECTIONS : parts.length === 0 ? MULTI_SECTIONS : keys.length > 0 ? MIXED_SECTIONS
+    : parts.length === 1 ? PART_SECTIONS : MULTI_PART_SECTIONS
   return <section className="selection-overview">
     {!sheet && <h3>{t('inspector.selection.title')}</h3>}
-    {!sheet && key && <div className="selection-key-summary"><strong>{t('inspector.selection.key')}</strong><span>{key.id}</span></div>}
+    {!sheet && count === 1 && <div className="selection-key-summary"><strong>{t(key ? 'inspector.selection.key' : 'inspector.parts.encoder')}</strong><span>{(key ?? parts[0]).id}</span></div>}
     {/* The sheet and the card show the count in their heading's chip. */}
-    {!key && !sheet && <p className="inspector-selection-summary">{t('inspector.selection.selectedCount', { count })}</p>}
-    <InspectorAccordion open={open} onOpenChange={onOpenChange} items={(key ? INSPECTOR_SECTIONS : MULTI_SECTIONS).map(section => {
+    {count > 1 && !sheet && <p className="inspector-selection-summary">{parts.length === 0 ? t('inspector.selection.selectedCount', { count })
+      : t('inspector.parts.selected', { items: itemIdsText(t, layout, selection.selectedKeyIds) })}</p>}
+
+    <InspectorAccordion open={open} onOpenChange={onOpenChange} items={sections.map(section => {
       const warnings = sectionIssues(keyIssues, section).length
       const label = t(`inspector.selection.sections.${section}`)
       return {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { KeyboardLayout } from '../../core/model/layout'
+import { itemCountText } from '../../shared/i18n/itemCount'
 import { presentIssue } from '../layout-editor/io/issuePresentation'
 import { clearTomlHandoff, readTomlHandoff, tomlHandoffUrl } from '../../shared/tomlHandoff'
 import { PRODUCTION_PAGES } from '../../app/productionRouting'
@@ -158,11 +159,12 @@ export function TomlEditorPage() {
 
   const shown = evaluation.layout ?? lastLayout
   const stale = evaluation.layout === undefined && shown !== undefined
-  const keyCount = evaluation.layout?.keys.length ?? 0
+  const keyCount = evaluation.layout?.keys.length ?? 0, partCount = evaluation.layout?.parts.length ?? 0
+  const empty = keyCount + partCount === 0
   const status = errorCount > 0 ? t('tomlEditor.status.error', { count: errorCount })
-    : keyCount === 0 ? t('tomlEditor.status.empty') : t('tomlEditor.status.ready', { count: keyCount })
+    : empty ? t('tomlEditor.status.empty') : partCount > 0 ? itemCountText(t, keyCount, partCount) : t('tomlEditor.status.ready', { count: keyCount })
   // Hands over the text that was checked, never keystrokes the preview has not caught up with.
-  const canOpen = evaluation.layout !== undefined && keyCount > 0
+  const canOpen = evaluation.layout !== undefined && !empty
 
   const openFile = async (file: File | undefined) => {
     if (file === undefined) return
@@ -180,7 +182,7 @@ export function TomlEditorPage() {
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const ids = { preview: useId(), previewHeading: useId(), source: useId(), sourceHeading: useId() }
 
-  const previewStatus: PreviewStatus = errorCount > 0 ? 'error' : keyCount === 0 ? 'empty' : 'ready'
+  const previewStatus: PreviewStatus = errorCount > 0 ? 'error' : empty ? 'empty' : 'ready'
   const warningCount = issues.filter(issue => issue.severity === 'warning').length
   const summary = errorCount > 0 ? t('tomlEditor.status.error', { count: errorCount })
     : warningCount > 0 ? t('issue.warningCount', { count: warningCount })

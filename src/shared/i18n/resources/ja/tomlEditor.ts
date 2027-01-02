@@ -8,7 +8,7 @@ export const tomlEditor = {
     previewLabel: 'プレビュー',
     status: {
       ready_other: 'キー {{count}}個',
-      empty: 'キーがありません',
+      empty: 'キーもパーツもありません',
       error_other: 'エラー {{count}}件',
       stale: 'エラーを直すまで、最後に読み込めたレイアウトを表示しています',
     },

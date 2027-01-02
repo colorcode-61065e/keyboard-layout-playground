@@ -9,7 +9,7 @@ export const tomlEditor = {
     status: {
       ready_one: '{{count}} key',
       ready_other: '{{count}} keys',
-      empty: 'No keys',
+      empty: 'No keys or parts',
       error_one: '{{count}} error',
       error_other: '{{count}} errors',
       stale: 'Showing the last layout that loaded until the errors are fixed',
