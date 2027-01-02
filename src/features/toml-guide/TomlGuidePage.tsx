@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useTranslation } from 'react-i18next'
 import { importToml } from '../../core/io/toml/import'
 import { computeSelectionBounds } from '../../core/geometry/selection'
+import { layoutItems } from '../../core/model/items'
 import { computeLayoutVisual } from '../../core/rendering/layoutVisual'
 import { LayoutArtwork } from '../layout-editor/rendering/LayoutArtwork'
 import { screenTextPixels } from '../layout-editor/rendering/textPixels'
@@ -90,7 +91,7 @@ function LayoutPreview({ toml, marks, instance, className, align = 'center' }: {
   const preview = useMemo(() => {
     const result = importToml(toml)
     if (!result.ok) return undefined
-    const keys = computeSelectionBounds(result.layout.keys)
+    const keys = computeSelectionBounds(layoutItems(result.layout))
     if (keys === undefined) return undefined
     // The dashed outlines of keys before rotation must fit in the preview too.
     const bounds = (marks.unrotated ?? []).reduce((box, [x, y, width, height]) => ({ minX: Math.min(box.minX, x), minY: Math.min(box.minY, y),
@@ -281,10 +282,11 @@ export function TomlGuidePage() {
     rotation: t('tomlGuide.rotation.title'),
     legend: t('tomlGuide.legend.title'),
     defaults: t('tomlGuide.defaults.title'),
+    encoder: t('tomlGuide.encoder.title'),
     playground: t('tomlGuide.sandbox.title'),
     issues: t('tomlGuide.issues.title'),
   }
-  // The table of contents lists these twelve sections; subsections are read within them.
+  // The table of contents lists these thirteen sections; subsections are read within them.
   const sections = Object.entries(title)
   const phone = useMediaQuery(PHONE_MEDIA_QUERY)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -469,6 +471,17 @@ export function TomlGuidePage() {
         ['profile', t('tomlGuide.defaults.profile')],
         ['color', t('tomlGuide.defaults.color')],
       ]} />
+    </Section>
+
+    <Section id="encoder" title={title.encoder}>
+      <p><RichText text={t('tomlGuide.encoder.p1')} /></p>
+      <Fragment id="encoderOne" />
+      <p><RichText text={t('tomlGuide.encoder.p2')} /></p>
+      <p><RichText text={t('tomlGuide.encoder.errors')} /></p>
+      <Fragment id="encoderLegend" error={t('tomlGuide.encoder.noLegend')} />
+      <p><RichText text={t('tomlGuide.encoder.complete')} /></p>
+      <Example id="encoder" kleNote={t('tomlGuide.encoder.kle')} attributes={(['position', 'size', 'diameter', 'push', 'color', 'rotation', 'group', 'id'] as const)
+        .map(name => [name === 'group' ? 'group, tags' : name, t(`tomlGuide.encoder.attributes.${name}`)] as const)} />
     </Section>
 
     <Section id="playground" title={title.playground}>

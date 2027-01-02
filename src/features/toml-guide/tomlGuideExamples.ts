@@ -220,6 +220,22 @@ tags = ["home-row"]
 keys = ["A", "S", "D"]
 `,
   },
+  encoderOne: {
+    toml: `[[encoder]]
+position = [0, 0]
+diameter = "19mm"
+push = true
+color = "#3A3A3C"
+`,
+    preview: true,
+  },
+  encoderLegend: {
+    toml: `[[encoder]]
+position = [0, 0]
+legend = "Vol"
+`,
+    error: 'toml.unknown_field',
+  },
 } as const satisfies Record<string, TomlGuideFragment>
 
 export type TomlGuideFragmentId = keyof typeof TOML_GUIDE_FRAGMENTS
@@ -502,6 +518,29 @@ keys = ["A", "S", { legend = "D", color = "#F2C94C" }]
   {"name": "Guide sample"},
   [{"a": 7, "p": "DSA", "c": "#F5F3ED"}, "Q", "W", "E"],
   [{"c": "#D8E6F3"}, "A", "S", {"c": "#F2C94C"}, "D"]
+]
+`,
+  },
+  encoder: {
+    toml: `version = 1
+
+[[run]]
+start = [0, 1]
+keys = ["7", "8", "9"]
+
+[[run]]
+start = [0, 2]
+keys = ["4", "5", "6"]
+
+[[encoder]]
+position = [2, 0]
+diameter = "15mm"
+push = true
+`,
+    kle: `[
+  [{"a": 4, "x": 2}, "0,2\\n\\n\\n\\n\\n\\n\\n\\n\\ne0"],
+  [{"a": 7}, "7", "8", "9"],
+  ["4", "5", "6"]
 ]
 `,
   },
