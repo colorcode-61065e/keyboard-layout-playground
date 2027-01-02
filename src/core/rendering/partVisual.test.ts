@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { createDefaultEncoder, createDefaultKey, createDefaultLayout } from '../model/defaults'
-import type { KeyboardLayout, LayoutPart } from '../model/layout'
+import { createDefaultBoard, createDefaultEncoder, createDefaultKey, createDefaultLayout, createDefaultTrackball } from '../model/defaults'
+import type { Encoder, KeyboardLayout, LayoutPart } from '../model/layout'
 import { mmToU, uToMm } from '../units/measurement'
 import * as caseVisual from './caseVisual'
 import * as deskScene from './deskScene'
 import { createInitialImageExportSettings, INITIAL_IMAGE_CASE, INITIAL_IMAGE_DESK, prepareImageExport } from './imageExport'
 import type { ImageExportSettings } from './imageExport'
-import { computePartVisual } from './partVisual'
+import { computePartVisuals } from './partVisual'
+import type { RoundPartVisual } from './types'
 
 const FONT = { fontFamily: 'sans-serif', fontWeight: 400, fontStyle: 'normal', ascentEm: .905, descentEm: .212 } as const
-const knob = (x: number, y: number, diameter = mmToU(15), more: Partial<LayoutPart> = {}): LayoutPart =>
+const knob = (x: number, y: number, diameter = mmToU(15), more: Partial<Encoder> = {}): Encoder =>
   ({ ...createDefaultEncoder({ id: `encoder-${x}`, position: { x, y } }), circle: { diameter }, ...more })
 const layoutOf = (parts: LayoutPart[], keys = 1): KeyboardLayout => ({ ...createDefaultLayout({ name: '' }), parts,
   keys: Array.from({ length: keys }, (_, x) => createDefaultKey({ id: `key-${x}`, position: { x, y: 0 }, primary: { width: 1, height: 1 } })) })
@@ -21,6 +22,41 @@ const prepare = (layout: KeyboardLayout, more: Partial<ImageExportSettings> = {}
 const inside = (x: number, y: number, bounds: { minX: number; minY: number; maxX: number; maxY: number }) =>
   x >= bounds.minX - 1e-9 && x <= bounds.maxX + 1e-9 && y >= bounds.minY - 1e-9 && y <= bounds.maxY + 1e-9
 const shown = { ...INITIAL_IMAGE_CASE, show: true }
+
+const computePartVisual = (...args: Parameters<typeof computePartVisuals>) => computePartVisuals(...args)[0] as RoundPartVisual
+
+describe('images with trackballs and boards', () => {
+  const at = { x: 3, y: 0 }
+  const ball = createDefaultTrackball({ id: 't', position: at }), board = createDefaultBoard({ id: 'b', position: at })
+  it('draw the trackball always, and the board only when asked', () => {
+    const layout = layoutOf([ball, board]), kinds = (more: Partial<ImageExportSettings>) => prepare(layout, more).visual.parts.map(part => [part.kind, part.shape])
+    const trackball = [['trackball', 'plate'], ['trackball', 'round']]
+    expect(kinds({})).toEqual(trackball)
+    expect(kinds({ showBoards: false })).toEqual(trackball)
+    expect(kinds({ showBoards: true })).toEqual([...trackball, ['board', 'plate']])
+  })
+  it('have a case around the board also when it is not drawn', () => {
+    const layout = layoutOf([board]), reach = (showBoards: boolean) => prepare(layout, { case: shown, showBoards }).knownBounds
+    expect(reach(false)).toEqual(reach(true))
+    expect(reach(false).maxY).toBeGreaterThan(mmToU(33))
+    expect(prepare(layout).knownBounds.maxY).toBeLessThan(mmToU(33))
+  })
+  it('need something besides a board that is not drawn', () => {
+    const layout = layoutOf([board], 0), codes = (showBoards: boolean) =>
+      prepareImageExport(layout, { ...createInitialImageExportSettings(layout), showBoards }, FONT, { caseVisual, deskScene }).issues.map(issue => issue.code)
+    expect(codes(false)).toContain('image.empty')
+    expect(codes(true)).not.toContain('image.empty')
+  })
+  it('have a shadow on the desk under the ball, and under what is drawn of the plates', () => {
+    const scene = (showBoards: boolean) => prepare(layoutOf([ball, board]), { case: shown, showBoards, desk: { ...INITIAL_IMAGE_DESK, show: true } }).desk!
+    const count = (path: string) => path.match(/Z/g)?.length ?? 0
+    expect([count(scene(false).partShape), count(scene(false).plateShape), count(scene(true).plateShape)]).toEqual([1, 1, 2])
+  })
+  it('have the name of a board on one line, and none without a name', () => {
+    const label = (text?: string) => { const [plate] = computePartVisuals({ ...board, label: text }, 'drawn', '#FFFFFF'); return plate.shape === 'plate' ? plate.label?.text : undefined }
+    expect([label('My\n board'), label('  '), label(undefined)]).toEqual(['My board', undefined, undefined])
+  })
+})
 
 describe('the drawing of a knob', () => {
   it('is round its center, which turns with the footprint', () => {

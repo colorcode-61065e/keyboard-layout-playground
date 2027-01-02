@@ -123,6 +123,7 @@ function ExportSvg({ prepared, metadataFont: font, resourceNamespace, bounds, em
     <g data-export-artwork=""><LayoutArtwork visual={finalVisual ?? prepared.visual} resourceNamespace={resourceNamespace}
       textPixels={bounds ? textPixels : imageTextPixels(SVG_PIXELS_PER_U)}
       onCases={Desk && <Desk.CaseSurface scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
+      belowPlates={Desk && <Desk.PlateShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
       belowKeys={Desk && <Desk.KeyShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}
       onKeys={Desk && <Desk.KeySurface scene={scene} namespace={resourceNamespace} />}
       belowParts={Desk && <Desk.PartShadows scene={scene} cases={prepared.visual.cases ?? []} namespace={resourceNamespace} />}

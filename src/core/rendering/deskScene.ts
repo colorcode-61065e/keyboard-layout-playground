@@ -1,15 +1,16 @@
+import { boundsVertices } from '../geometry/rect'
 import type { Bounds } from '../geometry/rect'
 import { keyWorldVertices } from '../geometry/selection'
 import { localToWorld } from '../geometry/transform'
 import type { Point } from '../model/geometry'
-import { PART_LAYERS } from '../model/items'
+
 import type { KeyboardLayout } from '../model/layout'
 import { mmToU } from '../units/measurement'
 import { colorThatStandsOut, mostCommonKeyColor } from './caseColor'
 import { contrastRatio, mixColor } from './color'
 import { IMAGE_METADATA_TOKENS } from './imageExport'
 import type { DeskColor, ImageDeskSettings } from './imageExport'
-import type { CaseVisual, KeySilhouette, KeyVisualModel, StandardTopVisual } from './types'
+import type { CaseVisual, KeySilhouette, KeyVisualModel, PartVisualModel, StandardTopVisual } from './types'
 
 /** In u, unless it says otherwise. */
 export const DESK_TOKENS = Object.freeze({
@@ -70,6 +71,8 @@ export const DESK_SHADOWS = Object.freeze({
   keysInCase: [{ offset: { x: .07, y: .09 }, blur: .06, opacity: .4 }, { offset: { x: .015, y: .02 }, blur: .02, opacity: .24 }],
   /** Of the knobs, which stand higher than the keys around them. */
   parts: [{ offset: { x: .15, y: .19 }, blur: .11, opacity: .4 }, { offset: { x: .035, y: .045 }, blur: .035, opacity: .34 }],
+  /** Of the bases of trackballs and of the boards: thin plates below the keys. */
+  plates: [{ offset: { x: .07, y: .09 }, blur: .06, opacity: .22 }, { offset: { x: .025, y: .03 }, blur: .022, opacity: .24 }],
 }) satisfies Record<string, readonly ShadowSpec[]>
 /** A shadow keeps a little of the colour of what it falls on. */
 export const shadowColorOn = (color: string) => mixColor(color, '#000000', .84)
@@ -99,9 +102,12 @@ export interface DeskScene {
   /** Every key, for the shadow in the case; and those that are not jewels, for the grain. */
   readonly allKeyShape: string
   readonly plainKeyShape: string
-  /** The circles of the knobs in a case, and of those that lie on the mat without one. */
+  /** The circles of the knobs and balls in a case, and of those that lie on the mat without one. */
   readonly partShape: string
   readonly loosePartShape: string
+  /** The same of the plates below the keys. */
+  readonly plateShape: string
+  readonly loosePlateShape: string
   readonly keyTops: readonly KeyTop[]
   /** What the image has to hold. It follows from the mat, the keyboard and the number of lines of the names, not from measured text. */
   readonly image: Bounds
@@ -168,15 +174,20 @@ const outlines = (keys: KeyboardLayout['keys']) => keys.flatMap(key => {
 }).join('')
 
 /** The circles of the parts that stand on the keyboard, as path data. */
-const circles = (parts: KeyboardLayout['parts']) => parts.filter(part => PART_LAYERS[part.kind] === 'above-keys').map(part => {
-  const { width, height } = part.shape.primary, radius = round(part.circle.diameter / 2)
-  const { x, y } = localToWorld({ x: width / 2, y: height / 2 }, part.position, part.rotation)
+const circles = (parts: readonly PartVisualModel[]) => parts.flatMap(part => {
+  if (part.shape !== 'round') return []
+  const radius = round(part.radius), { x, y } = part.center
   const arc = (to: number) => `A${radius} ${radius} 0 0 1 ${round(to)} ${round(y)}`
-  return `M${round(x - radius)} ${round(y)}${arc(x + radius)}${arc(x - radius)}Z`
+  return [`M${round(x - radius)} ${round(y)}${arc(x + radius)}${arc(x - radius)}Z`]
 }).join('')
+const plates = (parts: readonly PartVisualModel[]) => parts.flatMap(part => part.shape !== 'plate' ? [] : [
+  `M${boundsVertices({ minX: 0, minY: 0, maxX: part.width, maxY: part.height }).map(point => localToWorld(point, part.position, part.rotation))
+    .map(p => `${round(p.x)} ${round(p.y)}`).join('L')}Z`]).join('')
 
-export function computeDeskScene({ layout, settings, keys, cases, looseIds, keyboard, matColor, titleLines, authorLines }: {
+export function computeDeskScene({ layout, parts, settings, keys, cases, looseIds, keyboard, matColor, titleLines, authorLines }: {
   layout: KeyboardLayout
+  /** Those that are drawn. */
+  parts: readonly PartVisualModel[]
   settings: ImageDeskSettings
   keys: readonly KeyVisualModel[]
   cases: readonly CaseVisual[]
@@ -213,7 +224,8 @@ export function computeDeskScene({ layout, settings, keys, cases, looseIds, keyb
     ...(mouse ? { mouse: { bounds: mouse, color: colorThatStandsOut([keyColor, ...shades(keyColor)], matColor) } } : {}),
     caseShape: cases.map(item => item.body.outer).join(' '),
     keyShape: outlines(layout.keys.filter(key => looseIds.has(key.id))), allKeyShape: outlines(layout.keys),
-    partShape: circles(layout.parts.filter(part => !looseIds.has(part.id))), loosePartShape: circles(layout.parts.filter(part => looseIds.has(part.id))),
+    partShape: circles(parts.filter(part => !looseIds.has(part.id))), loosePartShape: circles(parts.filter(part => looseIds.has(part.id))),
+    plateShape: plates(parts.filter(part => !looseIds.has(part.id))), loosePlateShape: plates(parts.filter(part => looseIds.has(part.id))),
     plainKeyShape: outlines(layout.keys.filter(key => key.keycapStyle.profile !== 'JEWEL')), keyTops: keys.map(keyTop),
     image: around(center, 2 * reachX, 2 * reachY) }
 }

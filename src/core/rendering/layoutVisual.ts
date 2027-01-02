@@ -2,7 +2,7 @@ import type { KeyboardLayout } from '../model/layout'
 import { resolveRenderColor } from './color'
 import { computeGroupVisuals } from './groupVisual'
 import { computeKeyVisual } from './keyVisual'
-import { computePartVisual } from './partVisual'
+import { computePartVisuals } from './partVisual'
 import { DEFAULT_RENDER_TOKENS } from './tokens'
 import type { LayoutRenderOptions, LayoutVisualModel } from './types'
 
@@ -19,7 +19,8 @@ export function computeLayoutVisual(layout: KeyboardLayout, options: LayoutRende
       key.groupId === undefined ? undefined : themes.get(key.groupId))
     return options.showLegends === false ? { ...visual, legends: [] } : visual
   }),
-    parts: layout.parts.map(part => computePartVisual(part, options.partStyle ?? 'drawn', behind(part.groupId))),
+    parts: layout.parts.filter(part => part.kind !== 'board' || options.showBoards !== false)
+      .flatMap(part => computePartVisuals(part, options.partStyle ?? 'drawn', behind(part.groupId))),
     groups, background,
     showBackground: options.showBackground ?? true }
 }

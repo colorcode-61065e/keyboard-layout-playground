@@ -1,6 +1,6 @@
 import { computeSelectionBounds } from '../geometry/selection'
 import type { Bounds } from '../geometry/rect'
-import { layoutItems } from '../model/items'
+import { isPart, layoutItems } from '../model/items'
 import type { KeyboardLayout } from '../model/layout'
 import { hasValidationErrors, validateKeyboardLayout } from '../validation/layout'
 import { automaticCaseColor } from './caseColor'
@@ -63,6 +63,8 @@ export interface ImageExportSettings {
   readonly case?: ImageCaseSettings
   /** Left out, parts are 'drawn'. A print shows the outline and the middle of a knob. */
   readonly partStyle?: 'drawn' | 'outline'
+  /** Left out, boards are not drawn. A case goes around them all the same. */
+  readonly showBoards?: boolean
   /** Left out, there is no desk. With one, the padding, the background and the aspect ratio above do not count. */
   readonly desk?: ImageDeskSettings
 }
@@ -192,7 +194,7 @@ function deskIdentity({ desk }: ImageExportSettings): string[] {
 export function imageSettingsIdentity(settings: ImageExportSettings): string {
   return [settings.padding, settings.background, settings.showGroups ? 1 : 0,
     settings.showLegends ? 1 : 0, settings.groupOpacity, settings.showTitleInImage ? 1 : 0,
-    settings.showAuthorInImage ? 1 : 0,
+    settings.showAuthorInImage ? 1 : 0, ...(settings.showBoards ? ['boards'] : []),
     ...(settings.aspectRatio && settings.aspectRatio !== 'auto' ? [settings.aspectRatio] : []),
     ...caseIdentity(settings), ...deskIdentity(settings)].join('|')
 }
@@ -255,6 +257,11 @@ function textIssues(layout: KeyboardLayout, settings: ImageExportSettings): Imag
       path: `groups[${groupIndex}].name`, entityId: group.id,
       message: 'Image text contains a character that cannot be represented safely in XML.' })
   })
+  if (settings.showBoards) layout.parts.forEach((part, index) => {
+    if (part.kind === 'board' && part.label !== undefined && !textIsSafe(part.label)) issues.push({ severity: 'error', code: 'image.invalid_text_character',
+      path: `parts[${index}].label`, entityId: part.id,
+      message: 'Image text contains a character that cannot be represented safely in XML.' })
+  })
   for (const [field, enabled] of [['name', settings.showTitleInImage], ['author', settings.showAuthorInImage]] as const) {
     const value = layout.metadata[field]
     if (enabled && value !== undefined && value.trim().length > 0 && !textIsSafe(value)) issues.push({
@@ -312,8 +319,9 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   if (chosen.case?.show && !parts.caseVisual || chosen.desk?.show && !parts.deskScene) throw new Error('The code for the case or the desk is not loaded.')
   const settings = settingsThatCount(chosen)
   const issues: ImageExportIssue[] = []
-  const items = layoutItems(layout)
-  if (items.length === 0) issues.push({ severity: 'error', code: 'image.empty', path: 'keys',
+  const items = layoutItems(layout), showBoards = settings.showBoards ?? false
+  const drawn = items.filter(item => showBoards || !isPart(item) || item.kind !== 'board')
+  if (drawn.length === 0) issues.push({ severity: 'error', code: 'image.empty', path: 'keys',
     message: 'There are no keys or parts to export as an image.' })
   if (!Number.isFinite(settings.padding) || settings.padding < 0) issues.push({ severity: 'error',
     code: 'image.invalid_padding', path: 'settings.padding', message: 'Image padding must be a finite number greater than or equal to zero.' })
@@ -323,11 +331,11 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   issues.push(...semantic.map(issue => ({ ...issue })))
   issues.push(...textIssues(layout, settings))
   if (hasValidationErrors(semantic) || issues.some(issue => issue.severity === 'error')) return { issues }
-  const formalBounds = computeSelectionBounds(items)
+  const formalBounds = computeSelectionBounds(drawn)
   if (!formalBounds) return { issues: [{ severity: 'error', code: 'image.invalid_bounds', path: 'keys',
     message: 'Image bounds could not be determined.' }] }
   const plainVisual = computeLayoutVisual(layout, { legendFont, showBackground: settings.background === 'document',
-    showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends, partStyle: settings.partStyle })
+    showGroups: settings.showGroups, groupOpacity: settings.groupOpacity, showLegends: settings.showLegends, partStyle: settings.partStyle, showBoards })
   const cases = settings.case?.show ? parts.caseVisual!.computeCaseVisuals(layout, settings.case,
     settings.case.color ?? automaticCaseColor(plainVisual.keys, imageBackground(layout, settings))) : []
   const visual = cases.length ? { ...plainVisual, cases } : plainVisual
@@ -336,7 +344,7 @@ export function prepareImageExport(layout: KeyboardLayout, chosen: ImageExportSe
   const titleText = metadataTextForImage(layout.metadata.name, settings.showTitleInImage)
   const authorText = authorTextForImage(layout.metadata.author, settings.showAuthorInImage)
   const inCase = (tagIds: readonly string[]) => settings.case?.range === 'auto' || tagIds.some(id => settings.case?.tagIds.includes(id))
-  const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, settings: settings.desk, keys: plainVisual.keys, cases,
+  const desk = settings.desk?.show ? parts.deskScene!.computeDeskScene({ layout, parts: plainVisual.parts, settings: settings.desk, keys: plainVisual.keys, cases,
     looseIds: new Set(items.filter(item => !cases.length || !inCase(item.tagIds)).map(item => item.id)), keyboard: knownBounds, matColor,
     titleLines: titleText === undefined ? 0 : imageTextLines(titleText).length, authorLines: authorText === undefined ? 0 : imageTextLines(authorText).length }) : undefined
   const hasLegendText = visual.keys.some(key => key.legends.some(legend => legend.lines.some(line => line.text !== '')))

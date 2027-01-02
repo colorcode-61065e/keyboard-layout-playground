@@ -9,11 +9,13 @@ import { PartVisual } from './PartVisual'
 import { SvgDefs } from './SvgDefs'
 
 /** Caller owns SVG root/background and supplies a unique namespace per artwork instance. */
-export function LayoutArtwork({ visual, resourceNamespace, onCases, belowKeys, onKeys, belowParts, onParts, textPixels }: {
+export function LayoutArtwork({ visual, resourceNamespace, onCases, belowPlates, belowKeys, onKeys, belowParts, onParts, textPixels }: {
   visual: LayoutVisualModel
   resourceNamespace: string
   /** Drawn over the cases and below all else. */
   onCases?: ReactNode
+  /** Drawn right below the parts that are below the keys. */
+  belowPlates?: ReactNode
   /** Drawn over the cases and the plates of the groups, and below the keys. */
   belowKeys?: ReactNode
   /** Drawn over the keys, and below the names of the groups and the legends. */
@@ -34,6 +36,7 @@ export function LayoutArtwork({ visual, resourceNamespace, onCases, belowKeys, o
     {onCases}
     {visual.groups.length > 0 && <g data-layer="group-backgrounds">{visual.groups.map(group =>
       <GroupVisual key={group.groupId} visual={group} layer="background" />)}</g>}
+    {belowPlates}
     {parts('below-keys')}
     {belowKeys}
     <g data-layer="bodies">{visual.keys.map(key => <KeyVisual key={key.id} visual={key} resourceNamespace={resourceNamespace} layer="body" />)}</g>

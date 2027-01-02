@@ -267,7 +267,7 @@ describe('the names on the desk', () => {
 describe('the shadows and the light', () => {
   const wideOnes = () => { const { mat, keys, keyboard, mouse } = DESK_SHADOWS; return [mat[0], keys[0], keyboard[0], mouse[0]] }
   it('gives everything a wide shadow and a narrow one where it touches', () => {
-    expect(Object.keys(DESK_SHADOWS).toSorted()).toEqual(['keyboard', 'keys', 'keysInCase', 'mat', 'mouse', 'parts'])
+    expect(Object.keys(DESK_SHADOWS).toSorted()).toEqual(['keyboard', 'keys', 'keysInCase', 'mat', 'mouse', 'parts', 'plates'])
     for (const [thrown, touching] of Object.values(DESK_SHADOWS)) {
       expect(thrown.blur).toBeGreaterThan(2 * touching.blur)
       expect(Math.hypot(thrown.offset.x, thrown.offset.y)).toBeGreaterThan(2 * Math.hypot(touching.offset.x, touching.offset.y))
